@@ -16,10 +16,13 @@ Metadata:
         needs GitHub OIDC, reference this one instead of creating a second.
 
 Parameters:
-  GitHubRepository:
+  GitHubSubjectPrefix:
     Type: String
-    Default: sinha-nishant/Recipes
-    Description: owner/name of the GitHub repository whose main branch may deploy.
+    Default: repo:sinha-nishant@46798485/Recipes@1485589028
+    Description: >-
+      The repository part of GitHub's OIDC sub claim. The repo uses immutable subjects
+      (owner and repository ids, from gh api repos/OWNER/REPO/actions/oidc/customization/sub),
+      so a renamed or recreated repository with the same name cannot assume the role.
   ManagedNodeId:
     Type: String
     Default: mi-0fea9be0353901e48
@@ -123,7 +126,7 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:ref:refs/heads/main
+                token.actions.githubusercontent.com:sub: !Sub ${GitHubSubjectPrefix}:ref:refs/heads/main
       Policies:
         - PolicyName: push-image-and-deploy
           PolicyDocument:

@@ -1,18 +1,21 @@
 # Ops: the Lightsail server
 
 The server (`recipes-web`, from `infra/`) runs the app as one Docker container, `recipes`,
-which terminates HTTPS itself (spec §2). Everything below is set up by the scripts here.
+which terminates HTTPS itself (spec §2). Everything below is set up by the scripts here, which
+every deploy runs from the deployed image. There is no SSH: port 22 is closed, and the server is
+reached only through Systems Manager (Run Command, and Session Manager for a shell).
 
 ## What is on the server
 
 | Where | What |
 |---|---|
-| Docker container `recipes` | Image `recipes:current`. Runs `python -m recipes_api.serve` as uid 10001 (`recipes`), read-only root filesystem, no capabilities. Host 443 → container 8443 (the app, HTTPS), host 80 → 8080 (301 to HTTPS, except `/.well-known/acme-challenge/`). Restart policy `unless-stopped`. Logs to journald, tag `recipes`. |
+| Docker container `recipes` | Image `recipes:current` (a tag on the deployed `…/recipes:<sha>` from ECR; the commit is the image label `org.opencontainers.image.revision`). Runs `python -m recipes_api.serve` as uid 10001 (`recipes`), read-only root filesystem, no capabilities. Host 443 → container 8443 (the app, HTTPS), host 80 → 8080 (301 to HTTPS, except `/.well-known/acme-challenge/`). Restart policy `unless-stopped`. Logs to journald, tag `recipes`. |
 | Docker network `recipes` | Has IPv6 (`--ipv6`), so Docker NATs IPv6 like IPv4 and the app sees real client addresses on both (per-IP rate limits, spec §12). |
-| `/opt/recipes/.env` | The app's environment, `recipes:recipes` mode 0600. Names only for now (from `.env.example`); the deploy slice fills it from Parameter Store. Passed with `--env-file`. |
+| `/opt/recipes/.env` | The app's environment, `recipes:recipes` mode 0600, rebuilt by every deploy from Parameter Store `/recipes/dev/` (`PARAMETER_PATH` in `settings.sh`; `/recipes/prod/` from launch) by `write_env.py`. Passed with `--env-file`. |
 | `/opt/recipes/tls/` | Copy of the certificate, `root:recipes`, dir 0750, files 0640, mounted read-only at `/tls`. Certbot's own `live/` and `archive/` stay root-only. |
 | `/opt/recipes/acme/` | Certbot's webroot, mounted read-only at `/acme`; FastAPI serves its `.well-known/acme-challenge/` files. |
-| `/opt/recipes/ops/` | `restart.sh`, `migrate.sh`, `install-cert.sh` (certbot's deploy hook), `get-certificate.sh`. |
+| `/opt/recipes/ops/` | `deploy.sh`, `settings.sh`, `write_env.py`, `restart.sh`, `migrate.sh`, `install-cert.sh` (certbot's deploy hook), `get-certificate.sh`. Replaced by every deploy. |
+| `/root/.docker/config.json` | Docker uses Ubuntu's `amazon-ecr-credential-helper` for our ECR registry. It and `write_env.py` (Ubuntu's `python3-boto3`) use the Systems Manager role's short-lived credentials in `/root/.aws/credentials`, which the SSM Agent refreshes. No stored registry password or AWS key. |
 | certbot (Ubuntu apt) | Webroot mode, no email. `certbot.timer` renews at 30 days left; the deploy hook copies the new certificate to `tls/` and calls `restart.sh`. |
 | unattended-upgrades | Security updates daily, `Automatic-Reboot "false"` (`/etc/apt/apt.conf.d/52recipes-unattended-upgrades`). The Author reboots by hand. |
 | `recipes` user | uid/gid 10001, no login, no home. The same ids as the image's user. |
@@ -26,14 +29,61 @@ whenever it exits, unless someone ran `docker stop`. This is simpler than a syst
 them, so the process needs no `CAP_NET_BIND_SERVICE`. This replaces the spec's systemd
 `AmbientCapabilities` line, which was for running uvicorn outside Docker.
 
+## Deploys
+
+Every push to `main` runs `.github/workflows/deploy.yml` (spec §14, Releases):
+
+1. **Test**: API `pytest` and `mypy`, web typecheck, lint and tests, `shellcheck` on these
+   scripts and `ops/tests` (`write_env.py`).
+2. **Build**: one `linux/amd64` image for the commit, pushed to ECR as `recipes:<full sha>`
+   (`infra/deploy.yaml`; ECR keeps the last 10).
+3. **Deploy**: Run Command sends the `recipes-deploy` document to `recipes-web` with the SHA, waits
+   for the result and prints the script's output; the job fails if the deploy fails. Then it
+   checks `https://next.sinhanishant.com/recipes/api/health` from outside.
+
+GitHub signs in to AWS with OIDC as `recipes-github-deploy`: no AWS keys, SSH keys or registry
+passwords are stored in GitHub. The document pulls the image, copies its `/app/ops` out and runs
+`deploy.sh <sha>` from that copy, so each commit deploys with its own scripts:
+
+0. `setup-server.sh`: packages, the credential helper, the scripts into `/opt/recipes/ops`
+   (idempotent).
+1. Pull the commit's image from ECR.
+2. Rebuild `.env` from Parameter Store (`write_env.py`: all 7 names must be there; it writes a
+   new 0600 file and renames it into place; it prints names only).
+3. `migrate.sh`: apply the image's migrations in a one-off container (below).
+4. Tag the image `recipes:current` and `restart.sh` (which first waits for running Publishes).
+5. Check `/recipes/api/health` on the new container (200 means the database answers).
+
+**Any failing step stops the deploy**: before step 4 the old container keeps running untouched.
+A failure in step 5 means the new container is up but unhealthy: roll back.
+
+**Rollback**: Actions → Deploy → Run workflow (on `main`) with the previous commit's full SHA
+(`git rev-parse <commit>`). Its image is still in ECR, so the tests and build are skipped and only
+the deploy runs. Run it again with an empty SHA to return to the head of `main`. From a terminal:
+
+```sh
+gh workflow run deploy.yml -f sha=<full sha>
+```
+
+Rolling back never undoes a migration. Rolling back past one is expected to stop at step 3, with
+the current container still running: the CLI's `db push` refuses when the database has
+migrations the image doesn't (not yet tried). Keep migrations compatible with the previous commit
+and fix forward instead.
+
+**Never printed**: `.env` values. `write_env.py` names parameters only, `apply-migrations.sh`
+redacts database URLs, and nothing runs under `set -x`. The Run Command output (and so the
+Actions log) is only these scripts' log lines and Docker's.
+
+The server's role can read `/recipes/dev/*` only (`infra/ssm.yaml`). At launch, change
+`PARAMETER_PATH` in `settings.sh` and the `ParameterPath` of the `recipes-ssm` stack together.
+
 ## Migrations
 
 The image carries `supabase/migrations/` and the Supabase CLI. `migrate.sh <image>` applies them
 in a one-off container from that image (`--rm`, same uid, read-only, no capabilities, the
 `recipes` network for IPv6, `.env` for the database URL), running `supabase/apply-migrations.sh`,
-the same command used on `recipes-dev` first (spec §14, deploy step 2). It runs after the build
-(later, the pull) and before the restart; if it fails, the deploy stops and the old container
-keeps running. It needs `SUPABASE_DIRECT_DB_URL` (or the session pooler's) in `.env`.
+the same command used on `recipes-dev` first (spec §14, deploy step 2). If it fails, the deploy
+stops and the old container keeps running.
 
 ## One restart path
 
@@ -41,24 +91,19 @@ keeps running. It needs `SUPABASE_DIRECT_DB_URL` (or the session pooler's) in `.
 changed `.env` takes effect). The deploy and certbot's deploy hook both call it. Spec §7's wait for
 running Publishes goes in its `wait_for_running_publishes` placeholder (failures slice).
 
-## Setting up or updating (from the Mac, temporary)
-
-Commit first: only `HEAD` is sent.
+## Getting a shell, first-time setup
 
 ```sh
-ops/send-to-server.sh                  # git archive HEAD | ssh: setup-server.sh, then build-and-run.sh
-ssh -i ~/.ssh/recipes-lightsail ubuntu@184.195.232.208 \
-  sudo /opt/recipes/ops/get-certificate.sh next.sinhanishant.com    # once per hostname
+aws ssm start-session --target mi-0fea9be0353901e48       # or Fleet Manager in the console
+sudo /opt/recipes/ops/get-certificate.sh next.sinhanishant.com   # once per hostname
 ```
 
-- `setup-server.sh` (root, idempotent): packages, unattended-upgrades, the `recipes` user, the
-  folders above, `.env` if missing, a self-signed placeholder certificate if none (so the container
-  can start and answer the first challenge), the Docker network.
-- `build-and-run.sh <commit>`: builds `recipes:<commit>` on the server, runs `migrate.sh` on it,
-  tags it `recipes:current`, runs `restart.sh`. **Temporary:** spec §14 has GitHub Actions build the image and the server only
-  pull it; the deploy slice (#39) swaps the build for a pull and SSH for Run Command.
-- `get-certificate.sh <hostname>`: a staging dry run first (protects the production rate limits),
-  then the real certificate with the deploy hook. Re-running keeps a valid certificate.
+A new server needs, before its first deploy: Docker and the ECR credential helper, which
+`setup-server.sh` installs (run it once from a copy of `ops/` through Session Manager or Run
+Command, `sudo ./setup-server.sh`), and the SSM Agent registration (`infra/README.md`). Then run
+the workflow. `get-certificate.sh <hostname>` does a staging dry run first (protects the
+production rate limits), then the real certificate with the deploy hook; re-running keeps a
+valid certificate.
 
 ## Checks
 
@@ -66,7 +111,7 @@ ssh -i ~/.ssh/recipes-lightsail ubuntu@184.195.232.208 \
 curl -4 -I https://next.sinhanishant.com/recipes          # 200; also -6
 curl -I http://next.sinhanishant.com/recipes              # 301 to https
 sudo certbot renew --dry-run --run-deploy-hooks           # renewal through the webroot, and the hook
-sudo journalctl -t recipes-certbot -t recipes-restart -t recipes-migrate   # the scripts' log lines
+sudo journalctl -t recipes-deploy -t recipes-certbot -t recipes-restart -t recipes-migrate   # the scripts' log lines
 sudo journalctl -t recipes -f                             # the app's log
 ```
 

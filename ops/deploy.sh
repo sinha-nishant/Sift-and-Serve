@@ -60,4 +60,4 @@ docker image ls --format '{{.Repository}}:{{.Tag}}' "$REPOSITORY" | grep -vx "$I
   | xargs -r docker image rm >/dev/null 2>&1 || true
 docker image prune -f >/dev/null
 
-log "deployed $SHA ($(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' recipes))"
+log "deployed $SHA; the recipes container runs revision $(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' recipes)"
