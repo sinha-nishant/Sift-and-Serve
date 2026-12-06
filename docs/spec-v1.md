@@ -19,7 +19,7 @@ A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
 Reader / Author browser
         │  https://www.sinhanishant.com
         ▼
-AWS Lightsail $12 instance (us-east-1, static IP, dual-stack)
+AWS Lightsail $24 instance (us-east-1, static IP, dual-stack)
   one FastAPI app (uvicorn, systemd), terminates HTTPS itself
     /                    → personal site static build (site/dist)
     /recipes/api/...     → API
@@ -34,7 +34,7 @@ direct connection, IPv6      (browser loads photos     (FastAPI only; key never
                               straight from its CDN)    reaches the browser)
 ```
 
-- **Server:** Lightsail **$12** plan (2 GB RAM, 2 burstable vCPUs at a 20% baseline, dual-stack, static IP), us-east-1.
+- **Server:** Lightsail **$24** plan (`medium_3_0`: 4 GB RAM, 2 burstable vCPUs, 80 GB disk, dual-stack, static IP), us-east-1. Built from CloudFormation in `infra/`.
 - **Domain:** `www` gets A and AAAA records pointing at the static IP. The bare domain keeps Squarespace's 301 to `www`. Vercel hosts nothing: the `baking-streak` project is retired after the cut-over (§14).
 - **HTTPS without a web server:**
   - Uvicorn listens on 443 with a Let's Encrypt certificate, and on 80 only to redirect to HTTPS.
@@ -379,9 +379,10 @@ Everything is enforced in FastAPI:
   - Fix python.org Python's TLS certificates.
 - **Releases:**
   - No staging. GitHub Actions deploys on every push to `main` over SSH, with a deploy key kept as a GitHub secret. The Lightsail firewall allows SSH from GitHub's runner ranges.
-  - Deploy script steps:
+  - The workflow builds `web` and `site` on GitHub's runner and copies the built files to the server; the server never runs a frontend build.
+  - Deploy script steps on the server:
     1. Pull.
-    2. Build `web` and `site`.
+    2. Put the built `web` and `site` files in place.
     3. Install `api` packages.
     4. Apply Supabase CLI migrations, tested on `recipes-dev` first.
     5. Wait up to about 3 min for running publishes.
@@ -397,11 +398,13 @@ Everything is enforced in FastAPI:
 
 | Item | Monthly |
 |---|---|
-| Lightsail $12 instance (static IP free while attached) | $12 |
+| Lightsail $24 instance (static IP free while attached) | $24 |
 | Supabase (free plan) | $0 |
 | AI Gateway: about $0.15–0.25 per publish (Beginner on Opus), plus about $0.002 per weight lookup; about 40 publishes or Beginner rewrites a month fit | Capped by the $10 budget |
 | Gateway web search | Free until 2027-01-31, then about $0.005 per search |
 | CloudWatch Logs | Likely $0 (expected well under the free tier; unconfirmed) |
+
+An AWS Budget, `recipes-monthly` (`infra/budget.yaml`), emails the Author when the whole account's actual spend passes 80% or 100% of $40 a month, or is forecast to pass $40. AWS has no hard cap; the budget only warns.
 
 ## 16. Check first during the build
 

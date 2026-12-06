@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Recipes website host - one Lightsail instance (medium_3_0 - 4 GB, Ubuntu 24.04 LTS,
+  dual-stack) with an attached static IP and a firewall open on TCP 22, 80 and 443.
+
+Metadata:
+  AWSToolsMetrics:
+    AWSAgentToolkit: aws-cloudformation@3
+  com.aws.cloudformation.Context:
+    why: >-
+      Single small VPS for a personal React + FastAPI recipe site. Lightsail keeps the
+      cost flat (24 USD per month) with no load balancer, database, bucket or CDN.
+    must:
+      - Do not add other billable resources without the owner's approval.
+      - The SSH key pair is imported outside this stack (see infra/README.md) because
+        AWS::Lightsail::KeyPair cannot take an existing public key.
+
+Parameters:
+  KeyPairName:
+    Type: String
+    Default: recipes-lightsail
+    Description: >-
+      Name of a Lightsail key pair already imported in this Region from
+      ~/.ssh/recipes-lightsail.pub with aws lightsail import-key-pair.
+    AllowedPattern: "^\\w[\\w\\-]*\\w$"
+
+Resources:
+  Instance:
+    Type: AWS::Lightsail::Instance
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: The web server for the recipe site.
+        must:
+          - InstanceName, BlueprintId and BundleId are create-only; changing them replaces the instance and its disk.
+          - Automatic snapshots are left off because they are billed per GB-month.
+    Properties:
+      InstanceName: recipes-web
+      BlueprintId: ubuntu_24_04
+      BundleId: medium_3_0
+      KeyPairName: !Ref KeyPairName
+      Networking:
+        Ports:
+          - Protocol: tcp
+            FromPort: 22
+            ToPort: 22
+            Cidrs: ["0.0.0.0/0"]
+            Ipv6Cidrs: ["::/0"]
+          - Protocol: tcp
+            FromPort: 80
+            ToPort: 80
+            Cidrs: ["0.0.0.0/0"]
+            Ipv6Cidrs: ["::/0"]
+          - Protocol: tcp
+            FromPort: 443
+            ToPort: 443
+            Cidrs: ["0.0.0.0/0"]
+            Ipv6Cidrs: ["::/0"]
+      Tags:
+        - Key: Project
+          Value: recipes
+
+  StaticIp:
+    Type: AWS::Lightsail::StaticIp
+    Metadata:
+      com.aws.cloudformation.Context:
+        why: Stable public IPv4 for SSH and future DNS. Free while attached to an instance.
+    Properties:
+      StaticIpName: recipes-web-ip
+      AttachedTo: !Ref Instance
+
+Outputs:
+  InstanceName:
+    Value: !Ref Instance
+  StaticIpAddress:
+    Value: !GetAtt StaticIp.IpAddress
+  Ipv6Addresses:
+    Value: !Join [",", !GetAtt Instance.Ipv6Addresses]
+  SshCommand:
+    Value: !Sub "ssh -i ~/.ssh/recipes-lightsail ubuntu@${StaticIp.IpAddress}"
