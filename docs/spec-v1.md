@@ -9,7 +9,7 @@ A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
 - **The Author** pastes a recipe as free text. Haiku processes it into a structured Recipe (Processing), writes Beginner and Expert Revisions, and looks up missing weights. The Author reviews everything, adds an optional photo and publishes.
 - **Readers** browse a photo grid. On a recipe page they switch Expertise Level (Hobbyist, Beginner, Expert), Scaling (½×, 1×, 2×) and grams on or off. It works on phones.
 
-**In v1:** Author sign-in, Publishing, editing with Drafts and Milestones, unpublishing, the home page, Reader recipe pages, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
+**In v1:** Author sign-in, Publishing, editing with pending changes and Milestones, unpublishing, the home page, Reader recipe pages, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
 
 **Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), cook mode, LLM cost tracking, "what can I make", evals, multiple Authors, moving the bare `sinhanishant.com` off Squarespace.
 
@@ -54,13 +54,13 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
 - **Recipe:**
   - `title` (required)
   - `slug`: permanent, set at first publish and editable only before it
-  - `headnote` (optional, hidden at Expert, never rewritten)
-  - `yield`: quantity + unit (required)
+  - `headnote` (optional free text, hidden at Expert; stored exactly as the Author wrote it, never touched by AI)
+  - `yield` (required): quantity + unit word with plural; the unit is pieces, servings, an amount or whole items
   - `times`: prep, bake, rest (optional)
   - `category` (one, from the Author's list)
   - `photo`: two file names
-  - `is_published`: whether Readers can see it
-  - `first_published_at`: set once, at the first Publish; sorts "newest first" and survives unpublishing
+  - `state`: `draft | published | unpublished | archived`; Readers see only `published`
+  - `first_published_at`: set once, at the first Publish; sorts "newest first" and survives unpublishing, archiving and unarchiving
 - **Category:** a list the Author grows and can rename; no deletes. A new Category is saved only when the Recipe that proposed it is published.
 - **Equipment:**
   - The predefined list: the Standard pans, plus muffin tin, cookie sheet, bundt, tube, springform, food scale, stand mixer, hand mixer, food thermometer, sieve, cooling rack and parchment paper. The Author can add new items to the list.
@@ -70,7 +70,8 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - Bowls, pots and whisks are plain words in steps, never references.
 - **Ingredient groups:** ordered. A simple Recipe has one unnamed group. Groups have no steps of their own.
 - **Ingredient lines:**
-  - item (with plural), optional brand, prep note, Substitution note, optional flag.
+  - item (with plural), optional brand, prep note, Substitution note, optional flag. Notes use `{rN}` placeholders like Steps, so their amounts scale.
+  - A line may have no measure, with a short phrase instead ("to taste", "for dusting"); it never scales and gets no weight lookup.
   - Measures: at most one each of weight (g), volume (tsp/tbsp/cup, never ml) and count (with plural unit). Stored as decimals, one marked primary.
   - Ranges: a min with an optional max.
   - Named small amounts are stored numerically ("pinch" = 0.125 tsp).
@@ -79,16 +80,17 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - Stored **per Expertise Level**: Hobbyist, Beginner and Expert in one steps table with a level column.
   - Step text holds `{rN}` placeholders.
 - **References:** a flat table: `id, kind, target, fraction, min, max, unit, convection`.
-  - Kinds: ingredient (whole line, or a fraction of it), group, equipment, temperature (°F, optional max and convection), duration, and fixed amount (never scales).
+  - Kinds: ingredient (whole line, or a fraction of it), group, equipment, temperature (°F, optional max and convection), duration, fixed amount (never scales), and size (inches, never scales).
 - **Scales:**
   - Scaled amounts are stored per scale (½×, 1×, 2×) on each measure.
   - A per-scale table holds the pan, yield, availability, its reason, and the Author's overrides (pan, bake time, oven temperature).
-- **Drafts:** a working copy per Recipe (new, or edits to a published one). Each Draft stage has a state row:
+- **Recipe state:** draft → published ⇄ unpublished → archived, and draft ⇄ archived. Unarchive always goes to draft. Only a Publish (from draft) or a republish (from unpublished) reaches published.
+- **Working copy:** one per Recipe that holds what isn't live: the whole content of a draft Recipe, or the pending changes of a published or unpublished one. Each Publishing stage has a state row:
   - `waiting | running | done | failed`
   - started and last-progress times
   - the latest progress text batch
 - **Milestones:** `recipe_milestones` saves a full copy of the Recipe at each Publish that changed it (unpublishing and republishing alone saves none), with a number and date. That covers all levels, scales, overrides, Equipment, the photo reference and the Category, stored by id, so a renamed Category shows its new name and a restore never undoes a rename.
-- **No deletes.** Recipes are only unpublished. Removal, if ever needed, is a manual database job.
+- **No deletes.** Recipes are only unpublished or archived. Removal, if ever needed, is a manual database job.
 
 ## 4. AI calls
 
@@ -99,8 +101,8 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
    - `thinking: {type: "adaptive", display: "summarized"}`, so progress lines stream (§6).
    - Prompt rules:
      - Keep the Author's wording and every author note.
-     - Fix basic grammar without changing intent.
-     - Every number and ingredient, group or Equipment mention becomes a placeholder; no digits outside placeholders.
+     - Fix basic grammar without changing intent, except in the Headnote, which is copied exactly.
+     - Every number and ingredient, group or Equipment mention in Steps and notes becomes a placeholder; no digits outside placeholders. Sizes become size placeholders. The Headnote keeps its digits.
      - Prefer cups over ml.
      - One °F temperature reference.
      - A cookie or baking sheet maps to the 13×18 half sheet.
@@ -108,7 +110,8 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - No bold or italic.
      - A duration placeholder replaces its whole phrase, article included.
      - Return plurals.
-     - Pick a Category from the supplied existing list, and propose a new one only when none fits. A proposed Category is kept on the Draft and joins the list at Publish.
+     - Notes and tips at the end of the pasted text (storage, variations) become a final Step, so Revisions reword them like any Step.
+     - Pick a Category from the supplied existing list, and propose a new one only when none fits. A proposed Category is kept on the working copy and joins the list at Publish.
    - Takes about 40–80 s.
 2. **Weight lookups**, one call per ingredient that needs one, run after the parse:
    - Which ingredients:
@@ -122,14 +125,14 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
    - Input: the Hobbyist method with placeholders, plus what each placeholder renders as. Output: `method: [{text, substeps[]}]`.
    - Rules: keep every placeholder, no digits, add nothing new (explain, clarify, split, merge or cut only). Beginner explains techniques and why; Expert is terse.
 4. **Checks** (code, not AI):
-   - Parse: placeholders all defined and all used, targets valid, no stray digits, at most one volume measure, and no ingredient named in a step without a reference.
+   - Parse: placeholders all defined and all used, targets valid, no stray digits (the Headnote excepted), the Headnote identical to the Author's text, at most one volume measure, and no ingredient named in a step without a reference.
    - Revisions: exactly the same placeholder set as Hobbyist, no stray digits.
 
 ## 5. Scaling
 
 Scaling is arithmetic at publish, never AI. Revisions use references, so all three levels show scaled numbers from the same stored scale.
 
-- **Factors:** ½× and 2×, plus 1×. Every amount and fraction reference scales evenly. Yield scales by the same factor. Fixed amounts, temperatures and durations don't scale unless the Author overrides them.
+- **Factors:** ½× and 2×, plus 1×. Every amount and fraction reference scales evenly. Yield scales by the same factor, except a whole-item Yield ("1 loaf"), which stays 1 when the pan changes and becomes 2 with two pans. Fixed amounts, sizes, temperatures and durations don't scale unless the Author overrides them.
 - **Rounding:**
   - Grams to whole grams, or one decimal under 10 g.
   - tsp/tbsp to the nearest ⅛ tsp, switching units when cleaner.
@@ -166,10 +169,10 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 **Running and progress:**
 - A publish runs as **one background task in FastAPI**, so it keeps going when the tab closes.
-- FastAPI streams the parse and saves Haiku's summarized progress lines to the Draft stage row as **one combined batch every 5 s**.
+- FastAPI streams the parse and saves Haiku's summarized progress lines to the Publishing stage row as **one combined batch every 5 s**.
 - Once the JSON starts arriving, the progress shows counts in schema order: ingredients, links, steps.
-- The browser checks the Draft **every 5 s** and shows each stage's state: waiting, running with an estimate, done, or needs attention.
-- **One Draft, many devices:** the last save wins. If the 5 s check sees the Draft was changed on another device, it shows "Changed on another device — reload". No merging.
+- The browser checks the working copy **every 5 s** and shows each stage's state: waiting, running with an estimate, done, or needs attention.
+- **One working copy, many devices:** the last save wins. If the 5 s check sees it was changed on another device, it shows "Changed on another device — reload". No merging.
 
 **Review: what the Author can edit:**
 - **Basics:** title, yield, headnote, Category (select, plus "New category…"), and the slug before first publish.
@@ -200,13 +203,13 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Retries:**
   - Timeouts, 429 and 5xx: retried twice (about 2 s, then 8 s, or `retry-after`).
   - Schema-invalid output: retried once.
-- **Gateway outage:** provider failover is relied on. If every attempt fails, the stage shows "Couldn't reach the AI service" with Retry, and the Draft keeps finished work.
+- **Gateway outage:** provider failover is relied on. If every attempt fails, the stage shows "Couldn't reach the AI service" with Retry, and the working copy keeps finished work.
 - **Budget reached:** a 402 shows "AI budget reached for this month", with a link to Gateway billing.
 - **One Revision fails:** the other is kept, and only the failed one gets "Retry Beginner" or "Retry Expert".
 - **Stuck stage:** a `running` stage with no update for 60 s is marked failed and offers Retry.
 - **On startup:** FastAPI marks every `running` stage interrupted.
 - **Restarts wait:** deploys and certificate-renewal restarts wait up to about 3 min for running stages.
-- **Admin recipe list:** shows each Draft's state: "Processing…", "Ready to review", "Ready to publish" or "Needs attention". No emails.
+- **Admin recipe list:** shows each Recipe's state (draft, published, unpublished; archived behind a filter), a "Pending changes" mark, and the Publishing flow's progress: "Processing…", "Ready to review", "Ready to publish" or "Needs attention". No emails.
 
 **Expected cost and time:** about $0.005–0.011 per publish, and about 1.5–2 min.
 
@@ -214,17 +217,19 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 - **Editing:**
   - Edit opens the wizard at "Review", filled from the stored Recipe.
-  - Changes go to a **Draft**. Readers see the live Recipe until "Publish changes", and the Draft can be discarded.
+  - Changes become **pending changes**. Readers see the live Recipe until "Publish changes", and pending changes can be discarded.
   - "Paste" starts over from new text and runs the parse again.
 - **Rewrites:**
   - Amount, pan, time and temperature edits flow through references, so they need no rewrite.
   - Hobbyist wording changes make Beginner and Expert stale. "Publish changes" **rewrites stale Revisions automatically**, with checks.
-  - If a rewrite still fails its checks after the retry, **nothing goes live**: the Draft shows "Needs attention", and Readers keep the previous live Recipe until the Author rewrites again and publishes.
+  - If a rewrite still fails its checks after the retry, **nothing goes live**: the Recipe shows "Needs attention", and Readers keep the previous live Recipe until the Author rewrites again and publishes.
 - **Scales:** recomputed after every edit. Overrides are kept, and flagged on the Scales step when the base value they override changed.
-- **Unpublish:** sets `is_published` false. Everything is kept, and one click republishes what was last live, saving no Milestone; the Recipe keeps its `first_published_at` place in "newest first". If a Draft is open, Republish warns about it and asks whether to publish the Draft or the last live version. **No delete in the app.**
+- **Unpublish:** sets `state` to `unpublished`. Everything is kept, and one click republishes what was last live, saving no Milestone; the Recipe keeps its `first_published_at` place in "newest first". If it has pending changes, Republish says "This Recipe has pending changes" and asks whether to publish them or the last live version. **No delete in the app.**
+- **Archive:** from draft or unpublished (a published Recipe is unpublished first). Archived Recipes are hidden from the Admin recipe list behind an "Archived" filter, and kept whole.
+- **Unarchive:** always returns the Recipe to draft, keeping its slug, Milestones, photos and `first_published_at`. Making it live again means Review and Publish.
 - **Milestones:**
   - Every Publish that changed the Recipe saves one.
-  - The Admin area lists a Recipe's Milestones; each can be viewed and restored into the Draft. A restore only fills the Draft. If the Draft has unpublished changes, it first warns "This replaces your unpublished changes" and then replaces them; those changes are lost. When the Author publishes the restored Draft, that Publish saves a new Milestone.
+  - The Admin area lists a Recipe's Milestones; each can be viewed and restored as pending changes. A restore never goes live by itself. If there are already pending changes, it first warns "This replaces your pending changes" and then replaces them; those changes are lost. When the Author publishes the restored changes, that Publish saves a new Milestone.
   - Replaced photos are kept for this.
   - Supabase has no native version history, so this is built in the app.
 
@@ -240,7 +245,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 **Recipe page, `/recipes/<slug>`** (layout D), one column on every screen:
 - Photo, title, headnote (hidden at Expert), and Makes/Pan.
-- Jump to method, Print, Keep screen on, and Edit when the Author is signed in.
+- Jump to method, Keep screen on, and Edit when the Author is signed in. No Print button.
 - Three sections, open by default:
   - **Equipment.**
   - **Ingredients:**
@@ -262,7 +267,8 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **tsp and tbsp:** never shown with grams.
 - **Countables:** shown as a count.
 - **Volumes:** cups, tbsp and tsp, never ml.
-- **Temperatures:** stored in °F. °C is computed, with oven temperatures rounded to the nearest 10.
+- **Temperatures:** stored in °F and always shown with °C, e.g. "350°F (180°C)". °C is computed, with oven temperatures rounded to the nearest 10. No °F/°C switch.
+- **No-measure lines:** the item and its phrase ("Salt, to taste").
 - **Ranges:** shown only when the max differs from the min.
 - **No more than two kinds of measure** on one line.
 
