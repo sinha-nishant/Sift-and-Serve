@@ -44,7 +44,7 @@ direct connection, IPv6      (browser loads photos     (FastAPI only; key never
 - **Database:**
   - Supabase's direct Postgres connection over IPv6, which the free plan allows. Fallback: the Supavisor session pooler over IPv4.
   - Supabase's public data API is **off**. Every read and write goes through FastAPI. Row-level security stays on as a backstop.
-- **AI:** Vercel AI Gateway only, Haiku only (`anthropic/claude-haiku-5.5`). Messages API at `https://ai-gateway.vercel.sh` via the `anthropic` SDK, plus Chat Completions for the search lookup. Zero data retention is on.
+- **AI:** Vercel AI Gateway only. Haiku (`anthropic/claude-haiku-5.5`) for Processing, weight lookups and Expert; Opus (`anthropic/claude-opus-5.5`) for Beginner, including its web search. Messages API at `https://ai-gateway.vercel.sh` via the `anthropic` SDK, plus Chat Completions for the search lookup. Zero data retention is on.
 - **Secrets:** `.env` on the server, readable only by the app's user: the Supabase keys, `AI_GATEWAY_API_KEY` and `AUTHOR_USER_ID`. SSH is by the Author's key only.
 
 ## 3. Data model
@@ -126,13 +126,17 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
    - Rules: keep every placeholder, no digits, no new ingredients, Equipment or amounts (explain, clarify, split, merge or cut only).
    - **Beginner** writes for someone who bakes about once a year and has never made this item. It explains techniques and why, adds doneness cues where Hobbyist's are missing or vague (things to see, feel or time: it assumes no food thermometer), and warns about common beginner mistakes (overmixing, frosting before cooling, overwhipping, softening butter, a splitting ganache). It may add new duration and size References, never ingredient, amount, Equipment or temperature ones; the check allows those two kinds at Beginner only, and Compare versions highlights each new one for the Author. It is given a web search on common mistakes for the item, and cites the pages it used. Its prompt (v2, tuned from the Author's review) also:
      - keeps every instruction, warning and target the Author wrote, unchanged ("cool to room temperature or lukewarm" never becomes "cool completely");
-     - names and explains every technique the first time it appears (double boiler, blooming, folding…);
+     - names and explains every technique the first time it appears (double boiler, blooming, folding…), in everyday words rather than baking science ("overmixing makes it tough", not "gluten"), and never defines the obvious;
+     - keeps simple steps on one line, using substeps only for several actions or a cue;
      - carries a standing list of beginner mistakes: scooping flour, overmixing, over-beating eggs, eggs into a hot mixture, water in melting chocolate, glass holding heat, frosting too early, overwhipping cream, softening butter, a splitting ganache, the oven door and overbaking;
      - never asks the Reader to touch food to their skin or taste it to judge temperature;
-     - adds no steps (no chilling, freezing or resting), ingredients, amounts, tools or fixes ("add more flour"), except one optional microwave "Tip:" where the recipe melts chocolate or butter;
-     - when the Author makes a tool optional, says how to manage without it using everyday items;
+     - adds no steps (no chilling, freezing, resting or waiting the original lacks), ingredients, amounts, tools or fixes ("add more flour");
+     - always adds a microwave "Tip:" where the recipe melts chocolate or butter;
+     - says how to manage without small tools a beginner may lack (parchment: grease the pan; sieve: whisk; cooling rack: a heat-safe surface), never for appliances;
+     - makes no claims about how the item behaves (spreads, rises, cracks) unless the Author's text says so, since web research describes other people's versions;
+     - never changes what a step does or what an ingredient is for;
      - keeps sentences short (about 15 words, never over 25).
-   - The Beginner model is chosen by a small eval (§16).
+   - **Model: Opus 5.5.** In the Author's blind review of the v2 prompt it averaged 4.0 against Haiku's 2.0 (Haiku misread a Nankhatai step and missed the microwave tip). The prompt is now v3.
    - **Expert** is terse, but never drops a safety warning or a doneness cue.
    - Each level's saved **Revision notes** are sent with every rewrite of that level.
 4. **Checks** (code, not AI):
@@ -222,7 +226,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Restarts wait:** deploys and certificate-renewal restarts wait up to about 3 min for running stages.
 - **Admin recipe list:** shows each Recipe's state (draft, published, unpublished; archived behind a filter), a "Pending changes" mark, and the Publishing flow's progress: "Processing…", "Ready to review", "Ready to publish" or "Needs attention". No emails.
 
-**Expected cost and time:** about $0.005–0.011 per publish, and about 1.5–2 min.
+**Expected cost and time:** about $0.15–0.25 per publish (Opus writing Beginner, with its search, is nearly all of it; everything on Haiku is about $0.01), and about 1.5–2 min. A rewrite of Beginner alone costs the same as its share.
 
 ## 7. Editing, unpublishing, Milestones
 
@@ -386,7 +390,7 @@ Everything is enforced in FastAPI:
 |---|---|
 | Lightsail $12 instance (static IP free while attached) | $12 |
 | Supabase (free plan) | $0 |
-| AI Gateway: about $0.005–0.011 per publish, plus about $0.002 per weight lookup | Capped by the $10 budget |
+| AI Gateway: about $0.15–0.25 per publish (Beginner on Opus), plus about $0.002 per weight lookup; about 40 publishes or Beginner rewrites a month fit | Capped by the $10 budget |
 | Gateway web search | Free until 2027-01-31, then about $0.005 per search |
 | CloudWatch Logs | Likely $0 (expected well under the free tier; unconfirmed) |
 
@@ -400,7 +404,7 @@ These are unconfirmed and can only be tested on the real setup:
 4. GitHub Actions can reach the server over SSH (IPv4) with the firewall rules.
 5. Whether normal traffic is enough to stop Supabase pausing the project. Watch for its warning email.
 6. The parse prompt fix for duration references (the whole phrase, article included) hasn't been re-run.
-7. Beginner model choice: seven models were compared with web search; Opus 5.5 read best and Haiku 5.5 was about 1/30th the cost. The final pick comes from the Beginner eval (prototype `beginner-models/eval/` on the `prototypes` branch): the Author's own 6–10 recipes, automatic rule checks, and the Author's blind review of each output.
+7. The Beginner eval (prototype `beginner-models/eval/` on the `prototypes` branch) has 4 of the Author's recipes and 4 of 8 v2 outputs rated. Grow it to 6–10 recipes (whipped cream, frosting, a creamed cake) and rate v3 before trusting it fully. Its parts: automatic rule checks plus the Author's blind review; rerun after any prompt change.
 
 ## Sources
 
