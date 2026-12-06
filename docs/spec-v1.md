@@ -376,21 +376,21 @@ Everything is enforced in FastAPI:
   - `docs/`: this spec.
   - `CONTEXT.md`: the glossary.
 - **Local development:**
+  - No Docker on the Mac: Docker is for production only. GitHub Actions builds and starts the image on every push, which is where Dockerfile problems show up.
   - The Vite dev server proxies `/recipes/api` to a local uvicorn.
   - A second free Supabase project, `recipes-dev`.
   - `.env` is gitignored.
   - Fix python.org Python's TLS certificates.
 - **Releases:**
   - No staging. GitHub Actions deploys on every push to `main` through Systems Manager Run Command, signing in to AWS with GitHub's OIDC and a narrow IAM role (no stored AWS keys, no SSH).
-  - The workflow builds `web` and `site` on GitHub's runner and copies the built files to the server; the server never runs a frontend build.
-  - Deploy script steps on the server:
-    1. Pull.
-    2. Put the built `web` and `site` files in place.
-    3. Install `api` packages.
-    4. Apply Supabase CLI migrations, tested on `recipes-dev` first.
-    5. Wait up to about 3 min for running publishes.
-    6. Restart.
-  - Rollback means deploying the previous commit.
+  - The workflow builds one Docker image per commit on GitHub's runner: FastAPI, the built `web` and `site`, and the Supabase migrations with the command that applies them. The server never builds anything. Where the image is stored (registry) is decided in the deploy slice.
+  - On the server, outside the image: Docker, certbot (the certificate is mounted into the container read-only), `.env` (built from Parameter Store under `/recipes/prod/` at deploy), the SSM Agent and the daily certificate check.
+  - Deploy steps on the server, run by Run Command:
+    1. Pull the commit's image.
+    2. Apply migrations in a one-off container from that image, tested on `recipes-dev` first.
+    3. Wait up to about 3 min for running publishes.
+    4. Restart the app container on the new image (it binds 80 and 443 as a non-root user).
+  - Rollback means running the previous commit's image.
 - **Cut-over:**
   1. The server serves both sites, tested on the temporary hostname `next.sinhanishant.com`.
   2. A temporary Vercel redirect sends `www`'s `/.well-known/acme-challenge/*` to the server, so certbot gets the `www` certificate before DNS changes.
