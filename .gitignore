@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# OS and editor
+.DS_Store
+
+# Planning workspace (tracker moves to GitHub Issues; prototypes go to a throwaway branch)
+.scratch/
+
+# Author's source material, kept out of the repo
+Brownie Recipe To Share.md
+Pao de Queijo.rtf
+Ingredient Weight Chart.pdf
+Recipe Website Concept.rtf
+
+# Build and dependency output
+node_modules/
+dist/
+__pycache__/
+.venv/

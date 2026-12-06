@@ -1,0 +1,390 @@
+# Recipes v1 — build spec
+
+Status: decided, 2026-12-06. Every item below was settled with the Author. Detail and reasoning live in the planning tickets (see [Sources](#sources)). Domain terms (Recipe, Revision, Expertise Level, Milestone…) are defined in [CONTEXT.md](../CONTEXT.md); this spec uses them exactly.
+
+## 1. What v1 is
+
+A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
+
+- **The Author** pastes a recipe as free text. Haiku turns it into a structured Recipe, writes Beginner and Expert Revisions, and looks up missing weights. The Author checks everything, adds an optional photo and publishes.
+- **Readers** browse a photo grid. On a recipe page they switch Expertise Level (Hobbyist, Beginner, Expert), Scaling (½×, 1×, 2×) and grams on or off. It works on phones.
+
+**In v1:** Author sign-in, Publishing, editing with Drafts and Milestones, unpublishing, the home page, Reader recipe pages, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
+
+**Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), cook mode, LLM cost tracking, "what can I make", evals, multiple Authors, moving the bare `sinhanishant.com` off Squarespace.
+
+## 2. Architecture
+
+```
+Reader / Author browser
+        │  https://www.sinhanishant.com
+        ▼
+AWS Lightsail $12 instance (us-east-1, static IP, dual-stack)
+  one FastAPI app (uvicorn, systemd), terminates HTTPS itself
+    /                    → personal site static build (site/dist)
+    /recipes/api/...     → API
+    /recipes/assets/...  → React build, hashed files, cached 1 year
+    /recipes/...         → React index.html (never cached; recipe pages get meta tags filled in)
+    /sitemap.xml, /robots.txt, /.well-known/acme-challenge/
+        │                         │                         │
+        ▼                         ▼                         ▼
+Supabase (free, us-east-1)   Supabase Storage          Vercel AI Gateway
+Postgres + Auth              public photo bucket       Haiku 5.5, web search
+direct connection, IPv6      (browser loads photos     (FastAPI only; key never
+                              straight from its CDN)    reaches the browser)
+```
+
+- **Server:** Lightsail **$12** plan (2 GB RAM, 2 burstable vCPUs at a 20% baseline, dual-stack, static IP), us-east-1.
+- **Domain:** `www` gets A and AAAA records pointing at the static IP. The bare domain keeps Squarespace's 301 to `www`. Vercel hosts nothing: the `baking-streak` project is retired after the cut-over (§14).
+- **HTTPS without a web server:**
+  - Uvicorn listens on 443 with a Let's Encrypt certificate, and on 80 only to redirect to HTTPS.
+  - systemd grants `AmbientCapabilities=CAP_NET_BIND_SERVICE`, so nothing runs as root.
+  - Certbot runs in webroot mode, with FastAPI serving `/.well-known/acme-challenge/`. A deploy hook restarts FastAPI after renewal, following the restart rule in §7.
+  - Accepted: any restart briefly takes down both sites, and static files share FastAPI's workers.
+- **Database:**
+  - Supabase's direct Postgres connection over IPv6, which the free plan allows. Fallback: the Supavisor session pooler over IPv4.
+  - Supabase's public data API is **off**. Every read and write goes through FastAPI. Row-level security stays on as a backstop.
+- **AI:** Vercel AI Gateway only, Haiku only (`anthropic/claude-haiku-5.5`). Messages API at `https://ai-gateway.vercel.sh` via the `anthropic` SDK, plus Chat Completions for the search lookup. Zero data retention is on.
+- **Secrets:** `.env` on the server, readable only by the app's user: the Supabase keys, `AI_GATEWAY_API_KEY` and `AUTHOR_USER_ID`. SSH is by the Author's key only.
+
+## 3. Data model
+
+Normalized Postgres tables. Every number a Reader sees is stored, never computed in the browser.
+
+- **Recipe:**
+  - `title` (required)
+  - `slug`: permanent, set at first publish and editable only before it
+  - `headnote` (optional, hidden at Expert, never rewritten)
+  - `yield`: quantity + unit (required)
+  - `times`: prep, bake, rest (optional)
+  - `category` (one, from the Author's list)
+  - `photo`: two file names
+  - `published_at`: null means not visible to Readers
+- **Category:** a list the Author grows.
+- **Equipment:**
+  - The predefined list: the Standard pans, plus muffin tin, cookie sheet, bundt, tube, springform, food scale, stand mixer, hand mixer, food thermometer, sieve, cooling rack and parchment paper. The Author can add new items to the list.
+  - Each item has a type: shaped pan, count-based or other.
+  - A Recipe's items carry an optional size. The base pan is required.
+  - Bowls, pots and whisks are plain words in steps, never references.
+- **Ingredient groups:** ordered. A simple Recipe has one unnamed group. Groups have no steps of their own.
+- **Ingredient lines:**
+  - item (with plural), optional brand, prep note, Substitution note, optional flag.
+  - Measures: at most one each of weight (g), volume (tsp/tbsp/cup, never ml) and count (with plural unit). Stored as decimals, one marked primary.
+  - Ranges: a min with an optional max.
+  - Named small amounts are stored numerically ("pinch" = 0.125 tsp).
+  - Each looked-up weight or volume stores its source.
+- **Method:** Steps, each with at most one level of Sub-steps.
+  - Stored **per Expertise Level**: Hobbyist, Beginner and Expert in one steps table with a level column.
+  - Step text holds `{rN}` placeholders.
+- **References:** a flat table: `id, kind, target, fraction, min, max, unit, convection`.
+  - Kinds: ingredient (whole line, or a fraction of it), group, equipment, temperature (°F, optional max and convection), duration, and fixed amount (never scales).
+- **Scales:**
+  - Scaled amounts are stored per scale (½×, 1×, 2×) on each measure.
+  - A per-scale table holds the pan, yield, availability, its reason, and the Author's overrides (pan, bake time, oven temperature).
+- **Drafts:** a working copy per Recipe (new, or edits to a published one). Each Draft stage has a state row:
+  - `waiting | running | done | failed`
+  - started and last-progress times
+  - the latest progress text batch
+- **Milestones:** `recipe_milestones` saves a full copy of the Recipe at each publish, with a number and date. That covers all levels, scales, overrides, Equipment and the photo reference.
+- **No deletes.** Recipes are only unpublished. Removal, if ever needed, is a manual database job.
+
+## 4. AI calls
+
+All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k), and a check of `stop_reason`. Never send `temperature`.
+
+1. **Parse** (free text → Recipe):
+   - One streamed Messages call with a strict `output_config.format` JSON schema. The schema has no nullable or union fields (sentinels instead) and sets `additionalProperties: false` everywhere.
+   - `thinking: {type: "adaptive", display: "summarized"}`, so progress lines stream (§6).
+   - Prompt rules:
+     - Keep the Author's wording and every author note.
+     - Fix basic grammar without changing intent.
+     - Every number and ingredient, group or Equipment mention becomes a placeholder; no digits outside placeholders.
+     - Prefer cups over ml.
+     - One °F temperature reference.
+     - A cookie or baking sheet maps to the 13×18 half sheet.
+     - Item names carry no state words ("hot water" → Water, prep "hot").
+     - No bold or italic.
+     - A duration placeholder replaces its whole phrase, article included.
+     - Return plurals.
+     - Pick a Category from the supplied existing list, and propose a new one only when none fits.
+   - Takes about 40–80 s.
+2. **Weight lookups**, one call per ingredient that needs one, run after the parse:
+   - Which ingredients:
+     - Liquids with a volume and no weight. Water is arithmetic.
+     - In reverse, weighed ingredients with no volume.
+   - Never replaces a value the Author wrote.
+   - Step 1: Chat Completions with the Gateway's `vercel:parallel_search` (`mode: "fast"`), `tool_choice: "required"`, and strict JSON `{grams_per_cup, source_url, basis}`. Search is free until 2027-01-31, then about $0.005 per search.
+   - Step 2, if search fails: strict JSON picking the most similar row of the King Arthur weight chart (enum of row names, preferring the same ingredient). This never blocks publishing.
+3. **Revisions:**
+   - Beginner and Expert are two independent calls, **in parallel**.
+   - Input: the Hobbyist method with placeholders, plus what each placeholder renders as. Output: `method: [{text, substeps[]}]`.
+   - Rules: keep every placeholder, no digits, add nothing new (explain, clarify, split, merge or cut only). Beginner explains techniques and why; Expert is terse.
+4. **Checks** (code, not AI):
+   - Parse: placeholders all defined and all used, targets valid, no stray digits, at most one volume measure, and no ingredient named in a step without a reference.
+   - Revisions: exactly the same placeholder set as Hobbyist, no stray digits.
+
+## 5. Scaling
+
+Scaling is arithmetic at publish, never AI. Revisions use references, so all three levels show scaled numbers from the same stored scale.
+
+- **Factors:** ½× and 2×, plus 1×. Every amount and fraction reference scales evenly. Yield scales by the same factor. Fixed amounts, temperatures and durations don't scale unless the Author overrides them.
+- **Rounding:**
+  - Grams to whole grams, or one decimal under 10 g.
+  - tsp/tbsp to the nearest ⅛ tsp, switching units when cleaner.
+  - Cups to the nearest ¼ or ⅓, whichever is closer.
+  - Under ¼ cup, spoons only, rounded to the nearest ¼ tbsp, with no grams.
+  - Always fractions, never decimals.
+- **Eggs:** a fractional count gets a hint ("1½ large eggs: whisk 2, use 75 g", about 50 g per egg). The hint is dropped when the Author's line already says what the rest is for.
+- **Pans:**
+  - Families never cross:
+    - Rectangular: 8×8, 9×9, 9×13, 13×18 half sheet.
+    - Round: 8", 9".
+    - Loaf: 9×5.
+  - Pick the same-family pan within ±10% of factor × base area.
+  - At 2× with no single-pan match: two of the original pan, with no warning.
+  - At ½× with no match: that scale is unavailable, with a reason.
+  - A half sheet keeps the same sheet at ½× with no warning; 2× uses two sheets.
+  - Count-based items multiply; "other" items stay the same.
+- **Untested-scale warning:** shown when a scale's pan changed. An Author override for that scale removes the warning, and an override can make an unavailable scale available.
+
+## 6. Publishing (Author)
+
+**Route:** `/recipes/admin/new`. The Edit button on a recipe page opens the same wizard for that Recipe.
+
+**Wizard steps:** Paste → Check the reading → Compare versions → Scales → Photo & publish (prototype variant C).
+
+- **Phase 1** ("Read my recipe"): the parse, then the weight lookups. The Author then checks the reading.
+- **Phase 2** (from "Check the reading"):
+  - Beginner and Expert are written in parallel, with checks. A failing check is retried once with its errors fed back, then shown to the Author.
+  - ½× and 2× are computed.
+  - The Author compares the versions, sets the scales, adds the photo and publishes.
+
+**Running and progress:**
+- A publish runs as **one background task in FastAPI**, so it keeps going when the tab closes.
+- FastAPI streams the parse and saves Haiku's summarized progress lines to the Draft stage row as **one combined batch every 5 s**.
+- Once the JSON starts arriving, the progress shows counts in schema order: ingredients, links, steps.
+- The browser checks the Draft **every 5 s** and shows each stage's state: waiting, running with an estimate, done, or needs attention.
+
+**Check the reading: what the Author can edit:**
+- **Basics:** title, yield, headnote, Category (select, plus "New category…"), and the slug before first publish.
+- **Equipment:**
+  - Chips; pans have a size select.
+  - "Add equipment…" offers the rest of the list, plus "New item for the list…".
+  - × is disabled while any step at any level links to the item, and its tooltip names those steps.
+  - The base pan can be resized but not removed.
+- **Ingredients:** amount, item and notes. Looked-up values show their source and can be changed.
+- **Hobbyist steps:**
+  - Editable text, with references shown as coloured chips.
+  - A chip's target and fraction can be changed.
+- **Beginner and Expert:** never typed by the Author. "Rewrite" asks Haiku again and reruns the checks.
+
+**Issues panel:**
+- **Must fix**, which blocks Publish: missing yield; missing pan size.
+- **Check:**
+  - equipment not on the list (with "Add to list")
+  - looked-up weights
+  - an ingredient named without a reference
+  - a check still failing after the retry
+- **FYI:** a Revision made stale by Hobbyist edits.
+
+**Scales step:** the computed ½× and 2× with per-scale overrides for pan, bake time and oven temperature.
+
+**Failures:**
+- **Retries:**
+  - Timeouts, 429 and 5xx: retried twice (about 2 s, then 8 s, or `retry-after`).
+  - Schema-invalid output: retried once.
+- **Gateway outage:** provider failover is relied on. If every attempt fails, the stage shows "Couldn't reach the AI service" with Retry, and the Draft keeps finished work.
+- **Budget reached:** a 402 shows "AI budget reached for this month", with a link to Gateway billing.
+- **One Revision fails:** the other is kept, and only the failed one gets "Retry Beginner" or "Retry Expert".
+- **Stuck stage:** a `running` stage with no update for 60 s is marked failed and offers Retry.
+- **On startup:** FastAPI marks every `running` stage interrupted.
+- **Restarts wait:** deploys and certificate-renewal restarts wait up to about 3 min for running stages.
+- **Admin recipe list:** shows each Draft's state: "Reading…", "Ready to check", "Ready to publish" or "Needs attention". No emails.
+
+**Expected cost and time:** about $0.005–0.011 per publish, and about 1.5–2 min.
+
+## 7. Editing, unpublishing, Milestones
+
+- **Editing:**
+  - Edit opens the wizard at "Check the reading", filled from the stored Recipe.
+  - Changes go to a **Draft**. Readers see the live Recipe until "Publish changes", and the Draft can be discarded.
+  - "Paste" starts over from new text and runs the parse again.
+- **Rewrites:**
+  - Amount, pan, time and temperature edits flow through references, so they need no rewrite.
+  - Hobbyist wording changes make Beginner and Expert stale. "Publish changes" **rewrites stale Revisions automatically**, with checks.
+- **Scales:** recomputed after every edit. Overrides are kept, and flagged on the Scales step when the base value they override changed.
+- **Unpublish:** clears `published_at`. Everything is kept, and one click republishes. **No delete in the app.**
+- **Milestones:**
+  - Every publish saves one.
+  - The Admin area lists a Recipe's Milestones; each can be viewed and restored into the Draft. A restore publishes as a new Milestone.
+  - Replaced photos are kept for this.
+  - Supabase has no native version history, so this is built in the app.
+
+## 8. Reader pages
+
+**Home page, `/recipes`** (layout A):
+- A photo grid of published Recipes.
+- Cards show the photo, title, yield ("Makes 30") and bake time. A card without a photo shows a coloured block with the recipe's title.
+- Newest first, with an A–Z toggle.
+- Category chips filter the grid.
+- No search or tags in v1.
+- Responsive from 375 px to desktop, in the recipe page's style.
+
+**Recipe page, `/recipes/<slug>`** (layout D), one column on every screen:
+- Photo, title, headnote (hidden at Expert), and Makes/Pan.
+- Jump to method, Print, Keep screen on, and Edit when the Author is signed in.
+- Three sections, open by default:
+  - **Equipment.**
+  - **Ingredients:**
+    - The ½×/1×/2× control. An unavailable scale is disabled, with its reason on hover or tap.
+    - "Show grams", on by default. Off hides grams everywhere on the page.
+    - The untested-scale warning above the list.
+  - **Method:**
+    - The Expertise Level control, with the disclaimer at Beginner and Expert: "AI-written from the Hobbyist version. Amounts, times and temperatures are unchanged."
+    - Step cards "N of M", with sub-steps N.1 and N.2.
+    - Each card has "You'll need" chips at full ingredient-list detail:
+      - An ingredient appears once, on the first step that names it.
+      - An ingredient never named in a step appears on the first step that names its group.
+      - Group names never appear.
+      - Fractional uses appear at every step with their own amount.
+
+**Display rules:**
+- **Weighed solids:** grams first, volume in parentheses.
+- **Liquids:** volume first, grams in parentheses.
+- **tsp and tbsp:** never shown with grams.
+- **Countables:** shown as a count.
+- **Volumes:** cups, tbsp and tsp, never ml.
+- **Temperatures:** stored in °F. °C is computed, with oven temperatures rounded to the nearest 10.
+- **Ranges:** shown only when the max differs from the min.
+- **No more than two kinds of measure** on one line.
+
+**Reader choices** (level, scale, grams) aren't remembered. Shared links open Hobbyist at 1×.
+
+## 9. Photos
+
+- **Upload:** browser → FastAPI → a public Supabase Storage bucket. Only the Author uploads.
+  - Accepts JPEG, PNG, WebP and HEIC, up to 20 MB. Larger uploads are rejected before the body is read.
+- **Processing:** Pillow plus a HEIC plugin, run off the request loop.
+  - Saves two WebP files: about 1600 px on the long edge for the recipe page, and about 600 px for cards.
+  - No original is kept, and nothing is cropped on save.
+- **Names and caching:** a random file name per upload, with `Cache-Control: public, max-age=31536000, immutable`. A replaced photo always gets a new name; old files stay for Milestones.
+- **Storage limit:** the Admin area shows Storage used and warns at 80% of 1 GB, about 2,800 photos at an estimated 360 KB each.
+
+## 10. Author sign-in and Admin
+
+- **Sign-in:** Supabase Auth, email and password, **plus TOTP**.
+  - Sign-ups are off; the Author's user is created by hand.
+  - The session lasts until sign-out, and MFA is required on each new sign-in.
+- **Admin area:** `/recipes/admin`, with sign-in at `/recipes/admin/login`. It's `noindex` and never linked from Reader pages.
+- **FastAPI token check:**
+  - The Bearer token is verified locally against the project JWKS: ES256, `iss`, `aud = authenticated`, `exp`.
+  - It requires `aal2` and `sub == AUTHOR_USER_ID`.
+- **Supabase settings:** the Site URL is `https://www.sinhanishant.com/recipes`. Password reset uses Supabase's built-in email.
+
+## 11. Sharing and search
+
+FastAPI serves `index.html` for recipe paths with these filled in:
+- **Title:** for example "Pão de Queijo · Recipes · Nishant Sinha".
+- **Description:** the headnote, or the first line when there's no headnote.
+- **Open Graph and Twitter tags:** the 1600 px photo, or a fixed site image.
+- **schema.org `Recipe` JSON-LD**, from the Hobbyist version.
+- **Canonical URL:** `https://www.sinhanishant.com/recipes/<slug>`.
+
+FastAPI also generates `sitemap.xml` (home plus published Recipes). `robots.txt` disallows `/recipes/admin` and `/recipes/api`. Unknown or unpublished slugs get a friendly 404 with a link to `/recipes`.
+
+## 12. Abuse protection
+
+Everything is enforced in FastAPI:
+- **Reader API:** about 60 requests a minute per IP, with 429 beyond. Static files and photos aren't counted.
+- **Admin:**
+  - Auth plus TOTP, with Supabase's built-in sign-in limits.
+  - Publishing capped at about 10 runs an hour.
+  - Uploads capped as in §9.
+- **Large floods:** an accepted v1 risk. The CPU-credit alarm (§13) flags them, and a CDN in front is the later fix.
+- **For the future Reader chat** (not built in v1; designs must not prevent it):
+  - 30 messages per IP a day.
+  - An app-level daily spend cap.
+  - A plain message when a cap is hit.
+  - It will need streaming from FastAPI, which this setup allows.
+
+## 13. Operations
+
+- **Supabase pause:** no keep-alive job. A quiet week may pause the project, which is accepted.
+- **Backups:** none in v1 (deferred). Supabase's free plan has none, so **there is no copy of the data outside Supabase.** The later options were costed: our own dumps plus Lightsail snapshots at under about $1/month, or Supabase Pro at about $25/month.
+- **Updates:** `unattended-upgrades` for security patches, with no automatic reboot; the Author reboots by hand.
+- **Monitoring:**
+  - A free uptime monitor checks `https://www.sinhanishant.com` and the FastAPI health endpoint, alerting by email.
+  - A daily certificate-expiry check emails at 14 days left.
+  - A Lightsail alarm fires on low CPU burst credits.
+- **Logs:**
+  - journald on the server, plus the **CloudWatch agent** shipping them to CloudWatch Logs (us-east-1).
+  - The agent uses an IAM user with only `CloudWatchAgentServerPolicy`, with its key readable only by root.
+  - Retention: about 30 days, set at build time.
+- **AI spend:** a $10/month AI Gateway team budget. Credits were bought on 2026-12-05.
+
+## 14. Repo, development, deploys
+
+- **Repo:** **Recipes**, a private GitHub monorepo:
+  - `api/`: FastAPI, which serves everything.
+  - `web/`: the React + TypeScript recipes app, with Tailwind CSS, Vite `base: '/recipes/'` and router basename `/recipes`.
+  - `site/`: the personal site, moved from `baking-streak`.
+  - `docs/`: this spec.
+  - `CONTEXT.md`: the glossary.
+- **Local development:**
+  - The Vite dev server proxies `/recipes/api` to a local uvicorn.
+  - A second free Supabase project, `recipes-dev`.
+  - `.env` is gitignored.
+  - Fix python.org Python's TLS certificates.
+- **Releases:**
+  - No staging. GitHub Actions deploys on every push to `main` over SSH, with a deploy key kept as a GitHub secret. The Lightsail firewall allows SSH from GitHub's runner ranges.
+  - Deploy script steps:
+    1. Pull.
+    2. Build `web` and `site`.
+    3. Install `api` packages.
+    4. Apply Supabase CLI migrations, tested on `recipes-dev` first.
+    5. Wait up to about 3 min for running publishes.
+    6. Restart.
+  - Rollback means deploying the previous commit.
+- **Cut-over:**
+  1. The server serves both sites.
+  2. Point `www` A/AAAA at the static IP.
+  3. Retire the Vercel project `baking-streak` (the Author does this).
+- **Tracker:** the planning tickets move to GitHub Issues.
+
+## 15. Costs
+
+| Item | Monthly |
+|---|---|
+| Lightsail $12 instance (static IP free while attached) | $12 |
+| Supabase (free plan) | $0 |
+| AI Gateway: about $0.005–0.011 per publish, plus about $0.002 per weight lookup | Capped by the $10 budget |
+| Gateway web search | Free until 2027-01-31, then about $0.005 per search |
+| CloudWatch Logs | Likely $0 (expected well under the free tier; unconfirmed) |
+
+## 16. Check first during the build
+
+These are unconfirmed and can only be tested on the real setup:
+
+1. FastAPI on Lightsail reaches Supabase's direct connection over IPv6. If it doesn't, use the session pooler.
+2. A publish keeps running after the tab closes, and the 5 s progress batches arrive as designed.
+3. Uvicorn TLS plus certbot webroot renewal, and the deploy hook restart, work together.
+4. GitHub Actions can reach the server over SSH (IPv4) with the firewall rules.
+5. Whether normal traffic is enough to stop Supabase pausing the project. Watch for its warning email.
+6. The parse prompt fix for duration references (the whole phrase, article included) hasn't been re-run.
+
+## Sources
+
+The planning record: tickets, research and prototypes. It is currently in the project folder at `.scratch/recipes-v1/`, outside this repo:
+
+- `map.md`: the decision index.
+- `issues/`: one file per decision, with reasoning and answers.
+- `research/`: AI Gateway, Supabase, Lightsail, liquid densities, and the King Arthur weight chart (`king-arthur-weight-chart.json`, needed by the lookup fallback).
+- `prototypes/`:
+  - `revision-prompts/`: parse and Revision prompts and schemas.
+  - `parse-streaming/`: progress timing.
+  - `liquid-lookup/`
+  - `reader-page/`: layout D.
+  - `publishing-flow/`: variant C.
+  - `browsing/`: layout A.
+
+The prompts and schemas in `prototypes/revision-prompts/PROTOTYPE_revision_prompts.py`, and the King Arthur JSON, are the starting point for `api/`.
