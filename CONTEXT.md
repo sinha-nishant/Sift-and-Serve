@@ -43,7 +43,7 @@ One instruction in the Method. A Step may have one level of Sub-steps; no deeper
 A structured value embedded in Step text, rendered by the app rather than typed as prose. Every number and every mention of an ingredient, Ingredient group or piece of Equipment in a Step, a prep note or a Substitution note is a Reference (everyday items that aren't Equipment stay plain words). Kinds: ingredient (whole line, or a fraction of it shown as an amount), group, equipment, temperature, duration, fixed amount (a measured quantity that isn't an ingredient and never scales, e.g. water for a double boiler), and size (a length in inches that never scales, e.g. "1-inch cubes", "roll to ¼ inch").
 
 **Equipment**
-Tools from a predefined list only: baking pans (the Standard pans, muffin tin, cookie sheet, bundt, tube, springform) and tools (food scale, stand mixer, hand mixer, food thermometer, sieve, cooling rack, parchment paper). Each has an optional size. Steps refer to Equipment by name; the size lives only in the list. Everyday items (bowls, pots, saucepans, whisks) are not Equipment: they're plain words in Steps. The list grows only when the Author adds to it, choosing whether the new item is a pan, a counted item (like a muffin tin) or another tool.
+Tools from a predefined list only: baking pans (the Standard pans, muffin tin, cookie sheet, bundt, tube, springform) and tools (food scale, stand mixer, hand mixer, food thermometer, sieve, cooling rack, parchment paper). Each has an optional size. Steps refer to Equipment by name; the size lives only in the list. When a scale uses two of an item, its References read in the plural ("the two 9×13 pans"). Everyday items (bowls, pots, saucepans, whisks) are not Equipment: they're plain words in Steps. The list grows only when the Author adds to it, choosing whether the new item is a pan, a counted item (like a muffin tin) or another tool.
 
 **Base pan**
 The pan a Recipe bakes in, with its size: a shaped pan, or a counted pan such as a muffin tin (sized in cups). Every Recipe that bakes in a pan names one; a Recipe with no pan (frosting, ganache, a sauce) is marked "No pan" and its pan is never scaled.
@@ -55,13 +55,16 @@ Optional introductory paragraph by the Author at the top of a Recipe. Free text,
 **Expertise Level**
 The Reader-selected setting that controls how a Recipe's steps are worded. Same recipe, different verbosity — not a change in difficulty. One of:
 - **Hobbyist** — the default; the Author's own wording.
-- **Beginner** — an AI rewrite of Hobbyist in plainer language with more thorough steps.
-- **Expert** — an AI rewrite of Hobbyist with concise steps that skip what an expert already knows.
+- **Beginner** — an AI rewrite of Hobbyist for someone who bakes about once a year and has never made this item: plainer language, more thorough steps, doneness cues where Hobbyist's are missing or vague, and warnings about common beginner mistakes (overmixing, frosting before it has cooled, overwhipping, how far and how to soften butter, telling when a ganache is splitting). It assumes the Reader has no food thermometer, so its cues are things to see, feel or time.
+- **Expert** — an AI rewrite of Hobbyist with concise steps that skip what an expert already knows. It never drops a safety warning or a doneness cue.
 
 _Avoid_: "difficulty", "difficulty selector", "skill level", "hobby/pro".
 
 **Revision**
-The Beginner or Expert rewording of a Recipe's Method, produced by AI from the Hobbyist version when the Recipe is published, and stored with it. Only the Method changes; a Revision may split, merge, or re-nest Steps (e.g. add Sub-steps for Beginner, flatten them for Expert) but must keep every reference intact. Everything else is shared.
+The Beginner or Expert rewording of a Recipe's Method, produced by AI from the Hobbyist version when the Recipe is published, and stored with it. Only the Method changes; a Revision may split, merge, or re-nest Steps (e.g. add Sub-steps for Beginner, flatten them for Expert) but must keep every reference intact. Everything else is shared. A Revision is rewritten only when the Hobbyist Steps change; edits to ingredients and their amounts reach it through References, so its text stays the same.
+
+**Revision note**
+The Author's saved instruction for one Revision level (e.g. "don't tell them to sift the flour"). Kept across later edits and sent with every rewrite of that level, so the Author never has to repeat it. The Author shapes a Revision only through Revision notes, never by typing its text.
 _Avoid_: "difficulty revision", "version".
 
 **Processing**
@@ -106,6 +109,12 @@ One of a fixed set of pan sizes Scaling may pick from: 8×8, 9×9, 9×13, 13×18
 
 **Untested-scale warning**
 Notice shown to Readers on a scaled version whose pan changed, saying the Recipe wasn't tested at that scale. Suppressed when the Author has overridden that scale.
+
+**Thermometer warning**
+Notice shown to a Reader who picks Beginner on a Recipe whose Equipment includes a food thermometer, saying the Recipe needs one. It doesn't block anything.
+
+**Sources**
+The list of citations a Reader sees for values or tips the Author didn't write: looked-up weights, and the pages Beginner tips drew on.
 
 **AI-generated disclaimer**
 Notice shown beside the Expertise Level control when Beginner or Expert is selected, stating the text was AI-generated from the Hobbyist version.

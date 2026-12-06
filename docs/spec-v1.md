@@ -53,7 +53,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
 
 - **Recipe:**
   - `title` (required)
-  - `slug`: permanent, set at first publish and editable only before it
+  - `slug`: permanent, set at first publish and editable only before it; unique across every Recipe in every state (a clash suggests `brownies-2`)
   - `headnote` (optional free text, hidden at Expert; stored exactly as the Author wrote it, never touched by AI)
   - `yield` (required): quantity + unit word with plural; the unit is pieces, servings, an amount or whole items
   - `times`: prep, bake, rest (optional)
@@ -123,10 +123,21 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
 3. **Revisions:**
    - Beginner and Expert are two independent calls, **in parallel**.
    - Input: the Hobbyist method with placeholders, plus what each placeholder renders as. Output: `method: [{text, substeps[]}]`.
-   - Rules: keep every placeholder, no digits, add nothing new (explain, clarify, split, merge or cut only). Beginner explains techniques and why; Expert is terse.
+   - Rules: keep every placeholder, no digits, no new ingredients, Equipment or amounts (explain, clarify, split, merge or cut only).
+   - **Beginner** writes for someone who bakes about once a year and has never made this item. It explains techniques and why, adds doneness cues where Hobbyist's are missing or vague (things to see, feel or time: it assumes no food thermometer), and warns about common beginner mistakes (overmixing, frosting before cooling, overwhipping, softening butter, a splitting ganache). It may add new duration and size References, never ingredient, amount, Equipment or temperature ones; the check allows those two kinds at Beginner only, and Compare versions highlights each new one for the Author. It is given a web search on common mistakes for the item, and cites the pages it used. Its prompt (v2, tuned from the Author's review) also:
+     - keeps every instruction, warning and target the Author wrote, unchanged ("cool to room temperature or lukewarm" never becomes "cool completely");
+     - names and explains every technique the first time it appears (double boiler, blooming, folding…);
+     - carries a standing list of beginner mistakes: scooping flour, overmixing, over-beating eggs, eggs into a hot mixture, water in melting chocolate, glass holding heat, frosting too early, overwhipping cream, softening butter, a splitting ganache, the oven door and overbaking;
+     - never asks the Reader to touch food to their skin or taste it to judge temperature;
+     - adds no steps (no chilling, freezing or resting), ingredients, amounts, tools or fixes ("add more flour"), except one optional microwave "Tip:" where the recipe melts chocolate or butter;
+     - when the Author makes a tool optional, says how to manage without it using everyday items;
+     - keeps sentences short (about 15 words, never over 25).
+   - The Beginner model is chosen by a small eval (§16).
+   - **Expert** is terse, but never drops a safety warning or a doneness cue.
+   - Each level's saved **Revision notes** are sent with every rewrite of that level.
 4. **Checks** (code, not AI):
    - Parse: placeholders all defined and all used, targets valid, no stray digits (the Headnote excepted), the Headnote identical to the Author's text, at most one volume measure, and no ingredient named in a step without a reference.
-   - Revisions: exactly the same placeholder set as Hobbyist, no stray digits.
+   - Revisions: exactly the same placeholder set as Hobbyist (Beginner may add duration and size ones), no stray digits, no numbers written as words next to a unit ("two minutes", "half an hour"), no banned words (fridge, chill, freeze, wrist, lip, taste it), a microwave mention only inside a "Tip:", and sentences no longer than 25 words.
 
 ## 5. Scaling
 
@@ -149,7 +160,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - **Counted Base pan** (muffin tin): 2× uses two tins; ½× uses half the cups ("6 cups of a 12-cup tin"). No untested-scale warning.
   - **No pan:** the pan part of Scaling is skipped; amounts and yield still scale, and there's no untested-scale warning.
   - Pick the same-family pan within ±10% of factor × base area.
-  - At 2× with no single-pan match: two of the original pan, with no warning.
+  - At 2× with no single-pan match: two of the original pan, with no warning. Equipment References then read in the plural ("the two 9×13 pans"), and the Method opens with a note generated from the scale, not by AI: "Divide the batter evenly between the two pans." The same applies to two half sheets or two muffin tins.
   - At ½× with no match: that scale is unavailable, with a reason.
   - A half sheet keeps the same sheet at ½× with no warning; 2× uses two sheets.
   - Count-based items multiply; "other" items stay the same.
@@ -186,7 +197,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Hobbyist steps:**
   - Editable text, with references shown as coloured chips.
   - A chip's target and fraction can be changed.
-- **Beginner and Expert:** never typed by the Author. "Rewrite" asks Haiku again and reruns the checks.
+- **Beginner and Expert:** never typed by the Author. "Rewrite" asks Haiku again, with an optional instruction, and reruns the checks. The instruction is saved as a **Revision note** for that level and shown as a list the Author can edit or remove; every later rewrite of that level includes them.
 
 **Issues panel:**
 - **Must fix**, which blocks Publish: missing yield; a Base pan without a size (unless the Recipe is marked No pan).
@@ -221,7 +232,9 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - "Paste" starts over from new text and runs the parse again.
 - **Rewrites:**
   - Amount, pan, time and temperature edits flow through references, so they need no rewrite.
-  - Hobbyist wording changes make Beginner and Expert stale. "Publish changes" **rewrites stale Revisions automatically**, with checks.
+  - Ingredient and amount edits never trigger a rewrite: Revisions keep their text and show the new values through References.
+  - Swapping an ingredient's item (butter → coconut oil) is also no trigger; the Author edits the Hobbyist Steps if the wording should change, which makes the Revisions stale.
+  - Hobbyist Step changes make Beginner and Expert stale. "Publish changes" **rewrites stale Revisions automatically**, with checks.
   - If a rewrite still fails its checks after the retry, **nothing goes live**: the Recipe shows "Needs attention", and Readers keep the previous live Recipe until the Author rewrites again and publishes.
 - **Scales:** recomputed after every edit. Overrides are kept, and flagged on the Scales step when the base value they override changed.
 - **Unpublish:** sets `state` to `unpublished`. Everything is kept, and one click republishes what was last live, saving no Milestone; the Recipe keeps its `first_published_at` place in "newest first". If it has pending changes, Republish says "This Recipe has pending changes" and asks whether to publish them or the last live version. **No delete in the app.**
@@ -252,7 +265,9 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
     - The ½×/1×/2× control. An unavailable scale is disabled, with its reason on hover or tap.
     - "Show grams", on by default. Off hides grams everywhere on the page.
     - The untested-scale warning above the list.
+    - **Sources** under the list: each looked-up gram value has a small marker, and the line names and links each source ("Weights for whole milk: USDA FoodData Central"). Values the Author wrote get none.
   - **Method:**
+    - At Beginner, a non-blocking **thermometer warning** when the Equipment includes a food thermometer, and a **Sources** line under the Method listing the pages Beginner's tips drew on.
     - The Expertise Level control, with the disclaimer at Beginner and Expert: "AI-written from the Hobbyist version. Amounts, times and temperatures are unchanged."
     - Step cards "N of M", with sub-steps N.1 and N.2.
     - Each card has "You'll need" chips at full ingredient-list detail:
@@ -385,6 +400,7 @@ These are unconfirmed and can only be tested on the real setup:
 4. GitHub Actions can reach the server over SSH (IPv4) with the firewall rules.
 5. Whether normal traffic is enough to stop Supabase pausing the project. Watch for its warning email.
 6. The parse prompt fix for duration references (the whole phrase, article included) hasn't been re-run.
+7. Beginner model choice: seven models were compared with web search; Opus 5.5 read best and Haiku 5.5 was about 1/30th the cost. The final pick comes from the Beginner eval (prototype `beginner-models/eval/` on the `prototypes` branch): the Author's own 6–10 recipes, automatic rule checks, and the Author's blind review of each output.
 
 ## Sources
 
