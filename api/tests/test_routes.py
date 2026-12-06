@@ -1,0 +1,92 @@
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from recipes_api.main import create_app
+
+INDEX_HTML = '<!doctype html><html><body><div id="root"></div></body></html>'
+ASSET_JS = "console.log('recipes')"
+IMMUTABLE = "public, max-age=31536000, immutable"
+
+
+@pytest.fixture
+def web_dist(tmp_path: Path) -> Path:
+    """A stand-in for `web/dist`, the output of `npm run build`."""
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text(INDEX_HTML)
+    (tmp_path / "assets" / "index-abc123.js").write_text(ASSET_JS)
+    return tmp_path
+
+
+@pytest.fixture
+def client(web_dist: Path) -> TestClient:
+    return TestClient(create_app(web_dist=web_dist))
+
+
+def test_health_returns_ok_json(client: TestClient) -> None:
+    response = client.get("/recipes/api/health")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert response.json() == {"status": "ok"}
+
+
+def test_unknown_api_path_is_a_json_404_not_the_web_app(client: TestClient) -> None:
+    response = client.get("/recipes/api/nope")
+
+    assert response.status_code == 404
+    assert response.headers["content-type"] == "application/json"
+
+
+@pytest.mark.parametrize(
+    "path", ["/recipes", "/recipes/", "/recipes/brownies", "/recipes/admin/login"]
+)
+def test_web_app_paths_return_index_html_uncached(client: TestClient, path: str) -> None:
+    response = client.get(path)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert response.text == INDEX_HTML
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_hashed_assets_are_cached_for_a_year(client: TestClient) -> None:
+    response = client.get("/recipes/assets/index-abc123.js")
+
+    assert response.status_code == 200
+    assert response.text == ASSET_JS
+    assert response.headers["cache-control"] == IMMUTABLE
+
+
+def test_revalidated_assets_keep_their_cache_header(client: TestClient) -> None:
+    etag = client.get("/recipes/assets/index-abc123.js").headers["etag"]
+
+    response = client.get("/recipes/assets/index-abc123.js", headers={"If-None-Match": etag})
+
+    assert response.status_code == 304
+    assert response.headers["cache-control"] == IMMUTABLE
+
+
+def test_missing_asset_is_a_404_not_index_html(client: TestClient) -> None:
+    response = client.get("/recipes/assets/missing.js")
+
+    assert response.status_code == 404
+    assert "cache-control" not in response.headers
+
+
+def test_assets_cannot_escape_the_assets_folder(client: TestClient) -> None:
+    response = client.get("/recipes/assets/..%2Findex.html")
+
+    assert response.status_code == 404
+
+
+def test_web_app_paths_explain_a_missing_build(tmp_path: Path) -> None:
+    client = TestClient(create_app(web_dist=tmp_path / "missing"))
+
+    response = client.get("/recipes")
+
+    assert response.status_code == 503
+    assert "npm run build" in response.text
+    # The API works without a web build (local development uses the Vite dev server).
+    assert client.get("/recipes/api/health").status_code == 200

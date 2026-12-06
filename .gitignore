@@ -18,8 +18,17 @@ Recipe Website Concept.rtf
 # Build and dependency output
 node_modules/
 dist/
+*.tsbuildinfo
+*.local
+*.log
+
+# Python
 __pycache__/
 .venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
 
 # Editor
 .idea/
