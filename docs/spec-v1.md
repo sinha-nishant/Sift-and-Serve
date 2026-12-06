@@ -39,8 +39,7 @@ direct connection, IPv6      (browser loads photos     (FastAPI only; key never
 - **Access:** AWS Systems Manager, not SSH. The server is a hybrid managed node (SSM Agent, registered with a hybrid activation). The Author connects with Session Manager (about $0.05 a session); deploys use Run Command (about $0.002 each). Once the agent is registered and working, port 22 is closed in the Lightsail firewall, leaving 80 and 443.
 - **Domain:** `www` gets A and AAAA records pointing at the static IP. The bare domain keeps Squarespace's 301 to `www`. Vercel hosts nothing: the `baking-streak` project is retired after the cut-over (§14).
 - **HTTPS without a web server:**
-  - Uvicorn listens on 443 with a Let's Encrypt certificate, and on 80 only to redirect to HTTPS.
-  - systemd grants `AmbientCapabilities=CAP_NET_BIND_SERVICE`, so nothing runs as root.
+  - The app container runs FastAPI as a non-root user (uid 10001, all capabilities dropped, read-only filesystem). Uvicorn listens on 8443 with the Let's Encrypt certificate and on 8080 only to redirect to HTTPS and serve the ACME challenge; Docker publishes host 443 and 80 to them, over IPv4 and IPv6. Docker's `unless-stopped` restart policy starts it at boot and after a crash. Setup lives in `ops/`.
   - Certbot (Let's Encrypt) runs in webroot mode, with FastAPI serving `/.well-known/acme-challenge/`. Its timer renews automatically at 30 days left, and a deploy hook restarts FastAPI after renewal, following the restart rule in §7. No AWS Certificate Manager: it can't install a renewed certificate on the server by itself.
   - Accepted: any restart briefly takes down both sites, and static files share FastAPI's workers.
 - **Database:**
