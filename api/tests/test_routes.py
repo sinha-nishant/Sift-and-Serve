@@ -113,3 +113,16 @@ def test_web_app_paths_explain_a_missing_build(tmp_path: Path) -> None:
     assert "npm run build" in response.text
     # The API works without a web build (local development uses the Vite dev server).
     assert client.get("/recipes/api/health").status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/recipes/admin", "/recipes/admin/", "/recipes/admin/login"])
+def test_admin_pages_are_noindex(client: TestClient, path: str) -> None:
+    response = client.get(path)
+
+    assert response.status_code == 200
+    assert response.headers["x-robots-tag"] == "noindex"
+
+
+@pytest.mark.parametrize("path", ["/recipes", "/recipes/brownies", "/recipes/administer-cake"])
+def test_reader_pages_are_indexable(client: TestClient, path: str) -> None:
+    assert "x-robots-tag" not in client.get(path).headers

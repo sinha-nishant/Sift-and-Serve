@@ -1,4 +1,4 @@
-"""Database fixtures. Tests that need Postgres run against recipes-dev, never production.
+"""Fixtures for tests that use recipes-dev (never production): its database and its Auth.
 
 The URLs come from the environment, or else from the repo's `.env` (read here, not put in
 os.environ, so other tests and the servers they start don't see them). Without either, the
@@ -38,3 +38,14 @@ def conn(db_url: DatabaseUrl) -> Iterator[psycopg.Connection[Any]]:
     with psycopg.connect(db_url, connect_timeout=10, sslmode="require") as conn:
         with conn.transaction(force_rollback=True):
             yield conn
+
+
+@pytest.fixture(scope="session")
+def supabase_env() -> Mapping[str, str]:
+    """recipes-dev's Supabase settings (test_auth_supabase.py), or skip."""
+    env = _env()
+    names = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "AUTHOR_USER_ID"]
+    missing = [name for name in names if not env.get(name)]
+    if missing:
+        pytest.skip(f"set {', '.join(missing)} (recipes-dev) in .env")
+    return {name: env[name] for name in names}

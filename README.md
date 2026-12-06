@@ -37,6 +37,19 @@ To run the production build the way the server does, `cd web && npm run build`, 
 uvicorn as above and open http://127.0.0.1:8000/recipes. FastAPI serves `web/dist`
 (`WEB_DIST_DIR` overrides the path).
 
+## Admin sign-in
+
+The Admin area is `/recipes/admin` (sign-in at `/recipes/admin/login`): the Author's Supabase
+Auth account, email and password, then a TOTP code (set up from a QR code on the first sign-in).
+The web app gets the project URL and publishable key from `/recipes/api/auth-config`, so
+`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `AUTHOR_USER_ID` in `.env` are all it needs.
+FastAPI checks every `/recipes/api/admin/...` request itself (`api/src/recipes_api/auth.py`):
+the token must verify against the project's JWKS (fetched over HTTPS, so step 2 of the setup
+above matters) and be the Author's at `aal2`. No token: 401; another user, or no TOTP yet: 403.
+
+`api/tests/test_auth_supabase.py` checks this against recipes-dev with a throwaway user it
+creates with `SUPABASE_SECRET_KEY` and deletes at the end.
+
 ## Database migrations
 
 The schema lives in `supabase/migrations/`, applied with the

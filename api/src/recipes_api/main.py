@@ -2,7 +2,7 @@
 
 The routing table lives in `create_app`, in this order:
 
-    /recipes/api/...     -> API (JSON)
+    /recipes/api/...     -> API (JSON); /recipes/api/admin/... needs the Author (auth.py)
     /recipes/assets/...  -> React build, hashed files, cached 1 year
     /recipes/...         -> React index.html, never cached
 
@@ -22,6 +22,8 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
 from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
+from recipes_api.admin import admin
+from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
 
 # The repo root, from api/src/recipes_api/main.py.
@@ -42,6 +44,23 @@ def health(request: Request) -> JSONResponse:
     return JSONResponse({"status": "unavailable", "database": "unreachable"}, status_code=503)
 
 
+@api.get("/auth-config")
+def auth_config(request: Request) -> JSONResponse:
+    """What the web app's Admin area needs to sign in with supabase-js. Both values are public
+    by design; served at run time so one build works with recipes-dev and production."""
+    auth: AdminAuth = request.app.state.auth
+    if auth.supabase_url is None or auth.publishable_key is None:
+        return JSONResponse({"detail": "Sign-in isn't configured on the server."}, 503)
+    return JSONResponse(
+        {"supabaseUrl": auth.supabase_url, "supabasePublishableKey": auth.publishable_key},
+        headers={"Cache-Control": NO_STORE},
+    )
+
+
+def is_admin_page(path: str) -> bool:
+    return path == "admin" or path.startswith("admin/")
+
+
 class HashedAssets(StaticFiles):
     """Vite's hashed build files: a changed file gets a new name, so cache it for a year."""
 
@@ -56,9 +75,12 @@ def create_app(
     web_dist: Path | None = None,
     acme_webroot: Path | None = None,
     database: Database | None = None,
+    auth: AdminAuth | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
+    if auth is None:
+        auth = AdminAuth.from_env(os.environ)
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:
@@ -77,7 +99,9 @@ def create_app(
         title="Recipes", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
     )
     app.state.database = database
+    app.state.auth = auth
 
+    app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(api, prefix="/recipes/api")
     app.include_router(acme_challenge_router(acme_webroot))
 
@@ -104,7 +128,11 @@ def create_app(
                 f"The web app isn't built: run `npm run build` in web/ ({web_dist}).",
                 status_code=503,
             )
-        return FileResponse(index_html, headers={"Cache-Control": NO_STORE})
+        headers = {"Cache-Control": NO_STORE}
+        if is_admin_page(path):
+            # The Admin area is never indexed (spec §10); the page also has a robots meta tag.
+            headers["X-Robots-Tag"] = "noindex"
+        return FileResponse(index_html, headers=headers)
 
     return app
 

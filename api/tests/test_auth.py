@@ -1,0 +1,258 @@
+"""The Admin API's token check (spec §10), with locally made keys and tokens: no network."""
+
+import base64
+import json
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import jwt
+import pytest
+from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi.testclient import TestClient
+
+from recipes_api.auth import AdminAuth, TokenVerifier
+from recipes_api.db import Database
+from recipes_api.main import create_app
+
+SUPABASE_URL = "https://project-ref.supabase.test"
+ISSUER = f"{SUPABASE_URL}/auth/v1"
+AUTHOR = "6f1c3d2a-0000-4000-8000-000000000001"
+SOMEONE_ELSE = "6f1c3d2a-0000-4000-8000-000000000002"
+KID = "test-key"
+# Admin auth needs no database.
+NO_DATABASE = Database(None)
+
+PRIVATE_KEY = ec.generate_private_key(ec.SECP256R1())
+OTHER_PRIVATE_KEY = ec.generate_private_key(ec.SECP256R1())
+
+
+def public_jwks(*keys: tuple[str, ec.EllipticCurvePrivateKey]) -> dict[str, Any]:
+    jwks = []
+    for kid, key in keys:
+        jwk: dict[str, Any] = jwt.algorithms.ECAlgorithm.to_jwk(key.public_key(), as_dict=True)
+        jwks.append({**jwk, "kid": kid, "alg": "ES256", "use": "sig"})
+    return {"keys": jwks}
+
+
+class CountingJwksClient(jwt.PyJWKClient):
+    """PyJWKClient with its HTTP fetch replaced, counting how often it would fetch."""
+
+    def __init__(self, jwks: dict[str, Any], **kwargs: Any) -> None:
+        super().__init__(f"{ISSUER}/.well-known/jwks.json", **kwargs)
+        self.jwks = jwks
+        self.fetches = 0
+
+    def fetch_data(self) -> Any:
+        self.fetches += 1
+        if self.jwk_set_cache is not None:
+            self.jwk_set_cache.put(self.jwks)
+        return self.jwks
+
+
+def claims(**overrides: Any) -> dict[str, Any]:
+    now = int(time.time())
+    base = {
+        "iss": ISSUER,
+        "aud": "authenticated",
+        "sub": AUTHOR,
+        "exp": now + 3600,
+        "iat": now,
+        "aal": "aal2",
+        "role": "authenticated",
+        "email": "author@example.com",
+        "session_id": "s-1",
+    }
+    return {k: v for k, v in {**base, **overrides}.items() if v is not None}
+
+
+def es256(payload: dict[str, Any], key: Any = PRIVATE_KEY, kid: str = KID) -> str:
+    return jwt.encode(payload, key, algorithm="ES256", headers={"kid": kid})
+
+
+@pytest.fixture
+def jwks_client() -> CountingJwksClient:
+    return CountingJwksClient(public_jwks((KID, PRIVATE_KEY)))
+
+
+@pytest.fixture
+def verifier(jwks_client: CountingJwksClient) -> TokenVerifier:
+    return TokenVerifier(SUPABASE_URL, jwks_client=jwks_client)
+
+
+@pytest.fixture
+def client(tmp_path: Path, verifier: TokenVerifier) -> TestClient:
+    auth = AdminAuth(verifier=verifier, author_user_id=AUTHOR)
+    return TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+
+
+def get_me(client: TestClient, token: str | None) -> Any:
+    headers = {"Authorization": f"Bearer {token}"} if token is not None else {}
+    return client.get("/recipes/api/admin/me", headers=headers)
+
+
+# The verifier on its own.
+
+
+def test_verifier_uses_the_projects_issuer_and_jwks_url() -> None:
+    verifier = TokenVerifier(SUPABASE_URL + "/")
+
+    assert verifier.issuer == ISSUER
+    assert verifier.jwks_url == f"{ISSUER}/.well-known/jwks.json"
+
+
+def test_a_valid_token_gives_its_claims(verifier: TokenVerifier) -> None:
+    assert verifier.verify(es256(claims()))["sub"] == AUTHOR
+
+
+def test_the_jwks_is_fetched_once_and_cached(
+    verifier: TokenVerifier, jwks_client: CountingJwksClient
+) -> None:
+    for _ in range(5):
+        verifier.verify(es256(claims()))
+
+    assert jwks_client.fetches == 1
+
+
+# The Admin API: 401 without a valid token.
+
+
+def test_no_token_is_401(client: TestClient) -> None:
+    response = get_me(client, None)
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_a_non_bearer_authorization_header_is_401(client: TestClient) -> None:
+    response = client.get("/recipes/api/admin/me", headers={"Authorization": "Basic abc"})
+
+    assert response.status_code == 401
+
+
+def hs256(payload: dict[str, Any]) -> str:
+    secret = "a-shared-secret-at-least-32-bytes-long"
+    return jwt.encode(payload, secret, algorithm="HS256", headers={"kid": KID})
+
+
+def unsigned(payload: dict[str, Any]) -> str:
+    def part(value: dict[str, Any]) -> str:
+        return base64.urlsafe_b64encode(json.dumps(value).encode()).rstrip(b"=").decode()
+
+    return f"{part({'alg': 'none', 'typ': 'JWT', 'kid': KID})}.{part(payload)}."
+
+
+BAD_TOKENS: dict[str, Callable[[], str]] = {
+    "garbage": lambda: "not-a-jwt",
+    "expired": lambda: es256(claims(exp=int(time.time()) - 60)),
+    "no exp": lambda: es256(claims(exp=None)),
+    "wrong issuer": lambda: es256(claims(iss="https://other-ref.supabase.test/auth/v1")),
+    "no issuer": lambda: es256(claims(iss=None)),
+    "anon audience": lambda: es256(claims(aud="anon")),
+    "no audience": lambda: es256(claims(aud=None)),
+    "signed by another key": lambda: es256(claims(), key=OTHER_PRIVATE_KEY),
+    "unknown key id": lambda: es256(claims(), kid="rotated-away"),
+    "HS256 (shared secret)": lambda: hs256(claims()),
+    "alg none": lambda: unsigned(claims()),
+    "no sub": lambda: es256(claims(sub=None)),
+}
+
+
+@pytest.mark.parametrize("make_token", BAD_TOKENS.values(), ids=BAD_TOKENS.keys())
+def test_an_invalid_token_is_401(client: TestClient, make_token: Callable[[], str]) -> None:
+    response = get_me(client, make_token())
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+# 403 for a valid token that isn't the Author's at aal2.
+
+
+def test_an_aal1_token_is_403(client: TestClient) -> None:
+    response = get_me(client, es256(claims(aal="aal1")))
+
+    assert response.status_code == 403
+    assert "two-factor" in response.json()["detail"]
+
+
+def test_a_token_without_aal_is_403(client: TestClient) -> None:
+    assert get_me(client, es256(claims(aal=None))).status_code == 403
+
+
+def test_another_users_token_is_403(client: TestClient) -> None:
+    response = get_me(client, es256(claims(sub=SOMEONE_ELSE)))
+
+    assert response.status_code == 403
+    assert "Author" in response.json()["detail"]
+
+
+def test_the_authors_aal2_token_is_accepted(client: TestClient) -> None:
+    response = get_me(client, es256(claims()))
+
+    assert response.status_code == 200
+    assert response.json() == {"user_id": AUTHOR, "email": "author@example.com"}
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_an_unknown_admin_path_is_still_401_without_a_token(client: TestClient) -> None:
+    # Unknown admin paths don't reveal what exists to someone who isn't signed in.
+    assert get_me(client, None).status_code == 401
+    assert client.get("/recipes/api/admin/nope").status_code == 401
+
+
+# When the check can't run.
+
+
+class UnreachableJwksClient(jwt.PyJWKClient):
+    def fetch_data(self) -> Any:
+        raise jwt.PyJWKClientConnectionError("Fail to fetch data from the url")
+
+
+def test_an_unreachable_jwks_is_503_not_401(tmp_path: Path) -> None:
+    verifier = TokenVerifier(
+        SUPABASE_URL, jwks_client=UnreachableJwksClient(f"{ISSUER}/.well-known/jwks.json")
+    )
+    auth = AdminAuth(verifier=verifier, author_user_id=AUTHOR)
+    client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+
+    assert get_me(client, es256(claims())).status_code == 503
+
+
+@pytest.mark.parametrize(
+    "env",
+    [{}, {"SUPABASE_URL": SUPABASE_URL}, {"AUTHOR_USER_ID": AUTHOR}],
+    ids=["neither", "no AUTHOR_USER_ID", "no SUPABASE_URL"],
+)
+def test_admin_routes_are_503_when_not_configured(tmp_path: Path, env: dict[str, str]) -> None:
+    auth = AdminAuth.from_env(env)
+    client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+
+    assert get_me(client, es256(claims())).status_code == 503
+
+
+# The public sign-in config for the web app.
+
+
+def test_auth_config_gives_the_web_app_the_project_url_and_publishable_key(
+    tmp_path: Path,
+) -> None:
+    env = {"SUPABASE_URL": SUPABASE_URL, "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_test"}
+    auth = AdminAuth.from_env(env)
+    client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+
+    response = client.get("/recipes/api/auth-config")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "supabaseUrl": SUPABASE_URL,
+        "supabasePublishableKey": "sb_publishable_test",
+    }
+
+
+def test_auth_config_is_503_when_not_configured(tmp_path: Path) -> None:
+    auth = AdminAuth.from_env({})
+    client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+
+    assert client.get("/recipes/api/auth-config").status_code == 503

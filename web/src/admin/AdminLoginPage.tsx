@@ -1,0 +1,257 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
+import { BASE_PATH } from '../basePath'
+import { errorMessage, signInStep, verifyTotp } from './signIn'
+import { getSupabase } from './supabase'
+import { AdminFrame, buttonClass, CodeField, ErrorText, inputClass, linkButtonClass } from './ui'
+
+type Step = 'loading' | 'password' | 'enrol' | 'verify' | 'forgot' | 'forgot-sent'
+
+type Enrolment = { factorId: string; qrCode: string; secret: string }
+
+// `/recipes/admin/login` (spec §10): email and password, then a TOTP code. On the first
+// sign-in, the Author sets up an authenticator app from a QR code instead. There is no sign-up.
+export function AdminLoginPage() {
+  const navigate = useNavigate()
+  const [supabase, setSupabase] = useState<SupabaseClient>()
+  const [step, setStep] = useState<Step>('loading')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [code, setCode] = useState('')
+  const [enrolment, setEnrolment] = useState<Enrolment>()
+
+  const goToNextStep = useCallback(
+    async (client: SupabaseClient) => {
+      const next = await signInStep(client)
+      if (next === 'done') navigate('/admin', { replace: true })
+      else setStep(next)
+    },
+    [navigate],
+  )
+
+  // Picks up where the Author left off: signed out, TOTP still to do, or already signed in.
+  useEffect(() => {
+    let cancelled = false
+    getSupabase()
+      .then(async (client) => {
+        if (cancelled) return
+        setSupabase(client)
+        await goToNextStep(client)
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setError(errorMessage(err))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [goToNextStep])
+
+  // Runs one action with the busy flag and error message handled.
+  async function run(action: (client: SupabaseClient) => Promise<void>) {
+    if (!supabase) return
+    setBusy(true)
+    setError('')
+    try {
+      await action(supabase)
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const signIn = (event: FormEvent) => {
+    event.preventDefault()
+    void run(async (client) => {
+      const { error } = await client.auth.signInWithPassword({ email, password })
+      if (error) throw error
+      setPassword('')
+      await goToNextStep(client)
+    })
+  }
+
+  const verify = (event: FormEvent) => {
+    event.preventDefault()
+    void run(async (client) => {
+      await verifyTotp(client, code)
+      navigate('/admin', { replace: true })
+    })
+  }
+
+  const startEnrolment = () =>
+    run(async (client) => {
+      // An earlier, unfinished set-up leaves an unverified factor: remove it and start again.
+      const factors = await client.auth.mfa.listFactors()
+      if (factors.error) throw factors.error
+      for (const factor of factors.data.all) {
+        if (factor.factor_type === 'totp' && factor.status === 'unverified') {
+          const { error } = await client.auth.mfa.unenroll({ factorId: factor.id })
+          if (error) throw error
+        }
+      }
+      const { data, error } = await client.auth.mfa.enroll({
+        factorType: 'totp',
+        friendlyName: 'Recipes',
+      })
+      if (error) throw error
+      setEnrolment({ factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret })
+    })
+
+  const finishEnrolment = (event: FormEvent) => {
+    event.preventDefault()
+    void run(async (client) => {
+      if (!enrolment) return
+      const { error } = await client.auth.mfa.challengeAndVerify({
+        factorId: enrolment.factorId,
+        code,
+      })
+      if (error) throw error
+      navigate('/admin', { replace: true })
+    })
+  }
+
+  const startOver = () =>
+    run(async (client) => {
+      await client.auth.signOut()
+      setEnrolment(undefined)
+      setCode('')
+      setStep('password')
+    })
+
+  const sendResetEmail = (event: FormEvent) => {
+    event.preventDefault()
+    void run(async (client) => {
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}${BASE_PATH}/admin/reset-password`,
+      })
+      if (error) throw error
+      setStep('forgot-sent')
+    })
+  }
+
+  const cancel = (
+    <button type="button" className={linkButtonClass} onClick={() => void startOver()}>
+      Cancel and sign out
+    </button>
+  )
+
+  return (
+    <AdminFrame title="Sign in">
+      <ErrorText error={error} />
+
+      {step === 'loading' && !error && <p className="text-stone-600">Loading…</p>}
+
+      {step === 'password' && (
+        <form className="space-y-4" onSubmit={signIn}>
+          <label className="block">
+            Email
+            <input
+              className={inputClass}
+              type="email"
+              name="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <label className="block">
+            Password
+            <input
+              className={inputClass}
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
+          <button className={buttonClass} disabled={busy}>
+            Sign in
+          </button>
+          <p>
+            <button
+              type="button"
+              className={linkButtonClass}
+              onClick={() => {
+                setError('')
+                setStep('forgot')
+              }}
+            >
+              Forgot your password?
+            </button>
+          </p>
+        </form>
+      )}
+
+      {step === 'verify' && (
+        <form className="space-y-4" onSubmit={verify}>
+          <CodeField value={code} onChange={setCode} />
+          <button className={buttonClass} disabled={busy}>
+            Verify
+          </button>
+          <p>{cancel}</p>
+        </form>
+      )}
+
+      {step === 'enrol' && !enrolment && (
+        <div className="space-y-4">
+          <p>Your account needs two-factor sign-in. Set up an authenticator app to continue.</p>
+          <button className={buttonClass} disabled={busy} onClick={() => void startEnrolment()}>
+            Set up authenticator app
+          </button>
+          <p>{cancel}</p>
+        </div>
+      )}
+
+      {step === 'enrol' && enrolment && (
+        <form className="space-y-4" onSubmit={finishEnrolment}>
+          <p>Scan this QR code with your authenticator app, then enter the code it shows.</p>
+          <img src={enrolment.qrCode} alt="QR code for your authenticator app" className="size-48" />
+          <p className="text-sm text-stone-600">
+            Can't scan it? Enter this key instead:{' '}
+            <code className="break-all">{enrolment.secret}</code>
+          </p>
+          <CodeField value={code} onChange={setCode} />
+          <button className={buttonClass} disabled={busy}>
+            Turn on two-factor sign-in
+          </button>
+          <p>{cancel}</p>
+        </form>
+      )}
+
+      {step === 'forgot' && (
+        <form className="space-y-4" onSubmit={sendResetEmail}>
+          <label className="block">
+            Email
+            <input
+              className={inputClass}
+              type="email"
+              name="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
+          <button className={buttonClass} disabled={busy}>
+            Email me a reset link
+          </button>
+          <p>
+            <button type="button" className={linkButtonClass} onClick={() => setStep('password')}>
+              Back to sign-in
+            </button>
+          </p>
+        </form>
+      )}
+
+      {step === 'forgot-sent' && (
+        <p>If that address has an account, a reset link is on its way. It opens this site.</p>
+      )}
+    </AdminFrame>
+  )
+}

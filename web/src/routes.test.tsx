@@ -48,3 +48,14 @@ test('an unknown /recipes path shows a not-found page linking home', async () =>
   expect(await screen.findByText('Page not found')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Recipes home' })).toHaveAttribute('href', '/recipes')
 })
+
+test.each(['/recipes', '/recipes/no-such-page'])('%s never links to the Admin area', async (path) => {
+  stubFetch(Promise.resolve(Response.json({ status: 'ok' })))
+
+  renderAt(path)
+
+  await screen.findByRole('heading')
+  const hrefs = screen.queryAllByRole('link').map((link) => link.getAttribute('href') ?? '')
+  expect(hrefs.filter((href) => href.includes('/admin'))).toEqual([])
+  expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
+})

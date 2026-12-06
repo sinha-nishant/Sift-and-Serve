@@ -1,9 +1,24 @@
 import type { RouteObject } from 'react-router'
-import { HelloPage } from './HelloPage'
+import { Home } from './Home'
 import { NotFound } from './NotFound'
 
 // Paths are relative to the router basename, BASE_PATH ('/recipes').
+// Admin pages load on demand, so Reader pages never download supabase-js.
 export const routes: RouteObject[] = [
-  { path: '/', element: <HelloPage /> },
+  { path: '/', element: <Home /> },
+  {
+    path: '/admin',
+    lazy: async () => ({ Component: (await import('./admin/AdminPage')).AdminPage }),
+  },
+  {
+    path: '/admin/login',
+    lazy: async () => ({ Component: (await import('./admin/AdminLoginPage')).AdminLoginPage }),
+  },
+  {
+    path: '/admin/reset-password',
+    lazy: async () => ({
+      Component: (await import('./admin/ResetPasswordPage')).ResetPasswordPage,
+    }),
+  },
   { path: '*', element: <NotFound /> },
 ]

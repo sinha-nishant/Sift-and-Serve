@@ -1,0 +1,268 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { BASE_PATH } from '../basePath'
+import { routes } from '../routes'
+
+// supabase-js is replaced by a fake that keeps the Author's sign-in state in memory.
+type Level = 'aal1' | 'aal2'
+type FakeFactor = { id: string; factor_type: 'totp'; status: 'verified' | 'unverified' }
+
+const auth = {
+  session: null as null | { access_token: string },
+  level: 'aal1' as Level,
+  factors: [] as FakeFactor[],
+  goodPassword: 'right-password',
+  goodCode: '123456',
+}
+
+const err = (message: string) => ({ message, name: 'AuthApiError' })
+const ok = <T,>(data: T) => Promise.resolve({ data, error: null })
+
+const fakeClient = {
+  auth: {
+    getSession: vi.fn(() => ok({ session: auth.session })),
+    signInWithPassword: vi.fn(({ password }: { email: string; password: string }) => {
+      if (password !== auth.goodPassword) {
+        return Promise.resolve({ data: {}, error: err('Invalid login credentials') })
+      }
+      auth.session = { access_token: 'aal1-token' }
+      auth.level = 'aal1'
+      return ok({})
+    }),
+    signOut: vi.fn(() => {
+      auth.session = null
+      return Promise.resolve({ error: null })
+    }),
+    resetPasswordForEmail: vi.fn(() => ok({})),
+    updateUser: vi.fn(() => ok({})),
+    onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: () => {} } } })),
+    mfa: {
+      getAuthenticatorAssuranceLevel: vi.fn(() =>
+        ok({
+          currentLevel: auth.level,
+          nextLevel: auth.factors.some((f) => f.status === 'verified') ? 'aal2' : auth.level,
+        }),
+      ),
+      listFactors: vi.fn(() =>
+        ok({ all: auth.factors, totp: auth.factors.filter((f) => f.status === 'verified') }),
+      ),
+      unenroll: vi.fn(({ factorId }: { factorId: string }) => {
+        auth.factors = auth.factors.filter((f) => f.id !== factorId)
+        return ok({ id: factorId })
+      }),
+      enroll: vi.fn(() => {
+        auth.factors.push({ id: 'new-factor', factor_type: 'totp', status: 'unverified' })
+        return ok({
+          id: 'new-factor',
+          totp: { qr_code: 'data:image/svg+xml;utf-8,<svg/>', secret: 'SECRETKEY', uri: '' },
+        })
+      }),
+      challengeAndVerify: vi.fn(({ factorId, code }: { factorId: string; code: string }) => {
+        if (code !== auth.goodCode) {
+          return Promise.resolve({ data: null, error: err('Invalid TOTP code entered') })
+        }
+        auth.factors = auth.factors.map((f) =>
+          f.id === factorId ? { ...f, status: 'verified' as const } : f,
+        )
+        auth.session = { access_token: 'aal2-token' }
+        auth.level = 'aal2'
+        return ok({})
+      }),
+    },
+  },
+}
+
+vi.mock('./supabase', () => ({ getSupabase: () => Promise.resolve(fakeClient) }))
+
+// FastAPI's /admin/me: accepts only the aal2 token.
+const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+  expect(url).toBe(`${BASE_PATH}/api/admin/me`)
+  const authorization = new Headers(init?.headers).get('Authorization')
+  if (authorization === 'Bearer aal2-token') {
+    return Promise.resolve(Response.json({ user_id: 'author', email: 'author@example.com' }))
+  }
+  return Promise.resolve(Response.json({ detail: 'no' }, { status: 401 }))
+})
+
+beforeEach(() => {
+  Object.assign(auth, { session: null, level: 'aal1', factors: [] })
+  vi.clearAllMocks()
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+async function enterPassword(password: string) {
+  fireEvent.change(await screen.findByLabelText('Email'), {
+    target: { value: 'author@example.com' },
+  })
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } })
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+}
+
+async function enterCode(code: string, button: string) {
+  fireEvent.change(await screen.findByLabelText('Code from your authenticator app'), {
+    target: { value: code },
+  })
+  fireEvent.click(screen.getByRole('button', { name: button }))
+}
+
+test('the Author signs in with password and TOTP and reaches /recipes/admin', async () => {
+  auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
+  const router = renderAt('/recipes/admin/login')
+
+  await enterPassword('right-password')
+  await enterCode('123456', 'Verify')
+
+  expect(await screen.findByText('Signed in as author@example.com.')).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/recipes/admin')
+  expect(fakeClient.auth.mfa.challengeAndVerify).toHaveBeenCalledWith({
+    factorId: 'factor-1',
+    code: '123456',
+  })
+})
+
+test('on the first sign-in the Author sets up TOTP from a QR code', async () => {
+  // A set-up abandoned earlier left an unverified factor behind.
+  auth.factors = [{ id: 'stale', factor_type: 'totp', status: 'unverified' }]
+  renderAt('/recipes/admin/login')
+
+  await enterPassword('right-password')
+  fireEvent.click(await screen.findByRole('button', { name: 'Set up authenticator app' }))
+
+  expect(await screen.findByAltText('QR code for your authenticator app')).toHaveAttribute(
+    'src',
+    'data:image/svg+xml;utf-8,<svg/>',
+  )
+  expect(screen.getByText('SECRETKEY')).toBeInTheDocument()
+  expect(fakeClient.auth.mfa.unenroll).toHaveBeenCalledWith({ factorId: 'stale' })
+
+  await enterCode('123456', 'Turn on two-factor sign-in')
+
+  expect(await screen.findByText('Signed in as author@example.com.')).toBeInTheDocument()
+  expect(auth.factors).toEqual([{ id: 'new-factor', factor_type: 'totp', status: 'verified' }])
+})
+
+test('a wrong password or code shows the error and stays put', async () => {
+  auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
+  renderAt('/recipes/admin/login')
+
+  await enterPassword('wrong')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid login credentials')
+
+  await enterPassword('right-password')
+  await enterCode('000000', 'Verify')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Invalid TOTP code entered')
+  expect(screen.queryByText(/Signed in as/)).not.toBeInTheDocument()
+})
+
+test('a new sign-in asks for TOTP again', async () => {
+  // A password-only (aal1) session, as after any new sign-in, with TOTP set up.
+  auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
+  auth.session = { access_token: 'aal1-token' }
+  const router = renderAt('/recipes/admin')
+
+  expect(await screen.findByLabelText('Code from your authenticator app')).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/recipes/admin/login')
+})
+
+test('/recipes/admin without a session goes to sign-in', async () => {
+  const router = renderAt('/recipes/admin')
+
+  expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/recipes/admin/login')
+  expect(fetchMock).not.toHaveBeenCalled()
+})
+
+test('an existing aal2 session goes straight to /recipes/admin, and sign-out ends it', async () => {
+  auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
+  auth.session = { access_token: 'aal2-token' }
+  auth.level = 'aal2'
+  const router = renderAt('/recipes/admin/login')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+
+  expect(await screen.findByLabelText('Password')).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/recipes/admin/login')
+  expect(fakeClient.auth.signOut).toHaveBeenCalled()
+})
+
+test('the Admin area says so when the API refuses the account', async () => {
+  auth.session = { access_token: 'aal2-token' }
+  auth.level = 'aal2'
+  fetchMock.mockImplementationOnce(() =>
+    Promise.resolve(
+      Response.json({ detail: 'Only the Author can use the Admin area.' }, { status: 403 }),
+    ),
+  )
+  renderAt('/recipes/admin')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Only the Author can use the Admin area.',
+  )
+})
+
+test('forgot password sends a reset email that lands back on the site', async () => {
+  renderAt('/recipes/admin/login')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Forgot your password?' }))
+  fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'author@example.com' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Email me a reset link' }))
+
+  expect(await screen.findByText(/a reset link is on its way/)).toBeInTheDocument()
+  expect(fakeClient.auth.resetPasswordForEmail).toHaveBeenCalledWith('author@example.com', {
+    redirectTo: `${window.location.origin}/recipes/admin/reset-password`,
+  })
+})
+
+test('a reset link on the home page goes on to the reset page', async () => {
+  const router = renderAt('/recipes#access_token=x&type=recovery')
+
+  await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/admin/reset-password'))
+  expect(router.state.location.hash).toBe('#access_token=x&type=recovery')
+})
+
+test('the reset page asks for TOTP, then saves the new password', async () => {
+  // The link's recovery session is aal1; Supabase wants aal2 to change the password.
+  auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
+  auth.session = { access_token: 'aal1-token' }
+  renderAt('/recipes/admin/reset-password')
+
+  await enterCode('123456', 'Verify')
+  fireEvent.change(await screen.findByLabelText('New password'), {
+    target: { value: 'a-new-password' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Save password' }))
+
+  expect(await screen.findByText('Signed in as author@example.com.')).toBeInTheDocument()
+  expect(fakeClient.auth.updateUser).toHaveBeenCalledWith({ password: 'a-new-password' })
+})
+
+test('the reset page says when the link has expired', async () => {
+  renderAt('/recipes/admin/reset-password')
+
+  expect(await screen.findByText(/expired or was already used/)).toBeInTheDocument()
+})
+
+test.each(['/recipes/admin', '/recipes/admin/login', '/recipes/admin/reset-password'])(
+  '%s is noindex',
+  async (path) => {
+    renderAt(path)
+
+    await waitFor(() =>
+      expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute(
+        'content',
+        'noindex',
+      ),
+    )
+  },
+)
