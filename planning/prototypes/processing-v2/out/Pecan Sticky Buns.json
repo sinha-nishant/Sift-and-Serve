@@ -1,0 +1,1319 @@
+{
+  "name": "Pecan Sticky Buns",
+  "source_file": "/Users/nishantsinha/Projects/Recipes/.scratch/recipes-v1/prototypes/beginner-models/eval/recipes/Pecan Sticky Buns.md",
+  "recipe": {
+    "title": "Pecan Sticky Buns",
+    "headnote": "",
+    "yield": {
+      "quantity": 18,
+      "unit": "serving",
+      "unit_plural": "servings",
+      "kind": "servings"
+    },
+    "category": {
+      "name": "Breads",
+      "is_new": false
+    },
+    "times": [
+      {
+        "kind": "prep",
+        "min_minutes": 45,
+        "max_minutes": 60
+      },
+      {
+        "kind": "bake",
+        "min_minutes": 30,
+        "max_minutes": 35
+      },
+      {
+        "kind": "proof",
+        "min_minutes": 135,
+        "max_minutes": 150
+      },
+      {
+        "kind": "rest",
+        "min_minutes": 25,
+        "max_minutes": 27
+      }
+    ],
+    "equipment": [
+      {
+        "id": "e1",
+        "name": "half sheet pan",
+        "size": "13x18"
+      },
+      {
+        "id": "e2",
+        "name": "stand mixer",
+        "size": ""
+      },
+      {
+        "id": "e3",
+        "name": "rolling pin",
+        "size": ""
+      },
+      {
+        "id": "e4",
+        "name": "square pan",
+        "size": "9x9"
+      }
+    ],
+    "base_pan": {
+      "equipment_id": "e4",
+      "proposed_reason": ""
+    },
+    "groups": [
+      {
+        "id": "g1",
+        "name": "Tangzhong",
+        "lines": [
+          {
+            "id": "i1",
+            "item": "All-purpose flour",
+            "item_plural": "All-purpose flour",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 30,
+                "max": 30,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 3,
+                "max": 3,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          },
+          {
+            "id": "i2",
+            "item": "Milk",
+            "item_plural": "Milk",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": true,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 40,
+                "max": 40,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 3,
+                "max": 3,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          },
+          {
+            "id": "i3",
+            "item": "Water",
+            "item_plural": "Water",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": true,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 40,
+                "max": 40,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 3,
+                "max": 3,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "g2",
+        "name": "Dough",
+        "lines": [
+          {
+            "id": "i4",
+            "item": "Instant dry yeast",
+            "item_plural": "Instant dry yeast",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 18,
+                "max": 18,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 5,
+                "max": 5,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          },
+          {
+            "id": "i5",
+            "item": "Milk",
+            "item_plural": "Milk",
+            "brand": "",
+            "prep_note": "lukewarm (around {r46})",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": true,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 1,
+                "max": 1,
+                "unit": "cup",
+                "unit_plural": "cups"
+              }
+            ]
+          },
+          {
+            "id": "i6",
+            "item": "All-purpose flour",
+            "item_plural": "All-purpose flour",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 916,
+                "max": 916,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 6.25,
+                "max": 6.25,
+                "unit": "cup",
+                "unit_plural": "cups"
+              }
+            ]
+          },
+          {
+            "id": "i7",
+            "item": "Granulated sugar",
+            "item_plural": "Granulated sugar",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 88,
+                "max": 88,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 6,
+                "max": 6,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          },
+          {
+            "id": "i8",
+            "item": "Fine sea salt",
+            "item_plural": "Fine sea salt",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 4,
+                "max": 4,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 1.5,
+                "max": 1.5,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          },
+          {
+            "id": "i9",
+            "item": "Water",
+            "item_plural": "Water",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": true,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 110,
+                "max": 110,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 5,
+                "max": 5,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          },
+          {
+            "id": "i10",
+            "item": "Egg",
+            "item_plural": "Eggs",
+            "brand": "",
+            "prep_note": "room temperature",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "count",
+            "measures": [
+              {
+                "kind": "count",
+                "min": 4,
+                "max": 4,
+                "unit": "whole",
+                "unit_plural": "whole"
+              }
+            ]
+          },
+          {
+            "id": "i11",
+            "item": "Unsalted butter",
+            "item_plural": "Unsalted butter",
+            "brand": "",
+            "prep_note": "softened. Add gradually.",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 100,
+                "max": 100,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 7,
+                "max": 7,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "g3",
+        "name": "Filling/Cinnamon sugar",
+        "lines": [
+          {
+            "id": "i12",
+            "item": "Butter",
+            "item_plural": "Butter",
+            "brand": "",
+            "prep_note": "gently melted",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 140,
+                "max": 140,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 10,
+                "max": 10,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          },
+          {
+            "id": "i13",
+            "item": "Dark brown sugar",
+            "item_plural": "Dark brown sugar",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 200,
+                "max": 200,
+                "unit": "g",
+                "unit_plural": "g"
+              }
+            ]
+          },
+          {
+            "id": "i14",
+            "item": "Cinnamon",
+            "item_plural": "Cinnamon",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 5,
+                "max": 5,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          },
+          {
+            "id": "i15",
+            "item": "Vanilla extract",
+            "item_plural": "Vanilla extract",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": true,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 2,
+                "max": 2,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          },
+          {
+            "id": "i16",
+            "item": "Salt",
+            "item_plural": "Salt",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 0.5,
+                "max": 0.5,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "g4",
+        "name": "Glaze",
+        "lines": [
+          {
+            "id": "i17",
+            "item": "Unsalted butter",
+            "item_plural": "Unsalted butter",
+            "brand": "",
+            "prep_note": "browned",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 250,
+                "max": 250,
+                "unit": "g",
+                "unit_plural": "g"
+              }
+            ]
+          },
+          {
+            "id": "i18",
+            "item": "Brown sugar",
+            "item_plural": "Brown sugar",
+            "brand": "",
+            "prep_note": "packed",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 200,
+                "max": 200,
+                "unit": "g",
+                "unit_plural": "g"
+              }
+            ]
+          },
+          {
+            "id": "i19",
+            "item": "Peach",
+            "item_plural": "Peaches",
+            "brand": "",
+            "prep_note": "ripe, peeled and sliced (approximately {r47} heaping cups)",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "count",
+            "measures": [
+              {
+                "kind": "count",
+                "min": 4,
+                "max": 4,
+                "unit": "large",
+                "unit_plural": "large"
+              }
+            ]
+          },
+          {
+            "id": "i20",
+            "item": "Honey",
+            "item_plural": "Honey",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": true,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 3,
+                "max": 3,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          },
+          {
+            "id": "i21",
+            "item": "Water",
+            "item_plural": "Water",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": true,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 2,
+                "max": 2,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          },
+          {
+            "id": "i22",
+            "item": "Lemon juice",
+            "item_plural": "Lemon juice",
+            "brand": "",
+            "prep_note": "fresh",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": true,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 1,
+                "max": 1,
+                "unit": "tbsp",
+                "unit_plural": "tbsps"
+              }
+            ]
+          },
+          {
+            "id": "i23",
+            "item": "Cinnamon",
+            "item_plural": "Cinnamon",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 1,
+                "max": 1,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          },
+          {
+            "id": "i24",
+            "item": "Pecans",
+            "item_plural": "Pecans",
+            "brand": "",
+            "prep_note": "toasted, crushed",
+            "substitution_note": "",
+            "optional": false,
+            "liquid": false,
+            "no_measure_phrase": "",
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 280,
+                "max": 280,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 2.5,
+                "max": 2.5,
+                "unit": "cup",
+                "unit_plural": "cups"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "id": "r1",
+        "kind": "ingredient",
+        "target": "i24",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r2",
+        "kind": "equipment",
+        "target": "e1",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r3",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 10,
+        "max": 10,
+        "unit": "min",
+        "convection": 0
+      },
+      {
+        "id": "r4",
+        "kind": "temperature",
+        "target": "",
+        "fraction": 0,
+        "min": 350,
+        "max": 350,
+        "unit": "F",
+        "convection": 0
+      },
+      {
+        "id": "r5",
+        "kind": "group",
+        "target": "g1",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r6",
+        "kind": "ingredient",
+        "target": "i2",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r7",
+        "kind": "ingredient",
+        "target": "i3",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r8",
+        "kind": "ingredient",
+        "target": "i1",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r9",
+        "kind": "ingredient",
+        "target": "i4",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r10",
+        "kind": "ingredient",
+        "target": "i5",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r11",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 10,
+        "max": 10,
+        "unit": "min",
+        "convection": 0
+      },
+      {
+        "id": "r12",
+        "kind": "ingredient",
+        "target": "i6",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r13",
+        "kind": "ingredient",
+        "target": "i8",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r14",
+        "kind": "ingredient",
+        "target": "i7",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r15",
+        "kind": "equipment",
+        "target": "e2",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r16",
+        "kind": "ingredient",
+        "target": "i9",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r17",
+        "kind": "ingredient",
+        "target": "i10",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r18",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 6,
+        "max": 6,
+        "unit": "min",
+        "convection": 0
+      },
+      {
+        "id": "r19",
+        "kind": "ingredient",
+        "target": "i11",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r20",
+        "kind": "fixed_amount",
+        "target": "",
+        "fraction": 0,
+        "min": 1,
+        "max": 1,
+        "unit": "tbsp",
+        "convection": 0
+      },
+      {
+        "id": "r21",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 5,
+        "max": 5,
+        "unit": "min",
+        "convection": 0
+      },
+      {
+        "id": "r22",
+        "kind": "fixed_amount",
+        "target": "",
+        "fraction": 0,
+        "min": 1,
+        "max": 1,
+        "unit": "tbsp",
+        "convection": 0
+      },
+      {
+        "id": "r23",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 90,
+        "max": 90,
+        "unit": "min",
+        "convection": 0
+      },
+      {
+        "id": "r24",
+        "kind": "ingredient",
+        "target": "i17",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r25",
+        "kind": "ingredient",
+        "target": "i18",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r26",
+        "kind": "ingredient",
+        "target": "i20",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r27",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 10,
+        "max": 10,
+        "unit": "min",
+        "convection": 0
+      },
+      {
+        "id": "r28",
+        "kind": "equipment",
+        "target": "e3",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r29",
+        "kind": "size",
+        "target": "",
+        "fraction": 0,
+        "min": 20,
+        "max": 20,
+        "unit": "inch",
+        "convection": 0
+      },
+      {
+        "id": "r30",
+        "kind": "size",
+        "target": "",
+        "fraction": 0,
+        "min": 0.25,
+        "max": 0.25,
+        "unit": "inch",
+        "convection": 0
+      },
+      {
+        "id": "r31",
+        "kind": "ingredient",
+        "target": "i12",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r32",
+        "kind": "ingredient",
+        "target": "i13",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r33",
+        "kind": "ingredient",
+        "target": "i14",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r34",
+        "kind": "ingredient",
+        "target": "i12",
+        "fraction": 0.5,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r35",
+        "kind": "ingredient",
+        "target": "i16",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r36",
+        "kind": "size",
+        "target": "",
+        "fraction": 0,
+        "min": 0.5,
+        "max": 0.5,
+        "unit": "inch",
+        "convection": 0
+      },
+      {
+        "id": "r37",
+        "kind": "size",
+        "target": "",
+        "fraction": 0,
+        "min": 2,
+        "max": 2,
+        "unit": "inch",
+        "convection": 0
+      },
+      {
+        "id": "r38",
+        "kind": "fixed_amount",
+        "target": "",
+        "fraction": 0,
+        "min": 9,
+        "max": 9,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r39",
+        "kind": "equipment",
+        "target": "e4",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r40",
+        "kind": "ingredient",
+        "target": "i24",
+        "fraction": 0.5,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r41",
+        "kind": "fixed_amount",
+        "target": "",
+        "fraction": 0,
+        "min": 3,
+        "max": 3,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r42",
+        "kind": "size",
+        "target": "",
+        "fraction": 0,
+        "min": 3,
+        "max": 3,
+        "unit": "inch",
+        "convection": 0
+      },
+      {
+        "id": "r43",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 45,
+        "max": 60,
+        "unit": "min",
+        "convection": 0
+      },
+      {
+        "id": "r44",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 30,
+        "max": 35,
+        "unit": "min",
+        "convection": 0
+      },
+      {
+        "id": "r45",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 5,
+        "max": 7,
+        "unit": "min",
+        "convection": 0
+      },
+      {
+        "id": "r46",
+        "kind": "temperature",
+        "target": "",
+        "fraction": 0,
+        "min": 98,
+        "max": 98,
+        "unit": "F",
+        "convection": 0
+      },
+      {
+        "id": "r47",
+        "kind": "fixed_amount",
+        "target": "",
+        "fraction": 0,
+        "min": 4,
+        "max": 4,
+        "unit": "",
+        "convection": 0
+      }
+    ],
+    "method": [
+      {
+        "text": "Toast the {r1} on a {r2} for {r3}.",
+        "substeps": []
+      },
+      {
+        "text": "Preheat oven to {r4}.",
+        "substeps": []
+      },
+      {
+        "text": "Whisk together the {r5} ({r6}, {r7}, {r8}) in a medium saucepan until it thickens into a gelatinous paste.",
+        "substeps": []
+      },
+      {
+        "text": "Yeast Activation & Dough",
+        "substeps": [
+          "Combine {r9} and warm {r10}, and let stand for {r11} until foam begins to form (blooming the {r9}, showing that the {r9} is alive and active).",
+          "Add {r12}, {r13}, and {r14} into the {r15} bowl. Whisk to incorporate dry ingredients.",
+          "Add the bloomed {r9}, {r16}, and the thickened mixture of {r5}.",
+          "Add the {r17}.",
+          "Using the {r15} with dough hook, mix dough for {r18} while gradually adding the {r19}, {r20} at a time, letting {r19} incorporate after each addition.",
+          "Mix dough on medium-low speed for an additional {r21} until the dough looks smooth and elastic (aka nothing sticking on the sides of the bowl) (If dough still looks too dry, you can add a tiny amount of {r16}, no more than {r22} total, at a time to the {r15}.)",
+          "Gently shape the dough into a ball.",
+          "Lightly grease a bowl with pan spray, and set dough ball inside. Cover the dough with plastic wrap, or a damp kitchen towel, and let the dough rise for {r23} until doubled in size."
+        ]
+      },
+      {
+        "text": "Glaze",
+        "substeps": [
+          "In a small pot, combine {r24}, {r25}, and {r26}. Place on stove over medium heat, and stir until thoroughly combined.",
+          "Stir continuously to avoid splitting (separation).",
+          "Take the pot off of the heat once the mixture is completely combined, and put it aside to cool down."
+        ]
+      },
+      {
+        "text": "Dough Shaping",
+        "substeps": [
+          "Deflate your dough, and lightly flour a surface to work with.",
+          "Cover and rest for another {r27}.",
+          "Flatten and roll the dough out into a rectangle using the {r28} - the dough rectangle should form a {r29} long, {r30} thick rectangle.",
+          "Do not mix {r31} with the {r32} and {r33} yet! {r31} is used separately, but the dry ingredients can be combined.",
+          "Brush the surface of your dough rectangle with {r34}. Make sure {r31} is warm but NOT HOT, excessive temperatures will kill your {r9} and inhibit its rise."
+        ]
+      },
+      {
+        "text": "Cinnamon Sugar",
+        "substeps": [
+          "Mix your {r32}, {r33}, and {r35}.",
+          "Sprinkle the cinnamon sugar mixture onto the buttered dough, edge to edge, but leave {r30} around the borders un-sugared."
+        ]
+      },
+      {
+        "text": "Roll Shaping and Assembly",
+        "substeps": [
+          "After spreading the cinnamon sugar mixture, roll the dough rectangle up the “long way”. Trim {r36} off of the ends of the log if you desire a neater appearance.",
+          "Using a sharp, serrated knife, cut the log of dough into {r37} rolls to create a total of {r38} equal-sized buns. (A serrated knife allows you to use a sawing motion so that you aren’t squishing or pinching the dough when you push a non-serrated knife down to slice.)",
+          "In the {r39}, add the sticky caramel glaze at the bottom of the pan.",
+          "Sprinkle {r40} on top of the glaze at the bottom of your {r39}.",
+          "Arrange your rolls in rows of {r41} on top of the glaze and nuts, equally spacing the rolls around {r42} apart.",
+          "Cover your rolls with plastic wrap or a damp towel and let them rise at room temperature for {r43} or until the rolls have doubled in size."
+        ]
+      },
+      {
+        "text": "Bake",
+        "substeps": [
+          "Uncover rolls, and preheat oven to {r4} if you haven’t done so yet.",
+          "Place rolls in preheated oven on the middle rack at {r4} for {r44}.",
+          "Rolls should be a toasty golden-brown color, and fragrant with caramel bubbling at the bottom.",
+          "Take rolls out of the oven and let them sit at room temp for {r45} to cool down and set.",
+          "If needed, gently loosen any buns that have stuck to the edges of your {r39}.",
+          "Invert them onto a serving tray, committing to one fluid motion! Caramel and nuts should now glisten on top of your rolls."
+        ]
+      }
+    ],
+    "moved_actions": [
+      {
+        "source_text": "* Toast the pecans on a baking pan for 10 minutes.",
+        "step_number": 1
+      }
+    ],
+    "missing": []
+  },
+  "checks": {
+    "undefined_placeholders": [],
+    "unused_refs": [],
+    "bad_targets": [],
+    "bad_ref_units": [],
+    "article_before_duration": [],
+    "stray_digits": [],
+    "two_volume_measures": [],
+    "ml_measures": [],
+    "item_names_not_clean": [],
+    "markdown_emphasis": [],
+    "headnote_not_exact": [],
+    "pan_size_not_standard": [],
+    "moved_action_bad_step": [],
+    "equipment_name_not_in_list": [],
+    "ingredient_named_without_reference": [
+      "step 7.2: “cinnamon” without a reference",
+      "step 8.1: “cinnamon” without a reference"
+    ]
+  },
+  "first_try_checks": {
+    "undefined_placeholders": [],
+    "unused_refs": [],
+    "bad_targets": [],
+    "bad_ref_units": [],
+    "article_before_duration": [],
+    "stray_digits": [
+      "i5 prep_note: lukewarm (around 98f/37c)"
+    ],
+    "two_volume_measures": [],
+    "ml_measures": [],
+    "item_names_not_clean": [],
+    "markdown_emphasis": [],
+    "headnote_not_exact": [],
+    "pan_size_not_standard": [],
+    "moved_action_bad_step": [],
+    "equipment_name_not_in_list": [],
+    "ingredient_named_without_reference": [
+      "step 4.1: “yeast” without a reference",
+      "step 4.3: “yeast” without a reference",
+      "step 4.6: “water” without a reference",
+      "step 6.4: “butter” without a reference",
+      "step 7.2: “cinnamon” without a reference",
+      "step 8.1: “cinnamon” without a reference"
+    ]
+  },
+  "must_fix": [
+    "Vanilla extract (Filling/Cinnamon sugar) listed but no step uses it",
+    "Peaches (Glaze) listed but no step uses it",
+    "Water (Glaze) listed but no step uses it",
+    "Lemon juice (Glaze) listed but no step uses it",
+    "Cinnamon (Glaze) listed but no step uses it"
+  ],
+  "check": [
+    "Moved from the ingredient list to step 1: “* Toast the pecans on a baking pan for 10 minutes.”",
+    "Weight lookup needed: Milk",
+    "Weight lookup needed: Vanilla extract",
+    "Weight lookup needed: Honey",
+    "Weight by arithmetic (1 ml = 1 g): Water",
+    "Weight lookup needed: Lemon juice",
+    "Ingredient named without a reference — step 7.2: “cinnamon” without a reference",
+    "Ingredient named without a reference — step 8.1: “cinnamon” without a reference"
+  ],
+  "total_time": [
+    235,
+    272
+  ],
+  "active_time": [
+    75,
+    95
+  ],
+  "kept": "retry",
+  "metas": [
+    {
+      "seconds": 142.4,
+      "stop": "end_turn",
+      "in": 9095,
+      "out": 27968,
+      "thinking": 20382,
+      "cost": 0.0148935,
+      "label": "processing"
+    },
+    {
+      "seconds": 151.1,
+      "stop": "end_turn",
+      "in": 9151,
+      "out": 29729,
+      "thinking": 21966,
+      "cost": 0.015779599999999998,
+      "label": "retry"
+    }
+  ],
+  "cost": 0.0306731
+}
