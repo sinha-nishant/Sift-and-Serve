@@ -6,7 +6,7 @@ Status: decided, 2026-12-06. Every item below was settled with the Author. Detai
 
 A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
 
-- **The Author** pastes a recipe as free text. Haiku processes it into a structured Recipe (Processing), writes Beginner and Expert Revisions, and looks up missing weights. The Author reviews everything, adds an optional photo and publishes.
+- **The Author** pastes a recipe as free text. Haiku processes it into a structured Recipe (Processing) and looks up missing weights; Opus writes the Beginner Revision and Sonnet the Expert one. The Author reviews everything, adds an optional photo and publishes.
 - **Readers** browse a photo grid. On a recipe page they switch Expertise Level (Hobbyist, Beginner, Expert), Scaling (½×, 1×, 2×) and grams on or off. It works on phones.
 
 **In v1:** Author sign-in, Publishing, editing with pending changes and Milestones, unpublishing, the home page, Reader recipe pages, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
@@ -49,7 +49,7 @@ direct connection, IPv6      (browser loads photos     (FastAPI only; key never
 
 ## 3. Data model
 
-Normalized Postgres tables. Every number a Reader sees is stored, never computed in the browser.
+Normalized Postgres tables. Every number a Reader sees is stored, never computed in the browser. The one exception is °C, which is never stored: FastAPI computes it from the stored °F when it renders a page.
 
 - **Recipe:**
   - `title` (required)
@@ -140,7 +140,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - makes no claims about how the item behaves (spreads, rises, cracks) unless the Author's text says so, since web research describes other people's versions;
      - never changes what a step does or what an ingredient is for;
      - keeps sentences short (about 15 words, never over 25).
-   - **Model: Opus 5.5.** In the Author's blind review of the v2 prompt it averaged 4.0 against Haiku's 2.0 (Haiku misread a Nankhatai step and missed the microwave tip). The prompt is now v3.
+   - **Model: Opus 5.5.** In the Author's blind review of the v2 prompt it averaged 4.0 against Haiku's 2.0 (Haiku misread a Nankhatai step and missed the microwave tip). The prompt is now v3; the final version is `v3-36af42` (its eval runs are in the prototypes branch).
    - **Expert** is terse, but never drops a safety warning, a doneness cue or a target the Author wrote, and adds nothing. **Model: Sonnet 5.5**, to be confirmed by its own small eval (§16).
    - Each level's saved **Revision notes** are sent with every rewrite of that level.
 4. **Checks** (code, not AI):
@@ -295,7 +295,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **tsp and tbsp:** never shown with grams.
 - **Countables:** shown as a count.
 - **Volumes:** cups, tbsp and tsp, never ml.
-- **Temperatures:** stored in °F and always shown with °C, e.g. "350°F (180°C)". °C is computed, with oven temperatures rounded to the nearest 10. No °F/°C switch.
+- **Temperatures:** stored in °F and always shown with °C, e.g. "350°F (180°C)". °C is not stored; FastAPI computes it from °F, with oven temperatures rounded to the nearest 10. No °F/°C switch.
 - **No-measure lines:** the item and its phrase ("Salt, to taste").
 - **Ranges:** shown only when the max differs from the min.
 - **No more than two kinds of measure** on one line.
