@@ -1,0 +1,17 @@
+# Only what the Dockerfile copies matters; keep secrets and local builds out of the context.
+.env
+.env.*
+.git
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+*.md
+*.pdf
+*.rtf
+.scratch
+.idea
+infra
+docs

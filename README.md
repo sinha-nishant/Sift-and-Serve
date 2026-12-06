@@ -5,7 +5,7 @@ A personal baking-recipe site served at https://www.sinhanishant.com/recipes.
 - [docs/spec-v1.md](docs/spec-v1.md): the v1 build spec.
 - [CONTEXT.md](CONTEXT.md): the domain glossary. Use its terms in code and docs.
 
-Layout: `api/` (FastAPI, serves everything), `web/` (React recipes app), `site/` (the personal site, not moved in yet).
+Layout: `api/` (FastAPI, serves everything), `web/` (React recipes app), `site/` (the personal site, not moved in yet), `ops/` (the server: Docker image, HTTPS, certbot; see [ops/README.md](ops/README.md)).
 
 ## Local development
 

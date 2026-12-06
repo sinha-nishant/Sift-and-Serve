@@ -32,8 +32,9 @@ def test_health_returns_ok_json(client: TestClient) -> None:
     assert response.json() == {"status": "ok"}
 
 
-def test_unknown_api_path_is_a_json_404_not_the_web_app(client: TestClient) -> None:
-    response = client.get("/recipes/api/nope")
+@pytest.mark.parametrize("method", ["GET", "HEAD"])
+def test_unknown_api_path_is_a_json_404_not_the_web_app(client: TestClient, method: str) -> None:
+    response = client.request(method, "/recipes/api/nope")
 
     assert response.status_code == 404
     assert response.headers["content-type"] == "application/json"
@@ -49,6 +50,17 @@ def test_web_app_paths_return_index_html_uncached(client: TestClient, path: str)
     assert response.headers["content-type"].startswith("text/html")
     assert response.text == INDEX_HTML
     assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("path", ["/recipes", "/recipes/brownies", "/recipes/api/health"])
+def test_head_requests_work_like_get(client: TestClient, path: str) -> None:
+    # `curl -I` and uptime monitors send HEAD.
+    get = client.get(path)
+    response = client.head(path)
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == get.headers["content-type"]
+    assert response.content == b""
 
 
 def test_hashed_assets_are_cached_for_a_year(client: TestClient) -> None:

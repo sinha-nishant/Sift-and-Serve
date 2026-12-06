@@ -6,8 +6,9 @@ The routing table lives in `create_app`, in this order:
     /recipes/assets/...  -> React build, hashed files, cached 1 year
     /recipes/...         -> React index.html, never cached
 
-Later slices add `/`, `/sitemap.xml`, `/robots.txt` and
-`/.well-known/acme-challenge/` here too.
+    /.well-known/acme-challenge/... -> certbot's webroot (also on port 80, see redirect.py)
+
+Later slices add `/`, `/sitemap.xml` and `/robots.txt` here too.
 """
 
 import os
@@ -18,6 +19,8 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Res
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
+from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
+
 # The repo root, from api/src/recipes_api/main.py.
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
 
@@ -27,7 +30,7 @@ NO_STORE = "no-store"
 api = APIRouter()
 
 
-@api.get("/health")
+@api.api_route("/health", methods=["GET", "HEAD"])
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
@@ -42,16 +45,21 @@ class HashedAssets(StaticFiles):
         return response
 
 
-def create_app(web_dist: Path | None = None) -> FastAPI:
+def create_app(web_dist: Path | None = None, acme_webroot: Path | None = None) -> FastAPI:
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
+    if acme_webroot is None:
+        acme_webroot = acme_webroot_from_env()
     index_html = web_dist / "index.html"
 
     app = FastAPI(title="Recipes", docs_url=None, redoc_url=None, openapi_url=None)
 
     app.include_router(api, prefix="/recipes/api")
+    app.include_router(acme_challenge_router(acme_webroot))
 
-    @app.api_route("/recipes/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
+    @app.api_route(
+        "/recipes/api/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
+    )
     def unknown_api_path(path: str) -> Response:
         # Keeps unknown API paths from falling through to the web app below.
         # Include every API router above this route.
@@ -63,8 +71,9 @@ def create_app(web_dist: Path | None = None) -> FastAPI:
         name="assets",
     )
 
-    @app.get("/recipes", include_in_schema=False)
-    @app.get("/recipes/{path:path}", include_in_schema=False)
+    # HEAD too: `curl -I` and uptime monitors use it.
+    @app.api_route("/recipes", methods=["GET", "HEAD"], include_in_schema=False)
+    @app.api_route("/recipes/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     def web_app(path: str = "") -> Response:
         if not index_html.is_file():
             return PlainTextResponse(
