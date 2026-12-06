@@ -323,6 +323,8 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **FastAPI token check:**
   - The Bearer token is verified locally against the project JWKS: ES256, `iss`, `aud = authenticated`, `exp`.
   - It requires `aal2` and `sub == AUTHOR_USER_ID`.
+  - No token or an invalid one gets 401; a valid `aal1` token or another user's gets 403.
+- **Web app:** supabase-js, loaded only by Admin pages. It gets the project URL and publishable key from `/recipes/api/auth-config` at run time, so one build serves `recipes-dev` and production.
 - **Supabase settings:** the Site URL is `https://www.sinhanishant.com/recipes`. Password reset uses Supabase's built-in email.
 
 ## 11. Sharing and search
@@ -382,8 +384,8 @@ Everything is enforced in FastAPI:
   - Fix python.org Python's TLS certificates.
 - **Releases:**
   - No staging. GitHub Actions deploys on every push to `main` through Systems Manager Run Command, signing in to AWS with GitHub's OIDC and a narrow IAM role (no stored AWS keys, no SSH).
-  - The workflow builds one Docker image per commit on GitHub's runner: FastAPI, the built `web` and `site`, and the Supabase migrations with the command that applies them. The server never builds anything. Where the image is stored (registry) is decided in the deploy slice.
-  - On the server, outside the image: Docker, certbot (the certificate is mounted into the container read-only), `.env` (built from Parameter Store under `/recipes/prod/` at deploy), the SSM Agent and the daily certificate check.
+  - The workflow builds one Docker image per commit on GitHub's runner: FastAPI, the built `web` and `site`, and the Supabase migrations with the command that applies them. The server never builds anything. Images go to a private Amazon ECR repository (keep the last 10); Actions pushes with its OIDC role and the server pulls with its Systems Manager role, so no registry credentials are stored anywhere.
+  - On the server, outside the image: Docker, certbot (the certificate is mounted into the container read-only), `.env` (built from Parameter Store at deploy: `/recipes/dev/` until launch, so the server runs against `recipes-dev` while everything is developed and tested end to end; `/recipes/prod/` from launch), the SSM Agent and the daily certificate check.
   - Deploy steps on the server, run by Run Command:
     1. Pull the commit's image.
     2. Apply migrations in a one-off container from that image, tested on `recipes-dev` first.
