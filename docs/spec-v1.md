@@ -44,7 +44,7 @@ direct connection, IPv6      (browser loads photos     (FastAPI only; key never
 - **Database:**
   - Supabase's direct Postgres connection over IPv6, which the free plan allows. Fallback: the Supavisor session pooler over IPv4.
   - Supabase's public data API is **off**. Every read and write goes through FastAPI. Row-level security stays on as a backstop.
-- **AI:** Vercel AI Gateway only. Haiku (`anthropic/claude-haiku-5.5`) for Processing, weight lookups and Expert; Opus (`anthropic/claude-opus-5.5`) for Beginner, including its web search. Messages API at `https://ai-gateway.vercel.sh` via the `anthropic` SDK, plus Chat Completions for the search lookup. Zero data retention is on.
+- **AI:** Vercel AI Gateway only. Haiku (`anthropic/claude-haiku-5.5`) for Processing and weight lookups; Sonnet (`anthropic/claude-sonnet-5.5`) for Expert; Opus (`anthropic/claude-opus-5.5`) for Beginner, including its web search. Messages API at `https://ai-gateway.vercel.sh` via the `anthropic` SDK, plus Chat Completions for the search lookup. Zero data retention is on.
 - **Secrets:** `.env` on the server, readable only by the app's user: the Supabase keys, `AI_GATEWAY_API_KEY` and `AUTHOR_USER_ID`. SSH is by the Author's key only.
 
 ## 3. Data model
@@ -56,14 +56,14 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - `slug`: permanent, set at first publish and editable only before it; unique across every Recipe in every state (a clash suggests `brownies-2`)
   - `headnote` (optional free text, hidden at Expert; stored exactly as the Author wrote it, never touched by AI)
   - `yield` (required): quantity + unit word with plural; the unit is pieces, servings, an amount or whole items
-  - `times`: prep, bake, rest (optional)
+  - `times`: prep, bake, rest, proof, chill (optional, each a min–max in minutes). Proof, chill and rest are passive; Total time is the sum of all, active time the sum without the passive ones.
   - `category` (one, from the Author's list)
   - `photo`: two file names
   - `state`: `draft | published | unpublished | archived`; Readers see only `published`
   - `first_published_at`: set once, at the first Publish; sorts "newest first" and survives unpublishing, archiving and unarchiving
 - **Category:** a list the Author grows and can rename; no deletes. A new Category is saved only when the Recipe that proposed it is published.
 - **Equipment:**
-  - The predefined list: the Standard pans, plus muffin tin, cookie sheet, bundt, tube, springform, food scale, stand mixer, hand mixer, food thermometer, sieve, cooling rack and parchment paper. The Author can add new items to the list.
+  - The predefined list: the Standard pans, plus muffin tin, cookie sheet, bundt, tube, springform, food scale, stand mixer, hand mixer, food processor (covers a spice grinder), food thermometer, sieve, cooling rack, parchment paper, rolling pin and pastry brush. A dough hook (part of the stand mixer) and knives stay plain words. The Author can add new items to the list.
   - Each item has a type: shaped pan, count-based or other.
   - A Recipe's items carry an optional size. A Recipe names one **Base pan** (a shaped pan, or a counted pan like a muffin tin, sized in cups) with a size, or is marked **No pan** (frosting, ganache, sauces).
   - A shaped pan the Author adds is its own one-size family for Scaling (§5).
@@ -107,6 +107,10 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - One °F temperature reference.
      - A cookie or baking sheet maps to the 13×18 half sheet.
      - Item names carry no state words ("hot water" → Water, prep "hot").
+     - Item names are English only: translations in brackets are dropped ("Pure Ghee (शुद्ध घी)" → Ghee). A foreign term stays when it is the established baking name (ganache, tangzhong).
+     - An action written in the ingredient list with its own time, temperature or Equipment ("toast the pecans for 10 minutes") becomes a Step at the start of the Method, in the order needed, and is flagged for Review. State words ("toasted, crushed", "melted") stay prep notes.
+     - Times: fill prep, bake, rest, proof and chill from the Steps' durations.
+     - A bake with no pan named gets a proposed Base pan (cookies and other shaped pieces: the 13×18 half sheet).
      - No bold or italic.
      - A duration placeholder replaces its whole phrase, article included.
      - Return plurals.
@@ -137,7 +141,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - never changes what a step does or what an ingredient is for;
      - keeps sentences short (about 15 words, never over 25).
    - **Model: Opus 5.5.** In the Author's blind review of the v2 prompt it averaged 4.0 against Haiku's 2.0 (Haiku misread a Nankhatai step and missed the microwave tip). The prompt is now v3.
-   - **Expert** is terse, but never drops a safety warning or a doneness cue.
+   - **Expert** is terse, but never drops a safety warning, a doneness cue or a target the Author wrote, and adds nothing. **Model: Sonnet 5.5**, to be confirmed by its own small eval (§16).
    - Each level's saved **Revision notes** are sent with every rewrite of that level.
 4. **Checks** (code, not AI):
    - Parse: placeholders all defined and all used, targets valid, no stray digits (the Headnote excepted), the Headnote identical to the Author's text, at most one volume measure, and no ingredient named in a step without a reference.
@@ -204,9 +208,14 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Beginner and Expert:** never typed by the Author. "Rewrite" asks Haiku again, with an optional instruction, and reruns the checks. The instruction is saved as a **Revision note** for that level and shown as a list the Author can edit or remove; every later rewrite of that level includes them.
 
 **Issues panel:**
-- **Must fix**, which blocks Publish: missing yield; a Base pan without a size (unless the Recipe is marked No pan).
+- **Must fix**, which blocks Publish:
+  - missing yield;
+  - a Base pan without a size (unless the Recipe is marked No pan);
+  - a step that puts anything in the oven while no Base pan is named;
+  - an ingredient listed but never used in a step: "Peaches are listed but no step uses them", with "Remove from list" and "Edit steps". A line only partly used (leftover butter) is fine and not flagged.
 - **Check:**
   - equipment not on the list (with "Add to list")
+  - an action moved from the ingredient list into the steps
   - looked-up weights
   - an ingredient named without a reference
   - a check still failing after the retry
@@ -226,7 +235,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Restarts wait:** deploys and certificate-renewal restarts wait up to about 3 min for running stages.
 - **Admin recipe list:** shows each Recipe's state (draft, published, unpublished; archived behind a filter), a "Pending changes" mark, and the Publishing flow's progress: "Processing…", "Ready to review", "Ready to publish" or "Needs attention". No emails.
 
-**Expected cost and time:** about $0.15–0.25 per publish (Opus writing Beginner, with its search, is nearly all of it; everything on Haiku is about $0.01), and about 1.5–2 min. A rewrite of Beginner alone costs the same as its share.
+**Expected cost and time:** about $0.15–0.25 per publish (Opus writing Beginner, with its search, is most of it; Expert on Sonnet adds about $0.03, and everything on Haiku about $0.01), and about 1.5–2 min. A rewrite of Beginner alone costs the same as its share.
 
 ## 7. Editing, unpublishing, Milestones
 
@@ -254,7 +263,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 **Home page, `/recipes`** (layout A):
 - A photo grid of published Recipes.
-- Cards show the photo, title, yield ("Makes 30") and bake time. A card without a photo shows a coloured block with the recipe's title.
+- Cards show the photo, title, yield ("Makes 30") and Total time, with active time in brackets when they differ ("About 4 hr (1 hr 15 min active)"). A card without a photo shows a coloured block with the recipe's title.
 - Newest first, with an A–Z toggle.
 - Category chips filter the grid. Only Categories with a published Recipe get a chip.
 - No search or tags in v1.
@@ -404,7 +413,8 @@ These are unconfirmed and can only be tested on the real setup:
 4. GitHub Actions can reach the server over SSH (IPv4) with the firewall rules.
 5. Whether normal traffic is enough to stop Supabase pausing the project. Watch for its warning email.
 6. The parse prompt fix for duration references (the whole phrase, article included) hasn't been re-run.
-7. The Beginner eval (prototype `beginner-models/eval/` on the `prototypes` branch) has 4 of the Author's recipes and 4 of 8 v2 outputs rated. Grow it to 6–10 recipes (whipped cream, frosting, a creamed cake) and rate v3 before trusting it fully. Its parts: automatic rule checks plus the Author's blind review; rerun after any prompt change.
+7. The Expert eval: the same blind review on the Author's recipes with a shorter checklist (keeps every warning, cue and target; adds nothing; terse; would publish), run on Sonnet 5.5 before the build and after any Expert prompt change.
+8. The Beginner eval (prototype `beginner-models/eval/` on the `prototypes` branch) has 4 of the Author's recipes and 4 of 8 v2 outputs rated. Grow it to 6–10 recipes (whipped cream, frosting, a creamed cake) and rate v3 before trusting it fully. Its parts: automatic rule checks plus the Author's blind review; rerun after any prompt change.
 
 ## Sources
 

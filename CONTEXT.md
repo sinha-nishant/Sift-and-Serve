@@ -28,7 +28,7 @@ A named grouping of Ingredient lines (e.g. "Ganache", "Dry ingredients"). Groups
 _Avoid_: "component", "section".
 
 **Ingredient line**
-One ingredient within an Ingredient group: item, optional brand (kept separate so items can be searched by name), measures (or none, with a short phrase like "to taste" or "for dusting", which never scales), prep note, optional Substitution note, and whether it is optional.
+One ingredient within an Ingredient group: item (named in English; a term from another language stays only when it is the established baking name, like ganache or tangzhong), optional brand (kept separate so items can be searched by name), measures (or none, with a short phrase like "to taste" or "for dusting", which never scales), prep note, optional Substitution note, and whether it is optional.
 
 **Substitution note**
 The Author's own swap advice on an Ingredient line (e.g. "can also use vanilla extract"). Lives in the ingredient list, never in the steps. Not AI-generated. Like a prep note, it can hold References, so its amounts scale.
@@ -43,14 +43,17 @@ One instruction in the Method. A Step may have one level of Sub-steps; no deeper
 A structured value embedded in Step text, rendered by the app rather than typed as prose. Every number and every mention of an ingredient, Ingredient group or piece of Equipment in a Step, a prep note or a Substitution note is a Reference (everyday items that aren't Equipment stay plain words). Kinds: ingredient (whole line, or a fraction of it shown as an amount), group, equipment, temperature, duration, fixed amount (a measured quantity that isn't an ingredient and never scales, e.g. water for a double boiler), and size (a length in inches that never scales, e.g. "1-inch cubes", "roll to ¼ inch").
 
 **Equipment**
-Tools from a predefined list only: baking pans (the Standard pans, muffin tin, cookie sheet, bundt, tube, springform) and tools (food scale, stand mixer, hand mixer, food thermometer, sieve, cooling rack, parchment paper). Each has an optional size. Steps refer to Equipment by name; the size lives only in the list. When a scale uses two of an item, its References read in the plural ("the two 9×13 pans"). Everyday items (bowls, pots, saucepans, whisks) are not Equipment: they're plain words in Steps. The list grows only when the Author adds to it, choosing whether the new item is a pan, a counted item (like a muffin tin) or another tool.
+Tools from a predefined list only: baking pans (the Standard pans, muffin tin, cookie sheet, bundt, tube, springform) and tools (food scale, stand mixer, hand mixer, food processor, food thermometer, sieve, cooling rack, parchment paper, rolling pin, pastry brush). Each has an optional size. Steps refer to Equipment by name; the size lives only in the list. When a scale uses two of an item, its References read in the plural ("the two 9×13 pans"). Everyday items (bowls, pots, saucepans, whisks) are not Equipment: they're plain words in Steps. The list grows only when the Author adds to it, choosing whether the new item is a pan, a counted item (like a muffin tin) or another tool.
 
 **Base pan**
-The pan a Recipe bakes in, with its size: a shaped pan, or a counted pan such as a muffin tin (sized in cups). Every Recipe that bakes in a pan names one; a Recipe with no pan (frosting, ganache, a sauce) is marked "No pan" and its pan is never scaled.
+The pan a Recipe bakes in, with its size: a shaped pan, or a counted pan such as a muffin tin (sized in cups). Every Recipe that bakes in a pan names one; a Recipe with no pan (frosting, ganache, a sauce) is marked "No pan" and its pan is never scaled. A Recipe that puts anything in the oven must name its Base pan.
 _Avoid_: "the pan" on its own when the Base pan is meant.
 
 **Headnote**
 Optional introductory paragraph by the Author at the top of a Recipe. Free text, kept exactly as the Author wrote it: AI never corrects, rewrites or converts it, and its numbers never scale. Not a Step. Hidden at Expert level; shown unchanged at Hobbyist and Beginner.
+
+**Total time**
+How long a Recipe takes from start to finish, including proofing and chilling. Shown with the **active time** (the Total time minus proofing, chilling and resting, when the baker is free) in brackets when the two differ, e.g. "About 4 hr (1 hr 15 min active)".
 
 **Expertise Level**
 The Reader-selected setting that controls how a Recipe's steps are worded. Same recipe, different verbosity — not a change in difficulty. One of:
