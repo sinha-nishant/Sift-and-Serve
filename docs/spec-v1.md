@@ -205,7 +205,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Hobbyist steps:**
   - Editable text, with references shown as coloured chips.
   - A chip's target and fraction can be changed.
-- **Beginner and Expert:** never typed by the Author. "Rewrite" asks Haiku again, with an optional instruction, and reruns the checks. The instruction is saved as a **Revision note** for that level and shown as a list the Author can edit or remove; every later rewrite of that level includes them.
+- **Beginner and Expert:** never typed by the Author. "Rewrite" asks that level's model again (Opus for Beginner, Sonnet for Expert), with an optional instruction, and reruns the checks. The instruction is saved as a **Revision note** for that level and shown as a list the Author can edit or remove; every later rewrite of that level includes them.
 
 **Issues panel:**
 - **Must fix**, which blocks Publish:
@@ -413,7 +413,7 @@ These are unconfirmed and can only be tested on the real setup:
 4. GitHub Actions can reach the server over SSH (IPv4) with the firewall rules.
 5. Whether normal traffic is enough to stop Supabase pausing the project. Watch for its warning email.
 6. The parse prompt fix for duration references (the whole phrase, article included) hasn't been re-run.
-7. The Expert eval: the same blind review on the Author's recipes with a shorter checklist (keeps every warning, cue and target; adds nothing; terse; would publish), run on Sonnet 5.5 before the build and after any Expert prompt change.
+7. The Expert eval: the same blind review on the Author's recipes with a shorter checklist (keeps every warning, cue and target; adds nothing; terse; would publish), run on Sonnet 5.5. Deferred by the Author (2026-12-06): run it later, and after any Expert prompt change.
 8. The Beginner eval (prototype `beginner-models/eval/` on the `prototypes` branch) has 4 of the Author's recipes and 4 of 8 v2 outputs rated. Grow it to 6–10 recipes (whipped cream, frosting, a creamed cake) and rate v3 before trusting it fully. Its parts: automatic rule checks plus the Author's blind review; rerun after any prompt change.
 
 ## Sources
