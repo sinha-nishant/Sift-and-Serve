@@ -6,7 +6,7 @@ Status: decided, 2026-12-06. Every item below was settled with the Author. Detai
 
 A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
 
-- **The Author** pastes a recipe as free text. Haiku turns it into a structured Recipe, writes Beginner and Expert Revisions, and looks up missing weights. The Author checks everything, adds an optional photo and publishes.
+- **The Author** pastes a recipe as free text. Haiku processes it into a structured Recipe (Processing), writes Beginner and Expert Revisions, and looks up missing weights. The Author reviews everything, adds an optional photo and publishes.
 - **Readers** browse a photo grid. On a recipe page they switch Expertise Level (Hobbyist, Beginner, Expert), Scaling (½×, 1×, 2×) and grams on or off. It works on phones.
 
 **In v1:** Author sign-in, Publishing, editing with Drafts and Milestones, unpublishing, the home page, Reader recipe pages, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
@@ -59,12 +59,14 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - `times`: prep, bake, rest (optional)
   - `category` (one, from the Author's list)
   - `photo`: two file names
-  - `published_at`: null means not visible to Readers
-- **Category:** a list the Author grows.
+  - `is_published`: whether Readers can see it
+  - `first_published_at`: set once, at the first Publish; sorts "newest first" and survives unpublishing
+- **Category:** a list the Author grows and can rename; no deletes. A new Category is saved only when the Recipe that proposed it is published.
 - **Equipment:**
   - The predefined list: the Standard pans, plus muffin tin, cookie sheet, bundt, tube, springform, food scale, stand mixer, hand mixer, food thermometer, sieve, cooling rack and parchment paper. The Author can add new items to the list.
   - Each item has a type: shaped pan, count-based or other.
-  - A Recipe's items carry an optional size. The base pan is required.
+  - A Recipe's items carry an optional size. A Recipe names one **Base pan** (a shaped pan, or a counted pan like a muffin tin, sized in cups) with a size, or is marked **No pan** (frosting, ganache, sauces).
+  - A shaped pan the Author adds is its own one-size family for Scaling (§5).
   - Bowls, pots and whisks are plain words in steps, never references.
 - **Ingredient groups:** ordered. A simple Recipe has one unnamed group. Groups have no steps of their own.
 - **Ingredient lines:**
@@ -85,14 +87,14 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - `waiting | running | done | failed`
   - started and last-progress times
   - the latest progress text batch
-- **Milestones:** `recipe_milestones` saves a full copy of the Recipe at each publish, with a number and date. That covers all levels, scales, overrides, Equipment and the photo reference.
+- **Milestones:** `recipe_milestones` saves a full copy of the Recipe at each Publish that changed it (unpublishing and republishing alone saves none), with a number and date. That covers all levels, scales, overrides, Equipment, the photo reference and the Category, stored by id, so a renamed Category shows its new name and a restore never undoes a rename.
 - **No deletes.** Recipes are only unpublished. Removal, if ever needed, is a manual database job.
 
 ## 4. AI calls
 
 All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k), and a check of `stop_reason`. Never send `temperature`.
 
-1. **Parse** (free text → Recipe):
+1. **Processing** (free text → Recipe; called the parse in code):
    - One streamed Messages call with a strict `output_config.format` JSON schema. The schema has no nullable or union fields (sentinels instead) and sets `additionalProperties: false` everywhere.
    - `thinking: {type: "adaptive", display: "summarized"}`, so progress lines stream (§6).
    - Prompt rules:
@@ -106,7 +108,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - No bold or italic.
      - A duration placeholder replaces its whole phrase, article included.
      - Return plurals.
-     - Pick a Category from the supplied existing list, and propose a new one only when none fits.
+     - Pick a Category from the supplied existing list, and propose a new one only when none fits. A proposed Category is kept on the Draft and joins the list at Publish.
    - Takes about 40–80 s.
 2. **Weight lookups**, one call per ingredient that needs one, run after the parse:
    - Which ingredients:
@@ -140,6 +142,9 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
     - Rectangular: 8×8, 9×9, 9×13, 13×18 half sheet.
     - Round: 8", 9".
     - Loaf: 9×5.
+  - A pan the Author added to the Equipment list is its own family of one size: 2× uses two of it with no warning, and ½× is unavailable ("No smaller pan of this kind") unless the Author overrides it.
+  - **Counted Base pan** (muffin tin): 2× uses two tins; ½× uses half the cups ("6 cups of a 12-cup tin"). No untested-scale warning.
+  - **No pan:** the pan part of Scaling is skipped; amounts and yield still scale, and there's no untested-scale warning.
   - Pick the same-family pan within ±10% of factor × base area.
   - At 2× with no single-pan match: two of the original pan, with no warning.
   - At ½× with no match: that scale is unavailable, with a reason.
@@ -151,10 +156,10 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 **Route:** `/recipes/admin/new`. The Edit button on a recipe page opens the same wizard for that Recipe.
 
-**Wizard steps:** Paste → Check the reading → Compare versions → Scales → Photo & publish (prototype variant C).
+**Wizard steps (the Publishing flow):** Paste → Review → Compare versions → Scales → Photo & publish (prototype variant C). The AI *processes*; the Author *reviews*. Screen text follows that: the button is "Process my recipe", never "read" or "review" for the AI.
 
-- **Phase 1** ("Read my recipe"): the parse, then the weight lookups. The Author then checks the reading.
-- **Phase 2** (from "Check the reading"):
+- **Phase 1** ("Process my recipe"): Processing, then the weight lookups. The Author then reviews the result.
+- **Phase 2** (from "Review"):
   - Beginner and Expert are written in parallel, with checks. A failing check is retried once with its errors fed back, then shown to the Author.
   - ½× and 2× are computed.
   - The Author compares the versions, sets the scales, adds the photo and publishes.
@@ -164,14 +169,16 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - FastAPI streams the parse and saves Haiku's summarized progress lines to the Draft stage row as **one combined batch every 5 s**.
 - Once the JSON starts arriving, the progress shows counts in schema order: ingredients, links, steps.
 - The browser checks the Draft **every 5 s** and shows each stage's state: waiting, running with an estimate, done, or needs attention.
+- **One Draft, many devices:** the last save wins. If the 5 s check sees the Draft was changed on another device, it shows "Changed on another device — reload". No merging.
 
-**Check the reading: what the Author can edit:**
+**Review: what the Author can edit:**
 - **Basics:** title, yield, headnote, Category (select, plus "New category…"), and the slug before first publish.
+- **New equipment:** "New item for the list…" asks the item's type: pan (with size), counted item or other tool.
 - **Equipment:**
   - Chips; pans have a size select.
   - "Add equipment…" offers the rest of the list, plus "New item for the list…".
   - × is disabled while any step at any level links to the item, and its tooltip names those steps.
-  - The base pan can be resized but not removed.
+  - The Base pan can be resized or switched to "No pan", but not removed otherwise.
 - **Ingredients:** amount, item and notes. Looked-up values show their source and can be changed.
 - **Hobbyist steps:**
   - Editable text, with references shown as coloured chips.
@@ -179,7 +186,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Beginner and Expert:** never typed by the Author. "Rewrite" asks Haiku again and reruns the checks.
 
 **Issues panel:**
-- **Must fix**, which blocks Publish: missing yield; missing pan size.
+- **Must fix**, which blocks Publish: missing yield; a Base pan without a size (unless the Recipe is marked No pan).
 - **Check:**
   - equipment not on the list (with "Add to list")
   - looked-up weights
@@ -199,24 +206,25 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Stuck stage:** a `running` stage with no update for 60 s is marked failed and offers Retry.
 - **On startup:** FastAPI marks every `running` stage interrupted.
 - **Restarts wait:** deploys and certificate-renewal restarts wait up to about 3 min for running stages.
-- **Admin recipe list:** shows each Draft's state: "Reading…", "Ready to check", "Ready to publish" or "Needs attention". No emails.
+- **Admin recipe list:** shows each Draft's state: "Processing…", "Ready to review", "Ready to publish" or "Needs attention". No emails.
 
 **Expected cost and time:** about $0.005–0.011 per publish, and about 1.5–2 min.
 
 ## 7. Editing, unpublishing, Milestones
 
 - **Editing:**
-  - Edit opens the wizard at "Check the reading", filled from the stored Recipe.
+  - Edit opens the wizard at "Review", filled from the stored Recipe.
   - Changes go to a **Draft**. Readers see the live Recipe until "Publish changes", and the Draft can be discarded.
   - "Paste" starts over from new text and runs the parse again.
 - **Rewrites:**
   - Amount, pan, time and temperature edits flow through references, so they need no rewrite.
   - Hobbyist wording changes make Beginner and Expert stale. "Publish changes" **rewrites stale Revisions automatically**, with checks.
+  - If a rewrite still fails its checks after the retry, **nothing goes live**: the Draft shows "Needs attention", and Readers keep the previous live Recipe until the Author rewrites again and publishes.
 - **Scales:** recomputed after every edit. Overrides are kept, and flagged on the Scales step when the base value they override changed.
-- **Unpublish:** clears `published_at`. Everything is kept, and one click republishes. **No delete in the app.**
+- **Unpublish:** sets `is_published` false. Everything is kept, and one click republishes what was last live, saving no Milestone; the Recipe keeps its `first_published_at` place in "newest first". If a Draft is open, Republish warns about it and asks whether to publish the Draft or the last live version. **No delete in the app.**
 - **Milestones:**
-  - Every publish saves one.
-  - The Admin area lists a Recipe's Milestones; each can be viewed and restored into the Draft. A restore publishes as a new Milestone.
+  - Every Publish that changed the Recipe saves one.
+  - The Admin area lists a Recipe's Milestones; each can be viewed and restored into the Draft. A restore only fills the Draft. If the Draft has unpublished changes, it first warns "This replaces your unpublished changes" and then replaces them; those changes are lost. When the Author publishes the restored Draft, that Publish saves a new Milestone.
   - Replaced photos are kept for this.
   - Supabase has no native version history, so this is built in the app.
 
@@ -226,7 +234,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - A photo grid of published Recipes.
 - Cards show the photo, title, yield ("Makes 30") and bake time. A card without a photo shows a coloured block with the recipe's title.
 - Newest first, with an A–Z toggle.
-- Category chips filter the grid.
+- Category chips filter the grid. Only Categories with a published Recipe get a chip.
 - No search or tags in v1.
 - Responsive from 375 px to desktop, in the recipe page's style.
 
@@ -275,7 +283,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Sign-in:** Supabase Auth, email and password, **plus TOTP**.
   - Sign-ups are off; the Author's user is created by hand.
   - The session lasts until sign-out, and MFA is required on each new sign-in.
-- **Admin area:** `/recipes/admin`, with sign-in at `/recipes/admin/login`. It's `noindex` and never linked from Reader pages.
+- **Admin area:** `/recipes/admin`, with sign-in at `/recipes/admin/login`. It holds the recipe list, the Publishing flow, Milestones, and a Categories list where the Author renames Categories. It's `noindex` and never linked from Reader pages.
 - **FastAPI token check:**
   - The Bearer token is verified locally against the project JWKS: ES256, `iss`, `aud = authenticated`, `exp`.
   - It requires `aal2` and `sub == AUTHOR_USER_ID`.
