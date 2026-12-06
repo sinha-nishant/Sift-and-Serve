@@ -35,17 +35,19 @@ direct connection, IPv6      (browser loads photos     (FastAPI only; key never
 ```
 
 - **Server:** Lightsail **$24** plan (`medium_3_0`: 4 GB RAM, 2 burstable vCPUs, 80 GB disk, dual-stack, static IP), us-east-1. Built from CloudFormation in `infra/`.
+- **Hosting choice:** one always-on Lightsail server, not Vercel Functions or a Lightsail container service: no cold starts, no time limit on a request or job, and one process for in-memory state. The app runs as a Docker container on it.
+- **Access:** AWS Systems Manager, not SSH. The server is a hybrid managed node (SSM Agent, registered with a hybrid activation). The Author connects with Session Manager (about $0.05 a session); deploys use Run Command (about $0.002 each). Once the agent is registered and working, port 22 is closed in the Lightsail firewall, leaving 80 and 443.
 - **Domain:** `www` gets A and AAAA records pointing at the static IP. The bare domain keeps Squarespace's 301 to `www`. Vercel hosts nothing: the `baking-streak` project is retired after the cut-over (§14).
 - **HTTPS without a web server:**
   - Uvicorn listens on 443 with a Let's Encrypt certificate, and on 80 only to redirect to HTTPS.
   - systemd grants `AmbientCapabilities=CAP_NET_BIND_SERVICE`, so nothing runs as root.
-  - Certbot runs in webroot mode, with FastAPI serving `/.well-known/acme-challenge/`. A deploy hook restarts FastAPI after renewal, following the restart rule in §7.
+  - Certbot (Let's Encrypt) runs in webroot mode, with FastAPI serving `/.well-known/acme-challenge/`. Its timer renews automatically at 30 days left, and a deploy hook restarts FastAPI after renewal, following the restart rule in §7. No AWS Certificate Manager: it can't install a renewed certificate on the server by itself.
   - Accepted: any restart briefly takes down both sites, and static files share FastAPI's workers.
 - **Database:**
   - Supabase's direct Postgres connection over IPv6, which the free plan allows. Fallback: the Supavisor session pooler over IPv4.
   - Supabase's public data API is **off**. Every read and write goes through FastAPI. Row-level security stays on as a backstop.
 - **AI:** Vercel AI Gateway only. Haiku (`anthropic/claude-haiku-5.5`) for Processing and weight lookups; Sonnet (`anthropic/claude-sonnet-5.5`) for Expert; Opus (`anthropic/claude-opus-5.5`) for Beginner, including its web search. Messages API at `https://ai-gateway.vercel.sh` via the `anthropic` SDK, plus Chat Completions for the search lookup. Zero data retention is on.
-- **Secrets:** `.env` on the server, readable only by the app's user: the Supabase keys, `AI_GATEWAY_API_KEY` and `AUTHOR_USER_ID`. SSH is by the Author's key only.
+- **Secrets:** `.env` on the server, readable only by the app's user: the Supabase keys, `AI_GATEWAY_API_KEY` and `AUTHOR_USER_ID`. No SSH: the server is reached only through AWS Systems Manager (below).
 
 ## 3. Data model
 
@@ -80,7 +82,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - Stored **per Expertise Level**: Hobbyist, Beginner and Expert in one steps table with a level column.
   - Step text holds `{rN}` placeholders.
 - **References:** a flat table: `id, kind, target, fraction, min, max, unit, convection`.
-  - Kinds: ingredient (whole line, or a fraction of it), group, equipment, temperature (°F, optional max and convection), duration, fixed amount (never scales), and size (inches, never scales).
+  - Kinds: ingredient (whole line, or a fraction of it), group, equipment, temperature (°F, optional max and convection), duration, scaled amount (scales by the factor; counts round to whole numbers, a half shown as a range such as "4–5 buns"), fixed amount (never scales), and size (inches, never scales).
 - **Scales:**
   - Scaled amounts are stored per scale (½×, 1×, 2×) on each measure.
   - A per-scale table holds the pan, yield, availability, its reason, and the Author's overrides (pan, bake time, oven temperature).
@@ -110,7 +112,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - Item names are English only: translations in brackets are dropped ("Pure Ghee (शुद्ध घी)" → Ghee). A foreign term stays when it is the established baking name (ganache, tangzhong).
      - An action written in the ingredient list with its own time, temperature or Equipment ("toast the pecans for 10 minutes") becomes a Step at the start of the Method, in the order needed, and is flagged for Review. State words ("toasted, crushed", "melted") stay prep notes.
      - Times: fill prep, bake, rest, proof and chill from the Steps' durations.
-     - A bake with no pan named gets a proposed Base pan (cookies and other shaped pieces: the 13×18 half sheet).
+     - A bake with no pan named gets a proposed Base pan (cookies and other shaped pieces: the 13×18 half sheet), and Processing adds a Reference to it in the first oven Step ("Bake on the half sheet…"). The added words are listed as a Check item.
      - No bold or italic.
      - A duration placeholder replaces its whole phrase, article included.
      - Return plurals.
@@ -151,7 +153,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
 
 Scaling is arithmetic at publish, never AI. Revisions use references, so all three levels show scaled numbers from the same stored scale.
 
-- **Factors:** ½× and 2×, plus 1×. Every amount and fraction reference scales evenly. Yield scales by the same factor, except a whole-item Yield ("1 loaf"), which stays 1 when the pan changes and becomes 2 with two pans. Fixed amounts, sizes, temperatures and durations don't scale unless the Author overrides them.
+- **Factors:** ½× and 2×, plus 1×. Every amount, fraction and scaled-amount reference scales evenly. Yield scales by the same factor, except a whole-item Yield ("1 loaf"), which stays 1 when the pan changes and becomes 2 with two pans. Fixed amounts, sizes, temperatures and durations don't scale unless the Author overrides them.
 - **Rounding:**
   - Grams to whole grams, or one decimal under 10 g.
   - tsp/tbsp to the nearest ⅛ tsp, switching units when cleaner.
@@ -216,8 +218,9 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Check:**
   - equipment not on the list (with "Add to list")
   - an action moved from the ingredient list into the steps
+  - words Processing added to a Step for a proposed Base pan
   - looked-up weights
-  - an ingredient named without a reference
+  - an ingredient named without a reference: in the editor, plain words matching an ingredient's name are underlined with a one-click "Link". Never a Must fix, and never a reason to retry Processing.
   - a check still failing after the retry
 - **FYI:** a Revision made stale by Hobbyist edits.
 
@@ -356,7 +359,7 @@ Everything is enforced in FastAPI:
 - **Updates:** `unattended-upgrades` for security patches, with no automatic reboot; the Author reboots by hand.
 - **Monitoring:**
   - A free uptime monitor checks `https://www.sinhanishant.com` and the FastAPI health endpoint, alerting by email.
-  - A daily certificate-expiry check emails at 14 days left.
+  - A daily job logs the days left on the certificate; a CloudWatch alarm emails the Author only when 7 days or fewer remain (renewal normally happens at 30, so this means renewal has failed).
   - A Lightsail alarm fires on low CPU burst credits.
 - **Logs:**
   - journald on the server, plus the **CloudWatch agent** shipping them to CloudWatch Logs (us-east-1).
@@ -378,7 +381,7 @@ Everything is enforced in FastAPI:
   - `.env` is gitignored.
   - Fix python.org Python's TLS certificates.
 - **Releases:**
-  - No staging. GitHub Actions deploys on every push to `main` over SSH, with a deploy key kept as a GitHub secret. The Lightsail firewall allows SSH from GitHub's runner ranges.
+  - No staging. GitHub Actions deploys on every push to `main` through Systems Manager Run Command, signing in to AWS with GitHub's OIDC and a narrow IAM role (no stored AWS keys, no SSH).
   - The workflow builds `web` and `site` on GitHub's runner and copies the built files to the server; the server never runs a frontend build.
   - Deploy script steps on the server:
     1. Pull.
@@ -389,9 +392,10 @@ Everything is enforced in FastAPI:
     6. Restart.
   - Rollback means deploying the previous commit.
 - **Cut-over:**
-  1. The server serves both sites.
-  2. Point `www` A/AAAA at the static IP.
-  3. Retire the Vercel project `baking-streak` (the Author does this).
+  1. The server serves both sites, tested on the temporary hostname `next.sinhanishant.com`.
+  2. A temporary Vercel redirect sends `www`'s `/.well-known/acme-challenge/*` to the server, so certbot gets the `www` certificate before DNS changes.
+  3. Point `www` A/AAAA at the static IP. Then remove the redirect and the `next` records.
+  4. Retire the Vercel project `baking-streak` (the Author does this).
 - **Tracker:** the planning tickets move to GitHub Issues.
 
 ## 15. Costs
@@ -413,7 +417,7 @@ These are unconfirmed and can only be tested on the real setup:
 1. FastAPI on Lightsail reaches Supabase's direct connection over IPv6. If it doesn't, use the session pooler.
 2. A publish keeps running after the tab closes, and the 5 s progress batches arrive as designed.
 3. Uvicorn TLS plus certbot webroot renewal, and the deploy hook restart, work together.
-4. GitHub Actions can reach the server over SSH (IPv4) with the firewall rules.
+4. The Lightsail instance registers as a Systems Manager hybrid node, and Run Command from GitHub Actions (OIDC role) runs the deploy script.
 5. Whether normal traffic is enough to stop Supabase pausing the project. Watch for its warning email.
 6. The parse prompt fix for duration references (the whole phrase, article included) hasn't been re-run.
 7. The Expert eval: the same blind review on the Author's recipes with a shorter checklist (keeps every warning, cue and target; adds nothing; terse; would publish), run on Sonnet 5.5. Deferred by the Author (2026-12-06): run it later, and after any Expert prompt change.
