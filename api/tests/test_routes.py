@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from recipes_api.db import Database
 from recipes_api.main import create_app
 
 INDEX_HTML = '<!doctype html><html><body><div id="root"></div></body></html>'
@@ -19,9 +20,19 @@ def web_dist(tmp_path: Path) -> Path:
     return tmp_path
 
 
+class ReachableDatabase(Database):
+    """Stands in for recipes-dev; test_db.py checks the health endpoint against the real one."""
+
+    def __init__(self) -> None:
+        super().__init__(None)
+
+    def is_reachable(self, timeout: float = 3.0) -> bool:
+        return True
+
+
 @pytest.fixture
 def client(web_dist: Path) -> TestClient:
-    return TestClient(create_app(web_dist=web_dist))
+    return TestClient(create_app(web_dist=web_dist, database=ReachableDatabase()))
 
 
 def test_health_returns_ok_json(client: TestClient) -> None:
@@ -29,7 +40,7 @@ def test_health_returns_ok_json(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/json"
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "database": "reachable"}
 
 
 @pytest.mark.parametrize("method", ["GET", "HEAD"])
@@ -94,7 +105,7 @@ def test_assets_cannot_escape_the_assets_folder(client: TestClient) -> None:
 
 
 def test_web_app_paths_explain_a_missing_build(tmp_path: Path) -> None:
-    client = TestClient(create_app(web_dist=tmp_path / "missing"))
+    client = TestClient(create_app(web_dist=tmp_path / "missing", database=ReachableDatabase()))
 
     response = client.get("/recipes")
 

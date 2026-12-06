@@ -15,3 +15,5 @@
 .idea
 infra
 docs
+supabase/.temp
+supabase/.branches

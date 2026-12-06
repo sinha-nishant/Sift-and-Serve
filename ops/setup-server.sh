@@ -40,14 +40,15 @@ id recipes >/dev/null 2>&1 \
        --shell /usr/sbin/nologin recipes
 
 # Layout:
-#   ops/   restart.sh, certbot's deploy hook and get-certificate.sh (root-owned)
+#   ops/   restart.sh, migrate.sh, certbot's deploy hook and get-certificate.sh (root-owned)
 #   tls/   the certificate copy the container mounts read-only (root:recipes 0640)
 #   acme/  certbot's webroot, mounted read-only for /.well-known/acme-challenge/
 #   .env   the app's environment, readable only by the app user
 install -d -o root -g root -m 0755 "$ROOT" "$ROOT/ops" "$ROOT/acme"
 install -d -o root -g root -m 0755 "$ROOT/acme/.well-known" "$ROOT/acme/.well-known/acme-challenge"
 install -d -o root -g recipes -m 0750 "$ROOT/tls"
-install -o root -g root -m 0755 ops/restart.sh ops/install-cert.sh ops/get-certificate.sh "$ROOT/ops/"
+install -o root -g root -m 0755 ops/restart.sh ops/migrate.sh ops/install-cert.sh ops/get-certificate.sh \
+  "$ROOT/ops/"
 
 # .env: names from .env.example with empty values until the deploy slice fills them from
 # Parameter Store (/recipes/prod/). Never overwritten here.

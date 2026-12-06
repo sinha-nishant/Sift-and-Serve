@@ -1,4 +1,5 @@
-# The production image (spec §14): FastAPI plus the built recipes web app.
+# The production image (spec §14): FastAPI, the built recipes web app, and the Supabase
+# migrations with the CLI that applies them (ops/migrate.sh).
 # Base images come from the ECR Public mirror of Docker's official images (no Docker Hub limits).
 
 # 1. Build web/ with Node.
@@ -19,7 +20,21 @@ RUN uv sync --locked --no-dev --no-install-project
 COPY api/src ./src
 RUN uv sync --locked --no-dev --no-editable
 
-# 3. The runtime: slim Python, the virtualenv and web/dist, run as a non-root user.
+# 3. The Supabase CLI, which applies supabase/migrations in a one-off container from this image
+# (spec §14, deploy step 2; ops/migrate.sh). Official release tarballs, pinned by checksum
+# (from the release's checksums.txt). To upgrade, change the version and both checksums.
+FROM public.ecr.aws/docker/library/python:3.13-slim AS supabase-cli
+ARG TARGETARCH=amd64
+ADD --checksum=sha256:bde26c74b368a8f564e931fd2094c1549405ed62e047e42238eb8e38a9fa869c \
+    https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_linux_amd64.tar.gz \
+    /tmp/supabase_amd64.tar.gz
+ADD --checksum=sha256:d2f9dff3c7f26f90f886df4ea5d9c3db49a9695a4df9a43c3582542c8c5187b8 \
+    https://github.com/supabase/cli/releases/download/v3.5.0/supabase_3.5.0_linux_arm64.tar.gz \
+    /tmp/supabase_arm64.tar.gz
+RUN tar -xzf "/tmp/supabase_${TARGETARCH}.tar.gz" -C /usr/local/bin supabase \
+ && supabase --version
+
+# 4. The runtime: slim Python, the virtualenv and web/dist, run as a non-root user.
 FROM public.ecr.aws/docker/library/python:3.13-slim
 # The same uid/gid as the server's `recipes` user (ops/setup-server.sh), which owns .env and
 # can read the certificate copy.
@@ -27,6 +42,9 @@ RUN groupadd --gid 10001 recipes \
  && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin recipes
 COPY --from=api /app/.venv /app/.venv
 COPY --from=web /src/web/dist /app/web/dist
+COPY --from=supabase-cli /usr/local/bin/supabase /usr/local/bin/supabase
+COPY supabase/config.jsonc supabase/apply-migrations.sh /app/supabase/
+COPY supabase/migrations /app/supabase/migrations
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

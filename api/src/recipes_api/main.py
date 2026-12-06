@@ -12,14 +12,17 @@ Later slices add `/`, `/sitemap.xml` and `/robots.txt` here too.
 """
 
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
 from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
+from recipes_api.db import Database
 
 # The repo root, from api/src/recipes_api/main.py.
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
@@ -31,8 +34,12 @@ api = APIRouter()
 
 
 @api.api_route("/health", methods=["GET", "HEAD"])
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health(request: Request) -> JSONResponse:
+    """For the uptime monitor (spec §13): 503 unless the database answers."""
+    database: Database = request.app.state.database
+    if database.is_reachable():
+        return JSONResponse({"status": "ok", "database": "reachable"})
+    return JSONResponse({"status": "unavailable", "database": "unreachable"}, status_code=503)
 
 
 class HashedAssets(StaticFiles):
@@ -45,14 +52,31 @@ class HashedAssets(StaticFiles):
         return response
 
 
-def create_app(web_dist: Path | None = None, acme_webroot: Path | None = None) -> FastAPI:
+def create_app(
+    web_dist: Path | None = None,
+    acme_webroot: Path | None = None,
+    database: Database | None = None,
+) -> FastAPI:
+    if database is None:
+        database = Database.from_env(os.environ)
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:
         acme_webroot = acme_webroot_from_env()
     index_html = web_dist / "index.html"
 
-    app = FastAPI(title="Recipes", docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        database.open()
+        try:
+            yield
+        finally:
+            database.close()
+
+    app = FastAPI(
+        title="Recipes", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan
+    )
+    app.state.database = database
 
     app.include_router(api, prefix="/recipes/api")
     app.include_router(acme_challenge_router(acme_webroot))
