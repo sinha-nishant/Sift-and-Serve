@@ -1,5 +1,5 @@
-# The production image (spec §14): FastAPI, the built recipes web app, and the Supabase
-# migrations with the CLI that applies them (ops/migrate.sh).
+# The production image (spec §14): FastAPI, the built recipes web app, the Supabase
+# migrations with the CLI that applies them (ops/migrate.sh), and the deploy scripts (ops/).
 # Base images come from the ECR Public mirror of Docker's official images (no Docker Hub limits).
 
 # 1. Build web/ with Node.
@@ -45,6 +45,8 @@ COPY --from=web /src/web/dist /app/web/dist
 COPY --from=supabase-cli /usr/local/bin/supabase /usr/local/bin/supabase
 COPY supabase/config.jsonc supabase/apply-migrations.sh /app/supabase/
 COPY supabase/migrations /app/supabase/migrations
+# The server scripts, so each commit deploys with its own (infra/deploy.yaml copies them out).
+COPY ops/ /app/ops/
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

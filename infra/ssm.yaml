@@ -1,7 +1,20 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
-  Recipes project - IAM role for the Lightsail server as a Systems Manager hybrid node,
-  and the CloudWatch log group it writes to.
+  Recipes project - IAM role for the Lightsail server as a Systems Manager hybrid node
+  (pulls the app image from ECR, reads its .env from Parameter Store), and the CloudWatch
+  log group it writes to.
+
+Parameters:
+  ParameterPath:
+    Type: String
+    Default: /recipes/dev
+    AllowedPattern: "^/recipes/[a-z]+$"
+    Description: >-
+      The Parameter Store path the server's .env is built from (ops/settings.sh). recipes-dev
+      until launch, then /recipes/prod.
+
+Conditions:
+  ReadsDev: !Equals [!Ref ParameterPath, /recipes/dev]
 
 Resources:
   AppLogGroup:
@@ -45,6 +58,53 @@ Resources:
                 Resource:
                   - !GetAtt AppLogGroup.Arn
                   - !Sub "${AppLogGroup.Arn}:log-stream:*"
+        - PolicyName: pull-recipes-image
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                # The repository from infra/deploy.yaml (stack recipes-deploy).
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/recipes
+        - PolicyName: read-recipes-env
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:GetParametersByPath
+                # GetParametersByPath is authorized on the path itself.
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ParameterPath}
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ParameterPath}/*
+              - Effect: Allow
+                Action: kms:Decrypt
+                # The AWS managed key aws/ssm, only through Parameter Store.
+                Resource: !Sub arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:key/*
+                Condition:
+                  StringEquals:
+                    kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+                  ForAnyValue:StringEquals:
+                    kms:ResourceAliases: alias/aws/ssm
+              # AmazonSSMManagedInstanceCore allows ssm:GetParameter(s) on every name. While the
+              # server runs against recipes-dev, it may not read production's values at all.
+              - !If
+                - ReadsDev
+                - Effect: Deny
+                  Action:
+                    - ssm:GetParameter
+                    - ssm:GetParameters
+                    - ssm:GetParametersByPath
+                    - ssm:GetParameterHistory
+                  Resource:
+                    - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/recipes/prod
+                    - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/recipes/prod/*
+                - !Ref AWS::NoValue
       Tags:
         - Key: Project
           Value: recipes

@@ -19,7 +19,7 @@ wait_for_running_publishes() {
   :
 }
 
-docker image inspect "$IMAGE" >/dev/null || { log "no image $IMAGE; run ops/build-and-run.sh"; exit 1; }
+docker image inspect "$IMAGE" >/dev/null || { log "no image $IMAGE; deploy one (ops/deploy.sh)"; exit 1; }
 
 wait_for_running_publishes
 

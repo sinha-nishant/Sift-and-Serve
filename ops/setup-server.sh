@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
-# One-time (and safe to re-run) setup of the Lightsail server. Run as root from a copy of the
-# repo on the server: `sudo ops/setup-server.sh`. See ops/README.md.
+# Setup of the Lightsail server, safe to re-run: every deploy runs it first (ops/deploy.sh),
+# from the deployed image's copy of ops/. Run as root. See ops/README.md.
 set -euo pipefail
 
 [[ $EUID -eq 0 ]] || { echo "run as root (sudo)" >&2; exit 1; }
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")"
+# shellcheck source=ops/settings.sh
+. ./settings.sh
 
 APP_UID=10001  # must match the Dockerfile
 ROOT=/opt/recipes
 
-# Packages: Docker (Ubuntu's docker.io), certbot, unattended-upgrades.
+# Packages, all from Ubuntu's archive: Docker, certbot, unattended-upgrades, Amazon's ECR
+# credential helper (docker pulls from ECR with the Systems Manager role's credentials) and
+# boto3 (write_env.py reads Parameter Store with the same credentials).
 export DEBIAN_FRONTEND=noninteractive
 missing=()
-for pkg in docker.io certbot unattended-upgrades; do
+for pkg in docker.io certbot unattended-upgrades amazon-ecr-credential-helper python3-boto3 curl; do
   dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed" || missing+=("$pkg")
 done
 if ((${#missing[@]})); then
@@ -20,6 +24,11 @@ if ((${#missing[@]})); then
   apt-get install -y -q "${missing[@]}"
 fi
 systemctl enable --now docker.service containerd.service
+
+# Docker logs in to our ECR registry through the helper, which reads /root/.aws/credentials
+# (the SSM Agent refreshes them every 30 min). No registry password is stored anywhere.
+install -d -m 0700 /root/.docker
+printf '{\n  "credHelpers": { "%s": "ecr-login" }\n}\n' "$REGISTRY" > /root/.docker/config.json
 
 # Security patches daily, never an automatic reboot (spec §13): the Author reboots by hand.
 cat > /etc/apt/apt.conf.d/20auto-upgrades <<'EOF'
@@ -40,25 +49,22 @@ id recipes >/dev/null 2>&1 \
        --shell /usr/sbin/nologin recipes
 
 # Layout:
-#   ops/   restart.sh, migrate.sh, certbot's deploy hook and get-certificate.sh (root-owned)
+#   ops/   deploy.sh and what it runs, certbot's deploy hook, get-certificate.sh (root-owned)
 #   tls/   the certificate copy the container mounts read-only (root:recipes 0640)
 #   acme/  certbot's webroot, mounted read-only for /.well-known/acme-challenge/
 #   .env   the app's environment, readable only by the app user
 install -d -o root -g root -m 0755 "$ROOT" "$ROOT/ops" "$ROOT/acme"
 install -d -o root -g root -m 0755 "$ROOT/acme/.well-known" "$ROOT/acme/.well-known/acme-challenge"
 install -d -o root -g recipes -m 0750 "$ROOT/tls"
-install -o root -g root -m 0755 ops/restart.sh ops/migrate.sh ops/install-cert.sh ops/get-certificate.sh \
-  "$ROOT/ops/"
+install -o root -g root -m 0755 settings.sh deploy.sh write_env.py restart.sh migrate.sh \
+  install-cert.sh get-certificate.sh "$ROOT/ops/"
 
-# .env: names from .env.example with empty values until the deploy slice fills them from
-# Parameter Store (/recipes/prod/). Never overwritten here.
-if [[ ! -e $ROOT/.env ]]; then
-  grep -E '^[A-Z_]+=' .env.example | sed 's/=.*/=/' > "$ROOT/.env.new"
-  install -o recipes -g recipes -m 0600 "$ROOT/.env.new" "$ROOT/.env"
-  rm "$ROOT/.env.new"
+# .env is rebuilt from Parameter Store by every deploy (write_env.py); here only its owner and
+# mode are kept right.
+if [[ -e $ROOT/.env ]]; then
+  chown recipes:recipes "$ROOT/.env"
+  chmod 0600 "$ROOT/.env"
 fi
-chown recipes:recipes "$ROOT/.env"
-chmod 0600 "$ROOT/.env"
 
 # Until certbot has a certificate, a self-signed one lets the container start, so port 80
 # can answer Let's Encrypt's challenge. ops/get-certificate.sh replaces it.

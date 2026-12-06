@@ -1,0 +1,169 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Recipes project - deploys from GitHub Actions: the private ECR repository for the app
+  image, GitHub's OIDC provider, the role only this repo's main branch can assume, and the
+  Systems Manager document that deploys one commit on the Lightsail server.
+
+Metadata:
+  com.aws.cloudformation.Context:
+    why: >-
+      Every push to main builds one image per commit, pushes it here and deploys it with
+      Run Command (spec 14). No AWS keys, registry passwords or SSH keys are stored anywhere.
+    must:
+      - The role may push only to this repository and run only the recipes-deploy document on
+        the one managed node.
+      - Only one IAM OIDC provider per URL can exist in an account. If another stack ever
+        needs GitHub OIDC, reference this one instead of creating a second.
+
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: sinha-nishant/Recipes
+    Description: owner/name of the GitHub repository whose main branch may deploy.
+  ManagedNodeId:
+    Type: String
+    Default: mi-0fea9be0353901e48
+    AllowedPattern: "^mi-[0-9a-f]{17}$"
+    Description: The Lightsail server's Systems Manager hybrid node id (recipes-web).
+
+Resources:
+  Repository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: recipes
+      # One tag per commit SHA, never moved.
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration:
+        ScanOnPush: true
+      EncryptionConfiguration:
+        EncryptionType: AES256
+      LifecyclePolicy:
+        LifecyclePolicyText: |
+          {
+            "rules": [
+              {
+                "rulePriority": 1,
+                "description": "Keep the last 10 images",
+                "selection": {
+                  "tagStatus": "any",
+                  "countType": "imageCountMoreThan",
+                  "countNumber": 10
+                },
+                "action": { "type": "expire" }
+              }
+            ]
+          }
+      Tags:
+        - Key: Project
+          Value: recipes
+
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+      Tags:
+        - Key: Project
+          Value: recipes
+
+  DeployDocument:
+    Type: AWS::SSM::Document
+    Properties:
+      Name: recipes-deploy
+      DocumentType: Command
+      DocumentFormat: YAML
+      UpdateMethod: NewVersion
+      TargetType: /AWS::SSM::ManagedInstance
+      Content:
+        schemaVersion: "2.2"
+        description: >-
+          Deploys one commit of the recipes app - pulls its image from ECR, copies the
+          image's ops scripts out and runs ops/deploy.sh from them.
+        parameters:
+          Sha:
+            type: String
+            description: The full 40-character commit SHA whose image to deploy.
+            allowedPattern: "^[0-9a-f]{40}$"
+        mainSteps:
+          - action: aws:runShellScript
+            name: deploy
+            precondition:
+              StringEquals: [platformType, Linux]
+            inputs:
+              timeoutSeconds: "900"
+              runCommand:
+                - set -eu
+                - export HOME=/root
+                - !Sub "image=${Repository.RepositoryUri}:{{ Sha }}"
+                - docker pull -q "$image"
+                - work=$(mktemp -d)
+                - trap 'rm -rf "$work"' EXIT
+                - cid=$(docker create "$image")
+                - docker cp "$cid:/app/ops" "$work/ops"
+                - docker rm "$cid" >/dev/null
+                - bash "$work/ops/deploy.sh" "{{ Sha }}"
+      Tags:
+        - Key: Project
+          Value: recipes
+
+  GitHubDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: recipes-github-deploy
+      Description: Assumed by GitHub Actions on the main branch of the Recipes repo to push the image and deploy it.
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref GitHubOidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:ref:refs/heads/main
+      Policies:
+        - PolicyName: push-image-and-deploy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: EcrSignIn
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Sid: PushToRecipesRepository
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:CompleteLayerUpload
+                  - ecr:DescribeImages
+                  - ecr:InitiateLayerUpload
+                  - ecr:PutImage
+                  - ecr:UploadLayerPart
+                Resource: !GetAtt Repository.Arn
+              - Sid: RunTheDeployDocumentOnTheServer
+                Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:document/${DeployDocument}
+                  - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:managed-instance/${ManagedNodeId}
+              - Sid: ReadTheCommandResult
+                Effect: Allow
+                Action: ssm:GetCommandInvocation
+                Resource: "*"
+      Tags:
+        - Key: Project
+          Value: recipes
+
+Outputs:
+  RepositoryUri:
+    Value: !GetAtt Repository.RepositoryUri
+  RepositoryArn:
+    Value: !GetAtt Repository.Arn
+  GitHubDeployRoleArn:
+    Value: !GetAtt GitHubDeployRole.Arn
+  DeployDocumentName:
+    Value: !Ref DeployDocument

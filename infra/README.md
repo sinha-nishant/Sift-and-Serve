@@ -73,3 +73,23 @@ ssh ... "sudo snap stop amazon-ssm-agent && sudo /snap/amazon-ssm-agent/current/
 - The agent keeps short-lived credentials for the role in `/root/.aws/credentials` (profile `default`, root only) and refreshes them every 30 minutes. Docker's `awslogs` log driver picks them up with no extra settings.
 - Connect: Systems Manager console → Fleet Manager → `recipes-web` → Start terminal session (or `aws ssm start-session --target mi-0fea9be0353901e48` with the Session Manager plugin).
 - Docker: Ubuntu's `docker.io` package.
+
+The role also lets the server pull the app image from the `recipes` ECR repository and read its `.env` from Parameter Store: `ssm:GetParametersByPath` on `/recipes/dev` only (the `ParameterPath` parameter; `/recipes/prod` from launch), and `kms:Decrypt` with the AWS managed key `aws/ssm`, only through Parameter Store. `AmazonSSMManagedInstanceCore` allows `ssm:GetParameter(s)` on every name, so while the path is `/recipes/dev` an explicit Deny blocks reading anything under `/recipes/prod`.
+
+```bash
+aws cloudformation deploy --stack-name recipes-ssm --template-file infra/ssm.yaml --capabilities CAPABILITY_NAMED_IAM --tags Project=recipes
+# at launch: ... --parameter-overrides ParameterPath=/recipes/prod   (and ops/settings.sh)
+```
+
+## Deploys from GitHub Actions (`deploy.yaml`, stack `recipes-deploy`)
+
+- **ECR repository `recipes`** (`682933273948.dkr.ecr.us-east-1.amazonaws.com/recipes`): one image per commit, tagged with the full commit SHA, tags immutable, scanned on push (basic scanning, free). A lifecycle rule keeps the last 10 images. Storage is about 0.10 USD/GB-month (each image is about 60 MB compressed).
+- **IAM OIDC provider** for `token.actions.githubusercontent.com` (audience `sts.amazonaws.com`). One per account: reuse it for any other GitHub workflow.
+- **IAM role `recipes-github-deploy`** (`arn:aws:iam::682933273948:role/recipes-github-deploy`): only a workflow on this repo's `main` branch can assume it (`sub` = `repo:sinha-nishant/Recipes:ref:refs/heads/main`; GitHub environments would change the `sub`, so the workflow uses none). It can push to the `recipes` repository, send the `recipes-deploy` document to `mi-0fea9be0353901e48` only, and read command results. No access keys exist; the ARN is in `.github/workflows/deploy.yml` because it is not a secret.
+- **Systems Manager document `recipes-deploy`**: one parameter, `Sha` (must match `^[0-9a-f]{40}$`, so nothing else can be injected into the shell). It pulls `recipes:<Sha>` from ECR, copies the image's `/app/ops` out to a temporary folder and runs `ops/deploy.sh <Sha>` from it, so every commit deploys with its own scripts (see `ops/README.md`). Updates make a new document version; the workflow always sends `$LATEST`.
+
+```bash
+aws cloudformation deploy --stack-name recipes-deploy --template-file infra/deploy.yaml --capabilities CAPABILITY_NAMED_IAM --tags Project=recipes
+```
+
+Deploy `recipes-deploy` before `recipes-ssm` the first time (the server's pull rights name its repository).

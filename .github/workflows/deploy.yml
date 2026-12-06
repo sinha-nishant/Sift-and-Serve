@@ -1,0 +1,182 @@
+# Every push to main: test, build one image for the commit, push it to ECR, deploy it on the
+# Lightsail server with Systems Manager Run Command (spec §14, Releases; infra/deploy.yaml).
+#
+# Rollback: Actions > Deploy > Run workflow on main, with the previous commit's full SHA. Its
+# image is still in ECR (the last 10 are kept), so the tests and build are skipped and only
+# the deploy runs. Run it with an empty SHA to deploy the head of main again.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit SHA to deploy (rollback). Empty for the head of main.
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# One deploy at a time, in order; a new push waits rather than cancelling a running deploy.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: us-east-1
+  # Not a secret: only this repo's main branch can assume it (infra/deploy.yaml).
+  AWS_ROLE_ARN: arn:aws:iam::682933273948:role/recipes-github-deploy
+  ECR_REPOSITORY: recipes
+  SSM_DOCUMENT: recipes-deploy
+  MANAGED_NODE_ID: mi-0fea9be0353901e48 # recipes-web
+  HEALTH_URL: https://next.sinhanishant.com/recipes/api/health
+
+jobs:
+  check:
+    name: Which commit, already built?
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+      built: ${{ steps.built.outputs.built }}
+    steps:
+      - id: sha
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          sha=${INPUT_SHA:-$GITHUB_SHA}
+          if [[ ! $sha =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Not a full 40-character commit SHA: $sha"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: built
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          if out=$(aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids "imageTag=$SHA" 2>&1); then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+            echo "The image for $SHA is already in ECR: skipping the tests and build."
+          elif grep -q ImageNotFoundException <<<"$out"; then
+            echo "built=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$out" >&2
+            exit 1
+          fi
+
+  test:
+    name: Test
+    needs: check
+    if: needs.check.outputs.built != 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: API tests and types (database tests skip without recipes-dev's .env)
+        working-directory: api
+        run: |
+          uv sync --locked
+          uv run pytest
+          uv run mypy
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Web types, lint and tests
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm run lint
+          npm test
+      - name: Server scripts
+        run: |
+          shellcheck -x ops/*.sh supabase/*.sh
+          python3 -m unittest discover -s ops/tests
+
+  build:
+    name: Build and push the image
+    needs: [check, test]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ needs.check.outputs.sha }}
+          labels: org.opencontainers.image.revision=${{ needs.check.outputs.sha }}
+          # One plain image manifest per commit, so ECR's keep-the-last-10 counts commits.
+          provenance: false
+          sbom: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy on the server
+    needs: [check, build]
+    # After a fresh build, or straight away when the commit's image is already in ECR.
+    if: ${{ !cancelled() && needs.check.result == 'success' && (needs.check.outputs.built == 'true' || needs.build.result == 'success') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Run the recipes-deploy document on recipes-web
+        env:
+          SHA: ${{ needs.check.outputs.sha }}
+        run: |
+          # The output is the deploy script's log: names and steps, never .env values.
+          # shellcheck disable=SC2016 # '$LATEST' is SSM's literal version name
+          id=$(aws ssm send-command --document-name "$SSM_DOCUMENT" --document-version '$LATEST' \
+            --instance-ids "$MANAGED_NODE_ID" --parameters "Sha=$SHA" \
+            --comment "Deploy ${SHA:0:12} (run $GITHUB_RUN_ID)" \
+            --query Command.CommandId --output text)
+          echo "Command $id"
+          status=Pending
+          for _ in $(seq 90); do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$MANAGED_NODE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case $status in Pending | InProgress | Delayed) continue ;; *) break ;; esac
+          done
+          for stream in StandardOutputContent StandardErrorContent; do
+            echo "::group::$stream"
+            aws ssm get-command-invocation --command-id "$id" --instance-id "$MANAGED_NODE_ID" \
+              --query "$stream" --output text
+            echo "::endgroup::"
+          done
+          echo "Status: $status"
+          [[ $status == Success ]]
+      - name: Health from outside
+        run: curl -fsS --retry 5 --retry-all-errors --max-time 10 "$HEALTH_URL"
