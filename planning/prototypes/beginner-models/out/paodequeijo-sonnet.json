@@ -1,0 +1,212 @@
+{
+  "model": "sonnet",
+  "tag": "paodequeijo",
+  "notes": [
+    {
+      "kind": "technique",
+      "point": "The scald is the key step. Bring the milk and oil to a full rolling boil, then pour it over the tapioca all at once. Liquid that is only hot or steaming won't swell the starch properly. The result is flat, gritty or dense puffs. The mixture will look lumpy and partly translucent, which is normal. Watch the pan, because boiling milk rises and spills quickly.",
+      "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+      "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+    },
+    {
+      "kind": "mistake",
+      "point": "Don't add the egg and cheese while the dough is still hot. Hot dough scrambles the egg and melts the cheese into grease. Leave the dough 10–15 minutes until it is warm to the touch, not scorching. You can check by holding a finger against it. If it is too cold, it mixes poorly. For this recipe, wait before stirring in the egg and cheese.",
+      "url": "https://braziliankitchenabroad.com/brazilian-cheese-bread/",
+      "title": "Pão de Queijo - Brazilian Cheese Bread Recipe - Brazilian Kitchen Abroad"
+    },
+    {
+      "kind": "technique",
+      "point": "The dough should look broken and lumpy at first, then come together. Keep stirring. The finished dough is very sticky, stretchy and soft. It sits between cake batter and cookie dough and is not completely smooth. A few white tapioca specks are fine.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118?signed-in=true",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "mistake",
+      "point": "Dough that is too wet gives flat, spreading puffs. Tapioca flour absorbs differently from brand to brand. If the dough runs off the spoon like pourable batter, stir in more tapioca flour a tablespoon at a time. It should hold its shape and settle slightly on the pan without spreading into a puddle, like cream puff batter. If it is stiff and crumbly, add a splash of milk.",
+      "url": "http://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+      "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+    },
+    {
+      "kind": "technique",
+      "point": "Sticky dough is normal, so use oiled or damp hands, or a scoop dipped in water, to shape it. A scoop of even size gives balls that bake evenly. Squeeze each ball gently to check for dry or unmixed spots. Space the balls about 1½–2 inches apart, because they puff up and touching ones turn soft.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118?signed-in=true",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "mistake",
+      "point": "Don't open the oven door during the first 15 minutes of baking. The rise comes only from steam, with no yeast or baking powder. Opening the door early drops the temperature and can collapse the puffs, and they won't recover.",
+      "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+      "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Look for visual cues. The rolls should be well puffed, dry to the touch and pale gold. Darker freckles from browning cheese, especially on the bottoms, are a good sign. They should feel light for their size and sound hollow when tapped. The tops won't brown much, so don't wait for deep brown.",
+      "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+      "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "A gummy center means the rolls are underbaked. Give them the full baking time. They should be pale gold rather than white, and hollow-sounding when tapped. Because ovens vary, check at the low end of the time range and add a few minutes if they still look pale or pasty.",
+      "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread/",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "technique",
+      "point": "Beat or stir the dough hard once the egg and cheese are in. Long, vigorous mixing gives the signature chewy stretch, and underworked dough bakes up crumbly. The eggs act as the leavening here, so add them gradually and make sure each addition is fully absorbed. Finish by hand if you have no mixer, and expect it to take some effort.",
+      "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+      "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+    },
+    {
+      "kind": "technique",
+      "point": "Cheese choice affects the result. Scalded dough takes up cheese evenly and bakes into uniform round rolls. Leaving some larger chunks of cheese gives melty pockets and crisp, crackly edges. Cracked tops are traditional and normal, so a smooth dome isn't the goal. Taste the dough and adjust salt to suit how salty your cheese is.",
+      "url": "https://www.seriouseats.com/south-american-cheesy-bread-recipe",
+      "title": "Cuñapes/Pão de Queijo (South American Cheesy Bread) Recipe"
+    },
+    {
+      "kind": "mistake",
+      "point": "Don't use a food processor for the scalded dough, because it overworks the starch. Mix with a wooden spoon, your hands or a paddle attachment. Serve the rolls warm, soon after baking. The crisp shell and stretchy middle fade within the hour. Reheat leftovers briefly.",
+      "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread/",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Get everything ready before you start. Heat the oven to {r1} and set the {r15} lined with {r16} nearby. The dough comes together fast and the puffs go in while it is still fresh.",
+        "substeps": []
+      },
+      {
+        "text": "If your cheeses are in blocks, grate the {r11} and {r12} now. If they are already grated, skip this step. Leaving a few bigger bits of cheese is fine, because they melt into tasty pockets.",
+        "substeps": []
+      },
+      {
+        "text": "In a large heatproof bowl, mix the {r2}, {r3}, {r4}, {r5} and {r6} well. Set it aside. Mixing the dry things first spreads the seasoning evenly, so no bite is bland or too spicy.",
+        "substeps": []
+      },
+      {
+        "text": "Scald the liquid. Scalding means pouring boiling liquid over the starch so it swells. This is the key step. Liquid that is only hot or steaming gives flat, gritty or dense puffs.",
+        "substeps": [
+          "Put the {r7}, {r9} and {r8} in a pan and heat until it reaches a full rolling boil, with big bubbles across the whole surface.",
+          "Stay by the pan and watch it. Boiling milk rises fast and spills over.",
+          "Pour it all at once over the dry mix and stir until no dry flour is left.",
+          "The mixture will look lumpy and partly see-through. That is normal."
+        ]
+      },
+      {
+        "text": "Let the dough cool for {n1}, until it feels warm but not hot when you touch it with a clean finger. If you add the egg and cheese too early, the hot dough cooks the egg into bits and melts the cheese into grease.",
+        "substeps": []
+      },
+      {
+        "text": "Mix in the egg and cheese.",
+        "substeps": [
+          "Whisk the {r10} in a small bowl. Stir most of it into the dough, but keep some back for brushing later.",
+          "Stir hard until the egg is fully absorbed. The dough may look broken and lumpy first, but keep going and it will come together. Hard, long stirring gives the chewy, stretchy texture, and under-mixed dough bakes up crumbly. Use a wooden spoon or your hands, not a food processor, which overworks the starch.",
+          "Add the {r11} and {r12} and stir until they are spread through the dough.",
+          "Check the texture. It should be very sticky, stretchy and soft, a bit like thick cake batter, and hold its shape on a spoon. A few white specks are fine. If it runs off the spoon like pourable batter, stir in a little more {r2}. If it is stiff and crumbly, add a small splash of {r8}."
+        ]
+      },
+      {
+        "text": "Shape the puffs. The dough is very sticky, so use oiled or damp hands, or a {r13} scoop dipped in water.",
+        "substeps": [
+          "Make balls of even size so they bake at the same speed, and place them on the lined {r15}.",
+          "Leave about {n2} between them, because they puff up and touching ones turn soft.",
+          "Brush the saved {r10} over each ball."
+        ]
+      },
+      {
+        "text": "Bake for {r14}. Do not open the oven door during the first {n3}. The puffs rise only from steam, and opening the door lets heat out and can make them collapse for good. Check at the early end of the time range.",
+        "substeps": [
+          "They are done when they are well puffed, dry to the touch and pale gold, with darker freckles from browned cheese, especially on the bottoms.",
+          "They should feel light for their size and sound hollow when tapped.",
+          "The tops will not turn deep brown, so do not wait for that. Cracked tops are normal.",
+          "If they still look pale or pasty, bake a few more minutes. A gummy centre means underbaked."
+        ]
+      },
+      {
+        "text": "Serve warm, soon after baking. The crisp shell and stretchy middle fade within the hour. Warm leftovers briefly before eating.",
+        "substeps": []
+      }
+    ],
+    "new_refs": [
+      {
+        "id": "n1",
+        "kind": "duration",
+        "min": 10,
+        "max": 15,
+        "unit": "min"
+      },
+      {
+        "id": "n2",
+        "kind": "size",
+        "min": 1.5,
+        "max": 2,
+        "unit": "inch"
+      },
+      {
+        "id": "n3",
+        "kind": "duration",
+        "min": 15,
+        "max": 15,
+        "unit": "min"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+        "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+      },
+      {
+        "url": "https://braziliankitchenabroad.com/brazilian-cheese-bread/",
+        "title": "Pão de Queijo - Brazilian Cheese Bread Recipe - Brazilian Kitchen Abroad"
+      },
+      {
+        "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118?signed-in=true",
+        "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+      },
+      {
+        "url": "http://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+        "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+      },
+      {
+        "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread/",
+        "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 18.6,
+      "in": 15526,
+      "out": 2429,
+      "cost": 0.055342
+    },
+    {
+      "seconds": 12.7,
+      "stop": "end_turn",
+      "in": 4560,
+      "out": 1829,
+      "cost": 0.02741,
+      "label": "write"
+    },
+    {
+      "seconds": 12.6,
+      "stop": "end_turn",
+      "in": 4722,
+      "out": 1785,
+      "cost": 0.027294,
+      "label": "write retry"
+    }
+  ],
+  "cost": 0.110046,
+  "seconds": 43.9
+}

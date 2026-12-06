@@ -1,0 +1,224 @@
+{
+ "model": "opus",
+ "input": "nankhatai",
+ "version": "v3-b49d8a",
+ "notes": [
+  {
+   "kind": "technique",
+   "point": "Use soft, semi-solid ghee that looks a little grainy. It should not be melted and should not be hard from the fridge. If your ghee is runny, chill it for about 30 minutes until it firms up partway, then whisk it.",
+   "url": "https://www.jcookingodyssey.com/nankhatai",
+   "title": "Perfect Nankhatai | J Cooking Odyssey"
+  },
+  {
+   "kind": "mistake",
+   "point": "Melted or too-soft ghee is the main reason nankhatai go flat and greasy. You need semi-solid ghee and a cold rest for the dough to keep the cookies round and tall.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)"
+  },
+  {
+   "kind": "technique",
+   "point": "Beat the ghee and powdered sugar with the hand mixer for about 3–4 minutes, until the mix looks pale, smooth and a little fluffy. Don't rush this step. It's what makes the cookies light.",
+   "url": "https://wiproappliances.com/blogs/recipes/how-to-make-nankhatai-at-home",
+   "title": "How to Make Perfect Nankhatai at Home"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't knead the dough like roti dough. Treat it like wet sand: press it together with your fingertips and stop as soon as it holds. Kneading turns the cookies hard.",
+   "url": "https://authenticurban.com/blog/cooking-recipes/nankhatai-recipe-bakery-style-ghee",
+   "title": "Nankhatai Recipe: Bakery Style with Ghee, Oven or Kadhai"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "The dough is right when it may look a bit loose in the bowl but holds together when you squeeze it in your palm, without sticking. If it's too dry, add 1 tsp ghee. If it's greasy, mix in 1 tsp flour (maida).",
+   "url": "https://wiproappliances.com/blogs/recipes/how-to-make-nankhatai-at-home",
+   "title": "How to Make Perfect Nankhatai at Home"
+  },
+  {
+   "kind": "technique",
+   "point": "When you shape the 30 g balls, keep the bottom flat and the top a rounded dome, about 2 cm tall. Don't press them flat. The plus-sign cut helps them open into the classic cracks. Leave space between the balls on the tray because they spread.",
+   "url": "https://www.cookrepublic.com/naankhatai-indian-ghee-cardamom-shortbread",
+   "title": "Naankhatai (Indian Ghee Cardamom Shortbread) - Cook Republic"
+  },
+  {
+   "kind": "mistake",
+   "point": "If the dough looks shiny and wet, or your kitchen is warm, chill the shaped balls for another 10–15 minutes before baking. Bake on the middle rack, and let the oven heat fully before the tray goes in.",
+   "url": "https://authenticurban.com/blog/cooking-recipes/nankhatai-recipe-bakery-style-ghee",
+   "title": "Nankhatai Recipe: Bakery Style with Ghee, Oven or Kadhai"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "They're done when the tops look dry and cracked and are still pale or very lightly golden, and the bottom edges are light gold. The centres should still feel slightly soft. Don't wait for them to feel firm, because they harden as they cool.",
+   "url": "https://wiproappliances.com/blogs/recipes/how-to-make-nankhatai-at-home",
+   "title": "How to Make Perfect Nankhatai at Home"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Start checking at the low end of the baking time. Gently lift one cookie with a spatula to look at the underside: light brown is fine, dark brown or black means it's overbaked.",
+   "url": "https://www.theloveofspice.com/nankhatai",
+   "title": "Nankhatai Recipe (Indian Cookie) < The Love of Spice"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't move them while they're hot, because they crumble. Leave them on the tray for 5–10 minutes, then move them to a rack to cool completely before storing them airtight.",
+   "url": "https://www.ovalshelf.com/post/eggless-nankhatai",
+   "title": "Easy Eggless Nankhatai - OvalShelf"
+  }
+ ],
+ "beginner": {
+  "method": [
+   {
+    "text": "Set aside {r1} of the {r2}. Pulse those set-aside nuts with the {r3} and {r4} until the seeds are powdered.",
+    "substeps": [
+     "Pulsing means pressing the grinder's button in quick, short bursts rather than running it nonstop.",
+     "Stop when it looks like a fine, even powder."
+    ]
+   },
+   {
+    "text": "Add the {r5} to a bowl. Use an electric {r6} to whisk it until smooth and airy.",
+    "substeps": [
+     "The ghee should be soft and semi-solid, a little grainy. It should not be melted or hard from the fridge.",
+     "Melted or runny ghee is the main reason these cookies turn out flat and greasy."
+    ]
+   },
+   {
+    "text": "Add the {r7}. Continue to mix until there are no lumps.",
+    "substeps": [
+     "Keep beating for about {n1}. Don't rush this part.",
+     "It's ready when it looks pale, smooth and a little fluffy. This is what makes the cookies light."
+    ]
+   },
+   {
+    "text": "Into a separate bowl, sift the {r8} and {r9}. Add the {r10} and combine.",
+    "substeps": [
+     "Sifting means shaking the flour through a sieve to remove lumps. No sieve? Whisk the flours together in the bowl to break up lumps.",
+     "Spoon the flour into your measuring cup and level it with the back of a knife. Scooping straight from the bag packs in too much."
+    ]
+   },
+   {
+    "text": "To the flour, add the {r2} and {r3} mix. Stir to combine.",
+    "substeps": []
+   },
+   {
+    "text": "Finely chop the remaining {r2} and set aside.",
+    "substeps": []
+   },
+   {
+    "text": "Preheat the oven to {r11}. Let it heat fully before the tray goes in.",
+    "substeps": []
+   },
+   {
+    "text": "Add the dry ingredients to the {r5} and {r7}. Mix to form a semi-soft dough.",
+    "substeps": [
+     "Don't knead it like bread or roti dough. Treat it like wet sand.",
+     "Press it together with your fingertips. Stop as soon as it holds. Kneading makes the cookies hard.",
+     "It's right when it looks a bit loose in the bowl but holds together when squeezed in your palm, without sticking."
+    ]
+   },
+   {
+    "text": "Refrigerate for {r12}, airtight. This lets the dough rest, and chilling makes it easier to work with.",
+    "substeps": [
+     "Cover the bowl tightly, or wrap the dough well, so no air gets in."
+    ]
+   },
+   {
+    "text": "Divide the dough into balls that are {r13} each.",
+    "substeps": [
+     "Keep each bottom flat and the top a rounded dome. Don't press them flat.",
+     "Leave space between the balls on the tray, because they spread."
+    ]
+   },
+   {
+    "text": "For each ball, score {r14} to form a plus sign. Spread the finely chopped {r2} across the top of each ball. Press them lightly into the dough.",
+    "substeps": [
+     "Scoring means making shallow cuts on top with a knife. Don't cut all the way through.",
+     "The plus-sign cut helps the cookies open into their classic cracks."
+    ]
+   },
+   {
+    "text": "Bake for {r15} until lightly golden.",
+    "substeps": [
+     "Bake on the middle rack. Keep the oven door shut until you start checking.",
+     "Start checking at the low end of the time.",
+     "They're done when the tops look dry and cracked and still pale or very lightly golden. The bottom edges should be light gold.",
+     "Gently lift one with a spatula to check underneath. Light brown is fine. Dark brown means overbaked.",
+     "Don't wait for them to feel firm. They harden as they cool.",
+     "They crumble while hot, so leave them on the tray for {n2} before moving them. No cooling rack? Set the tray on a heat-safe surface."
+    ]
+   }
+  ],
+  "new_refs": [
+   {
+    "id": "n1",
+    "kind": "duration",
+    "min": 3,
+    "max": 4,
+    "unit": "min"
+   },
+   {
+    "id": "n2",
+    "kind": "duration",
+    "min": 5,
+    "max": 10,
+    "unit": "min"
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.jcookingodyssey.com/nankhatai",
+    "title": "Perfect Nankhatai | J Cooking Odyssey"
+   },
+   {
+    "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+    "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)"
+   },
+   {
+    "url": "https://wiproappliances.com/blogs/recipes/how-to-make-nankhatai-at-home",
+    "title": "How to Make Perfect Nankhatai at Home"
+   },
+   {
+    "url": "https://authenticurban.com/blog/cooking-recipes/nankhatai-recipe-bakery-style-ghee",
+    "title": "Nankhatai Recipe: Bakery Style with Ghee, Oven or Kadhai"
+   },
+   {
+    "url": "https://www.cookrepublic.com/naankhatai-indian-ghee-cardamom-shortbread",
+    "title": "Naankhatai (Indian Ghee Cardamom Shortbread) - Cook Republic"
+   },
+   {
+    "url": "https://www.theloveofspice.com/nankhatai",
+    "title": "Nankhatai Recipe (Indian Cookie) < The Love of Spice"
+   },
+   {
+    "url": "https://www.ovalshelf.com/post/eggless-nankhatai",
+    "title": "Easy Eggless Nankhatai - OvalShelf"
+   }
+  ]
+ },
+ "checks": {
+  "missing_refs": [],
+  "invented_refs": [],
+  "new_refs_undeclared": [],
+  "new_refs_unused": [],
+  "stray_digits": [],
+  "thermometer_without_one": [],
+  "sources_not_in_notes": []
+ },
+ "metas": [
+  {
+   "label": "research",
+   "seconds": 23.2,
+   "in": 11963,
+   "out": 1813,
+   "cost": 0.08411199999999999
+  },
+  {
+   "seconds": 14.6,
+   "stop": "end_turn",
+   "in": 5315,
+   "out": 1727,
+   "cost": 0.0558,
+   "label": "write"
+  }
+ ],
+ "cost": 0.13991199999999998,
+ "seconds": 37.8
+}

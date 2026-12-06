@@ -1,0 +1,185 @@
+{
+  "model": "haiku",
+  "tag": "brownie",
+  "notes": [
+    {
+      "kind": "mistake",
+      "point": "Overmixing after the flour goes in develops gluten, which makes brownies tougher and drier. Stop folding as soon as the flour streaks are just barely visible.",
+      "url": "https://www.thekitchn.com/fudgy-brownies-baking-tips-pastry-chefs-23847153",
+      "title": "How to Make the Fudgiest Brownies, According to Pastry Chefs | The Kitchn"
+    },
+    {
+      "kind": "mistake",
+      "point": "Overbaking is the most common error and leaves brownies dry. Do not wait for a toothpick to come out perfectly clean. Pull the pan when you see moist crumbs, and check at the low end of the time range.",
+      "url": "https://www.thekitchn.com/fudgy-brownies-baking-tips-pastry-chefs-23847153",
+      "title": "How to Make the Fudgiest Brownies, According to Pastry Chefs | The Kitchn"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Test with a toothpick in the center. Done brownies show a few moist crumbs clinging to it. A clean toothpick means they are overbaked. Wet batter means they need more time.",
+      "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+      "title": "A Guide to Making Brownies | America's Test Kitchen"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Visual cues: the top should look shiny with a papery crust, and the edges should just be pulling away from the tin. The center may still wobble slightly when you gently shake the pan, and it will firm up as it cools.",
+      "url": "https://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+      "title": "Best ever chocolate brownies recipe | Good Food"
+    },
+    {
+      "kind": "mistake",
+      "point": "Glass pans retain heat and can overbake the edges. Using a light metal pan, or removing brownies from a glass pan soon after the bake time, helps avoid this. Because this recipe calls for a square pan, check which material you have.",
+      "url": "https://www.americastestkitchen.com/recipes/5873-chewy-brownies",
+      "title": "Chewy Brownies | America's Test Kitchen"
+    },
+    {
+      "kind": "technique",
+      "point": "Melt chocolate over simmering water with the bowl sitting above the water without touching it, on low heat. Stir until mostly melted, then take it off the heat and let the residual warmth finish the job. Overheating causes the oil to separate.",
+      "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+      "title": "How to make brownies recipe - BBC Food"
+    },
+    {
+      "kind": "technique",
+      "point": "Granulated sugar gives the shiny, crackly top. Brown sugar and liquid sweeteners such as corn syrup keep the surface moist, so the crust does not form. Date syrup is a liquid sweetener, so expect a duller top.",
+      "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+      "title": "A Guide to Making Brownies | America's Test Kitchen"
+    },
+    {
+      "kind": "technique",
+      "point": "Cool the brownies on a wire rack so air circulates and they do not keep baking from the hot pan. Let them cool completely, and refrigerate them before slicing to get clean cuts.",
+      "url": "https://www.thekitchn.com/fudgy-brownies-baking-tips-pastry-chefs-23847153",
+      "title": "How to Make the Fudgiest Brownies, According to Pastry Chefs | The Kitchn"
+    },
+    {
+      "kind": "technique",
+      "point": "Espresso powder deepens chocolate flavor without tasting like coffee. Adding it to the warm chocolate mixture helps it blend evenly.",
+      "url": "https://www.thekitchn.com/fudgy-brownies-baking-tips-pastry-chefs-23847153",
+      "title": "How to Make the Fudgiest Brownies, According to Pastry Chefs | The Kitchn"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Get ready by lining the {r1} with {r2}. Lining means pressing the paper into the pan so the brownies lift out easily later. Leave a little overhang on the sides to use as handles.",
+        "substeps": []
+      },
+      {
+        "text": "Warm the {r3} until it is hot to the touch but not boiling, pour it into a small bowl or cup, and stir in the {r4}. Espresso powder makes the chocolate taste deeper without tasting of coffee.",
+        "substeps": []
+      },
+      {
+        "text": "Make the {r5}, which is a smooth, glossy chocolate base for the brownies.",
+        "substeps": [
+          "Put the {r6} and {r7} into a large heat-proof bowl. Heat-proof means the bowl can take heat without cracking.",
+          "Pour {r8} of water into a pot or saucepan. The bowl should sit on top of the pan without falling in, and you should not have to hold it.",
+          "Set the pan on the stove over low heat until the water is steaming and barely simmering, then rest the bowl on top. Stir the chocolate and oil gently. The gentle steam melts the chocolate slowly so it does not scorch.",
+          "As soon as the chocolate has melted and the mixture is smooth, lift the bowl off the heat and keep stirring until it is fully blended. Glass holds heat longer than steel, so if your bowl is glass, take it off the heat {r9} sooner.",
+          "Watch for trouble: if a layer of oil starts to pool on the surface, the chocolate is overheating and splitting. Lift the bowl off the heat straight away and turn the stove down. If you have a {r10}, keep the mixture between {r11}. Without one, the bowl should feel comfortably warm, never hot."
+        ]
+      },
+      {
+        "text": "While the {r5} is still warm, stir in the {r12} and the {r13}. This is called blooming, which means letting the cocoa wake up in the warm fat so its flavour spreads. Stir until there are no dry patches.",
+        "substeps": []
+      },
+      {
+        "text": "In a separate bowl, mix the {r14}, then stir in the {r17}.",
+        "substeps": [
+          "If you have a {r15} or sifter, sift the {r16} rather than tipping it in. Sifting breaks up lumps, and lumps left in show up as streaks in the batter."
+        ]
+      },
+      {
+        "text": "Preheat the oven to {r18}. Preheating means letting the oven reach full heat before the brownies go in, so they bake evenly from the start.",
+        "substeps": []
+      },
+      {
+        "text": "In another bowl, beat the {r19} and {r20} together until smooth and slightly thick. Then stir in the {r21} and {r22}.",
+        "substeps": []
+      },
+      {
+        "text": "Check that the {r5} is only lukewarm before you add the {r23}. If the bowl feels hot, wait a few minutes. Hot chocolate can scramble the egg and leave the batter grainy. Once it is ready, add the {r23} to the {r5} a little at a time, stirring until combined.",
+        "substeps": []
+      },
+      {
+        "text": "Gradually fold the {r14} into the chocolate mixture. Folding means gently turning the mixture over with a spatula rather than beating it. Stop as soon as you can just see faint streaks of flour. Overmixing toughens the batter and makes brownies dry.",
+        "substeps": []
+      },
+      {
+        "text": "Pour the batter into the lined pan and bake for {r24}. Start checking at the shortest time, because overbaking is the most common mistake and leaves brownies dry.",
+        "substeps": [
+          "Push a toothpick into the centre. Done brownies leave a few moist crumbs on it. Do not wait for a perfectly clean toothpick.",
+          "Look for a shiny top with a thin papery crust, and edges that have just started pulling away from the pan. The centre may wobble a little when you gently shake the pan, and it will firm up as it cools.",
+          "If your pan is glass, it holds heat and can overcook the edges, so check a little early."
+        ]
+      },
+      {
+        "text": "Lift the brownies out using the paper handles and set them on a {r25} to cool. Air moving underneath stops the bottom from carrying on baking in the hot pan.",
+        "substeps": [
+          "Leave them to cool completely, which takes about {n1}. Cutting or frosting while warm will crumble or melt the topping.",
+          "For clean, neat slices, chill them in the fridge for about {n2} before cutting with a sharp knife."
+        ]
+      }
+    ],
+    "new_refs": [
+      {
+        "id": "n1",
+        "kind": "duration",
+        "min": 60,
+        "max": 120,
+        "unit": "min"
+      },
+      {
+        "id": "n2",
+        "kind": "duration",
+        "min": 60,
+        "max": 120,
+        "unit": "min"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://www.thekitchn.com/fudgy-brownies-baking-tips-pastry-chefs-23847153",
+        "title": "How to Make the Fudgiest Brownies, According to Pastry Chefs | The Kitchn"
+      },
+      {
+        "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+        "title": "A Guide to Making Brownies | America's Test Kitchen"
+      },
+      {
+        "url": "https://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+        "title": "Best ever chocolate brownies recipe | Good Food"
+      },
+      {
+        "url": "https://www.americastestkitchen.com/recipes/5873-chewy-brownies",
+        "title": "Chewy Brownies | America's Test Kitchen"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 17.0,
+      "in": 17016,
+      "out": 2408,
+      "cost": 0.0029056000000000004
+    },
+    {
+      "seconds": 26.3,
+      "stop": "end_turn",
+      "in": 4427,
+      "out": 4440,
+      "cost": 0.0026626999999999996,
+      "label": "write"
+    }
+  ],
+  "cost": 0.0055683,
+  "seconds": 43.3
+}

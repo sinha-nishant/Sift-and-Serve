@@ -1,0 +1,222 @@
+{
+ "model": "opus",
+ "input": "brownies",
+ "version": "v3-36af42",
+ "notes": [
+  {
+   "kind": "technique",
+   "point": "Melting over a pan of water (a 'double boiler'): use a heat-safe bowl that sits on top of the saucepan. It should sit high enough that it never touches the water, even when the water bubbles. Keep the heat between a simmer and a boil. Expect about 8–10 minutes to melt a cup of chopped chocolate.",
+   "url": "http://www.kingarthurbaking.com/blog/2019/02/04/how-to-melt-chocolate",
+   "title": "How to melt chocolate | King Arthur Baking"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't let water or steam get into the chocolate, and make sure the bowl and spatula are completely dry. Chop the chocolate into small, even pieces so it all melts at the same speed. When only a few small pieces are left, take the bowl off the heat and keep stirring. The leftover warmth will melt the rest.",
+   "url": "https://www.nordicware.com/how-to-use-a-double-boiler",
+   "title": "Double Boiler Guide: How to Melt Chocolate - Nordic Ware"
+  },
+  {
+   "kind": "mistake",
+   "point": "Overheating chocolate splits the fat from the cocoa solids and leaves it thick and grainy, like wet sand. You can't fully bring it back. Gentle, low heat is the main way to prevent it. Watch for oil pooling on top or a dull, gritty texture, and take the bowl off the heat right away if you see either.",
+   "url": "https://www.seriouseats.com/why-chocolate-seizes-11901056",
+   "title": "Why Melted Chocolate Turns Grainy—and How to Prevent It From Happening This Valentine's Day"
+  },
+  {
+   "kind": "technique",
+   "point": "'Blooming' cocoa means stirring it into something hot (here, the warm melted chocolate and espresso water) until there are no lumps, then letting it sit for a minute or two. As the cocoa dissolves, the mixture thickens and the chocolate flavour gets much stronger.",
+   "url": "https://www.thekitchn.com/bloom-your-cocoa-powder-we-tried-it-240457",
+   "title": "Why (and When) It’s Important to Bloom Cocoa Powder | The Kitchn"
+  },
+  {
+   "kind": "mistake",
+   "point": "Let the melted chocolate cool for a few minutes before adding the egg and sugar mixture. If it's too hot, it will start to cook and scramble the eggs. No thermometer test: dab a little on your lip or the inside of your wrist. It should feel barely warm, not hot.",
+   "url": "https://www.thekitchn.com/5-mistakes-to-avoid-when-making-brownies-223004",
+   "title": "5 Mistakes to Avoid When Making Brownies | The Kitchn"
+  },
+  {
+   "kind": "mistake",
+   "point": "Overmixing removes air and builds gluten, which makes the batter stiff and the brownies dry. Mix the flour in by hand with a spatula or wooden spoon, not an electric mixer, and stop as soon as you can't see dry flour. A few small lumps are fine.",
+   "url": "https://www.tastingtable.com/1189491/16-mistakes-youre-making-with-brownies",
+   "title": "16 Mistakes You're Making With Brownies"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Brownies are already dark brown, so you can't judge them by colour. Push a toothpick into the centre. If it comes out with a few moist crumbs stuck to it, they're done. If it comes out clean, they're overbaked and will be dry and chalky.",
+   "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+   "title": "A Guide to Making Brownies | America's Test Kitchen"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Start checking with the toothpick a minute or two before the shortest time in the recipe, so around 25–26 minutes. Take the pan out while there are still some crumbs on the toothpick, because the brownies keep cooking as they cool. Don't wait until it comes out clean.",
+   "url": "https://www.thekitchn.com/5-mistakes-to-avoid-when-making-brownies-223004",
+   "title": "5 Mistakes to Avoid When Making Brownies | The Kitchn"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "What to look and feel for: a set, solid crust on top, with a slight wobble in the middle when you gently shake the pan. Brownies firm up a lot as they cool. Edges that look burnt and very dry mean they were overbaked or the oven was too hot.",
+   "url": "https://chaosmakescake.co.uk/blogs/news/brownie-s-o-s-common-fails-and-how-to-fix-them",
+   "title": "\n  Brownie S.O.S. - Common Brownie Fails And How To Fix Them – Chaos Makes Cake\n  "
+  },
+  {
+   "kind": "technique",
+   "point": "Make a parchment 'sling': line the pan with two strips of parchment laid across each other, each one hanging 1–2 inches over the edges. Once the brownies are completely cool, lift them out by these handles and slice them on a board.",
+   "url": "https://www.reynoldsbrands.com/tips-and-how-tos/how-make-parchment-sling-brownies",
+   "title": "How to Make a Parchment Sling for Brownies | Reynolds Brands"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't cut the brownies while they're hot. They're still setting, and cutting too early gives you messy, gooey squares. Let them cool on the rack first.",
+   "url": "https://www.thekitchn.com/5-mistakes-to-avoid-when-making-brownies-223004",
+   "title": "5 Mistakes to Avoid When Making Brownies | The Kitchn"
+  },
+  {
+   "kind": "mistake",
+   "point": "Use the pan size the recipe asks for, usually 8 or 9 inches square. A bigger pan gives thin brownies that overcook. A smaller pan gives thick brownies that need longer and can stay raw in the middle.",
+   "url": "https://www.thekitchn.com/5-mistakes-to-avoid-when-making-brownies-223004",
+   "title": "5 Mistakes to Avoid When Making Brownies | The Kitchn"
+  }
+ ],
+ "beginner": {
+  "method": [
+   {
+    "text": "Line the {r1} with {r2}.",
+    "substeps": [
+     "No {r2}? Grease the pan well with a little oil or butter instead."
+    ]
+   },
+   {
+    "text": "Heat up the {r3}, then add the {r4} to it in a small bowl or cup. This is your espresso mixture.",
+    "substeps": []
+   },
+   {
+    "text": "Make the {r5}. You'll melt it in a double boiler. That's a heat-proof bowl set over a pot of gently bubbling water, without touching the water.",
+    "substeps": [
+     "In a separate large heat-proof bowl, combine the {r6} and {r7}. Make sure the bowl and spoon are completely dry. Even a drop of water can make chocolate turn thick and lumpy.",
+     "Add {r8} of water to a pot or saucepan. The bowl should sit on top of the saucepan without you needing to hold it. It should not touch the water.",
+     "Put the saucepan on the stove and start heating the water. Keep it at a gentle simmer, not a hard boil. Set the bowl on top and start stirring the chocolate-coconut oil mixture.",
+     "As soon as the chocolate has completely melted and blended in, take the bowl off the heat. It should look smooth and glossy.",
+     "Using a glass bowl? Glass holds more heat than steel or aluminum. Take it off the stove {r9} earlier. Keep stirring until everything is melted and blended.",
+     "If you see a layer of oil start to pool on top, take the bowl off the heat right away. This means the chocolate has overheated and is releasing its cocoa butter. A dull, gritty look is another warning sign.",
+     "If you have a {r10}, the ideal temperature while melting is {r11}. If it goes higher, briefly take the bowl off the heat and turn the stove down. No thermometer? Keep the heat gentle and feel the outside of the bowl. It should feel warm, not too hot to hold.",
+     "Tip: you can use the microwave instead. Heat in short bursts, stirring between each. Stop while a few bits remain, then stir until they melt."
+    ]
+   },
+   {
+    "text": "While the {r5} is still warm, add the {r12} and the {r13}. This is called 'blooming' the {r13}. Stirring cocoa into something warm dissolves it and brings out its flavour. The {r4} also makes the chocolate taste richer.",
+    "substeps": [
+     "Mix until there are no lumps of cocoa left."
+    ]
+   },
+   {
+    "text": "In a separate bowl, mix together the {r14}.",
+    "substeps": [
+     "Measure the {r16} by spooning it into the cup and levelling it with the back of a knife. Scooping straight from the bag packs in too much.",
+     "If you have a {r15} or sifter, sift in the {r16} rather than adding it directly. Sifting means shaking it through the mesh to break up lumps. This helps avoid clumps.",
+     "No {r15}? Whisk the {r16} in the bowl with a fork or whisk to break up lumps."
+    ]
+   },
+   {
+    "text": "Mix the {r17} into the {r14}.",
+    "substeps": []
+   },
+   {
+    "text": "Preheat the oven to {r18}. Let it heat fully before the pan goes in.",
+    "substeps": []
+   },
+   {
+    "text": "Mix the {r19} and {r20} in a separate bowl. Then add the {r21} and {r22}.",
+    "substeps": [
+     "Stir only until combined. Beating hard whips in air and can make brownies cakey."
+    ]
+   },
+   {
+    "text": "Check that your {r5} is room temperature, at most lukewarm.",
+    "substeps": [
+     "Feel the outside of the bowl. It should feel barely warm or cool, not hot.",
+     "If so, gradually mix in the {r23}.",
+     "If the {r5} is hot, you risk curdling the {r20} and ending up with a grainy batter.",
+     "Now you should have one bowl with the {r5} (including the {r23}) and one bowl with the {r14}."
+    ]
+   },
+   {
+    "text": "Gradually mix the {r14} into the {r23}.",
+    "substeps": [
+     "Use a spatula or wooden spoon and stir gently.",
+     "Stop as soon as there are just barely noticeable streaks of flour. Overmixing makes brownies tough and dry."
+    ]
+   },
+   {
+    "text": "Pour the batter into the pan and bake for {r24}. Test for moist crumbs.",
+    "substeps": [
+     "Don't open the oven door early. Start checking near the shortest time.",
+     "Push a toothpick into the centre. A few moist crumbs stuck to it means they're done.",
+     "If it comes out clean, they're overbaked. Don't wait for a clean toothpick."
+    ]
+   },
+   {
+    "text": "Let the brownies cool on a {r25} until room temperature or lukewarm.",
+    "substeps": [
+     "No {r25}? Set the pan on a heat-safe surface.",
+     "Don't cut while hot. They're still setting and will be messy.",
+     "If adding frosting, wait until cooled as above, or it will melt.",
+     "If not adding frosting, slice and serve."
+    ]
+   }
+  ],
+  "new_refs": [],
+  "sources": [
+   {
+    "url": "http://www.kingarthurbaking.com/blog/2019/02/04/how-to-melt-chocolate",
+    "title": "How to melt chocolate | King Arthur Baking"
+   },
+   {
+    "url": "https://www.seriouseats.com/why-chocolate-seizes-11901056",
+    "title": "Why Melted Chocolate Turns Grainy—and How to Prevent It From Happening This Valentine's Day"
+   },
+   {
+    "url": "https://www.thekitchn.com/bloom-your-cocoa-powder-we-tried-it-240457",
+    "title": "Why (and When) It’s Important to Bloom Cocoa Powder | The Kitchn"
+   },
+   {
+    "url": "https://www.tastingtable.com/1189491/16-mistakes-youre-making-with-brownies",
+    "title": "16 Mistakes You're Making With Brownies"
+   },
+   {
+    "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+    "title": "A Guide to Making Brownies | America's Test Kitchen"
+   },
+   {
+    "url": "https://www.thekitchn.com/5-mistakes-to-avoid-when-making-brownies-223004",
+    "title": "5 Mistakes to Avoid When Making Brownies | The Kitchn"
+   }
+  ]
+ },
+ "checks": {
+  "missing_refs": [],
+  "invented_refs": [],
+  "new_refs_undeclared": [],
+  "new_refs_unused": [],
+  "stray_digits": [],
+  "thermometer_without_one": [],
+  "sources_not_in_notes": []
+ },
+ "metas": [
+  {
+   "label": "research",
+   "seconds": 27.0,
+   "in": 22071,
+   "out": 2635,
+   "cost": 0.140984
+  },
+  {
+   "seconds": 16.9,
+   "stop": "end_turn",
+   "in": 6593,
+   "out": 2011,
+   "cost": 0.06659200000000001,
+   "label": "write"
+  }
+ ],
+ "cost": 0.207576,
+ "seconds": 43.9
+}

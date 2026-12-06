@@ -1,0 +1,214 @@
+{
+  "model": "neon",
+  "tag": "brownie",
+  "notes": [
+    {
+      "kind": "technique",
+      "point": "Make a parchment paper sling by cutting the paper so it hangs 1 to 2 inches over two opposite sides of the pan; these overhangs act as handles to lift the cooled brownies out cleanly without prying or sticking. Clip them to the rim with oven-safe metal binder clips or hold them steady while pouring the batter so the edges don't fold in.",
+      "url": "https://www.kingarthurbaking.com/blog/2017/03/27/baking-with-a-parchment-paper-sling",
+      "title": "Baking with a parchment paper sling | King Arthur Baking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Do not let the bottom of the melting bowl touch the simmering water, and keep the stove on low heat at a bare simmer; direct contact with boiling water overheats the chocolate. Stir occasionally until the mixture looks uniformly smooth and glossy.",
+      "url": "https://www.americastestkitchen.com/how_tos/5477-two-ways-to-melt-chocolate",
+      "title": "Two Ways to Melt Chocolate | America's Test Kitchen"
+    },
+    {
+      "kind": "mistake",
+      "point": "Keep every drop of water out of the melting chocolate, because even a tiny splash causes it to seize into a grainy clump. As soon as you lift the bowl off the saucepan, wipe condensation off the underside of the bowl so water droplets cannot drip onto your counter or into the mixture.",
+      "url": "https://www.seriouseats.com/best-way-to-melt-chocolate-tested-11900763",
+      "title": "I Tested 3 Ways to Melt Chocolate—Only 1 Method Was Truly Foolproof"
+    },
+    {
+      "kind": "technique",
+      "point": "Adding a small amount of instant espresso powder deepens and boosts the chocolate flavor without making the brownies taste like coffee.",
+      "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+      "title": "A Guide to Making Brownies | America's Test Kitchen"
+    },
+    {
+      "kind": "technique",
+      "point": "Sifting flour by shaking or tapping it through a fine-mesh strainer breaks up clumps that could leave dry pockets in the batter and aerates the flour so it mixes in easily with less stirring.",
+      "url": "https://www.kingarthurbaking.com/blog/2024/06/24/why-sift-flour",
+      "title": "Do I really need to sift flour? | King Arthur Baking"
+    },
+    {
+      "kind": "technique",
+      "point": "After removing the melted chocolate bowl from the saucepan, set it aside to cool to room temperature before combining it with the egg mixture (you can check by touch without a thermometer rather than rushing while it is still hot).",
+      "url": "https://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+      "title": "Best ever chocolate brownies recipe | Good Food"
+    },
+    {
+      "kind": "mistake",
+      "point": "Avoid overmixing once the flour goes in: fold the dry ingredients in gently with a flexible spatula—scraping from the bottom up or using a slow figure-of-eight motion—and stop just before you think you should so the brownies stay tender instead of turning tough.",
+      "url": "http://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+      "title": "Best ever chocolate brownies recipe | Good Food"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Do not rely on browning to tell when brownies are done because they are already dark brown. Insert a toothpick into the center: if it comes out completely clean, the brownies are overbaked and will be dry and chalky with diminished chocolate flavor.",
+      "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+      "title": "A Guide to Making Brownies | America's Test Kitchen"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Start checking at the low end of the bake time (or as soon as a strong chocolate aroma fills the kitchen) by inserting a toothpick in the center. If it comes out thickly coated in wet batter, bake longer and recheck with a fresh toothpick every 2 minutes; pull the pan as soon as a few moist crumbs cling to it, since brownies continue to set as they cool.",
+      "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+      "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Do not slice brownies while hot: letting them cool thoroughly on a wire rack (at least 30 minutes and ideally to room temperature) lets their texture settle from fragile and cakey into fudgy, clean-slicing squares. If you baked in a glass pan, lift them out after about 10 minutes because glass holds heat and can overbake them.",
+      "url": "https://www.americastestkitchen.com/recipes/5873-chewy-brownies",
+      "title": "Chewy Brownies | America's Test Kitchen"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Line the {r1} with {r2}, leaving about {n1} of paper hanging over opposite sides. These overhangs act like handles so you can lift the cooled brownies out cleanly without prying or sticking.",
+        "substeps": []
+      },
+      {
+        "text": "Heat the {r3}, then stir in the {r4} in a small bowl or cup until dissolved. This {r12} will not make the brownies taste like coffee—it simply deepens the chocolate flavor.",
+        "substeps": []
+      },
+      {
+        "text": "Make the {r5} (a smooth, glossy melted chocolate mixture).",
+        "substeps": [
+          "Combine the {r6} and {r7} in a large heat-proof bowl.",
+          "Pour {r8} of water into a saucepan and heat it over low heat until barely simmering. Rest the bowl on top of the saucepan so it sits securely without you having to hold it, and make sure the bottom of the bowl does not touch the water or the chocolate will overheat.",
+          "Stir occasionally as the mixture melts. Keep every drop of water out of the bowl, because even a tiny splash can cause melted chocolate to seize into a grainy clump.",
+          "As soon as the mixture looks completely smooth and glossy, lift the bowl off the saucepan and wipe any condensation off the underside so water cannot drip into the chocolate. If you are using a glass bowl, take it off the heat {r9} early and keep stirring, since glass holds heat longer than metal.",
+          "Watch for a layer of oil pooling on the surface—that means the chocolate is getting too hot and separating. If you see this, lift the bowl off the heat right away and turn the burner down. If you have a {r10}, keep the mixture around {r11}; without it, simply keep the stove on low and pull the bowl off as soon as the mixture is smooth and glossy."
+        ]
+      },
+      {
+        "text": "While the {r5} is still warm, stir in the {r12} and the {r13} until evenly combined. Mixing cocoa into warm liquid is called blooming—it dissolves the powder smoothly and brings out a richer chocolate flavor.",
+        "substeps": []
+      },
+      {
+        "text": "Mix the {r14} in a separate bowl.",
+        "substeps": [
+          "If you have a {r15}, sift the {r16} into the bowl by gently tapping or shaking it through the mesh. Sifting breaks up clumps that could leave dry pockets and helps the flour mix in with less stirring.",
+          "Stir the {r17} into the {r14}."
+        ]
+      },
+      {
+        "text": "Preheat the oven to {r18}.",
+        "substeps": []
+      },
+      {
+        "text": "In another bowl, mix the {r23} by stirring together the {r19} and {r20}, then mixing in the {r21} and {r22}.",
+        "substeps": []
+      },
+      {
+        "text": "Combine the {r5} and the {r23}.",
+        "substeps": [
+          "Check the temperature of the {r5} by touching the bowl or dipping a clean finger in: it should feel room temperature or at most lukewarm, never hot. If it is still hot, let it cool longer so it does not cook the {r20} and turn the batter grainy.",
+          "Gradually stir the {r23} into the cooled {r5} until smooth."
+        ]
+      },
+      {
+        "text": "Gradually add the {r14} to the chocolate mixture, folding gently by scooping from the bottom of the bowl and turning the batter over. Stop mixing as soon as you see just barely noticeable streaks of flour—overmixing develops gluten, which makes brownies tough instead of tender.",
+        "substeps": []
+      },
+      {
+        "text": "Pour the batter into your lined {r1}, holding the {r2} overhangs steady so they do not fold into the batter, and bake for {r24}.",
+        "substeps": [
+          "Do not rely on color to tell when brownies are done, since they are already dark. Start checking at the low end of the bake time, or as soon as a strong chocolate aroma fills the kitchen, by inserting a toothpick into the center.",
+          "Pull the pan out as soon as a few moist crumbs cling to the toothpick—if it comes out completely clean, the brownies are overbaked and will be dry. If it is coated in thick wet batter, bake longer and recheck with a fresh toothpick every {n2}. Brownies continue to set as they cool."
+        ]
+      },
+      {
+        "text": "Set the pan on a {r25} and let the brownies cool for at least {n3}, ideally until room temperature or lukewarm. Slicing while hot makes them fragile and cakey, while cooling lets them settle into fudgy, clean-slicing squares. Lift them out using the {r2} handles, then slice and serve if not adding frosting.",
+        "substeps": []
+      }
+    ],
+    "new_refs": [
+      {
+        "id": "n1",
+        "kind": "size",
+        "min": 1,
+        "max": 2,
+        "unit": "inch"
+      },
+      {
+        "id": "n2",
+        "kind": "duration",
+        "min": 2,
+        "max": 2,
+        "unit": "min"
+      },
+      {
+        "id": "n3",
+        "kind": "duration",
+        "min": 30,
+        "max": 30,
+        "unit": "min"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://www.kingarthurbaking.com/blog/2017/03/27/baking-with-a-parchment-paper-sling",
+        "title": "Baking with a parchment paper sling | King Arthur Baking"
+      },
+      {
+        "url": "https://www.americastestkitchen.com/how_tos/5477-two-ways-to-melt-chocolate",
+        "title": "Two Ways to Melt Chocolate | America's Test Kitchen"
+      },
+      {
+        "url": "https://www.seriouseats.com/best-way-to-melt-chocolate-tested-11900763",
+        "title": "I Tested 3 Ways to Melt Chocolate—Only 1 Method Was Truly Foolproof"
+      },
+      {
+        "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+        "title": "A Guide to Making Brownies | America's Test Kitchen"
+      },
+      {
+        "url": "https://www.kingarthurbaking.com/blog/2024/06/24/why-sift-flour",
+        "title": "Do I really need to sift flour? | King Arthur Baking"
+      },
+      {
+        "url": "https://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+        "title": "Best ever chocolate brownies recipe | Good Food"
+      },
+      {
+        "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+        "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+      },
+      {
+        "url": "https://www.americastestkitchen.com/recipes/5873-chewy-brownies",
+        "title": "Chewy Brownies | America's Test Kitchen"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 63.9,
+      "in": 62302,
+      "out": 4322,
+      "cost": 0.251736
+    },
+    {
+      "seconds": 43.1,
+      "stop": "stop",
+      "in": 3442,
+      "out": 4866,
+      "cost": 0.083316,
+      "label": "write"
+    }
+  ],
+  "cost": 0.335052,
+  "seconds": 107.0
+}

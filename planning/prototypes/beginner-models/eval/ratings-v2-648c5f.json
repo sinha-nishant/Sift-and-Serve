@@ -1,0 +1,85 @@
+{
+ "version": "v2-648c5f",
+ "ratings": {
+  "brownies:A": {
+   "keeps": true,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": true,
+   "style": false,
+   "overall": "3",
+   "note": "suggest to use oil if they don't have parchment paper, missing the microwave tip. Wording here is still a bit formal. "
+  },
+  "brownies:B": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": true,
+   "style": true,
+   "overall": "4",
+   "note": "Lining the pan can be combined into one line without sub levels. This seems overly elementary \"Lining a pan means covering the inside with paper \". \"Gluten formation\" might be too advanced for beginners, I prefer the wording from the other output."
+  },
+  "nankhatai:A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "overall": "4",
+   "note": "step 10 is overly verbose, ball is already clear and also these don't spread. For step 8, I prefer the mixing and stirring from the other output. "
+  },
+  "nankhatai:B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "overall": "1",
+   "note": "the first instruction is completely incorrect"
+  },
+  "pao-de-queijo:A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": false,
+   "mistakes": false,
+   "no_additions": false,
+   "style": false,
+   "overall": "",
+   "note": ""
+  },
+  "pao-de-queijo:B": {
+   "keeps": false,
+   "techniques": false,
+   "cues": false,
+   "mistakes": false,
+   "no_additions": false,
+   "style": false,
+   "overall": "",
+   "note": ""
+  },
+  "pecan-sticky-buns:A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": false,
+   "mistakes": false,
+   "no_additions": false,
+   "style": false,
+   "overall": "",
+   "note": ""
+  },
+  "pecan-sticky-buns:B": {
+   "keeps": false,
+   "techniques": false,
+   "cues": false,
+   "mistakes": false,
+   "no_additions": false,
+   "style": false,
+   "overall": "",
+   "note": ""
+  }
+ }
+}

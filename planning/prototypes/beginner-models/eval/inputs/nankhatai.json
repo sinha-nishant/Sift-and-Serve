@@ -1,0 +1,425 @@
+{
+ "source": "Nankhatai.md",
+ "recipe": {
+  "title": "Nankhatai",
+  "headnote": "",
+  "yield": {
+   "quantity": 12,
+   "unit": "servings"
+  },
+  "times": [],
+  "equipment": [
+   {
+    "id": "e1",
+    "name": "hand mixer",
+    "size": "",
+    "type": "other"
+   }
+  ],
+  "groups": [
+   {
+    "id": "g1",
+    "name": "",
+    "lines": [
+     {
+      "id": "i1",
+      "item": "Pure Ghee (शुद्ध घी)",
+      "item_plural": "Pure Ghee (शुद्ध घी)",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "primary": "volume",
+      "measures": [
+       {
+        "kind": "volume",
+        "min": 0.75,
+        "max": 0.75,
+        "unit": "cup",
+        "unit_plural": "cups"
+       },
+       {
+        "kind": "weight",
+        "min": 150,
+        "max": 150,
+        "unit": "g",
+        "unit_plural": "g"
+       }
+      ]
+     },
+     {
+      "id": "i2",
+      "item": "Powdered Sugar (पीसी हुई चीनी)",
+      "item_plural": "Powdered Sugar (पीसी हुई चीनी)",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "primary": "weight",
+      "measures": [
+       {
+        "kind": "volume",
+        "min": 0.75,
+        "max": 0.75,
+        "unit": "cup",
+        "unit_plural": "cups"
+       },
+       {
+        "kind": "weight",
+        "min": 85,
+        "max": 85,
+        "unit": "g",
+        "unit_plural": "g"
+       }
+      ]
+     },
+     {
+      "id": "i3",
+      "item": "All-Purpose Flour (मैदा)",
+      "item_plural": "All-Purpose Flour (मैदा)",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "primary": "weight",
+      "measures": [
+       {
+        "kind": "volume",
+        "min": 1.25,
+        "max": 1.25,
+        "unit": "cup",
+        "unit_plural": "cups"
+       },
+       {
+        "kind": "weight",
+        "min": 150,
+        "max": 150,
+        "unit": "g",
+        "unit_plural": "g"
+       }
+      ]
+     },
+     {
+      "id": "i4",
+      "item": "Almond Flour",
+      "item_plural": "Almond Flour",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "primary": "weight",
+      "measures": [
+       {
+        "kind": "volume",
+        "min": 0.5,
+        "max": 0.5,
+        "unit": "cup",
+        "unit_plural": "cups"
+       },
+       {
+        "kind": "weight",
+        "min": 50,
+        "max": 50,
+        "unit": "g",
+        "unit_plural": "g"
+       }
+      ]
+     },
+     {
+      "id": "i5",
+      "item": "Salt (नमक)",
+      "item_plural": "Salt (नमक)",
+      "brand": "",
+      "prep_note": "pinch",
+      "substitution_note": "",
+      "optional": false,
+      "primary": "volume",
+      "measures": [
+       {
+        "kind": "volume",
+        "min": 0.125,
+        "max": 0.125,
+        "unit": "tsp",
+        "unit_plural": "tsp"
+       }
+      ]
+     },
+     {
+      "id": "i6",
+      "item": "Baking Powder (बेकिंग पाउडर)",
+      "item_plural": "Baking Powder (बेकिंग पाउडर)",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "primary": "volume",
+      "measures": [
+       {
+        "kind": "volume",
+        "min": 0.5,
+        "max": 0.5,
+        "unit": "tsp",
+        "unit_plural": "tsp"
+       },
+       {
+        "kind": "weight",
+        "min": 2.5,
+        "max": 2.5,
+        "unit": "g",
+        "unit_plural": "g"
+       }
+      ]
+     },
+     {
+      "id": "i7",
+      "item": "Cardamom Powder (इलायची पाउडर)",
+      "item_plural": "Cardamom Powder (इलायची पाउडर)",
+      "brand": "",
+      "prep_note": "pinch",
+      "substitution_note": "",
+      "optional": false,
+      "primary": "volume",
+      "measures": [
+       {
+        "kind": "volume",
+        "min": 0.125,
+        "max": 0.125,
+        "unit": "tsp",
+        "unit_plural": "tsp"
+       }
+      ]
+     },
+     {
+      "id": "i8",
+      "item": "Pistachios (कटा हुआ पिस्ता और बादाम)",
+      "item_plural": "Pistachios (कटा हुआ पिस्ता और बादाम)",
+      "brand": "",
+      "prep_note": "chopped",
+      "substitution_note": "",
+      "optional": false,
+      "primary": "weight",
+      "measures": [
+       {
+        "kind": "weight",
+        "min": 60,
+        "max": 60,
+        "unit": "g",
+        "unit_plural": "g"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "refs": [
+   {
+    "id": "r1",
+    "kind": "amount",
+    "target": "",
+    "fraction": 0,
+    "min": 1,
+    "max": 1,
+    "unit": "tbsp",
+    "convection": 0
+   },
+   {
+    "id": "r2",
+    "kind": "ingredient",
+    "target": "i8",
+    "fraction": 1,
+    "min": 0,
+    "max": 0,
+    "unit": "",
+    "convection": 0
+   },
+   {
+    "id": "r3",
+    "kind": "ingredient",
+    "target": "i7",
+    "fraction": 1,
+    "min": 0,
+    "max": 0,
+    "unit": "",
+    "convection": 0
+   },
+   {
+    "id": "r4",
+    "kind": "ingredient",
+    "target": "i5",
+    "fraction": 1,
+    "min": 0,
+    "max": 0,
+    "unit": "",
+    "convection": 0
+   },
+   {
+    "id": "r5",
+    "kind": "ingredient",
+    "target": "i1",
+    "fraction": 1,
+    "min": 0,
+    "max": 0,
+    "unit": "",
+    "convection": 0
+   },
+   {
+    "id": "r6",
+    "kind": "equipment",
+    "target": "e1",
+    "fraction": 0,
+    "min": 0,
+    "max": 0,
+    "unit": "",
+    "convection": 0
+   },
+   {
+    "id": "r7",
+    "kind": "ingredient",
+    "target": "i2",
+    "fraction": 1,
+    "min": 0,
+    "max": 0,
+    "unit": "",
+    "convection": 0
+   },
+   {
+    "id": "r8",
+    "kind": "ingredient",
+    "target": "i3",
+    "fraction": 1,
+    "min": 0,
+    "max": 0,
+    "unit": "",
+    "convection": 0
+   },
+   {
+    "id": "r9",
+    "kind": "ingredient",
+    "target": "i4",
+    "fraction": 1,
+    "min": 0,
+    "max": 0,
+    "unit": "",
+    "convection": 0
+   },
+   {
+    "id": "r10",
+    "kind": "ingredient",
+    "target": "i6",
+    "fraction": 1,
+    "min": 0,
+    "max": 0,
+    "unit": "",
+    "convection": 0
+   },
+   {
+    "id": "r11",
+    "kind": "temperature",
+    "target": "",
+    "fraction": 0,
+    "min": 320,
+    "max": 320,
+    "unit": "F",
+    "convection": 0
+   },
+   {
+    "id": "r12",
+    "kind": "duration",
+    "target": "",
+    "fraction": 0,
+    "min": 10,
+    "max": 10,
+    "unit": "minutes",
+    "convection": 0
+   },
+   {
+    "id": "r13",
+    "kind": "amount",
+    "target": "",
+    "fraction": 0,
+    "min": 30,
+    "max": 30,
+    "unit": "g",
+    "convection": 0
+   },
+   {
+    "id": "r14",
+    "kind": "amount",
+    "target": "",
+    "fraction": 0,
+    "min": 4,
+    "max": 4,
+    "unit": "cuts",
+    "convection": 0
+   },
+   {
+    "id": "r15",
+    "kind": "duration",
+    "target": "",
+    "fraction": 0,
+    "min": 11,
+    "max": 17,
+    "unit": "minutes",
+    "convection": 0
+   }
+  ],
+  "method": [
+   {
+    "text": "Set aside {r1} of the {r2}. Pulse those with the {r3} and {r4} until seeds are powdered.",
+    "substeps": []
+   },
+   {
+    "text": "Add the {r5} to a bowl. Use an electric {r6} to whisk it until smooth and airy.",
+    "substeps": []
+   },
+   {
+    "text": "Add the {r7}. Continue to mix until there are no lumps.",
+    "substeps": []
+   },
+   {
+    "text": "Into a separate bowl, sift the {r8} and {r9}. Add the {r10}, combine.",
+    "substeps": []
+   },
+   {
+    "text": "To the flour, add the {r2} and {r3} mix. Stir to combine.",
+    "substeps": []
+   },
+   {
+    "text": "Finely chop the remaining {r2}, set aside.",
+    "substeps": []
+   },
+   {
+    "text": "Preheat oven to {r11}.",
+    "substeps": []
+   },
+   {
+    "text": "Add the dry ingredients to the {r5} and {r7}. Mix to form a semi-soft dough.",
+    "substeps": []
+   },
+   {
+    "text": "Refrigerate for {r12}, airtight. This lets the dough rest and chilling will make it easier to work with.",
+    "substeps": []
+   },
+   {
+    "text": "Divide dough into balls that are {r13} each.",
+    "substeps": []
+   },
+   {
+    "text": "For each ball score {r14} cuts to form a plus sign. Spread the finely chopped {r2} across the top of each ball. Press them lightly into the dough.",
+    "substeps": []
+   },
+   {
+    "text": "Bake for {r15} until lightly golden.",
+    "substeps": []
+   }
+  ],
+  "missing": []
+ },
+ "parse_checks": {
+  "undefined_placeholders": [],
+  "unused_refs": [],
+  "bad_targets": [],
+  "stray_digits": [],
+  "two_volume_measures": []
+ }
+}

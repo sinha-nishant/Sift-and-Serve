@@ -1,0 +1,192 @@
+{
+ "model": "haiku",
+ "input": "nankhatai",
+ "version": "v2-648c5f",
+ "notes": [
+  {
+   "kind": "mistake",
+   "point": "Using confectioner's sugar, which has cornstarch added, can change the texture. Grind regular sugar in a blender or grinder to make powdered sugar, or use fine sugar, since the recipe calls for powdered sugar.",
+   "url": "https://www.whiskaffair.com/nan-khatai",
+   "title": "Nankhatai Recipe - Whiskaffair"
+  },
+  {
+   "kind": "mistake",
+   "point": "Ghee that is fully liquid makes the cookies flat and greasy. Use ghee that is soft and partly solid, grainy like softened butter. If it is too soft or the dough is warm, chill it briefly.",
+   "url": "https://www.cookrepublic.com/naankhatai-indian-ghee-cardamom-shortbread",
+   "title": "Naankhatai (Indian Ghee Cardamom Shortbread) - Cook Republic"
+  },
+  {
+   "kind": "mistake",
+   "point": "Chilling the dough is important. Without it the ghee does not firm up, so the cookies spread and come out flat. Chill the shaped balls or dough before baking.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)"
+  },
+  {
+   "kind": "mistake",
+   "point": "Overbaking is a common error. Nankhatai should come out pale and soft, then firm up as they cool on the tray. Avoid baking until they look dry or brown.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)"
+  },
+  {
+   "kind": "mistake",
+   "point": "Overkneading and overmixing the dough makes it tough. Bring it together gently with your hands only until no dry flour shows.",
+   "url": "https://www.jcookingodyssey.com/nankhatai",
+   "title": "Perfect Nankhatai | J Cooking Odyssey"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Look for lightly golden bottoms and edges, and a few cracks on top. Watch closely near the end because nankhatai can go from golden to dark quickly, so check early in the 11–17 minute range.",
+   "url": "https://www.jcookingodyssey.com/nankhatai",
+   "title": "Perfect Nankhatai | J Cooking Odyssey"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Before baking, the dough should feel soft and pliable, and crumble slightly when pressed. If it looks shiny and wet, it is too soft, so chill it for 5–10 minutes. If it is dry and cracks, add ghee a teaspoon at a time.",
+   "url": "https://www.cookrepublic.com/naankhatai-indian-ghee-cardamom-shortbread",
+   "title": "Naankhatai (Indian Ghee Cardamom Shortbread) - Cook Republic"
+  },
+  {
+   "kind": "technique",
+   "point": "Beat the ghee (or butter) and sugar with the hand mixer for several minutes until pale and fluffy, scraping down the bowl sides. Stop once it is light, since beating too long adds air that can make the cookies spread.",
+   "url": "https://www.bonappetit.com/recipe/nankhatai-semolina-shortbread",
+   "title": "Nankhatai (Semolina Shortbread) Recipe | Bon Appétit"
+  }
+ ],
+ "beginner": {
+  "method": [
+   {
+    "text": "Set aside {r1} of the {r2}. You will press these on top later.",
+    "substeps": []
+   },
+   {
+    "text": "Pulse the {r3} and {r4} together until the seeds are powdered.",
+    "substeps": [
+     "Pulse means short, quick bursts of mixing, not one long run.",
+     "Stop when the seeds look like fine powder with no large pieces left."
+    ]
+   },
+   {
+    "text": "Add the {r5} to a large bowl. Use an electric {r6} to beat it until smooth and airy.",
+    "substeps": [
+     "Beating means mixing fast so air goes in and the ghee lightens in colour.",
+     "Stop when it looks pale and smooth, not oily or liquid. If it is fully runny, the cookies will turn out flat and greasy."
+    ]
+   },
+   {
+    "text": "Add the {r7} to the bowl.",
+    "substeps": [
+     "Keep mixing until there are no lumps of sugar left.",
+     "Sift means pushing a dry ingredient through a fine mesh to break up lumps. If you have no sieve, whisk it in the bowl to break up lumps."
+    ]
+   },
+   {
+    "text": "In a separate bowl, sift the {r8} and {r9}.",
+    "substeps": [
+     "Sifting makes the flour light and lump-free. No sieve? Whisk them together well in the bowl instead."
+    ]
+   },
+   {
+    "text": "Add the {r10} to the flour and combine.",
+    "substeps": []
+   },
+   {
+    "text": "Add the flour mix and the cardamom and salt mix to the ghee and sugar. Stir to combine.",
+    "substeps": [
+     "Stir gently with a spoon or your hands until a semi-soft dough forms.",
+     "Stop once no dry flour shows. Overmixing makes the cookies tough."
+    ]
+   },
+   {
+    "text": "Finely chop the remaining {r2}. Set it aside.",
+    "substeps": []
+   },
+   {
+    "text": "Preheat the oven to {r11}.",
+    "substeps": [
+     "Turn it on early so it is fully hot before the cookies go in."
+    ]
+   },
+   {
+    "text": "Refrigerate the dough, covered, for {r12}.",
+    "substeps": [
+     "Chilling firms the ghee so the cookies keep their shape and do not spread.",
+     "If the dough looks shiny and wet, it is too soft. Chill the full time anyway."
+    ]
+   },
+   {
+    "text": "Divide the dough into balls that are {r13} each.",
+    "substeps": [
+     "Roll each piece between your palms until it is smooth and round."
+    ]
+   },
+   {
+    "text": "For each ball, cut {r14} into the top to form a plus sign.",
+    "substeps": [
+     "Cut lightly so the dough does not tear apart."
+    ]
+   },
+   {
+    "text": "Spread the finely chopped {r2} over the top of each ball. Press them lightly into the dough.",
+    "substeps": [
+     "Press just enough to stick the nuts on. Do not flatten the balls."
+    ]
+   },
+   {
+    "text": "Bake for {r15} until lightly golden.",
+    "substeps": [
+     "Check the edges and bottoms. They should be lightly golden with a few cracks on top.",
+     "Watch closely near the end. They can go from golden to dark quickly.",
+     "They should look pale and soft. Do not bake until they look dry or brown.",
+     "Let them firm up as they cool on the tray."
+    ]
+   }
+  ],
+  "new_refs": [],
+  "sources": [
+   {
+    "url": "https://www.cookrepublic.com/naankhatai-indian-ghee-cardamom-shortbread",
+    "title": "Naankhatai (Indian Ghee Cardamom Shortbread) - Cook Republic"
+   },
+   {
+    "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+    "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)"
+   },
+   {
+    "url": "https://www.jcookingodyssey.com/nankhatai",
+    "title": "Perfect Nankhatai | J Cooking Odyssey"
+   },
+   {
+    "url": "https://www.bonappetit.com/recipe/nankhatai-semolina-shortbread",
+    "title": "Nankhatai (Semolina Shortbread) Recipe | Bon Appétit"
+   }
+  ]
+ },
+ "checks": {
+  "missing_refs": [],
+  "invented_refs": [],
+  "new_refs_undeclared": [],
+  "new_refs_unused": [],
+  "stray_digits": [],
+  "thermometer_without_one": [],
+  "sources_not_in_notes": []
+ },
+ "metas": [
+  {
+   "label": "research",
+   "seconds": 13.5,
+   "in": 16733,
+   "out": 2128,
+   "cost": 0.0027373000000000002
+  },
+  {
+   "seconds": 13.4,
+   "stop": "end_turn",
+   "in": 4611,
+   "out": 2137,
+   "cost": 0.0015296,
+   "label": "write"
+  }
+ ],
+ "cost": 0.0042669000000000006,
+ "seconds": 26.9
+}

@@ -1,0 +1,211 @@
+{
+  "model": "carbon",
+  "tag": "brownie",
+  "notes": [
+    {
+      "kind": "technique",
+      "point": "Line the square pan with a parchment paper 'sling'—cutting the sheet long enough to leave 1 to 2 inches of overhang on two opposite sides—and lightly grease any exposed metal so you can lift the cooled brownies straight out onto a cutting board.",
+      "url": "https://www.kingarthurbaking.com/blog/2017/03/27/baking-with-a-parchment-paper-sling",
+      "title": "Baking with a parchment paper sling | King Arthur Baking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Baking brownies in a glass dish instead of a straight-sided metal pan often makes them noticeably drier because glass retains heat too well and continues cooking the brownies after they leave the oven.",
+      "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+      "title": "A Guide to Making Brownies | America's Test Kitchen"
+    },
+    {
+      "kind": "technique",
+      "point": "To melt chocolate gently without a thermometer using a makeshift double boiler, chop the chocolate finely first and set the heatproof bowl over barely simmering (not furiously boiling) water so the bottom of the bowl never touches the water.",
+      "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+      "title": "How to make brownies recipe - BBC Food"
+    },
+    {
+      "kind": "mistake",
+      "point": "Letting even a tiny splash of water or escaping steam into melting chocolate causes it to 'seize'—turning stiff, grainy, and clumpy—so keep all bowls and utensils bone-dry and ensure the bowl fits snugly over the saucepan.",
+      "url": "http://www.kingarthurbaking.com/blog/2023/02/08/how-to-melt-chocolate",
+      "title": "We tried every method: This is the best way to melt chocolate | King Arthur Baking"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Without a thermometer, stop heating the chocolate over the simmering water once most of it is melted with just a few soft, shiny chunks remaining; take the bowl off the pan and stir so gentle residual heat finishes melting it smoothly without scorching or separating.",
+      "url": "https://www.bbc.co.uk/food/techniques/melting_chocolate",
+      "title": "Melting chocolate - BBC Food"
+    },
+    {
+      "kind": "technique",
+      "point": "'Blooming' Dutch-process cocoa powder means stirring it into warm liquid or melted fat (here, the hot espresso and warm chocolate-oil mixture) before adding other ingredients, which dissolves lumps, disperses the cocoa evenly, and intensifies its chocolate flavor.",
+      "url": "https://www.seriouseats.com/dutch-vs-natural-cocoa-powder-chocolate-cake-11906056",
+      "title": "Can You Swap Dutch-Process and Natural Cocoa? I Tested 4 Cakes to Find Out"
+    },
+    {
+      "kind": "mistake",
+      "point": "Adding eggs to a melted chocolate mixture that is still hot can scramble or curdle the eggs, so let the chocolate mixture sit aside and cool down until lukewarm or room temperature to the touch before mixing in the egg mixture.",
+      "url": "http://sallysbakingaddiction.com/brownie-cookies",
+      "title": "My Favorite Brownie Cookies - Sally's Baking"
+    },
+    {
+      "kind": "technique",
+      "point": "Sifting the dry ingredients first aerates the flour and breaks up clumps so it incorporates faster; finish mixing from the bottom up with a flexible spatula using gentle folding motions to avoid overworking gluten into a tough batter.",
+      "url": "https://www.seriouseats.com/recipes/2018/02/bravetart-glossy-fudge-brownies.html",
+      "title": "Glossy Fudge Brownies Recipe | BraveTart"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Check brownies a couple of minutes early once a rich chocolate aroma fills the kitchen and the top looks shiny and set at the edges: poke a toothpick into the center—if it has wet batter, bake 2 minutes more; if it emerges with a few moist crumbs, pull them out immediately.",
+      "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+      "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Waiting for a completely clean toothpick—as you would for a cake—means the brownies are already overbaked and will cool dry and chalky, since residual heat in the pan continues to firm up the center after baking.",
+      "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+      "title": "A Guide to Making Brownies | America's Test Kitchen"
+    },
+    {
+      "kind": "mistake",
+      "point": "Slicing brownies while they are still hot causes them to fall apart or smear; let them cool completely in the pan on a wire rack so the fudgy center sets up cleanly before lifting them out and cutting.",
+      "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+      "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Prepare your {r1} by lining it with a {r2} sling—a sheet cut long enough so {n1} of paper hangs over opposite sides like handles. This makes lifting the cooled brownies out much easier. If you have a choice, use a straight-sided metal pan rather than glass, as glass holds onto heat too long and can make the edges dry.",
+        "substeps": []
+      },
+      {
+        "text": "Heat the {r3}, pour it into a small bowl or cup, and stir in the {r4} until dissolved.",
+        "substeps": []
+      },
+      {
+        "text": "Melt the chocolate and oil together to make the {r5} (a smooth, rich melted chocolate base) using gentle steam so it never burns.",
+        "substeps": [
+          "Make sure a large heat-proof bowl and your stirring tool are completely bone-dry—even a tiny drop of water or escaping steam will make melting chocolate 'seize,' turning it stiff, grainy, and clumpy. Add the {r6} (chopping it into small pieces first helps it melt evenly) and the {r7} to the bowl.",
+          "Pour {r8} of water into a pot or saucepan. Check that your bowl rests snugly on the rim without its bottom touching the water below, and without needing you to hold it up.",
+          "Set the pan on the stove and warm the water to a gentle simmer, never a furious boil. Place the bowl on top and stir slowly as everything softens.",
+          "Without a {r10}, watch the bowl closely instead of chasing {r11}: as soon as most of the chocolate is melted with only a few soft, shiny chunks left, lift the bowl off the pan and keep stirring so the gentle warmth left in the bowl finishes melting it into a glossy, smooth mixture. If you are using a glass bowl, it holds heat longer than metal, so take it off the stove {r9} earlier and stir until smooth.",
+          "Watch out for overheating: if you spot a shiny puddle of oil separating on the surface, pull the bowl off the pan right away and stir well off the heat—that means the chocolate got too hot and is starting to split."
+        ]
+      },
+      {
+        "text": "While the {r5} is still warm, pour in your {r12} and add the {r13}, stirring until smooth and dark. Stirring cocoa into warm liquid and fat is called 'blooming'—it dissolves tiny dry lumps and unlocks a much deeper chocolate flavor, which the {r4} boosts even further. Set this bowl aside to cool down.",
+        "substeps": []
+      },
+      {
+        "text": "Preheat your oven to {r18} so it has plenty of time to get fully hot.",
+        "substeps": []
+      },
+      {
+        "text": "Prepare the {r14} in a separate bowl.",
+        "substeps": [
+          "Hold a {r15} over the bowl and shake the {r16} through it—this is called sifting, and it breaks up tight clumps while fluffing the flour so it mixes into the batter faster.",
+          "Mix in the remaining {r14}, then stir the {r17} right into this flour mixture so they stay evenly coated."
+        ]
+      },
+      {
+        "text": "In another bowl, stir together the {r19} and {r20} until well combined, then mix in the {r21} and {r22} until smooth.",
+        "substeps": []
+      },
+      {
+        "text": "Check the temperature of your {r5} by touching the side of the bowl or testing a tiny dab on your clean wrist—it should feel cool or barely lukewarm, never hot. If it is still hot, wait a little longer; pouring {r20} into hot chocolate will scramble it and make your batter grainy. Once cool enough, gradually stir the {r23} into the {r5} until smooth and glossy.",
+        "substeps": []
+      },
+      {
+        "text": "Add the {r14} to your wet chocolate bowl in stages, mixing gently from the bottom of the bowl up and over—a soft motion called folding. Overmixing works the gluten in the flour and turns fudgy brownies tough and cakey, so stop stirring the moment only tiny, faint streaks of flour remain.",
+        "substeps": []
+      },
+      {
+        "text": "Spread the batter evenly into your lined {r1} and bake for {r24}. Start checking {n2} early once a rich chocolate smell fills the kitchen: the edges should look set and the top shiny, and a slender stick poked into the middle should come out with a few moist, fudgy crumbs clinging to it. If it comes out coated in wet liquid batter, bake for {n2} more; do not wait for it to come out completely clean like a cake, or the brownies will overbake and cool dry and chalky.",
+        "substeps": []
+      },
+      {
+        "text": "Set the pan on a {r25} and let the brownies cool down until room temperature or barely lukewarm. Cutting them while they are still hot will make the fudgy middle smear and fall apart—waiting lets them firm up cleanly. If you plan to frost them, make sure they are completely cool first so the frosting does not melt, otherwise lift them out using the paper overhangs, slice, and serve.",
+        "substeps": []
+      }
+    ],
+    "new_refs": [
+      {
+        "id": "n1",
+        "kind": "size",
+        "min": 1,
+        "max": 2,
+        "unit": "inch"
+      },
+      {
+        "id": "n2",
+        "kind": "duration",
+        "min": 2,
+        "max": 2,
+        "unit": "min"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://www.kingarthurbaking.com/blog/2017/03/27/baking-with-a-parchment-paper-sling",
+        "title": "Baking with a parchment paper sling | King Arthur Baking"
+      },
+      {
+        "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+        "title": "A Guide to Making Brownies | America's Test Kitchen"
+      },
+      {
+        "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+        "title": "How to make brownies recipe - BBC Food"
+      },
+      {
+        "url": "http://www.kingarthurbaking.com/blog/2023/02/08/how-to-melt-chocolate",
+        "title": "We tried every method: This is the best way to melt chocolate | King Arthur Baking"
+      },
+      {
+        "url": "https://www.bbc.co.uk/food/techniques/melting_chocolate",
+        "title": "Melting chocolate - BBC Food"
+      },
+      {
+        "url": "https://www.seriouseats.com/dutch-vs-natural-cocoa-powder-chocolate-cake-11906056",
+        "title": "Can You Swap Dutch-Process and Natural Cocoa? I Tested 4 Cakes to Find Out"
+      },
+      {
+        "url": "http://sallysbakingaddiction.com/brownie-cookies",
+        "title": "My Favorite Brownie Cookies - Sally's Baking"
+      },
+      {
+        "url": "https://www.seriouseats.com/recipes/2018/02/bravetart-glossy-fudge-brownies.html",
+        "title": "Glossy Fudge Brownies Recipe | BraveTart"
+      },
+      {
+        "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+        "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 51.5,
+      "in": 61209,
+      "out": 1929,
+      "cost": 0.283416
+    },
+    {
+      "seconds": 32.6,
+      "stop": "stop",
+      "in": 3487,
+      "out": 1898,
+      "cost": 0.051907999999999996,
+      "label": "write"
+    }
+  ],
+  "cost": 0.335324,
+  "seconds": 84.1
+}

@@ -1,0 +1,161 @@
+{
+  "model": "astra",
+  "tag": "brownie",
+  "notes": [
+    {
+      "kind": "technique",
+      "point": "Leave parchment hanging over two opposite sides of the square pan. These are handles for lifting the cooled brownies out in one piece instead of turning the pan upside down.",
+      "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+      "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Use a dry heatproof bowl and a dry spoon for the chocolate and coconut oil. Set the bowl over gently bubbling water without letting its bottom touch the water. A stray splash can make the melting chocolate stiff and grainy.",
+      "url": "https://www.kingarthurbaking.com/blog/2023/02/08/how-to-melt-chocolate",
+      "title": "We tried every method: This is the best way to melt chocolate | King Arthur Baking"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Watch the chocolate, not the clock: when it looks shiny around the edges and the remaining pieces melt easily as you stir, turn off the heat. Keep stirring until smooth rather than heating it longer.",
+      "url": "https://www.kingarthurbaking.com/blog/2019/02/04/how-to-melt-chocolate",
+      "title": "How to melt chocolate | King Arthur Baking"
+    },
+    {
+      "kind": "technique",
+      "point": "“Blooming” the cocoa means stirring it into the warm chocolate, oil and espresso mixture until no dry lumps remain. The warmth brings out the cocoa flavor; there’s no need to put the bowl back on the stove.",
+      "url": "https://www.thekitchn.com/bloom-your-cocoa-powder-we-tried-it-240457",
+      "title": "Why (and When) It’s Important to Bloom Cocoa Powder | The Kitchn"
+    },
+    {
+      "kind": "mistake",
+      "point": "Let the chocolate mixture cool before adding the egg mixture. It should be no more than lukewarm and still easy to stir; hot chocolate can start cooking the egg and leave grainy bits in the batter.",
+      "url": "https://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+      "title": "Best ever chocolate brownies recipe | Good Food"
+    },
+    {
+      "kind": "technique",
+      "point": "Fold in the flour rather than beating it: slide a spatula down the side of the bowl, scoop batter from the bottom and turn it over the top. Rotate the bowl and repeat just until the last flour streaks disappear.",
+      "url": "https://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+      "title": "Best ever chocolate brownies recipe | Good Food"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Start checking at 27 minutes. Insert a toothpick in the center: a few damp crumbs mean the brownies are done; a coating of wet batter means bake 2 minutes more and test again. Don’t wait for a spotless toothpick, or the brownies may be dry.",
+      "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+      "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Set the whole pan on the cooling rack. The brownies continue to firm up as they cool, so wait until room temperature before lifting them out by the parchment and slicing.",
+      "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+      "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Line the {r1} with {r2}. Leave paper hanging over opposite sides so you can use it as handles to lift the cooled brownies out.",
+        "substeps": []
+      },
+      {
+        "text": "Heat the {r3}. In a small bowl or cup, stir the {r4} into the heated liquid until it dissolves. This is your {r12}.",
+        "substeps": []
+      },
+      {
+        "text": "Make the {r5}, the smooth chocolate mixture.",
+        "substeps": [
+          "Put the {r6} and {r7} in a separate, large heatproof bowl. Keep the bowl dry inside: a splash of water can make the chocolate stiff and grainy.",
+          "Heat {r8} of water in a saucepan until it bubbles gently. Rest the bowl securely on top without letting its bottom touch the water. This lets the chocolate melt gently.",
+          "Stir as the chocolate melts. With a {r10}, the target is {r11}. Without one, watch the edges: when they look shiny and the remaining pieces melt easily as you stir, take the bowl off the heat. If using glass, take it off {r9} earlier because glass holds heat. Keep stirring off the heat until smooth.",
+          "If oil starts pooling on top, the mixture is getting too hot and starting to separate. Take the bowl off the heat right away, turn down the stove and stir gently to bring the oil and chocolate back together."
+        ]
+      },
+      {
+        "text": "While the {r5} is still warm, stir in the {r12} and {r13} until no dry lumps remain. Mixing cocoa into a warm liquid is called blooming: the warmth brings out its flavor, and the espresso deepens the chocolate taste. Leave the bowl off the heat.",
+        "substeps": []
+      },
+      {
+        "text": "Mix the {r14} in a separate bowl.",
+        "substeps": [
+          "If you have a {r15}, gently shake the {r16} through its mesh into the bowl instead of tipping it straight in. This breaks up clumps.",
+          "Stir the {r17} into the {r14} until evenly scattered."
+        ]
+      },
+      {
+        "text": "Set the oven to {r18} so it has time to heat up before the batter goes in.",
+        "substeps": []
+      },
+      {
+        "text": "Mix the {r19} and {r20} in a separate bowl until you can no longer see streaks of egg. Then mix in the {r21} and {r22}. These are your {r23}.",
+        "substeps": []
+      },
+      {
+        "text": "Let the {r5} cool until it feels no warmer than slightly warm and is still easy to stir. Gradually stir in the {r23}. Hot chocolate can start cooking the egg, leaving grainy bits in the batter.",
+        "substeps": []
+      },
+      {
+        "text": "Gently fold the {r14} into the chocolate mixture a little at a time. To fold, scoop batter up from the bottom along the side of the bowl and turn it over the top. Turn the bowl and repeat. Stop when the last flour streaks are barely visible; beating or stirring longer can make the brownies tough.",
+        "substeps": []
+      },
+      {
+        "text": "Put the batter in the lined pan and bake for {r24}. Start checking at the beginning of that range. The edges should look set and the center should still feel soft, not slosh like liquid. When you test the center, look for damp crumbs rather than wet batter. Don't wait for it to come out completely clean or the brownies may be dry.",
+        "substeps": []
+      },
+      {
+        "text": "Set the whole pan on the {r25}. The brownies firm up as they cool, so wait until they feel room temperature before lifting them out by the paper. If serving without frosting, slice and serve. If using frosting, make sure the top no longer feels warm or the frosting may melt.",
+        "substeps": []
+      }
+    ],
+    "new_refs": [],
+    "sources": [
+      {
+        "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+        "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+      },
+      {
+        "url": "https://www.kingarthurbaking.com/blog/2023/02/08/how-to-melt-chocolate",
+        "title": "We tried every method: This is the best way to melt chocolate | King Arthur Baking"
+      },
+      {
+        "url": "https://www.kingarthurbaking.com/blog/2019/02/04/how-to-melt-chocolate",
+        "title": "How to melt chocolate | King Arthur Baking"
+      },
+      {
+        "url": "https://www.thekitchn.com/bloom-your-cocoa-powder-we-tried-it-240457",
+        "title": "Why (and When) It’s Important to Bloom Cocoa Powder | The Kitchn"
+      },
+      {
+        "url": "https://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+        "title": "Best ever chocolate brownies recipe | Good Food"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 21.5,
+      "in": 10583,
+      "out": 1108,
+      "cost": 0.128984
+    },
+    {
+      "seconds": 21.1,
+      "stop": "stop",
+      "in": 2608,
+      "out": 1166,
+      "cost": 0.06750400000000001,
+      "label": "write"
+    }
+  ],
+  "cost": 0.196488,
+  "seconds": 42.6
+}

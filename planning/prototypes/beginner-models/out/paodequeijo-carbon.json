@@ -1,0 +1,178 @@
+{
+  "model": "carbon",
+  "tag": "paodequeijo",
+  "notes": [
+    {
+      "kind": "mistake",
+      "point": "Do not confuse cassava flour with tapioca flour (also sold as tapioca starch). Cassava flour contains the whole ground root with all its fiber and will produce dense, gritty rolls instead of light, chewy puffs; pure white tapioca flour and tapioca starch are the exact same ingredient and either works.",
+      "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "mistake",
+      "point": "Avoid wet fresh mozzarella (the kind packed in water), shelf-stable powdered parmesan, or pre-shredded bagged cheeses coated in anti-caking starch, which dull the texture and melt poorly; grating block low-moisture mozzarella and wedge parmesan yourself gives the best stretch and flavor.",
+      "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "technique",
+      "point": "Scalding the tapioca flour: Bringing the milk and oil to a full boil before pouring it into the tapioca flour pre-cooks (gelatinizes) the starch, creating a thick, sticky paste that traps steam in the oven and gives pão de queijo its signature chewy interior. It is completely normal for the mixture to look clumpy, grainy, and partly translucent at first.",
+      "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "mistake",
+      "point": "Pouring liquid that is only warm rather than at a full rolling boil fails to properly scald the tapioca flour, resulting in dense, heavy rolls instead of airy puffs—wait until big bubbles break through the milk before pouring it into a heatproof mixing bowl.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118?img_idx=2",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "mistake",
+      "point": "Stirring the egg straight into burning-hot dough will scramble the egg. Before adding the egg, test the scalded flour mixture with a clean finger—if it is uncomfortably hot to hold your finger against for a few seconds, let it sit and cool for a few minutes until warm rather than piping hot.",
+      "url": "http://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+      "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+    },
+    {
+      "kind": "technique",
+      "point": "Working in the egg: When you briskly stir the beaten egg into the gelatinous tapioca mixture, the dough will initially look broken, lumpy, or slick before coming together into a shiny, stretchy, very sticky dough—keep stirring vigorously with a sturdy spoon until smooth and incorporated.",
+      "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "mistake",
+      "point": "Because different brands of tapioca flour absorb liquid differently, dough that is too wet and runny will spread into flat puddles on the pan. When scooped, the dough should hold its mounded shape (settling only slightly); if it runs like pancake batter, stir in extra tapioca flour 1 tablespoon at a time until scoopable.",
+      "url": "http://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+      "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+    },
+    {
+      "kind": "technique",
+      "point": "Shaping sticky tapioca dough: Because scalded tapioca dough is naturally tacky like paste, keep a small bowl of water nearby to lightly dampen your hands when rolling balls—or dip your 1-tablespoon scoop in water between portions—so the dough releases cleanly without sticking. Space balls about 1.5 inches apart.",
+      "url": "https://www.americastestkitchen.com/recipes/9321-brazilian-cheese-bread-pao-de-queijo",
+      "title": "Brazilian Cheese Bread (Pão de Queijo) - Cook's Illustrated | America's Test Kitchen"
+    },
+    {
+      "kind": "mistake",
+      "point": "Avoid opening the oven door during the first 15 minutes of baking. Because pão de queijo relies on trapped steam (with no yeast or baking powder) to puff up, a sudden rush of cool air before the outer crust sets can make the rolls collapse.",
+      "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Visual and tactile doneness cues: Baked for 15–18 minutes at 400°F, finished puffs will look puffed and crackly on top, pale golden with darker golden-brown speckles from the cheese, and golden-brown on the bottoms. The outer shell should feel dry and crisp when tapped (sounding slightly hollow), while the center stays warm, stretchy, and chewy.",
+      "url": "https://www.kingarthurbaking.com/blog/2010/02/20/gluten-free-and-lovin-it-cheese-buns-extraordinaire",
+      "title": "Pão de Queijo | King Arthur Baking"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Preheat your oven to {r1} and line a {r15} with {r16}.",
+        "substeps": []
+      },
+      {
+        "text": "Prepare the cheeses and dry ingredients.",
+        "substeps": [
+          "If using block and wedge cheeses rather than pre-grated, grate the {r11} and {r12} now (skip this if yours are already grated). Avoid wet mozzarella packed in water, powdered shelf-stable cheese, or pre-shredded cheese coated in anti-caking starch, as they melt poorly and dull the stretchy texture.",
+          "In a large heatproof bowl, thoroughly mix the {r2}, {r3}, {r4}, {r5}, and {r6}, then set aside. Double-check the bag: pure white {r2} and tapioca starch are the exact same thing, whereas cassava flour contains the whole root fiber and will make dense, gritty rolls."
+        ]
+      },
+      {
+        "text": "Scald the flour—meaning you pour boiling liquid over the {r2} to pre-cook it into a sticky paste that traps steam in the oven and creates a chewy center.",
+        "substeps": [
+          "Put the {r7}, {r9}, and {r8} in a pan and bring to a full rolling boil. Wait until big bubbles break across the surface; liquid that is merely warm will not pre-cook the starch, leaving your puffs heavy and flat.",
+          "Pour the boiling mixture straight into the bowl of seasoned {r2} and stir until combined. Do not worry when it looks clumpy, grainy, and partly translucent at this stage—that is normal."
+        ]
+      },
+      {
+        "text": "Work in the {r10} and cheeses to finish the dough.",
+        "substeps": [
+          "Press a clean finger against the dough first. If it is too hot to comfortably hold your finger there, let it sit and cool for {n1} until warm rather than piping hot so you do not scramble the {r10}.",
+          "Whisk the {r10} in a small cup. Pour most of it into the warm dough, saving just a little bit in the cup for brushing on top later.",
+          "Stir briskly until combined. The mixture will look slick, lumpy, and broken at first, so keep stirring vigorously until it comes together into a smooth, shiny, stretchy paste.",
+          "Add the {r11} and {r12} and stir until evenly worked in and a very sticky, scoopable dough forms that holds a mounded shape rather than running like batter."
+        ]
+      },
+      {
+        "text": "Portion and glaze the puffs.",
+        "substeps": [
+          "Shape the tacky dough into balls—or portion it with a {r13} scoop—and space them about {n2} apart on the prepared {r15}.",
+          "Gently brush the reserved {r10} over the top of each ball to help them bake up shiny and golden."
+        ]
+      },
+      {
+        "text": "Bake for {r14}. Keep the oven door closed the entire time: these rolls puff up purely from trapped steam, and a rush of cool air before the outer crust sets can make them collapse. They are done when puffed and crackly on top, pale golden with darker golden-brown cheese speckles, and golden-brown underneath. Tap the top of a puff—the shell should feel dry and crisp and sound slightly hollow.",
+        "substeps": []
+      },
+      {
+        "text": "Serve warm while the centers are at their softest, stretchiest, and chewiest.",
+        "substeps": []
+      }
+    ],
+    "new_refs": [
+      {
+        "id": "n1",
+        "kind": "duration",
+        "min": 3,
+        "max": 5,
+        "unit": "min"
+      },
+      {
+        "id": "n2",
+        "kind": "size",
+        "min": 1.5,
+        "max": 1.5,
+        "unit": "inch"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+        "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+      },
+      {
+        "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118?img_idx=2",
+        "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+      },
+      {
+        "url": "http://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+        "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+      },
+      {
+        "url": "https://www.americastestkitchen.com/recipes/9321-brazilian-cheese-bread-pao-de-queijo",
+        "title": "Brazilian Cheese Bread (Pão de Queijo) - Cook's Illustrated | America's Test Kitchen"
+      },
+      {
+        "url": "https://www.kingarthurbaking.com/blog/2010/02/20/gluten-free-and-lovin-it-cheese-buns-extraordinaire",
+        "title": "Pão de Queijo | King Arthur Baking"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 45.9,
+      "in": 22466,
+      "out": 1882,
+      "cost": 0.127504
+    },
+    {
+      "seconds": 16.9,
+      "stop": "stop",
+      "in": 3080,
+      "out": 1074,
+      "cost": 0.033800000000000004,
+      "label": "write"
+    }
+  ],
+  "cost": 0.161304,
+  "seconds": 62.8
+}

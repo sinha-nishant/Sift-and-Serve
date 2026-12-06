@@ -1,0 +1,222 @@
+{
+ "model": "opus",
+ "input": "pao-de-queijo",
+ "version": "v2-648c5f",
+ "notes": [
+  {
+   "kind": "technique",
+   "point": "Scalding: heat the milk, oil and garlic until they come to a full rolling boil, with big bubbles that keep breaking even when you stir. Liquid that is only steaming won't cook the tapioca starch properly, and the rolls bake up flat, gritty and dense. Pour all of it over the starch at once.",
+   "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+   "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+  },
+  {
+   "kind": "technique",
+   "point": "When the boiling milk hits the starch, beat hard with a wooden spoon. The paste will look stiff, lumpy and wrong, with some patches turning see-through. That's normal, so keep going. Stirring and adding the egg will smooth it out.",
+   "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+   "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+  },
+  {
+   "kind": "mistake",
+   "point": "If you add the egg while the dough is very hot, it scrambles. Let the dough cool a little first. Without a thermometer, you can tell it's ready when you can hold your finger against the dough for several seconds without pulling away.",
+   "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+   "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+  },
+  {
+   "kind": "mistake",
+   "point": "Watch the milk the whole time it's on the stove, because boiling milk rises fast and spills over the pan very easily.",
+   "url": "https://gardeninthekitchen.com/brazilian-cheese-bread-recipe",
+   "title": "Brazilian Cheese Bread (Pão de Queijo) | Garden in the Kitchen"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "How the dough should look: once the egg goes in, it may look broken and lumpy, then come back together. With the cheese mixed in, it should be very sticky, stretchy and soft, somewhere between cake batter and cookie dough. It doesn't need to be perfectly smooth.",
+   "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+   "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+  },
+  {
+   "kind": "mistake",
+   "point": "If the dough is so wet that it runs off the spoon, the rolls will spread flat in the oven. Knead in more tapioca flour, 1 tablespoon at a time, until a scoop holds its shape as a ball.",
+   "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+   "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+  },
+  {
+   "kind": "technique",
+   "point": "Shaping: the dough is meant to be sticky, so rub a little oil on your hands (or the scoop) before rolling the balls. Space them about 1.5 in (4 cm) apart, because they roughly double in the oven, and rolls that touch steam each other soft instead of getting crisp.",
+   "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+   "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't open the oven door for roughly the first 15 minutes. The rolls rise only from steam, and an early peek drops the heat so they collapse before they've set. They won't puff back up.",
+   "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+   "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "How to tell they're done: well puffed, pale gold rather than white, dry and crisp to the touch, light for their size, and hollow-sounding when you tap the bottom. A wet, pasty middle means they needed more time. Cracks on top are normal.",
+   "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+   "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "The inside is supposed to stay a little chewy and stretchy, so don't mistake that for underbaking. If they sink after coming out, they were probably pulled too early. Next time, break one open to check before taking out the whole tray.",
+   "url": "https://www.easyanddelish.com/brazilian-cheese-bread/",
+   "title": "Brazilian Cheese Bread (Pão de Queijo Recipe) - Easy and Delish"
+  },
+  {
+   "kind": "technique",
+   "point": "Cheese: grate it yourself from a block instead of buying pre-shredded. Use finely grated parmesan and shredded low-moisture mozzarella.",
+   "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+   "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Serve them warm, a few minutes out of the oven. The crackly outside and stretchy middle are best right away and fade within about an hour. Reheat leftovers for about 5 minutes at 350°F.",
+   "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+   "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+  }
+ ],
+ "beginner": {
+  "method": [
+   {
+    "text": "Preheat the oven to {r1}. Turn it on now so it is fully hot before the rolls go in. A cold oven stops them puffing.",
+    "substeps": []
+   },
+   {
+    "text": "If you're using fresh cheeses, grate the {r11} and {r12} to the amounts in the ingredient list. If your cheese is already grated, skip this step.",
+    "substeps": [
+     "Grate the {r12} finely and shred the {r11}."
+    ]
+   },
+   {
+    "text": "In a large bowl, thoroughly mix the {r2}, {r3}, {r4}, {r5} and {r6}. Stir until the spices are evenly spread through. Set the bowl aside.",
+    "substeps": []
+   },
+   {
+    "text": "Scald the liquid. Scalding here means heating it to a full boil before it meets the starch.",
+    "substeps": [
+     "In a pan, add the {r7}, {r9} and {r8}.",
+     "Bring it to a boil over medium heat. You want a full rolling boil, with big bubbles that keep breaking even when you stir.",
+     "Stay at the stove the whole time. Boiling milk rises fast and spills over easily.",
+     "Just steaming isn't enough. The starch won't cook, and the rolls bake flat and dense."
+    ]
+   },
+   {
+    "text": "Pour all the hot liquid into the {r2} at once. Stir hard with a spoon until combined.",
+    "substeps": [
+     "The paste will look stiff, lumpy and patchy, with some see-through bits. That's normal, so keep stirring.",
+     "Let the dough cool a little before the egg goes in. If it is very hot, the egg will scramble.",
+     "It's ready when the outside of the bowl feels warm, not hot, and the dough has stopped steaming."
+    ]
+   },
+   {
+    "text": "Whisk the {r10} in a small cup until the yolk and white are blended. Briskly stir most of it, but not all, into the dough until combined.",
+    "substeps": [
+     "Save the small leftover bit for brushing later.",
+     "The dough may look broken and lumpy at first. Keep stirring and it comes back together."
+    ]
+   },
+   {
+    "text": "Add the {r11} and {r12}. Stir until they're mixed in and a sticky dough forms.",
+    "substeps": [
+     "It should be very sticky, stretchy and soft, somewhere between cake batter and cookie dough.",
+     "It doesn't need to be perfectly smooth."
+    ]
+   },
+   {
+    "text": "Line the {r15} with {r16}. This means laying the paper flat over the pan so nothing sticks.",
+    "substeps": []
+   },
+   {
+    "text": "Shape the dough into balls and place them on the lined pan. You can use a {r13} scoop for this.",
+    "substeps": [
+     "The dough is meant to be sticky. Rub a little of the {r9} on your hands or the scoop first.",
+     "Space the balls about {n1} apart. They roughly double in size, and touching rolls go soft instead of crisp."
+    ]
+   },
+   {
+    "text": "Brush the remaining {r10} over each piece.",
+    "substeps": []
+   },
+   {
+    "text": "Bake for {r14}, until lightly golden and puffed. The top should be crisp to the touch.",
+    "substeps": [
+     "Don't open the oven door for the first {n2}. The rolls rise on steam, and an early peek makes them collapse.",
+     "Done rolls are pale gold, not white, and feel light for their size.",
+     "The inside should stay a little chewy and stretchy. That's how they're meant to be.",
+     "Cracks on top are normal."
+    ]
+   },
+   {
+    "text": "Serve warm. They're best within a few minutes of leaving the oven.",
+    "substeps": []
+   }
+  ],
+  "new_refs": [
+   {
+    "id": "n1",
+    "kind": "size",
+    "min": 1.5,
+    "max": 1.5,
+    "unit": "inch"
+   },
+   {
+    "id": "n2",
+    "kind": "duration",
+    "min": 15,
+    "max": 15,
+    "unit": "min"
+   }
+  ],
+  "sources": [
+   {
+    "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+    "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+   },
+   {
+    "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+    "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+   },
+   {
+    "url": "https://gardeninthekitchen.com/brazilian-cheese-bread-recipe",
+    "title": "Brazilian Cheese Bread (Pão de Queijo) | Garden in the Kitchen"
+   },
+   {
+    "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+    "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+   },
+   {
+    "url": "https://www.easyanddelish.com/brazilian-cheese-bread/",
+    "title": "Brazilian Cheese Bread (Pão de Queijo Recipe) - Easy and Delish"
+   }
+  ]
+ },
+ "checks": {
+  "missing_refs": [],
+  "invented_refs": [],
+  "new_refs_undeclared": [],
+  "new_refs_unused": [],
+  "stray_digits": [],
+  "thermometer_without_one": [],
+  "sources_not_in_notes": []
+ },
+ "metas": [
+  {
+   "label": "research",
+   "seconds": 29.4,
+   "in": 11622,
+   "out": 2279,
+   "cost": 0.092068
+  },
+  {
+   "seconds": 20.4,
+   "stop": "end_turn",
+   "in": 5401,
+   "out": 1614,
+   "cost": 0.053884,
+   "label": "write"
+  }
+ ],
+ "cost": 0.145952,
+ "seconds": 49.8
+}

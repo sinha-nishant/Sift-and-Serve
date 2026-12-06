@@ -1,0 +1,207 @@
+{
+  "model": "haiku",
+  "tag": "paodequeijo",
+  "notes": [
+    {
+      "kind": "mistake",
+      "point": "Flat, spreading rolls usually mean the dough is too wet. If the dough runs off the spoon, knead in more tapioca starch a tablespoon at a time until it holds a ball. Compare with King Arthur's test: the scooped dough should settle slightly but not puddle.",
+      "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "mistake",
+      "point": "Dense, bready rolls often mean the liquid was not at a full boil when it hit the starch. Bring the milk and oil to a full rolling boil before pouring, not just until it is warm.",
+      "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "mistake",
+      "point": "Let the scalded dough cool until it is just warm to the touch (about 15 minutes) before adding eggs. Eggs added to hot dough scramble. King Arthur suggests a finger test: if it is uncomfortably hot, wait a couple of minutes.",
+      "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "mistake",
+      "point": "Use tapioca flour (pure starch), not cassava flour. Cassava flour is the whole ground root and makes dense, gritty rolls.",
+      "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "mistake",
+      "point": "Do not open the oven during the first 15 minutes, or the puffs may deflate. Gummy centers mean underbaking, so give them the full time.",
+      "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Look for a freckled appearance from browning cheese and balls that are just beginning to color. Serve hot.",
+      "url": "http://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+      "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Done rolls are puffed, with dry outsides and bottoms just starting to turn golden. The tops will not brown much. Tops that stay pale are normal.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118?img_idx=2",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Rolls should be pale gold, not white, and sound hollow when tapped. A gummy center means they need more time.",
+      "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "technique",
+      "point": "Scalding means bringing the liquid to a full rolling boil, pouring it over the starch, and stirring hard with a wooden spoon. The starch will clump and turn partly translucent, which is correct. This pre-cooks the starch and gives the chewy texture.",
+      "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "technique",
+      "point": "Add eggs one at a time and beat until each is fully absorbed before the next. The finished dough should be very sticky, stretchy, and soft, between cake batter and cookie dough. Hold back some egg for the glaze only if the dough is already at the right consistency, since adding all the egg can make it too wet.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118?img_idx=2",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Preheat the oven to {r1}. Start this first so the oven is fully hot when the dough goes in, which helps the rolls puff.",
+        "substeps": []
+      },
+      {
+        "text": "If you are using fresh cheeses, grate the {r11} and {r12} to the amounts listed above. Grated cheese melts into the dough more evenly. If you bought cheese already shredded or are not using fresh cheese, skip this step.",
+        "substeps": [
+          "Use the small holes of a box grater or a fine grater.",
+          "Hard cheese such as parmesan is easiest to grate when it is cold."
+        ]
+      },
+      {
+        "text": "In a large bowl, mix the {r2}, {r3}, {r4}, {r5}, and {r6} together. Set the bowl aside.",
+        "substeps": [
+          "Whisk so the seasonings are spread evenly through the flour.",
+          "Use tapioca flour, which is pure starch. Do not use cassava flour, which is the whole ground root and makes dense, gritty rolls."
+        ]
+      },
+      {
+        "text": "Make the hot liquid. In a small pan, combine the {r7}, {r9}, and {r8}, then heat over medium until it reaches a full rolling boil.",
+        "substeps": [
+          "A full rolling boil means big bubbles break across the whole surface and keep bubbling even while you stir.",
+          "Warm milk is not enough. If the liquid is only warm when it hits the starch, the rolls turn out dense and bready."
+        ]
+      },
+      {
+        "text": "Pour the boiling liquid over the starch in the bowl and stir hard with a wooden spoon.",
+        "substeps": [
+          "This step is called scalding. It partly cooks the starch, which gives the rolls their chewy texture.",
+          "The starch will clump and look partly see-through. That is correct, so keep stirring until no dry powder is left."
+        ]
+      },
+      {
+        "text": "Let the dough cool until it is just warm to the touch. This takes about {n1} minutes.",
+        "substeps": [
+          "Test it with a clean finger. If it feels uncomfortably hot, wait a little longer and test again.",
+          "Do not add the eggs while the dough is hot, or they will scramble."
+        ]
+      },
+      {
+        "text": "Beat the {r10} into the dough, a little at a time.",
+        "substeps": [
+          "Whisk the egg in a small bowl first so it is smooth.",
+          "Add the egg in small amounts and stir or beat each one fully into the dough before adding more.",
+          "Stir in most of the egg, but keep a little back for the glaze in a later step.",
+          "The dough should be very sticky, soft, and stretchy, somewhere between cake batter and cookie dough. If it runs off the spoon like thin batter, stop adding egg and do not add the rest of it to the dough."
+        ]
+      },
+      {
+        "text": "Stir in the {r11} and {r12} until they are fully mixed in and the dough has come together into a sticky dough.",
+        "substeps": [
+          "Keep stirring until you can no longer see dry streaks of cheese or starch.",
+          "The dough is ready when it stretches into long strands when you lift some with the spoon."
+        ]
+      },
+      {
+        "text": "Shape the rolls. Scoop the dough with a {r13} scoop and place the balls on a {r15} lined with {r16}.",
+        "substeps": [
+          "Leave space between the balls so they can puff without touching.",
+          "Wet hands make the sticky dough easier to shape into balls."
+        ]
+      },
+      {
+        "text": "Brush the top of each ball with the remaining {r10}. This gives the rolls a golden shine.",
+        "substeps": []
+      },
+      {
+        "text": "Bake for {r14}. Do not open the oven during the first {n2} minutes, because the puffs can collapse if the door is opened too early.",
+        "substeps": [
+          "Near the end, the rolls should be puffed, pale gold rather than white, and the bottoms should be just starting to turn golden.",
+          "The tops will not brown much, so pale tops are normal.",
+          "The outsides should feel dry and firm, and the rolls should sound hollow when tapped on the bottom.",
+          "If you break one open and the centre is still wet, sticky, or gummy, it needs more time. Return the tray to the oven and check again every few minutes."
+        ]
+      },
+      {
+        "text": "Serve the rolls warm, straight from the tray if you can. They are best while still warm and tender.",
+        "substeps": []
+      }
+    ],
+    "new_refs": [
+      {
+        "id": "n1",
+        "kind": "duration",
+        "min": 15,
+        "max": 15,
+        "unit": "min"
+      },
+      {
+        "id": "n2",
+        "kind": "duration",
+        "min": 15,
+        "max": 15,
+        "unit": "min"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://blog.amigofoods.com/pao-de-queijo-brazilian-cheese-bread",
+        "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+      },
+      {
+        "url": "http://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+        "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+      },
+      {
+        "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118?img_idx=2",
+        "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 14.9,
+      "in": 14787,
+      "out": 2868,
+      "cost": 0.0029127
+    },
+    {
+      "seconds": 22.9,
+      "stop": "end_turn",
+      "in": 3933,
+      "out": 3632,
+      "cost": 0.0022093,
+      "label": "write"
+    }
+  ],
+  "cost": 0.005122,
+  "seconds": 37.8
+}

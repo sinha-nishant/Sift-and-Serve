@@ -1,0 +1,328 @@
+{
+ "model": "haiku",
+ "input": "pecan-sticky-buns",
+ "version": "v2-648c5f",
+ "notes": [
+  {
+   "kind": "mistake",
+   "point": "Sticky dough tempts beginners to add flour. Extra flour makes dry, tough buns. Keep kneading until the dough clears the sides of the bowl and feels smooth, and only add small amounts of water if it's truly dry, as the recipe says.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Knead until the dough bounces back when poked without sticking to your finger. For a second check, do the windowpane test: stretch a golf-ball-sized piece thin enough to see light through it without tearing. If it tears first, keep kneading.",
+   "url": "https://sallysbakingaddiction.com/how-to-knead-dough",
+   "title": "How to Knead Dough (Video) - Sally's Baking"
+  },
+  {
+   "kind": "technique",
+   "point": "The windowpane test shows how developed the gluten is. Stretch a small piece thin between your fingers and pull gently; if you can see light through it before it tears, the dough is ready to shape.",
+   "url": "https://www.kingarthurbaking.com/blog/2022/10/14/what-is-the-windowpane-test-for-bread-dough",
+   "title": "What is the windowpane test for bread dough? | King Arthur Baking"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Let the dough rise until it has grown by at least half and is clearly doubled, not just by the timer. A cold kitchen slows rising, so watch the dough rather than the clock; dense, heavy buns usually mean the dough didn't fully double.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "kind": "technique",
+   "point": "Score the rolled log lightly with a serrated knife first, then saw through it. Sawing instead of pressing keeps the spirals round and the slices even, rather than squashed.",
+   "url": "http://www.almanac.com/recipe/pecan-sticky-buns",
+   "title": "Pecan Sticky Buns | Almanac.com"
+  },
+  {
+   "kind": "mistake",
+   "point": "Roll the log snugly, not tightly. Buns rolled too tight push their centers up into cones as they bake.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "For the second rise, the buns are ready when they have spread out and begin to touch one another, looking puffy. Use the sight of the buns to decide, not only the 45–60 minute window.",
+   "url": "https://www.kingarthurbaking.com/recipes/sticky-buns-recipe",
+   "title": "Sticky Buns Recipe | King Arthur Baking"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Without a thermometer, bake until the tops are golden brown and the buns are watched closely near the end. Overbaking dries them out, so if the tops darken early, loosely cover the pan with foil halfway through.",
+   "url": "https://sallysbakingaddiction.com/maple-pecan-sticky-buns",
+   "title": "Maple Pecan Sticky Buns - Sally's Baking"
+  },
+  {
+   "kind": "mistake",
+   "point": "Timing of the flip matters. Flip too early and the caramel runs off the buns; wait too long and it sets in the pan. Invert within about 5 minutes of leaving the oven, and if caramel sticks, return the pan to the oven briefly to loosen it.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  }
+ ],
+ "beginner": {
+  "method": [
+   {
+    "text": "Toast the {r3} on a {r5} for {r2}.",
+    "substeps": [
+     "Toasting means heating nuts in a dry pan until they smell nutty and look slightly darker.",
+     "Watch them closely, because pecans burn quickly near the end."
+    ]
+   },
+   {
+    "text": "Preheat the oven to {r1}.",
+    "substeps": [
+     "Preheating means turning the oven on early so it is fully hot when the buns go in.",
+     "Wait for it to heat fully before you bake."
+    ]
+   },
+   {
+    "text": "Whisk together the {r14} ({r42}, {r41}, {r43}) in a medium saucepan until it thickens into a gelatinous paste.",
+    "substeps": [
+     "Tangzhong is a thick, jelly-like paste made from flour and liquid.",
+     "Keep whisking so no lumps form and it thickens evenly."
+    ]
+   },
+   {
+    "text": "Combine {r7} and warm {r8}, and let stand for {r6} until foam begins to form.",
+    "substeps": [
+     "Blooming means soaking yeast in warm liquid so it wakes up.",
+     "Warm should feel comfortable, never hot.",
+     "Foam on top shows the yeast is alive and active."
+    ]
+   },
+   {
+    "text": "Add {r9}, {r10}, and {r11} into the {r12} bowl.",
+    "substeps": [
+     "Whisk the dry ingredients together to mix them evenly.",
+     "Do not pack the flour down when you measure it."
+    ]
+   },
+   {
+    "text": "Add the bloomed {r7}, {r13}, and the thickened {r14}.",
+    "substeps": []
+   },
+   {
+    "text": "Add the whole room-temperature {r15}.",
+    "substeps": [
+     "Room temperature means it has sat out of the fridge, not cold.",
+     "Do not add the egg to a hot mixture, or it can scramble."
+    ]
+   },
+   {
+    "text": "Attach the dough hook to the {r12}, then mix the {r21} for {r18}.",
+    "substeps": [
+     "While it mixes, add the {r16} {r17} at a time.",
+     "Let each piece mix in before adding the next.",
+     "Softened butter feels cool and dents when pressed, but still holds its shape.",
+     "Never melt the butter or let it look greasy."
+    ]
+   },
+   {
+    "text": "Mix the {r21} on medium-low speed for an additional {r19}.",
+    "substeps": [
+     "Keep mixing until the dough looks smooth and elastic.",
+     "Nothing should stick to the sides of the bowl.",
+     "Do not add extra flour, or the buns will turn dry and tough.",
+     "If the dough still looks too dry, add a tiny amount of {r13}, no more than {r17} total, a little at a time.",
+     "For a check, stretch a small piece thin. It should show light through it without tearing. If it tears, keep mixing."
+    ]
+   },
+   {
+    "text": "Gently shape the {r21} into a ball.",
+    "substeps": [
+     "Handle it gently so it stays soft and airy."
+    ]
+   },
+   {
+    "text": "Lightly grease a bowl with pan spray and set the {r21} ball inside.",
+    "substeps": [
+     "Cover the {r21} with plastic wrap or a damp kitchen towel.",
+     "Let it rise for {r20} until doubled in size.",
+     "The dough should look puffy and roughly twice as big.",
+     "Watch the dough, not the clock, because a cold kitchen slows rising.",
+     "Dense, heavy buns usually mean the dough did not fully double."
+    ]
+   },
+   {
+    "text": "In a small pot, combine {r38}, {r39}, and {r40}.",
+    "substeps": [
+     "Place the pot on the stove over medium heat.",
+     "Stir until everything is thoroughly combined.",
+     "Stir continuously so the mixture does not split.",
+     "A split mixture shows oil pooling on top or a grainy, greasy look.",
+     "Tip: You can melt the butter in the microwave instead, in short bursts, stirring between each. Stop while a few bits remain."
+    ]
+   },
+   {
+    "text": "Take the pot off the heat once the mixture is completely combined.",
+    "substeps": [
+     "Set it aside to cool down."
+    ]
+   },
+   {
+    "text": "Deflate the {r21}, and lightly flour a surface to work with.",
+    "substeps": [
+     "Press gently to knock out the large air bubbles.",
+     "Use only a light dusting of flour."
+    ]
+   },
+   {
+    "text": "Cover and rest for another {r22}.",
+    "substeps": []
+   },
+   {
+    "text": "Flatten and roll the {r21} into a rectangle with a rolling pin, about {r23} long and {r24} thick.",
+    "substeps": [
+     "Roll slowly and check the size as you go."
+    ]
+   },
+   {
+    "text": "Brush the surface of the {r21} rectangle with half the {r25}.",
+    "substeps": [
+     "Make sure {r26} is warm but NOT HOT.",
+     "Hot butter will kill the yeast and stop the dough from rising."
+    ]
+   },
+   {
+    "text": "Mix your {r27}.",
+    "substeps": [
+     "Only mix the dry ingredients now.",
+     "The butter is used separately."
+    ]
+   },
+   {
+    "text": "Sprinkle the {r27} mixture onto the buttered {r21}, edge to edge.",
+    "substeps": [
+     "Leave a border of {r24} un-sugared around the edges."
+    ]
+   },
+   {
+    "text": "Roll the {r21} up the long way.",
+    "substeps": [
+     "Roll snugly, not tightly, or the buns will push up into cones as they bake.",
+     "Trim {r28} off the ends of the log if you want a neater look."
+    ]
+   },
+   {
+    "text": "Using a sharp, serrated knife, cut the log into {r29} rolls to make {r30} equal buns.",
+    "substeps": [
+     "Score the log lightly first, then saw through it.",
+     "Use a sawing motion instead of pressing down, or the rolls will squash.",
+     "A serrated knife has a wavy edge that grips the dough."
+    ]
+   },
+   {
+    "text": "Add the {r32} to the bottom of the {r31}.",
+    "substeps": [
+     "Spread it evenly across the pan."
+    ]
+   },
+   {
+    "text": "Sprinkle half the {r4} on top of the {r32}.",
+    "substeps": []
+   },
+   {
+    "text": "Arrange the rolls in rows of {r33} on top of the {r32} and {r3}.",
+    "substeps": [
+     "Space the rolls {r34} apart so they have room to rise."
+    ]
+   },
+   {
+    "text": "Cover the rolls with plastic wrap or a damp towel.",
+    "substeps": [
+     "Let them rise at room temperature for {r35}, or until doubled in size.",
+     "They are ready when they are puffy and begin to touch one another."
+    ]
+   },
+   {
+    "text": "Uncover the rolls, and preheat the oven to {r1} if you haven't done so yet.",
+    "substeps": []
+   },
+   {
+    "text": "Place the rolls in the preheated oven on the middle rack at {r1} for {r36}.",
+    "substeps": [
+     "Do not open the oven door early.",
+     "If the tops darken early, loosely cover the pan with foil halfway through."
+    ]
+   },
+   {
+    "text": "Bake until the rolls are a toasty golden brown and fragrant, with caramel bubbling at the bottom.",
+    "substeps": [
+     "Check early if your pan is dark, because dark pans brown faster.",
+     "Overbaking dries the buns out, so watch them closely near the end."
+    ]
+   },
+   {
+    "text": "Take the rolls out of the oven and let them sit at room temperature for {r37} to cool down and set.",
+    "substeps": []
+   },
+   {
+    "text": "If needed, gently loosen any buns stuck to the edges of the {r31}.",
+    "substeps": [
+     "If caramel sticks, return the pan to the oven briefly to loosen it."
+    ]
+   },
+   {
+    "text": "Invert them onto a serving tray, committing to one fluid motion!",
+    "substeps": [
+     "Flip too early and the caramel runs off; wait too long and it sets in the pan.",
+     "Caramel and {r3} should now glisten on top of your rolls."
+    ]
+   }
+  ],
+  "new_refs": [],
+  "sources": [
+   {
+    "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+    "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+   },
+   {
+    "url": "https://sallysbakingaddiction.com/how-to-knead-dough",
+    "title": "How to Knead Dough (Video) - Sally's Baking"
+   },
+   {
+    "url": "https://www.kingarthurbaking.com/blog/2022/10/14/what-is-the-windowpane-test-for-bread-dough",
+    "title": "What is the windowpane test for bread dough? | King Arthur Baking"
+   },
+   {
+    "url": "http://www.almanac.com/recipe/pecan-sticky-buns",
+    "title": "Pecan Sticky Buns | Almanac.com"
+   },
+   {
+    "url": "https://www.kingarthurbaking.com/recipes/sticky-buns-recipe",
+    "title": "Sticky Buns Recipe | King Arthur Baking"
+   },
+   {
+    "url": "https://sallysbakingaddiction.com/maple-pecan-sticky-buns",
+    "title": "Maple Pecan Sticky Buns - Sally's Baking"
+   }
+  ]
+ },
+ "checks": {
+  "missing_refs": [],
+  "invented_refs": [],
+  "new_refs_undeclared": [],
+  "new_refs_unused": [],
+  "stray_digits": [],
+  "thermometer_without_one": [],
+  "sources_not_in_notes": []
+ },
+ "metas": [
+  {
+   "label": "research",
+   "seconds": 17.7,
+   "in": 17946,
+   "out": 2761,
+   "cost": 0.0031751
+  },
+  {
+   "seconds": 43.3,
+   "stop": "end_turn",
+   "in": 6511,
+   "out": 7999,
+   "cost": 0.0046505999999999995,
+   "label": "write"
+  }
+ ],
+ "cost": 0.0078257,
+ "seconds": 61.0
+}

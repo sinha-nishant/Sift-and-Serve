@@ -1,0 +1,148 @@
+{
+  "model": "astra",
+  "tag": "paodequeijo",
+  "notes": [
+    {
+      "kind": "technique",
+      "point": "Watch the milk and oil for large bubbles breaking through the surface. As soon as you see them, take the pan off the heat and pour the mixture over the seasoned tapioca flour.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "technique",
+      "point": "Stir with a sturdy wooden spoon until no dry flour remains, including at the bottom of the bowl. The hot liquid turns the tapioca into a thick, grainy paste; it need not look smooth.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "mistake",
+      "point": "Let the paste cool before adding the egg so the heat doesn't scramble it. It's ready when you can comfortably hold a clean fingertip against it for several seconds.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "technique",
+      "point": "Set aside a little beaten egg for brushing, then stir the rest briskly into the paste. If the dough breaks into slippery clumps, keep stirring until it comes back together before adding the cheese.",
+      "url": "https://cooking.nytimes.com/recipes/1026391-pao-de-queijo-chewy-cheese-buns",
+      "title": "Pão de Queijo (Chewy Cheese Buns) Recipe - NYT Cooking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Don't add flour just because the cheese dough sticks to the spoon. Soft, stretchy dough that holds a mound is right; it doesn't need to feel like a firm bread dough.",
+      "url": "https://www.cookingclassy.com/brazilian-cheese-bread",
+      "title": "Brazilian Cheese Bread (Pão de Queijo) - Cooking Classy"
+    },
+    {
+      "kind": "technique",
+      "point": "Dip the tablespoon scoop in water between portions to help the dough release. Drop level tablespoonfuls onto the parchment about 1½ inches apart so they have room to puff.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Start checking at 15 minutes. Look for puffed rounds with a dry, lightly golden shell. If the tops are still pale, lift one with a spatula: the underside should be starting to turn golden.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "A finished puff has a crisp outside and a stretchy, chewy middle. Don't keep baking in search of a dry, fluffy center like a wheat roll's.",
+      "url": "https://www.cookingclassy.com/brazilian-cheese-bread",
+      "title": "Brazilian Cheese Bread (Pão de Queijo) - Cooking Classy"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Set the oven to {r1} so it can heat up while you make the dough. Cover the {r15} with {r16} to keep the puffs from sticking.",
+        "substeps": []
+      },
+      {
+        "text": "If the {r11} and {r12} aren't already shredded, grate them into shreds so they'll mix evenly into the dough.",
+        "substeps": []
+      },
+      {
+        "text": "In a large bowl, stir together the {r2}, {r3}, {r4}, {r5}, and {r6} until the flecks of seasoning are spread evenly throughout.",
+        "substeps": []
+      },
+      {
+        "text": "Make the paste.",
+        "substeps": [
+          "Heat the {r7}, {r9}, and {r8} together in a pan. Watch the surface: as soon as large bubbles break through, take the pan off the heat and carefully pour the hot mixture over the seasoned {r2}.",
+          "Stir right down to the bottom of the bowl until no dry flour remains. The paste will be thick and grainy; it doesn't need to be smooth.",
+          "Let the paste cool until you can comfortably hold a clean fingertip against it. If it's still hot, it can cook the {r10} before you can mix it in."
+        ]
+      },
+      {
+        "text": "Finish the dough.",
+        "substeps": [
+          "Whisk the {r10}, beating it until the white and yolk are blended. Save a little for brushing the tops, then stir the rest quickly into the paste. If it breaks into slippery clumps, keep stirring until it comes back together.",
+          "Stir in the {r11} and {r12} until the shreds are spread throughout. The dough should be soft and stretchy but hold its shape in a mound. Don't add more flour just because it feels sticky."
+        ]
+      },
+      {
+        "text": "Shape the dough into balls and place them on the lined pan. A {r13} scoop can help you make them even. Leave about {n1} between them so they have room to puff. Brush the tops with the saved {r10} to coat them lightly.",
+        "substeps": []
+      },
+      {
+        "text": "Bake for {r14}, checking at the start of that range. Look for puffed rounds with dry, lightly golden tops that feel crisp. If the tops look pale, check underneath for a hint of gold. The middle is meant to stay stretchy and chewy, so don't keep baking to dry it out.",
+        "substeps": []
+      },
+      {
+        "text": "Serve warm.",
+        "substeps": []
+      }
+    ],
+    "new_refs": [
+      {
+        "id": "n1",
+        "kind": "size",
+        "min": 1.5,
+        "max": 1.5,
+        "unit": "inch"
+      }
+    ],
+    "sources": [
+      {
+        "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+        "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+      },
+      {
+        "url": "https://cooking.nytimes.com/recipes/1026391-pao-de-queijo-chewy-cheese-buns",
+        "title": "Pão de Queijo (Chewy Cheese Buns) Recipe - NYT Cooking"
+      },
+      {
+        "url": "https://www.cookingclassy.com/brazilian-cheese-bread",
+        "title": "Brazilian Cheese Bread (Pão de Queijo) - Cooking Classy"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 20.4,
+      "in": 7303,
+      "out": 1027,
+      "cost": 0.09950400000000001
+    },
+    {
+      "seconds": 14.2,
+      "stop": "stop",
+      "in": 2116,
+      "out": 833,
+      "cost": 0.050248,
+      "label": "write"
+    }
+  ],
+  "cost": 0.149752,
+  "seconds": 34.599999999999994
+}

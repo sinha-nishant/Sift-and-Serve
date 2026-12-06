@@ -1,0 +1,164 @@
+{
+  "model": "sol",
+  "tag": "paodequeijo",
+  "notes": [
+    {
+      "kind": "mistake",
+      "point": "Buy tapioca flour or tapioca starch—they’re two names for the same ingredient. Whole cassava flour is different and will make the puffs dense and gritty.",
+      "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+      "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+    },
+    {
+      "kind": "mistake",
+      "point": "Use low-moisture mozzarella, the firm kind sold in blocks or bags of shreds, not soft fresh mozzarella packed in liquid.",
+      "url": "https://www.cibercuba.com/s/cocinacubana/en/recipes/brazilian-pao-de-queijo-cassava-and-cheese-rolls",
+      "title": "Brazilian Pão de Queijo: Cassava and Cheese Rolls"
+    },
+    {
+      "kind": "technique",
+      "point": "Scald the starch: When large bubbles break through the milk mixture, pour it over the dry mix right away. Stir with a sturdy spoon until no dry powder remains. The heat turns the starch into a thick paste; a grainy or lumpy look at this stage is normal.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "mistake",
+      "point": "Don’t add the egg while the paste is too hot to touch comfortably, or it can start to cook. Let the paste cool until warm, then drizzle in the beaten egg while stirring briskly, keeping a little aside for brushing.",
+      "url": "https://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+      "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Sticky dough is normal, not a reason to add more starch. A scooped mound can settle a little, but it should hold its shape rather than spread into a puddle.",
+      "url": "https://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+      "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+    },
+    {
+      "kind": "technique",
+      "point": "Use level tablespoon scoops so the puffs bake at the same rate. Dip the scoop in water between portions to release the sticky dough, and leave about 1½ inches between mounds on the parchment.",
+      "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+      "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+    },
+    {
+      "kind": "technique",
+      "point": "Just before baking, lightly brush the tops with the reserved beaten egg. This coating is the egg wash.",
+      "url": "https://www.americastestkitchen.com/recipes/9321-brazilian-cheese-bread-pao-de-queijo",
+      "title": "Brazilian Cheese Bread (Pão de Queijo) - Cook's Illustrated | America's Test Kitchen"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Start checking at 15 minutes. Look for puffed, lightly golden tops with a dry, crisp surface. A few toasted cheese freckles or small cracks are normal; don’t wait for the tops to turn dark all over.",
+      "url": "https://www.kingarthurbaking.com/blog/2010/02/20/gluten-free-and-lovin-it-cheese-buns-extraordinaire",
+      "title": "Pão de Queijo | King Arthur Baking"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "If you’re unsure, split one open after a brief cool: the center should be tender and stretchy, not wet like raw paste. A chewy center is normal even when the outside is crisp.",
+      "url": "https://www.cibercuba.com/s/cocinacubana/en/recipes/brazilian-pao-de-queijo-cassava-and-cheese-rolls",
+      "title": "Brazilian Pão de Queijo: Cassava and Cheese Rolls"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Set the oven to {r1} and let it reach that temperature before baking so the puffs go into a hot oven.",
+        "substeps": []
+      },
+      {
+        "text": "If the {r11} and {r12} aren’t already shredded, grate them: rub the cheese against the grating surface to make small shreds that mix evenly into the dough. For the {r11}, use the firm kind, not soft cheese packed in liquid.",
+        "substeps": []
+      },
+      {
+        "text": "In a large bowl, stir the {r2}, {r3}, {r4}, {r5}, and {r6} until the seasonings look evenly spread. Set the bowl aside. Tapioca starch is another name for {r2}; whole cassava flour is different and will make the puffs dense and gritty.",
+        "substeps": []
+      },
+      {
+        "text": "Make the dough.",
+        "substeps": [
+          "Heat the {r7}, {r9}, and {r8} in a pan until large bubbles break the surface. Pour the hot mixture over the dry mixture right away. The heat turns the starch into a thick paste.",
+          "Stir until you see no dry powder. It’s fine if the paste looks lumpy or grainy.",
+          "Let the paste cool until it feels comfortably warm to the touch, not hot enough to cook the egg. Whisk the {r10} by beating it until the white and yolk look evenly blended. Stir most of it quickly into the paste until no streaks remain. Save the rest for the tops.",
+          "Stir in the {r11} and {r12} until the cheese is evenly spread through the dough. The dough should be sticky but still hold a mound. Don’t add more starch just because it sticks."
+        ]
+      },
+      {
+        "text": "Shape and coat the puffs.",
+        "substeps": [
+          "Cover the baking surface of the {r15} with {r16} to keep the puffs from sticking.",
+          "Shape the dough into balls and set them on the lined pan. If using a {r13} scoop, fill it level rather than heaping it so the puffs bake evenly. Leave room between the balls for them to puff.",
+          "Just before baking, lightly brush the tops with the remaining beaten {r10}. This thin coating is called an egg wash and helps the tops brown."
+        ]
+      },
+      {
+        "text": "Bake for {r14}. Check at the early end of the range: the puffs should be risen and lightly golden, with tops that look dry and feel crisp. Small cracks or toasted cheese spots are normal. Don’t wait for the tops to turn dark all over.",
+        "substeps": []
+      },
+      {
+        "text": "Serve warm. The centers should be tender and stretchy, not wet like raw paste. A chewy middle is normal.",
+        "substeps": []
+      }
+    ],
+    "new_refs": [],
+    "sources": [
+      {
+        "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+        "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+      },
+      {
+        "url": "https://www.cibercuba.com/s/cocinacubana/en/recipes/brazilian-pao-de-queijo-cassava-and-cheese-rolls",
+        "title": "Brazilian Pão de Queijo: Cassava and Cheese Rolls"
+      },
+      {
+        "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+        "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+      },
+      {
+        "url": "https://www.kingarthurbaking.com/recipes/brazilian-cheese-buns-pao-de-queijo-recipe",
+        "title": "Brazilian Cheese Buns (Pão de Queijo) Recipe | King Arthur Baking"
+      },
+      {
+        "url": "https://www.americastestkitchen.com/recipes/9321-brazilian-cheese-bread-pao-de-queijo",
+        "title": "Brazilian Cheese Bread (Pão de Queijo) - Cook's Illustrated | America's Test Kitchen"
+      },
+      {
+        "url": "https://www.kingarthurbaking.com/blog/2010/02/20/gluten-free-and-lovin-it-cheese-buns-extraordinaire",
+        "title": "Pão de Queijo | King Arthur Baking"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 18.6,
+      "in": 21731,
+      "out": 1377,
+      "cost": 0.057232000000000005
+    },
+    {
+      "seconds": 12.8,
+      "stop": "stop",
+      "in": 2246,
+      "out": 1057,
+      "cost": 0.015062,
+      "label": "write"
+    },
+    {
+      "seconds": 12.2,
+      "stop": "stop",
+      "in": 2338,
+      "out": 1028,
+      "cost": 0.014956,
+      "label": "write retry"
+    }
+  ],
+  "cost": 0.08725000000000001,
+  "seconds": 43.6
+}

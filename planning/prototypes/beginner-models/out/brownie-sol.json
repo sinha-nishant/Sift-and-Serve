@@ -1,0 +1,190 @@
+{
+  "model": "sol",
+  "tag": "brownie",
+  "notes": [
+    {
+      "kind": "technique",
+      "point": "Make a parchment sling: leave paper sticking up on two opposite sides of the square pan so you can lift out the cooled brownies in one piece.",
+      "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+      "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+    },
+    {
+      "kind": "technique",
+      "point": "Set a snug, heatproof bowl over a saucepan of gently bubbling water. Keep the bowl above the water, not in it, and avoid splashing water into the chocolate as it melts.",
+      "url": "https://www.bbcgoodfood.com/howto/guide/how-melt-chocolate",
+      "title": "How to melt chocolate: our best tried and tested method | Good Food"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "When the chocolate and coconut oil are mostly melted and only a few soft pieces remain, lift the bowl off the pan and stir until smooth. Use this visual cue instead of a thermometer or a fixed time for a glass bowl.",
+      "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+      "title": "How to make brownies recipe - BBC Food"
+    },
+    {
+      "kind": "technique",
+      "point": "To bloom the Dutch-process cocoa, stir it into the warm chocolate mixture with the prepared espresso liquid until no dry cocoa clumps remain. Mixing cocoa with warm liquid or fat helps bring out its flavor.",
+      "url": "https://www.thespruceeats.com/how-to-bloom-cocoa-powder-5181856",
+      "title": "Why and How to Bloom Cocoa Powder for Rich Results"
+    },
+    {
+      "kind": "technique",
+      "point": "Use instant espresso powder, not ground espresso beans. In small amounts, it deepens the brownies’ chocolate flavor without making them taste like coffee.",
+      "url": "https://www.kingarthurbaking.com/blog/2017/01/16/baking-with-espresso-powder",
+      "title": "Baking with espresso powder | King Arthur Baking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Don’t add the egg mixture while the chocolate base is hot. Let it cool to room temperature first; it should no longer feel warm if you dab a little on your wrist with a clean spoon.",
+      "url": "https://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+      "title": "Best ever chocolate brownies recipe | Good Food"
+    },
+    {
+      "kind": "technique",
+      "point": "Sift the measured flour into the dry-ingredient bowl by gently tapping a fine-mesh sieve. This breaks up lumps before they reach the batter.",
+      "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+      "title": "How to make brownies recipe - BBC Food"
+    },
+    {
+      "kind": "mistake",
+      "point": "Don’t beat the batter after adding flour. Use a spatula to scoop from the bottom and turn the batter over itself. Stop as soon as the last visible flour streaks disappear.",
+      "url": "https://www.americastestkitchen.com/recipes/1919-triple-chocolate-espresso-brownies",
+      "title": "Triple-Chocolate Espresso Brownies | America's Test Kitchen"
+    },
+    {
+      "kind": "doneness_cue",
+      "point": "Start checking at 27 minutes. Look for set edges and poke a toothpick into the center: a few moist crumbs mean it’s done; a coating of wet batter means it needs more time. Don’t wait for a clean toothpick.",
+      "url": "https://www.kingarthurbaking.com/recipes/fudge-brownies-recipe",
+      "title": "Fudge Brownies Recipe | King Arthur Baking"
+    },
+    {
+      "kind": "mistake",
+      "point": "Set the whole pan on the cooling rack and let the brownies cool to room temperature before lifting and slicing. If frosting, wait until the surface no longer feels warm.",
+      "url": "https://sallysbakingaddiction.com/classic-mint-chocolate-brownies/",
+      "title": "Classic Mint Chocolate Brownies - Sally's Baking"
+    }
+  ],
+  "beginner": {
+    "method": [
+      {
+        "text": "Line the {r1} with {r2}, leaving some paper sticking up on opposite sides so you can lift the brownies out once they’ve cooled.",
+        "substeps": []
+      },
+      {
+        "text": "Heat the {r3}, then combine it with the {r4} in a small bowl or cup. Use instant powder, not ground espresso beans; the powder dissolves and deepens the chocolate flavor.",
+        "substeps": []
+      },
+      {
+        "text": "Make the {r5}, the smooth chocolate base for the brownies. Melt it over gently bubbling water so the chocolate heats slowly.",
+        "substeps": [
+          "Combine the {r6} and {r7} in a separate large heatproof bowl.",
+          "Add {r8} of water to a pot or saucepan and heat it on the stove until it bubbles gently. Set the bowl securely on top so it rests above the water without touching it.",
+          "Stir as the chocolate melts. Keep water from splashing into the bowl, since it can make the chocolate clump.",
+          "Take the bowl off the heat as soon as the mixture is smooth and no pieces of chocolate remain. A glass bowl holds heat longer, so take it off {r9} earlier, when only a few soft pieces remain, and keep stirring until smooth.",
+          "If oil pools on top, the mixture is starting to separate. Take the bowl off the heat right away and lower the stove heat before returning it if needed. The target on a {r10} is {r11}, but you don’t need one: look for a smooth, evenly glossy mixture with no oily layer."
+        ]
+      },
+      {
+        "text": "While the {r5} is still warm, stir in the {r12} and the {r13} until no dry cocoa lumps remain. Mixing cocoa into the warm base is called blooming, and it brings out more chocolate flavor.",
+        "substeps": []
+      },
+      {
+        "text": "Mix the {r14} in a separate bowl.",
+        "substeps": [
+          "If you have a {r15}, gently tap the {r16} through it into the bowl. This is called sifting, and it breaks up lumps before they reach the batter.",
+          "Stir the {r17} into the {r14} so they’re evenly spread out."
+        ]
+      },
+      {
+        "text": "Set the oven to {r18} and let it reach that temperature before baking. That’s what preheating means.",
+        "substeps": []
+      },
+      {
+        "text": "In a separate bowl, mix the {r19} and {r20} until evenly blended, then mix in the {r21} and {r22} until you no longer see streaks of syrup.",
+        "substeps": []
+      },
+      {
+        "text": "Let the {r5} cool until the bowl feels neutral or only slightly warm, not hot. If the chocolate base is too hot, it can cook bits of the {r20} and make the batter grainy. Once it’s cool enough, gradually stir in the {r23} until evenly blended.",
+        "substeps": []
+      },
+      {
+        "text": "Gradually add the {r14} to the chocolate mixture. Gently scoop from the bottom and turn the batter over itself rather than beating it. Stop when the flour streaks are barely visible; extra mixing can make the brownies tough.",
+        "substeps": []
+      },
+      {
+        "text": "Bake the batter in the lined pan for {r24}. Start checking at the low end of the range. The edges should look firm, and the center should still be softer, with moist crumbs rather than wet batter when tested. Don’t wait for the center to look dry, or the brownies can overbake.",
+        "substeps": []
+      },
+      {
+        "text": "Set the pan on the {r25} so air can move underneath. Let the brownies cool until they no longer feel warm; they’ll hold together better when you lift them by the paper. If you’re adding frosting, wait until the surface feels cool so it won’t melt. Otherwise, slice and serve.",
+        "substeps": []
+      }
+    ],
+    "new_refs": [],
+    "sources": [
+      {
+        "url": "https://sallysbakingaddiction.com/seriously-fudgy-homemade-brownies",
+        "title": "Seriously Fudgy Homemade Brownies - Sally's Baking"
+      },
+      {
+        "url": "https://www.bbcgoodfood.com/howto/guide/how-melt-chocolate",
+        "title": "How to melt chocolate: our best tried and tested method | Good Food"
+      },
+      {
+        "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+        "title": "How to make brownies recipe - BBC Food"
+      },
+      {
+        "url": "https://www.thespruceeats.com/how-to-bloom-cocoa-powder-5181856",
+        "title": "Why and How to Bloom Cocoa Powder for Rich Results"
+      },
+      {
+        "url": "https://www.kingarthurbaking.com/blog/2017/01/16/baking-with-espresso-powder",
+        "title": "Baking with espresso powder | King Arthur Baking"
+      },
+      {
+        "url": "https://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+        "title": "Best ever chocolate brownies recipe | Good Food"
+      },
+      {
+        "url": "https://www.americastestkitchen.com/recipes/1919-triple-chocolate-espresso-brownies",
+        "title": "Triple-Chocolate Espresso Brownies | America's Test Kitchen"
+      },
+      {
+        "url": "https://www.kingarthurbaking.com/recipes/fudge-brownies-recipe",
+        "title": "Fudge Brownies Recipe | King Arthur Baking"
+      },
+      {
+        "url": "https://sallysbakingaddiction.com/classic-mint-chocolate-brownies/",
+        "title": "Classic Mint Chocolate Brownies - Sally's Baking"
+      }
+    ]
+  },
+  "checks": {
+    "missing_refs": [],
+    "invented_refs": [],
+    "new_refs_undeclared": [],
+    "new_refs_unused": [],
+    "stray_digits": [],
+    "thermometer_without_one": [],
+    "sources_not_in_notes": []
+  },
+  "metas": [
+    {
+      "label": "research",
+      "seconds": 21.3,
+      "in": 34587,
+      "out": 1481,
+      "cost": 0.083984
+    },
+    {
+      "seconds": 15.9,
+      "stop": "stop",
+      "in": 2731,
+      "out": 1351,
+      "cost": 0.018972000000000003,
+      "label": "write"
+    }
+  ],
+  "cost": 0.102956,
+  "seconds": 37.2
+}

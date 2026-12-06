@@ -1,0 +1,223 @@
+{
+ "model": "haiku",
+ "input": "brownies",
+ "version": "v2-648c5f",
+ "notes": [
+  {
+   "kind": "mistake",
+   "point": "Overmixing after the flour goes in makes brownies tough. Stop as soon as the dry ingredients are just incorporated, and mix with a spoon or spatula rather than a mixer.",
+   "url": "https://bakeorbreak.com/2020/09/tips-for-baking-brownies-from-scratch",
+   "title": "Tips for Baking Brownies from Scratch | Bake or Break"
+  },
+  {
+   "kind": "mistake",
+   "point": "Overbaking makes brownies dry and chalky. Check a few minutes early, since carryover heat keeps baking them after they leave the oven.",
+   "url": "https://bakeorbreak.com/2020/09/tips-for-baking-brownies-from-scratch",
+   "title": "Tips for Baking Brownies from Scratch | Bake or Break"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Toothpick test: insert it in the centre. For fudgy brownies, pull it out with a few moist crumbs, not wet batter and not perfectly clean. A clean toothpick means overbaked.",
+   "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+   "title": "A Guide to Making Brownies | America's Test Kitchen"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Visual cue: when the middle no longer wobbles when you gently shake the tin, the top looks shiny and papery, and the sides just start pulling away from the tin, they are done. If the middle still wobbles, bake about 5 more minutes.",
+   "url": "http://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+   "title": "Best ever chocolate brownies recipe | Good Food"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Glass pans retain more heat than metal, so brownies can overbake at the edges. Cool them about 10 minutes, then lift them out of the glass pan promptly.",
+   "url": "https://www.americastestkitchen.com/recipes/5873-chewy-brownies",
+   "title": "Chewy Brownies | America's Test Kitchen"
+  },
+  {
+   "kind": "technique",
+   "point": "Melting chocolate gently: set the bowl over barely simmering water without letting it touch the water, then take it off the heat and let residual warmth finish melting it, usually 3–5 minutes. Overheating or any water or steam can make chocolate seize and go lumpy.",
+   "url": "https://www.bbc.co.uk/food/techniques/melting_chocolate",
+   "title": "Melting chocolate - BBC Food"
+  },
+  {
+   "kind": "technique",
+   "point": "Seized chocolate can be rescued: stir in cubes of butter until smooth to make a sauce, or stir in warm cream to make a ganache.",
+   "url": "https://www.bbc.co.uk/food/techniques/melting_chocolate",
+   "title": "Melting chocolate - BBC Food"
+  },
+  {
+   "kind": "technique",
+   "point": "Espresso powder deepens chocolate flavour without tasting like coffee. Use only a small amount, about 1½ teaspoons per 9x13 batch; instant coffee works if you lack it.",
+   "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+   "title": "A Guide to Making Brownies | America's Test Kitchen"
+  },
+  {
+   "kind": "mistake",
+   "point": "Adding eggs to hot chocolate can cook or curdle them and make the batter grainy. Let the melted chocolate cool until it is only warm before mixing in the eggs and sugar.",
+   "url": "https://bakeorbreak.com/2020/09/tips-for-baking-brownies-from-scratch",
+   "title": "Tips for Baking Brownies from Scratch | Bake or Break"
+  },
+  {
+   "kind": "mistake",
+   "point": "Sifting cocoa powder (and flour) prevents lumps and gives a smoother batter, which is worth the extra step for a beginner.",
+   "url": "https://bakeorbreak.com/2020/09/tips-for-baking-brownies-from-scratch",
+   "title": "Tips for Baking Brownies from Scratch | Bake or Break"
+  },
+  {
+   "kind": "mistake",
+   "point": "Let brownies cool fully before cutting, ideally to room temperature. Cutting them warm causes them to crumble and gives messy slices.",
+   "url": "https://www.americastestkitchen.com/recipes/5873-chewy-brownies",
+   "title": "Chewy Brownies | America's Test Kitchen"
+  }
+ ],
+ "beginner": {
+  "method": [
+   {
+    "text": "Line the {r1} with {r2}.",
+    "substeps": [
+     "Cut the paper so it covers the bottom and lifts out over two sides.",
+     "Lining the pan stops the brownies from sticking."
+    ]
+   },
+   {
+    "text": "Heat up the {r3} then in a small bowl or cup add the {r4}.",
+    "substeps": [
+     "Heat the water until it is hot, but do not boil it.",
+     "Stir the espresso powder into the hot water until it dissolves. This is called blooming, and it deepens the chocolate flavour without tasting like coffee."
+    ]
+   },
+   {
+    "text": "Make the {r5}.",
+    "substeps": [
+     "In a separate large heat-proof bowl, combine the {r6} and {r7}.",
+     "Add {r8} of water to a pot or saucepan. The bowl should sit on top of the pan without you holding it.",
+     "Put the saucepan on the stove and heat the water until it barely simmers. This setup is called a double boiler.",
+     "Set the bowl on top of the pan. Keep the bottom of the bowl above the water, not touching it.",
+     "Stir the chocolate and coconut oil slowly as it melts.",
+     "Keep bowls and spoons completely dry. A single drop of water can make the chocolate seize and go lumpy.",
+     "As soon as the chocolate has completely melted and mixed in, lift the bowl off the heat.",
+     "If you use a glass bowl, take it off the stove {r9} earlier. Glass holds heat longer than steel or aluminum, so keep stirring until smooth.",
+     "If you see a layer of oil pooling on the surface, take the bowl off the heat right away. This means the chocolate is overheated and splitting.",
+     "If you have a {r10}, the mixture should read {r11} while cooking. If it goes above this, lift the bowl off the heat and turn the stove down.",
+     "Without a thermometer, the bowl should feel only warm on the outside. The mixture should look smooth and glossy, not oily or grainy."
+    ]
+   },
+   {
+    "text": "While the {r5} is still warm, add your {r12} and the {r13}. Mix to combine.",
+    "substeps": [
+     "Adding the {r13} to the warm mixture is called blooming. It helps the cocoa taste stronger.",
+     "The {r4} enhances the chocolate flavour. Stir until no dry cocoa powder is left."
+    ]
+   },
+   {
+    "text": "In a separate bowl, mix together the {r14}.",
+    "substeps": [
+     "If you have a {r15}, sift in the {r16} rather than adding it directly. Sifting breaks up clumps for a smoother batter.",
+     "If you have no {r15}, whisk the flour and cocoa in the bowl to break up lumps.",
+     "When measuring flour, do not scoop it straight from the bag. Spoon it into the cup and level it with the back of a knife, or the cup will pack too full."
+    ]
+   },
+   {
+    "text": "Mix the {r17} into the {r14}.",
+    "substeps": []
+   },
+   {
+    "text": "Preheat the oven to {r18}.",
+    "substeps": [
+     "Turn the oven on before you start mixing so it is hot when the batter goes in.",
+     "Do not open the oven door early, or the brownies may sink or bake unevenly."
+    ]
+   },
+   {
+    "text": "Mix the {r19} and {r20} in a separate bowl. Then add the {r21} and {r22}.",
+    "substeps": [
+     "Mix only until the eggs are combined. Beating too much adds air and makes brownies cakey."
+    ]
+   },
+   {
+    "text": "Make sure your {r5} is room temperature, or at most lukewarm. Then gradually mix in the {r23}.",
+    "substeps": [
+     "If the {r5} is hot, it can cook or curdle the {r20} and leave the batter grainy.",
+     "You should now have one bowl with the {r5} and the {r23}, and another bowl with the {r14}."
+    ]
+   },
+   {
+    "text": "Gradually mix the {r14} into the {r23}.",
+    "substeps": [
+     "Stop mixing as soon as you see faint streaks of flour.",
+     "Overmixing now makes the brownies tough and gummy."
+    ]
+   },
+   {
+    "text": "Bake for {r24}, then test for moist crumbs.",
+    "substeps": [
+     "Check a few minutes early. The brownies keep baking from the heat left in the pan.",
+     "Insert a toothpick in the centre. Pull it out with a few moist crumbs, not wet batter.",
+     "A clean toothpick means the brownies are overbaked and will be dry and chalky.",
+     "The middle should no longer wobble when you gently shake the tin. The top should look shiny and papery, and the sides should start pulling away from the tin.",
+     "If the middle still wobbles, bake a few minutes more and check again."
+    ]
+   },
+   {
+    "text": "Let the brownies cool on a {r25} until room temperature or lukewarm.",
+    "substeps": [
+     "Leave them in the pan for about ten minutes, then lift them out to stop the edges overbaking.",
+     "Cutting them while warm makes them crumble, so let them cool fully before slicing.",
+     "If not adding frosting, slice and serve.",
+     "Frost or glaze only after the brownies have cooled, or the topping will melt."
+    ]
+   }
+  ],
+  "new_refs": [],
+  "sources": [
+   {
+    "url": "https://bakeorbreak.com/2020/09/tips-for-baking-brownies-from-scratch",
+    "title": "Tips for Baking Brownies from Scratch | Bake or Break"
+   },
+   {
+    "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+    "title": "A Guide to Making Brownies | America's Test Kitchen"
+   },
+   {
+    "url": "http://www.bbcgoodfood.com/recipes/best-ever-chocolate-brownies-recipe",
+    "title": "Best ever chocolate brownies recipe | Good Food"
+   },
+   {
+    "url": "https://www.americastestkitchen.com/recipes/5873-chewy-brownies",
+    "title": "Chewy Brownies | America's Test Kitchen"
+   },
+   {
+    "url": "https://www.bbc.co.uk/food/techniques/melting_chocolate",
+    "title": "Melting chocolate - BBC Food"
+   }
+  ]
+ },
+ "checks": {
+  "missing_refs": [],
+  "invented_refs": [],
+  "new_refs_undeclared": [],
+  "new_refs_unused": [],
+  "stray_digits": [],
+  "thermometer_without_one": [],
+  "sources_not_in_notes": []
+ },
+ "metas": [
+  {
+   "label": "research",
+   "seconds": 14.9,
+   "in": 16931,
+   "out": 2379,
+   "cost": 0.0028826
+  },
+  {
+   "seconds": 12.4,
+   "stop": "end_turn",
+   "in": 5604,
+   "out": 2727,
+   "cost": 0.0019239,
+   "label": "write"
+  }
+ ],
+ "cost": 0.0048065,
+ "seconds": 27.3
+}
