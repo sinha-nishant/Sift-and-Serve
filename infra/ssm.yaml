@@ -1,0 +1,56 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Recipes project - IAM role for the Lightsail server as a Systems Manager hybrid node,
+  and the CloudWatch log group it writes to.
+
+Resources:
+  AppLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /recipes/app
+      RetentionInDays: 30
+      Tags:
+        - Key: Project
+          Value: recipes
+
+  HybridNodeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: recipes-ssm-hybrid
+      Description: Assumed by Systems Manager for the recipes Lightsail server (hybrid node).
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ssm.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:*
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: write-recipes-logs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                  - logs:DescribeLogStreams
+                Resource:
+                  - !GetAtt AppLogGroup.Arn
+                  - !Sub "${AppLogGroup.Arn}:log-stream:*"
+      Tags:
+        - Key: Project
+          Value: recipes
+
+Outputs:
+  HybridNodeRoleName:
+    Value: !Ref HybridNodeRole
+  LogGroupName:
+    Value: !Ref AppLogGroup
