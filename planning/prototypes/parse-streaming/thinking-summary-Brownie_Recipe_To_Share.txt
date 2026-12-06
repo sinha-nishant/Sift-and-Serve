@@ -1,0 +1,87 @@
+[2.3s] I'm building the JSON output on one line, keeping the title as "Brownie Recipe To Share" with no headnote. The yield is unstated, so I'll leave it empty and go with the bake time of 27 to 30 minutes, since cooling isn't timed. I still need to settle on the pan, which isn't specified.
+
+[5.3s] I'm settling on a rectangular pan since the recipe doesn't name one, and I'll flag pan size as missing. Parchment, a thermometer, a sieve, and a cooling rack are the equipment the steps call for. Now I'm working through the water measurement, which comes to about 79 grams for a third of a cup.
+
+[6.7s] I'm checking the espresso powder next: it's listed as 1 tbsp, which I'll keep, and the substitution note about instant coffee stays with it. Since espresso powder isn't a liquid, I don't need a weight for it, and I'm weighing whether any other liquids in the recipe are missing a measurement.
+
+[8.0s] I'm working out the coconut oil entry now, leaning toward keeping the item name "Cold-pressed coconut oil" with a 100 g weight. I'm still weighing whether to keep the volume as tablespoons or cups, since only one volume measure should stay.
+
+[9.4s] I'm deciding on a tbsp measure for the coconut oil, since the weight is already the primary value and the approximate cup figure would only add noise. The next item is dark chocolate from Guittard, listed by weight for melting, so I'm noting its 134 grams.
+
+[10.7s] I'm moving on to the sugar, listing it under the wet ingredients with its brand and weight, and I'll keep the volume as a single value alongside it.
+
+[11.9s] I'm now going through the sugar and egg entries, with the egg listed as three large eggs. For the date syrup I'm settling on a single volume of 9 tablespoons, keeping the 130 grams as the primary measure. Next is the vanilla bean.
+
+[13.1s] Next I'm recording the vanilla bean paste at half a tablespoon, with vanilla extract noted as a swap. Then the flour, at 60 grams, and the kosher salt at three-quarters of a teaspoon. The chocolate chips are the last item, and I'm keeping the 63% in the name.
+
+[14.6s] I'm setting up the reference values now, with the oven temperature at 375°F and a convection setting of 360°F. I'll write the method steps around those references.
+
+[15.9s] I'm setting the oven reference and the step wording around the pan and parchment, using the water and espresso powder entries for the second step.
+
+[17.2s] Now I'm writing the method steps, with the water and chocolate going into the ganache and the amounts still to be pinned down.
+
+[18.7s] Now I'm weighing how to write the water amount for the double boiler, which is separate from the hot water in the first step, and I'm settling on a range of 1 to 2 cups.
+
+[20.0s] I'm settling the method's wording around the saucepan now, so the double-boiler setup is clear: the heat-proof bowl sits on top of the saucepan, and I'm beginning to stir the chocolate and coconut oil as the water heats.
+
+[21.4s] I'm still working through the saucepan setup, which is a plain-word part of the method rather than a named piece of equipment. I'll keep the author's wording there and let the chocolate and coconut oil mixture stand as it is, since the ganache hasn't formed yet.
+
+[22.7s] Next I'm writing the step about the glass bowl: it holds heat longer than steel or aluminum, so I'll take it off the stove a minute or two early and keep stirring until the chocolate is melted and incorporated. After that I'm turning to the oil layer check and the target temperature range.
+
+[23.9s] I'm moving on to the step about the oven and the espresso mixture, where the chocolate gets blooming cocoa powder folded in along with the espresso.
+
+[25.3s] I'm writing step four now: the espresso mixture gets added to the warm ganache along with the cocoa powder, and I'll keep the blooming note and the espresso powder's role in the chocolate.
+
+[26.8s] I'm working through the dry ingredients and the add-in group, and I'm checking how the sieve and sifter steps should read.
+
+[28.0s] I'm laying out the flour step, with a sifter or sieve to sift the flour into the bowl rather than adding it straight in. Next I'm writing the mixing step, where the add-ins go into the dry ingredients, and then the oven preheat.
+
+[29.2s] I'm drafting the step about ensuring the ganache is room temperature before gradually mixing in the next group, and noting that a hot ganache could curdle the eggs and leave the batter grainy.
+
+[30.8s] I'm checking how the bowl and ganache are referred to here, so the wet ingredients and the dry ingredients each get their own clear reference in the step about room temperature.
+
+[31.8s] I'm writing the eleventh step now, telling the reader to bake for the 27 to 30 minute range and check for moist crumbs.
+
+[33.3s] I'm checking the pan and parchment references for the first step, and I'm confirming the oven at 375°F, with 360°F for convection, as a single reference.
+
+[34.7s] I'm wrapping up the equipment list: the rectangular pan, parchment, food thermometer, sieve, and cooling rack, and I'll note the sifter as a tool outside the list. I'm also flagging the pan size and yield as missing, and I'm setting the oven reference with the 375°F and 360°F convection values.
+
+[35.9s] I'm assigning reference IDs to the pan, the ingredients, and the group labels, and I'm setting the convection and duration values for the oven and bake steps. The equipment entries are being mapped as well, with the thermometer and pan given their own IDs.
+
+[37.4s] I'm dropping the separate ganache reference and reusing the existing group for step nine, and I'm tidying the remaining ID numbers, since they don't need to run in sequence.
+
+[38.7s] Now I'm settling the numbering for the reference list, going through the oven temperature, pan, parchment, and each ingredient and group in turn.
+
+[39.8s] I'm mapping the vanilla bean paste and the wet ingredient group to their reference IDs, and the bake duration of 27 to 30 minutes and the cooling rack are next in the list. Then I'm turning to the method steps: lining the pan with parchment, heating the water, and starting the ganache in the double boiler.
+
+[40.9s] I'm going through the rest of the saucepan setup for the ganache now: the chocolate and coconut oil go into a heat-proof bowl set over simmering water, and I'll keep stirring until everything melts. Since a glass bowl holds heat longer, I'll pull it off the stove a minute or two early. I'm also watching for a layer of oil on the surface, which would mean the chocolate is overheating.
+
+[42.4s] I'm checking the wording of the water step in the double boiler, which I'll keep plain since it's an amount rather than a listed ingredient. The rest of the method reads fine as it is, with the bowl and pan references holding up.
+
+[43.8s] Next I'm writing out the fourth step: the espresso mixture goes into the warm ganache along with the cocoa powder, and I'll keep the note about blooming the cocoa and how the espresso brings out the chocolate.
+
+[44.8s] I'm checking the last method steps now: the dry ingredients get sifted through the sieve if I have one, the add-ins go into them, and the oven gets preheated. Then I'm writing the room-temperature check for the ganache before the wet group goes in, since a hot ganache could curdle the eggs.
+
+[46.0s] Still working through the method steps for the brownies. I'm checking the gradual incorporation of the dry ingredients into the wet, aiming to stop mixing once only faint streaks of flour remain. Then I'm writing the bake step and the cooling instructions.
+
+[47.3s] I'm mapping the group labels to the ingredient lists now: the espresso mixture holds the water and espresso powder, the ganache takes the coconut oil, chocolate, and cocoa, and the wet ingredients cover the sugar, eggs, date syrup, and vanilla. The dry ingredients group is next.
+
+[48.7s] I'm checking the ingredient numbering now, where salt is the one I listed but never referenced in the method, and I'm deciding whether every ingredient needs a reference or just the ones the steps mention.
+
+[49.9s] I'm working out the per-line fields for the ingredients, starting with the water as a hot item measured in volume and weight, and I'm moving on to the espresso powder next.
+
+[51.1s] Now I'm lining up the per-item fields for the ingredients, with the coconut oil measured in both grams and tablespoons. The dark chocolate gets its brand and a note to melt it, and it's measured by weight at 134 grams.
+
+[52.5s] I'm filling in the rest of the ingredient fields now, with the Dutch-process cocoa powder added to the ganache after it's prepared and measured at about 35 grams or a third of a cup. The granulated sugar comes next, a Domino brand at 150 grams or three-quarters of a cup, and then the eggs, counted as three large ones.
+
+[53.5s] Still filling in the vanilla bean paste and flour entries, with the salt entry cut off right at the brand name.
+
+[55.0s] Still filling in the ingredient entries, with the chocolate chips listed at 120 grams or two-thirds of a cup, and the open question of whether the missing yield and pan size belong in the notes alongside the sifter.
+
+[56.2s] I'm defining the reference entries now, with the oven temperature set to 375°F and the convection value at 360°F, and I'm checking the equipment IDs for the rectangular pan, parchment, thermometer, sieve, and cooling rack.
+
+[57.3s] Still defining the reference entries, now the ones for the equipment, the ingredients, and the group labels.
+
+[58.5s] I'm filling in the rest of the reference entries now, with the ingredient references for the flour, sugar, eggs, date syrup, and vanilla paste, and the group labels for the add-ins, wet ingredients, and dry ingredients. Then I'll add the bake duration of 27 to 30 minutes and the cooling rack.
+
+[58.5s] 

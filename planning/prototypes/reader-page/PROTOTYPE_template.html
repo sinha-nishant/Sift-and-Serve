@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE — Reader recipe page</title>
+<!-- PROTOTYPE, throwaway. Three structurally different Reader page variants on one page: ?variant=A|B|C -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="tailwind-play.js"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { flour: '#FAFAF7', cocoa: '#3A2620', crumb: '#7A6A63', pistachio: '#6F8A4A', pistachioSoft: '#E6EDD9', butter: '#F7E7A8', berry: '#A8324A', berrySoft: '#F7E1E5', line: '#E7E3DF' },
+  fontFamily: { display: ['"Young Serif"', 'serif'], body: ['Figtree', 'system-ui', 'sans-serif'] },
+}}};
+</script>
+<style>
+  body { font-family: Figtree, system-ui, sans-serif; }
+  .ref-ing { background: linear-gradient(transparent 60%, #F7E7A8 60%); }
+  .ref-dot { text-decoration: underline dotted #6F8A4A; text-underline-offset: 3px; cursor: help; }
+  :focus-visible { outline: 2px solid #6F8A4A; outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body class="bg-flour text-cocoa antialiased">
+<div id="app"></div>
+<div id="bar"></div>
+<script>
+const D = /*DATA*/null;
+const R = D.recipe;
+const P = new URLSearchParams(location.search);
+const S = { variant: P.get('variant') || 'D', frame: P.get('frame') === '1', mobile: P.get('mobile') === '1',
+            level: 'hobbyist', scale: 1, author: P.get('author') === '1', photo: P.get('photo') !== '0', tab: 'ingredients', grams: true, awake: false };
+const VARIANTS = { D: 'Merged (after review)', A: 'Single column', B: 'Workbench (sidebar / tabs)', C: 'Step cards' };
+
+// ---------- data helpers ----------
+const lines = {}, groups = {}, equip = {}, refs = {};
+R.groups.forEach(g => { groups[g.id] = g; g.lines.forEach(l => lines[l.id] = l); });
+R.equipment.forEach(e => equip[e.id] = e); R.refs.forEach(x => refs[x.id] = x);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+const GLYPH = { 0.125: '⅛', 0.25: '¼', 0.333: '⅓', 0.375: '⅜', 0.5: '½', 0.625: '⅝', 0.667: '⅔', 0.75: '¾', 0.875: '⅞' };
+function fracText(x) {
+  let w = Math.floor(x + 1e-9), f = x - w, best = null, bd = 1;
+  for (const k in GLYPH) { const d = Math.abs(f - +k); if (d < bd) { bd = d; best = k; } }
+  if (f < 0.06) return String(w || 0);
+  if (f > 0.94) return String(w + 1);
+  return (w ? w : '') + GLYPH[best];
+}
+const TSP = { tsp: 1, tbsp: 3, cup: 48 };
+function fmtVolume(q, unit, scaled) {
+  if (unit === 'ml') return Math.round(q) + ' ml';
+  if (!scaled && !(unit !== 'cup' && q * TSP[unit] >= 12)) return fracText(q) + ' ' + unit + (unit === 'cup' && q > 1 ? 's' : '');
+  const tsp = q * TSP[unit];
+  if (tsp >= 12) { // cups: nearest ¼ or ⅓
+    const c = tsp / 48, a = Math.round(c * 4) / 4, b = Math.round(c * 3) / 3, v = Math.abs(a - c) <= Math.abs(b - c) ? a : b;
+    return fracText(v) + ' cup' + (v > 1 ? 's' : '');
+  }
+  const t = Math.round(tsp * 8) / 8;
+  if (t >= 3) { const tb = Math.floor(t / 3 + 1e-9), rem = t - tb * 3;
+    return tb + ' tbsp' + (rem > 0.06 ? ' + ' + fracText(rem) + ' tsp' : ''); }
+  return fracText(t) + ' tsp';
+}
+const fmtWeight = g => (g >= 10 ? Math.round(g) : Math.round(g * 10) / 10) + 'g';
+function fmtMeasure(m, mult) {
+  const scaled = mult !== 1, lo = m.min * mult, hi = m.max * mult;
+  const one = v => m.kind === 'weight' ? fmtWeight(v) : m.kind === 'volume' ? fmtVolume(v, m.unit, scaled || m.approx) : fracText(v) + ' ' + (v > 1 && m.unit_plural ? m.unit_plural : m.unit);
+  return hi > lo ? one(lo).replace(/\s?\S+$/, m.kind === 'weight' ? '' : '') + '–' + one(hi) : one(lo);
+}
+const itemName = (l, mult = S.scale) => { const c = l.measures.find(m => m.kind === 'count'); return c && l.primary === 'count' && c.min * mult > 1 && l.item_plural ? l.item_plural : l.item; };
+function lineAmount(l, mult = S.scale) {
+  const ms = {}; l.measures.forEach(m => ms[m.kind] = m);
+  let vol = ms.volume;
+  if (vol && vol.unit === 'ml') vol = { ...vol, min: vol.min / 236.6, max: vol.max / 236.6, unit: 'cup', approx: true }; // cups, never ml
+  let p = l.primary === 'volume' ? vol : (ms[l.primary] || l.measures[0]); if (!p) return '';
+  const small = vol && vol.min * mult * TSP[vol.unit] < 12 - 1e-6;            // below ¼ cup: tbsp/tsp only, never grams
+  if (p.kind === 'weight' && vol && (small || !S.grams)) p = vol;              // grams off, or small: volume takes over
+  const weighedSmall = small && l.primary === 'weight';
+  let out = weighedSmall ? (() => { const tb = Math.round(vol.min * mult * TSP[vol.unit] / 3 * 4) / 4; return fracText(tb) + ' tbsp'; })() // nearest ¼ tbsp
+                         : fmtMeasure(p, mult);
+  if (S.grams && p.kind === 'weight' && vol) out += ` (~${fmtMeasure(vol, mult)})`;
+  if (S.grams && p.kind === 'volume' && !small && ms.weight) out += ` (${fmtMeasure(ms.weight, mult)})`;
+  const n = p.min * mult;
+  if (p.kind === 'count' && n % 1 && /egg/i.test(l.item) && !/remainder|rest of|leftover/i.test(l.prep_note || '')) out += S.grams ? ` — whisk ${Math.ceil(n)}, use ${Math.round(n * 50)}g` : ` — whisk ${Math.ceil(n)}, use ${fracText(n / Math.ceil(n))} of it`;
+  return out;
+}
+
+// ---------- scaling (rectangular family only in this recipe) ----------
+const RECT = [['8×8', 64, 'square pan'], ['9×9', 81, 'square pan'], ['9×13', 117, 'rectangular pan'], ['13×18', 234, 'half sheet pan']];
+R.equipment.forEach(e => e.size = (e.size || '').replace(/x/g, '×'));
+const basePan = R.equipment.find(e => e.type === 'rect_pan');
+const otherPan = R.equipment.find(e => /pan|sheet|tin/.test(e.name) && e.type !== 'other') || R.equipment[0];
+function scaleInfo(s) { // PROTOTYPE assumption: a pan outside the Standard pans (e.g. cookie sheet) stays the same at every scale
+  if (!basePan) return { ok: true, size: otherPan.size || '', name: otherPan.name, count: 1, warn: false };
+  const base = RECT.find(p => p[0] === basePan.size);
+  if (s === 1 || (s === 0.5 && base[0] === '13×18')) return { ok: true, size: base[0], name: base[2], count: 1, warn: false }; // a sheet stays a sheet at ½×
+  const target = base[1] * s, hit = RECT.find(p => p[0] !== base[0] && Math.abs(p[1] - target) / target <= 0.10);
+  if (hit) return { ok: true, size: hit[0], name: hit[2], count: 1, warn: true };
+  if (s === 2) return { ok: true, size: base[0], name: base[2], count: 2, warn: false };
+  return { ok: false, reason: `No standard square or rectangular pan is close enough to half of a ${base[0]} pan.` };
+}
+const yieldText = () => `${R.yield.quantity * S.scale} ${R.yield.unit}`;
+const panText = () => { const i = scaleInfo(S.scale); return (i.count > 1 ? `2 × ` : '') + `${i.size ? i.size + ' ' : ''}${i.name}${i.count > 1 ? 's' : ''}`; };
+
+// ---------- reference rendering ----------
+function refHTML(id, mode) {
+  const x = refs[id]; if (!x) return '?';
+  const plural = (u, v) => (u === 'cup' && v > 1) ? 'cups' : u;
+  let text, tip = '';
+  if (x.kind === 'ingredient') {
+    const l = lines[x.target]; const name = itemName(l, S.scale * x.fraction).toLowerCase();
+    if (Math.abs(x.fraction - 1) < 1e-9) { text = name; tip = lineAmount(l); }
+    else { text = `${name} (${lineAmount(l, S.scale * x.fraction)})`; }
+    if (mode === 'dot' && tip) return `<span class="ref-dot" title="${esc(tip)}">${esc(text)}</span>`;
+    if (mode === 'mark') return `<span class="ref-ing">${esc(text)}</span>`;
+    return esc(text);
+  }
+  if (x.kind === 'group') return esc((groups[x.target].name || 'ingredients').toLowerCase());
+  if (x.kind === 'equipment') { const e = equip[x.target]; return esc(e.type === 'rect_pan' ? scaleInfo(S.scale).name + (scaleInfo(S.scale).count > 1 ? 's' : '') : e.name); }
+  const rng = (a, b) => b > a ? `${a}–${b}` : `${a}`;
+  if (x.kind === 'temperature') { // stored in °F; the app works out °C (oven temps to the nearest 10)
+    if (x.unit === 'C') return `<span class="font-semibold">${rng(x.min, x.max)}°C</span>`;
+    const c = f => { const v = (f - 32) * 5 / 9; return f >= 200 ? Math.round(v / 10) * 10 : Math.round(v); };
+    return `<span class="font-semibold">${rng(x.min, x.max)}°F (${rng(c(x.min), c(x.max))}°C)${x.convection ? `, ${x.convection}°F (${c(x.convection)}°C) convection` : ''}</span>`; }
+  if (x.kind === 'duration') return `<span class="font-semibold">${rng(x.min, x.max)} ${x.max > 1 ? 'minutes' : 'minute'}</span>`;
+  if (x.kind === 'amount') return `${rng(x.min, x.max)} ${plural(x.unit, x.max)}`;
+  return '?';
+}
+const stepText = (t, mode) => esc(t).replace(/\{(r\d+)\}/g, (_, id) => refHTML(id, mode));
+const method = () => D.methods[S.level];
+function stepNeeds(step) { // ingredient/group refs used in a step + substeps, for "you'll need" chips
+  const ids = [...(step.text + step.substeps.join(' ')).matchAll(/\{(r\d+)\}/g)].map(m => m[1]);
+  const seen = new Set(), out = [];
+  ids.forEach(id => { const x = refs[id]; if (!x || seen.has(id)) return; seen.add(id);
+    if (x.kind === 'ingredient') { const l = lines[x.target]; out.push(`${lineAmount(l, S.scale * x.fraction).replace(/ \(~.*\)$/, '')} ${l.item.toLowerCase()}`); }
+    if (x.kind === 'group') out.push(groups[x.target].name.toLowerCase()); });
+  return [...new Set(out)];
+}
+
+// ---------- shared controls ----------
+const LEVELS = [['beginner', 'Beginner'], ['hobbyist', 'Hobbyist'], ['expert', 'Expert']];
+function seg(items, cur, act, opts = {}) {
+  return `<div role="radiogroup" class="inline-flex rounded-full bg-white ring-1 ring-line p-1 ${opts.cls || ''}">` + items.map(([v, label, dis, why]) =>
+    `<button role="radio" aria-checked="${v == cur}" ${dis ? `aria-disabled="true" title="${esc(why)}"` : ''} data-act="${act}" data-v="${v}"
+      class="px-3.5 py-1.5 rounded-full text-sm font-semibold transition ${v == cur ? 'bg-cocoa text-flour' : dis ? 'text-crumb/50 cursor-not-allowed line-through decoration-1' : 'text-cocoa hover:bg-pistachioSoft'}">${label}</button>`).join('') + `</div>`;
+}
+function levelControl(o = {}) {
+  const ai = S.level !== 'hobbyist';
+  return `<div class="flex flex-wrap items-center gap-x-3 gap-y-1">${seg(LEVELS, S.level, 'level', o)}
+    ${ai ? `<p class="text-xs text-crumb max-w-[16rem] leading-snug">AI-written from the Hobbyist version. Amounts, times and temperatures are unchanged.</p>` : ''}</div>`;
+}
+function scaleControl(o = {}) {
+  const half = scaleInfo(0.5), dbl = scaleInfo(2);
+  return seg([[0.5, '½×', !half.ok, half.reason], [1, '1×'], [2, '2×', !dbl.ok, dbl.reason]], S.scale, 'scale', o)
+    + (!half.ok ? `<span class="sr-only">Half batch unavailable: ${esc(half.reason)}</span>` : '');
+}
+function warning() {
+  const i = scaleInfo(S.scale);
+  return i.warn ? `<div role="status" class="rounded-xl bg-berrySoft text-berry px-4 py-3 text-sm"><b>Not tested at ${S.scale === 2 ? 'double' : 'half'} size.</b> This version uses a ${esc(i.size)} ${esc(i.name)} instead of the original. Watch the bake and check doneness early.</div>` : '';
+}
+const editBtn = (cls = '') => S.author ? `<a href="#edit" class="inline-flex items-center rounded-full bg-pistachio text-white text-sm font-semibold px-4 py-2 ${cls}">Edit recipe</a>` : '';
+const photo = (cls) => S.photo ? `<div class="${cls} bg-[radial-gradient(circle_at_30%_30%,#6b4a3c,#2b1a15)] grid place-items-center text-flour/70 text-sm">Recipe photo</div>` : '';
+const headnote = (cls = '') => (S.level !== 'expert' && R.headnote) ? `<p class="${cls} text-crumb italic">${esc(R.headnote)}</p>` : '';
+function ingredientsHTML(o = {}) {
+  return R.groups.map(g => `<div class="mb-5"><h3 class="font-semibold text-sm text-pistachio mb-1.5">${esc(g.name)}</h3><ul class="space-y-1.5">${g.lines.map(l => `
+    <li class="grid grid-cols-[${o.amtCol || '9.5rem'}_1fr] gap-3"><span class="font-semibold tabular-nums">${esc(lineAmount(l))}</span>
+      <span>${esc(itemName(l))}${l.brand ? `<span class="text-crumb"> · ${esc(l.brand)}</span>` : ''}${l.prep_note ? `<span class="text-crumb">, ${esc(l.prep_note)}</span>` : ''}
+      ${l.substitution_note ? `<span class="block text-xs text-crumb mt-0.5">Swap: ${esc(l.substitution_note)}</span>` : ''}</span></li>`).join('')}</ul></div>`).join('');
+}
+function equipmentHTML() {
+  return `<ul class="flex flex-wrap gap-2">${R.equipment.map(e => `<li class="rounded-full ring-1 ring-line bg-white px-3 py-1 text-sm">${esc(e.type === 'rect_pan' ? panText() : e.name)}</li>`).join('')}</ul>`;
+}
+function methodHTML(mode, numCls = 'font-display text-pistachio') {
+  return `<ol class="space-y-5">${method().map((s, i) => `<li class="grid grid-cols-[2.25rem_1fr] gap-3">
+    <span class="${numCls} text-xl leading-7">${i + 1}</span><div class="leading-7">${stepText(s.text, mode)}
+    ${s.substeps.length ? `<ol class="mt-2 space-y-2 border-l-2 border-line pl-4">${s.substeps.map((x, j) => `<li class="text-[15px] leading-6"><span class="text-crumb mr-1">${i + 1}.${j + 1}</span>${stepText(x, mode)}</li>`).join('')}</ol>` : ''}</div></li>`).join('')}</ol>`;
+}
+const facts = () => `<dl class="flex flex-wrap gap-x-6 gap-y-1 text-sm"><div><dt class="inline text-crumb">Makes </dt><dd class="inline font-semibold">${yieldText()}</dd></div><div><dt class="inline text-crumb">Pan </dt><dd class="inline font-semibold">${panText()}</dd></div></dl>`;
+
+// ---------- Variant A: single column, sticky control strip ----------
+function VariantA() {
+  return `<article class="max-w-2xl mx-auto px-5 pb-40">
+    ${photo('mt-0 sm:mt-6 -mx-5 sm:mx-0 sm:rounded-2xl aspect-[4/3]')}
+    <header class="pt-6 flex items-start justify-between gap-4"><h1 class="font-display text-4xl sm:text-5xl leading-tight">${esc(R.title)}</h1>${editBtn('shrink-0 mt-2')}</header>
+    ${headnote('mt-3 text-lg leading-8')}
+    <div class="mt-4">${facts()}</div>
+    <div class="sticky top-0 z-10 -mx-5 px-5 py-3 mt-5 bg-flour/95 backdrop-blur border-y border-line flex flex-wrap items-center gap-3 justify-between">
+      ${levelControl()}${scaleControl()}</div>
+    <div class="mt-4">${warning()}</div>
+    <section class="mt-8"><h2 class="font-display text-2xl mb-3">Equipment</h2>${equipmentHTML()}</section>
+    <section class="mt-8"><h2 class="font-display text-2xl mb-4">Ingredients</h2>${ingredientsHTML()}</section>
+    <section class="mt-8"><h2 class="font-display text-2xl mb-4">Method</h2>${methodHTML('plain')}</section>
+  </article>`;
+}
+
+// ---------- Variant B: workbench — sticky ingredients sidebar (desktop) / tabs (mobile) ----------
+function VariantB() {
+  const side = `<div class="space-y-5">
+      <div class="flex items-center justify-between gap-3"><span class="text-sm text-crumb">Batch size</span>${scaleControl()}</div>
+      ${facts()}${warning()}
+      <section><h2 class="font-display text-xl mb-3">Ingredients</h2>${ingredientsHTML({ amtCol: '9rem' })}</section>
+      <section><h2 class="font-display text-xl mb-2">Equipment</h2>${equipmentHTML()}</section></div>`;
+  const main = `<div class="space-y-5"><div>${levelControl()}</div>${headnote('leading-7')}${methodHTML('dot', 'font-display text-cocoa/30 text-3xl')}</div>`;
+  const tabs = [['ingredients', 'Ingredients'], ['method', 'Method']];
+  return `<div class="max-w-6xl mx-auto px-5 pb-40">
+    <header class="py-6 flex items-center gap-4 border-b border-line">${photo('w-16 h-16 rounded-xl shrink-0')}
+      <h1 class="font-display text-3xl sm:text-4xl leading-tight flex-1">${esc(R.title)}</h1>${editBtn()}</header>
+    <div class="lg:hidden sticky top-0 z-10 bg-flour/95 backdrop-blur py-3 border-b border-line flex gap-6">${tabs.map(([v, l]) =>
+      `<button data-act="tab" data-v="${v}" class="pb-1 font-semibold ${S.tab === v ? 'border-b-2 border-cocoa' : 'text-crumb'}">${l}</button>`).join('')}</div>
+    <div class="lg:grid lg:grid-cols-[380px_1fr] lg:gap-12 pt-6">
+      <aside class="${S.tab === 'ingredients' ? '' : 'hidden'} lg:block lg:sticky lg:top-6 lg:self-start lg:max-h-[calc(100vh-3rem)] lg:overflow-auto lg:pr-2">${side}</aside>
+      <main class="${S.tab === 'method' ? '' : 'hidden'} lg:block">${main}</main></div></div>`;
+}
+
+// ---------- Variant C: step cards with per-step "you'll need", floating control pill ----------
+function VariantC() {
+  const hero = S.photo
+    ? `<header class="relative h-[52vh] min-h-[320px] bg-[radial-gradient(circle_at_30%_30%,#6b4a3c,#2b1a15)] flex items-end">
+         <div class="absolute top-4 right-4">${editBtn()}</div><span class="absolute top-4 left-5 text-flour/60 text-sm">Recipe photo</span>
+         <div class="max-w-3xl w-full mx-auto px-5 pb-8 text-flour"><h1 class="font-display text-5xl sm:text-6xl leading-none">${esc(R.title)}</h1>
+         <p class="mt-3 text-flour/80">Makes ${yieldText()} · ${panText()}</p></div></header>`
+    : `<header class="max-w-3xl mx-auto px-5 pt-10 flex justify-between gap-4"><div><h1 class="font-display text-5xl leading-none">${esc(R.title)}</h1><p class="mt-3 text-crumb">Makes ${yieldText()} · ${panText()}</p></div>${editBtn('self-start')}</header>`;
+  const cards = method().map((s, i) => { const need = stepNeeds(s); return `
+    <li class="rounded-3xl bg-white ring-1 ring-line p-5 sm:p-7">
+      <div class="flex items-baseline gap-3"><span class="font-display text-4xl text-pistachio">${i + 1}</span><span class="text-sm text-crumb">of ${method().length}</span></div>
+      ${need.length ? `<ul class="mt-3 flex flex-wrap gap-1.5">${need.map(n => `<li class="text-xs font-semibold bg-butter/70 rounded-full px-2.5 py-1">${esc(n)}</li>`).join('')}</ul>` : ''}
+      <p class="mt-3 text-lg leading-8">${stepText(s.text, 'plain')}</p>
+      ${s.substeps.length ? `<ul class="mt-3 space-y-2">${s.substeps.map(x => `<li class="pl-4 border-l-2 border-pistachioSoft leading-7">${stepText(x, 'plain')}</li>`).join('')}</ul>` : ''}</li>`; }).join('');
+  return `${hero}<div class="max-w-3xl mx-auto px-5 pb-56">
+    ${headnote('mt-6 text-lg leading-8')}<div class="mt-5">${warning()}</div>
+    <details class="mt-6 rounded-2xl ring-1 ring-line bg-white p-5 group" ${P.get('open') ? 'open' : ''}><summary class="cursor-pointer font-display text-xl">All ingredients and equipment</summary>
+      <div class="mt-4">${ingredientsHTML()}</div><div class="mt-2">${equipmentHTML()}</div></details>
+    <ol class="mt-6 space-y-4">${cards}</ol></div>
+    <div class="fixed ${S.frame ? 'bottom-3' : 'bottom-20'} inset-x-0 z-20 flex justify-center px-3 pointer-events-none">
+      <div class="pointer-events-auto rounded-3xl bg-white/95 backdrop-blur shadow-lg ring-1 ring-line px-3 py-2 flex flex-wrap items-center justify-center gap-2 max-w-full">
+        ${seg(LEVELS, S.level, 'level')}${scaleControl()}
+        ${S.level !== 'hobbyist' ? `<p class="w-full text-center text-xs text-crumb">AI-written from the Hobbyist version.</p>` : ''}</div></div>`;
+}
+
+
+// ---------- Variant D: merged after review — A's single column + C's step cards + B's sub-step numbers ----------
+function stepChips(steps) { // per step: ingredient lines it adds. A line appears once, at its first direct reference;
+  // a line never referenced directly appears at the first step naming its group. Group names (e.g. Ganache) never appear.
+  const idsOf = s => [...(s.text + ' ' + s.substeps.join(' ')).matchAll(/\{(r\d+)\}/g)].map(m => refs[m[1]]).filter(Boolean);
+  const direct = new Set(); steps.forEach(s => idsOf(s).forEach(x => x.kind === 'ingredient' && direct.add(x.target)));
+  const used = new Set();
+  return steps.map(s => { const out = [];
+    const add = (l, frac = 1) => { if (frac === 1) { if (used.has(l.id)) return; used.add(l.id); }
+      out.push({ amt: lineAmount(l, S.scale * frac), item: (frac === 1 ? '' : fracWord(frac) + ' ') + itemName(l, S.scale * frac).toLowerCase() }); };
+    idsOf(s).forEach(x => {
+      if (x.kind === 'ingredient') add(lines[x.target], x.fraction);
+      if (x.kind === 'group') groups[x.target].lines.filter(l => !direct.has(l.id)).forEach(l => add(l)); });
+    return out; });
+}
+const fracWord = f => ({ 0.5: 'half the', 0.25: 'a quarter of the', 0.75: 'three-quarters of the' }[f] || '');
+function VariantD() {
+  const steps = method(), chips = stepChips(steps), i = scaleInfo(S.scale);
+  const tool = (act, label, on) => `<button data-act="${act}" class="text-sm font-semibold underline decoration-line underline-offset-4 hover:decoration-pistachio ${on ? 'text-pistachio' : ''}">${label}</button>`;
+  const cards = steps.map((s, n) => `
+    <li id="step-${n + 1}" class="rounded-3xl bg-white ring-1 ring-line p-5 sm:p-7 break-inside-avoid">
+      <div class="flex items-baseline gap-3"><span class="font-display text-4xl text-pistachio">${n + 1}</span><span class="text-sm text-crumb">of ${steps.length}</span></div>
+      ${chips[n].length ? `<ul class="mt-3 flex flex-wrap gap-1.5" aria-label="You'll need">${chips[n].map(c => `<li class="text-sm bg-butter/60 rounded-full px-3 py-1"><span class="font-semibold">${esc(c.amt)}</span> ${esc(c.item)}</li>`).join('')}</ul>` : ''}
+      <p class="mt-3 text-lg leading-8">${stepText(s.text, 'plain')}</p>
+      ${s.substeps.length ? `<ol class="mt-3 space-y-2 border-l-2 border-pistachioSoft pl-4">${s.substeps.map((x, j) => `<li class="leading-7"><span class="text-crumb mr-1.5 tabular-nums">${n + 1}.${j + 1}</span>${stepText(x, 'plain')}</li>`).join('')}</ol>` : ''}</li>`).join('');
+  return `<article class="max-w-2xl mx-auto px-5 pb-40">
+    ${photo('mt-0 sm:mt-6 -mx-5 sm:mx-0 sm:rounded-2xl aspect-[4/3]')}
+    <header class="pt-6 flex items-start justify-between gap-4"><h1 class="font-display text-4xl sm:text-5xl leading-tight">${esc(R.title)}</h1>${editBtn('shrink-0 mt-2 print:hidden')}</header>
+    ${headnote('mt-3 text-lg leading-8')}
+    <div class="mt-4">${facts()}</div>
+    <nav class="mt-4 flex flex-wrap gap-x-5 gap-y-2 print:hidden">
+      <a href="#method" class="text-sm font-semibold underline decoration-line underline-offset-4 hover:decoration-pistachio">Jump to method</a>
+      ${tool('print', 'Print')}${tool('awake', S.awake ? 'Screen stays on ✓' : 'Keep screen on', S.awake)}</nav>
+
+    <section class="mt-10"><h2 class="font-display text-2xl mb-3">Equipment</h2>${equipmentHTML()}</section>
+
+    <section class="mt-10">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 class="font-display text-2xl">Ingredients</h2>
+        <div class="flex flex-wrap items-center gap-4 print:hidden">
+          <label class="inline-flex items-center gap-2 text-sm font-semibold cursor-pointer"><input type="checkbox" data-act="grams" ${S.grams ? 'checked' : ''} class="w-4 h-4 accent-pistachio"> Show grams</label>
+          ${scaleControl()}</div></div>
+      ${warning() ? `<div class="mb-5">${warning()}</div>` : ''}
+      ${ingredientsHTML({ amtCol: '10.5rem' })}</section>
+
+    <section id="method" class="mt-10 scroll-mt-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 class="font-display text-2xl">Method</h2><div class="print:hidden">${levelControl()}</div></div>
+      <ol class="space-y-4">${cards}</ol></section>
+  </article>`;
+}
+
+// ---------- prototype switcher (not part of the design) ----------
+function bar() {
+  if (S.frame) return '';
+  const keys = Object.keys(VARIANTS);
+  const btn = (act, label, on) => `<button data-act="${act}" class="px-2.5 py-1 rounded-md text-xs font-semibold ${on ? 'bg-yellow-300 text-black' : 'bg-white/10 hover:bg-white/20'}">${label}</button>`;
+  return `<div class="print:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-black text-white rounded-xl shadow-2xl px-3 py-2 flex items-center gap-2 font-mono text-xs">
+    <button data-act="prev" aria-label="Previous variant" class="px-2 text-lg">‹</button>
+    <span class="min-w-[13rem] text-center">${S.variant} — ${VARIANTS[S.variant]}</span>
+    <button data-act="next" aria-label="Next variant" class="px-2 text-lg">›</button>
+    <span class="w-px h-5 bg-white/30"></span>${btn('mobile', 'Phone frame', S.mobile)}${btn('author', 'Author signed in', S.author)}${btn('photo', 'Photo', S.photo)}</div>`;
+}
+function syncURL() {
+  const q = new URLSearchParams({ variant: S.variant }); if (S.mobile) q.set('mobile', '1'); if (S.author) q.set('author', '1'); if (!S.photo) q.set('photo', '0');
+  history.replaceState(null, '', '?' + q);
+}
+function render() {
+  const app = document.getElementById('app');
+  if (S.mobile && !S.frame) {
+    const q = new URLSearchParams({ variant: S.variant, frame: '1', author: S.author ? '1' : '0', photo: S.photo ? '1' : '0' });
+    app.innerHTML = `<div class="min-h-screen bg-neutral-300 grid place-items-center py-8"><iframe title="Phone preview" src="?${q}" class="w-[390px] h-[800px] rounded-[2rem] ring-8 ring-black bg-white"></iframe></div>`;
+  } else app.innerHTML = { A: VariantA, B: VariantB, C: VariantC, D: VariantD }[S.variant]();
+  document.getElementById('bar').innerHTML = bar();
+  if (!S.frame) syncURL();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v, keys = Object.keys(VARIANTS);
+  if (b.getAttribute('aria-disabled') === 'true') { alert(b.title); return; } // tap on mobile shows the reason
+  if (a === 'grams') S.grams = b.checked; if (a === 'print') { window.print(); return; }
+  if (a === 'awake') { S.awake = !S.awake; try { S.awake ? navigator.wakeLock?.request('screen').then(w => (window._wl = w)).catch(() => {}) : window._wl?.release(); } catch {} }
+  if (a === 'level') S.level = v; if (a === 'scale') S.scale = +v; if (a === 'tab') S.tab = v;
+  if (a === 'next' || a === 'prev') S.variant = keys[(keys.indexOf(S.variant) + (a === 'next' ? 1 : keys.length - 1)) % keys.length];
+  if (a === 'mobile') S.mobile = !S.mobile; if (a === 'author') S.author = !S.author; if (a === 'photo') S.photo = !S.photo;
+  render();
+});
+document.addEventListener('keydown', e => {
+  if (S.frame || e.target.closest('input,textarea,[contenteditable]')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') document.querySelector(`[data-act="${e.key === 'ArrowRight' ? 'next' : 'prev'}"]`)?.click();
+});
+render();
+</script>
+</body>
+</html>

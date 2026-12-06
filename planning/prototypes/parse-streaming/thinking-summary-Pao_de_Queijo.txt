@@ -1,0 +1,45 @@
+[2.3s] I'm going to output the JSON on a single line without any markdown. The title is "Pão de Queijo," with an empty headnote and the yield left as 0 since it isn't given. I'm weighing whether the baking tray with parchment counts as a half sheet pan.
+
+[5.0s] I'm settling the equipment list: the baking tray with parchment counts as a half sheet pan, while the parchment itself goes in as an "other" item. The saucepan and bowl stay as plain words, and I'm weighing whether the scoop belongs in the missing list since it's used for shaping.
+
+[6.4s] I'm working through the ingredient list now, starting with the tapioca flour at 260 grams, and I'm deciding how to weigh the cayenne measure that comes next.
+
+[8.0s] Next I'm going through the remaining ingredients: black pepper at two-thirds of a teaspoon, and oregano at one teaspoon, both measured by volume. The garlic is one minced clove roasted in the milk and oil, and I'm still deciding how to name it in the item fields.
+
+[9.2s] I'm turning to the olive oil next, 60 ml, which is about a quarter cup, so I'll record it by volume.
+
+[10.4s] I'm working through the mozzarella line next: one cup of grated low-moisture mozzarella, which I'll record under the item "Mozzarella cheese" with the grated and low-moisture details kept as prep notes.
+
+[11.8s] I'm checking the oven setting next, which is a preheat to 400°F with no range, and I'll reference it as a temperature in the preheat step.
+
+[13.3s] .
+
+[14.5s] Now I'm setting up the next step, the dry mix: tapioca flour, salt, cayenne, black pepper, and oregano go together in the large bowl.
+
+[15.7s] I'm setting the recipe's measurements into the Step 3 bowl mix, with the tapioca flour, salt, cayenne, black pepper, and oregano all going in together.
+
+[17.0s] I'm setting up the garlic, oil, and milk for the saucepan, and I need to decide how to refer to the pouring into the tapioca.
+
+[18.5s] I'm working out how to phrase the tapioca step: pouring the saucepan mixture into the dry flour, and deciding how to refer to the eggs when whisking them into the dough.
+
+[19.8s] I'm wrapping up the Step 5 shaping instruction: forming the dough into balls on a parchment-lined tray, and I'm checking how to phrase the tablespoon measure that comes after.
+
+[21.3s] Next I'm working out the scoop: the tablespoon size is a measured amount, so it needs to be expressed as a reference rather than written as plain digits.
+
+[23.0s] I'm deciding how to handle the remaining egg for the brushing step, since the earlier references don't give me a clean fraction for it.
+
+[24.2s] I'm drafting the Step 6 instruction now, but the text cuts off partway through the word, so I'll leave that unfinished bit out and pick up from the rest of the recipe steps.
+
+[25.5s] I'm working on the Step 6 bake time now, a 15 to 18 minute range, and I'm settling on the unit before I finish the reference list.
+
+[26.8s] I'm assigning the reference IDs for the ingredients and equipment, moving on to the baking tray and parchment as the next pair to label.
+
+[28.2s] I'm settling the remaining details: a 400°F preheat goes in as a temperature reference, and the 15 to 18 minute bake becomes a duration. I'm also noting the substitution for coarse salt, the equipment entries for the half sheet pan and parchment paper, and the items still missing from the list, including the scoop.
+
+[29.5s] Now I'm checking the method text for any stray digits, since the bake step and the scoop line both need their amounts swapped for placeholders.
+
+[31.3s] I'm checking the Step 4 and Step 3 text for placeholders, and making sure the egg, flour, and dry-mix references are all in place.
+
+[31.3s] Writing the final JSON now.
+
+[31.3s] 

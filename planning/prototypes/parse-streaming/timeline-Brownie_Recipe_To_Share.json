@@ -1,0 +1,250 @@
+[
+[
+1.1,
+"connected"
+],
+[
+1.1,
+"block start: thinking"
+],
+[
+2.3,
+"thinking text arriving"
+],
+[
+58.5,
+"block start: text"
+],
+[
+58.5,
+"key title"
+],
+[
+58.5,
+"key yield"
+],
+[
+58.5,
+"key equipment"
+],
+[
+58.7,
+"key groups"
+],
+[
+58.9,
+"ingredient 1 done"
+],
+[
+59.5,
+"ingredient 2 done"
+],
+[
+60.2,
+"ingredient 3 done"
+],
+[
+60.9,
+"ingredient 4 done"
+],
+[
+61.4,
+"ingredient 5 done"
+],
+[
+62.2,
+"ingredient 6 done"
+],
+[
+62.8,
+"ingredient 7 done"
+],
+[
+63.3,
+"ingredient 8 done"
+],
+[
+63.9,
+"ingredient 9 done"
+],
+[
+64.6,
+"ingredient 10 done"
+],
+[
+65.2,
+"ingredient 11 done"
+],
+[
+65.9,
+"ingredient 12 done"
+],
+[
+66.5,
+"key refs"
+],
+[
+66.7,
+"ref 1 done"
+],
+[
+66.9,
+"ref 2 done"
+],
+[
+67.1,
+"ref 3 done"
+],
+[
+67.3,
+"ref 4 done"
+],
+[
+67.5,
+"ref 5 done"
+],
+[
+67.7,
+"ref 6 done"
+],
+[
+67.9,
+"ref 7 done"
+],
+[
+68.2,
+"ref 8 done"
+],
+[
+68.3,
+"ref 9 done"
+],
+[
+68.6,
+"ref 10 done"
+],
+[
+68.8,
+"ref 11 done"
+],
+[
+69.0,
+"ref 12 done"
+],
+[
+69.2,
+"ref 13 done"
+],
+[
+69.4,
+"ref 14 done"
+],
+[
+69.6,
+"ref 15 done"
+],
+[
+69.8,
+"ref 16 done"
+],
+[
+70.0,
+"ref 17 done"
+],
+[
+70.2,
+"ref 18 done"
+],
+[
+70.4,
+"ref 19 done"
+],
+[
+70.6,
+"ref 20 done"
+],
+[
+70.9,
+"ref 21 done"
+],
+[
+71.1,
+"ref 22 done"
+],
+[
+71.3,
+"ref 23 done"
+],
+[
+71.5,
+"ref 24 done"
+],
+[
+71.7,
+"ref 25 done"
+],
+[
+71.7,
+"key method"
+],
+[
+71.8,
+"step 1 done"
+],
+[
+72.0,
+"step 2 done"
+],
+[
+72.1,
+"step 3 done"
+],
+[
+74.1,
+"step 4 done"
+],
+[
+74.1,
+"step 5 done"
+],
+[
+74.4,
+"step 6 done"
+],
+[
+74.5,
+"step 7 done"
+],
+[
+74.7,
+"step 8 done"
+],
+[
+75.2,
+"step 9 done"
+],
+[
+75.5,
+"step 10 done"
+],
+[
+75.6,
+"step 11 done"
+],
+[
+75.9,
+"step 12 done"
+],
+[
+75.9,
+"key missing"
+],
+[
+76.1,
+"stop: end_turn usage={'input_tokens': 5491, 'output_tokens': 15055, 'cache_creation': {'ephemeral_5m_input_tokens': 0, 'ephemeral_1h_input_tokens': 0}, 'output_tokens_details': {'thinking_tokens': 10802}, 'speed': 'standard'}"
+],
+[
+76.1,
+"end (thinking chars streamed: 9481)"
+]
+]

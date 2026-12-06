@@ -1,0 +1,616 @@
+{
+  "effort": "low",
+  "recipe": {
+    "title": "Pão de Queijo",
+    "headnote": "",
+    "yield": {
+      "quantity": 0,
+      "unit": ""
+    },
+    "times": [
+      {
+        "kind": "bake",
+        "min_minutes": 15,
+        "max_minutes": 18
+      }
+    ],
+    "equipment": [
+      {
+        "id": "e1",
+        "name": "half sheet pan",
+        "size": "13x18",
+        "type": "rect_pan"
+      },
+      {
+        "id": "e2",
+        "name": "parchment paper",
+        "size": "",
+        "type": "other"
+      }
+    ],
+    "groups": [
+      {
+        "id": "g1",
+        "name": "",
+        "lines": [
+          {
+            "id": "i1",
+            "item": "Tapioca flour",
+            "item_plural": "Tapioca flour",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 260,
+                "max": 260,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 2.25,
+                "max": 2.25,
+                "unit": "cup",
+                "unit_plural": "cups"
+              }
+            ]
+          },
+          {
+            "id": "i2",
+            "item": "Kosher salt",
+            "item_plural": "Kosher salt",
+            "brand": "Diamond Crystal",
+            "prep_note": "fine",
+            "substitution_note": "Increase 50% if using coarse salt.",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 1,
+                "max": 1,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          },
+          {
+            "id": "i3",
+            "item": "Cayenne",
+            "item_plural": "Cayenne",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 0.67,
+                "max": 0.67,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          },
+          {
+            "id": "i4",
+            "item": "Black pepper",
+            "item_plural": "Black pepper",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 0.67,
+                "max": 0.67,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          },
+          {
+            "id": "i5",
+            "item": "Oregano",
+            "item_plural": "Oregano",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 1,
+                "max": 1,
+                "unit": "tsp",
+                "unit_plural": "tsp"
+              }
+            ]
+          },
+          {
+            "id": "i6",
+            "item": "Garlic",
+            "item_plural": "Garlic",
+            "brand": "",
+            "prep_note": "minced (roasted in the milk and oil)",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "count",
+            "measures": [
+              {
+                "kind": "count",
+                "min": 1,
+                "max": 1,
+                "unit": "clove",
+                "unit_plural": "cloves"
+              }
+            ]
+          },
+          {
+            "id": "i7",
+            "item": "Whole milk",
+            "item_plural": "Whole milk",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 0.875,
+                "max": 0.875,
+                "unit": "cup",
+                "unit_plural": "cups"
+              }
+            ]
+          },
+          {
+            "id": "i8",
+            "item": "Olive oil",
+            "item_plural": "Olive oil",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 0.25,
+                "max": 0.25,
+                "unit": "cup",
+                "unit_plural": "cups"
+              }
+            ]
+          },
+          {
+            "id": "i9",
+            "item": "Egg",
+            "item_plural": "Eggs",
+            "brand": "",
+            "prep_note": "room temperature (remainder for egg wash)",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "count",
+            "measures": [
+              {
+                "kind": "count",
+                "min": 1.5,
+                "max": 1.5,
+                "unit": "large",
+                "unit_plural": "large"
+              }
+            ]
+          },
+          {
+            "id": "i10",
+            "item": "Low-moisture mozzarella cheese",
+            "item_plural": "Low-moisture mozzarella cheese",
+            "brand": "",
+            "prep_note": "grated",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 127.5,
+                "max": 127.5,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 1,
+                "max": 1,
+                "unit": "cup",
+                "unit_plural": "cups"
+              }
+            ]
+          },
+          {
+            "id": "i11",
+            "item": "Parmesan cheese",
+            "item_plural": "Parmesan cheese",
+            "brand": "",
+            "prep_note": "grated",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 37.5,
+                "max": 37.5,
+                "unit": "g",
+                "unit_plural": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 0.33,
+                "max": 0.33,
+                "unit": "cup",
+                "unit_plural": "cups"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "id": "r1",
+        "kind": "temperature",
+        "target": "",
+        "fraction": 0,
+        "min": 400,
+        "max": 400,
+        "unit": "F",
+        "convection": 0
+      },
+      {
+        "id": "r2",
+        "kind": "ingredient",
+        "target": "i1",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r3",
+        "kind": "ingredient",
+        "target": "i2",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r4",
+        "kind": "ingredient",
+        "target": "i3",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r5",
+        "kind": "ingredient",
+        "target": "i4",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r6",
+        "kind": "ingredient",
+        "target": "i5",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r7",
+        "kind": "ingredient",
+        "target": "i6",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r8",
+        "kind": "ingredient",
+        "target": "i7",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r9",
+        "kind": "ingredient",
+        "target": "i8",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r10",
+        "kind": "ingredient",
+        "target": "i9",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r11",
+        "kind": "ingredient",
+        "target": "i10",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r12",
+        "kind": "ingredient",
+        "target": "i11",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r13",
+        "kind": "amount",
+        "target": "",
+        "fraction": 0,
+        "min": 1,
+        "max": 1,
+        "unit": "tablespoon",
+        "convection": 0
+      },
+      {
+        "id": "r14",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 15,
+        "max": 18,
+        "unit": "minutes",
+        "convection": 0
+      },
+      {
+        "id": "r15",
+        "kind": "equipment",
+        "target": "e1",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r16",
+        "kind": "equipment",
+        "target": "e2",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      }
+    ],
+    "method": [
+      {
+        "text": "Preheat oven to {r1}.",
+        "substeps": []
+      },
+      {
+        "text": "If using fresh cheeses, grate the {r11} and {r12} to the amounts mentioned above. Else skip.",
+        "substeps": []
+      },
+      {
+        "text": "In a large bowl thoroughly mix the {r2}, {r3}, {r4}, {r5}, and {r6}. Set aside.",
+        "substeps": []
+      },
+      {
+        "text": "In a pan add the {r7}, {r9}, and {r8}. Bring to a boil. Pour into the {r2} and stir until combined. Whisk the {r10} and briskly stir most of it, but not all, into the dough until combined. Add the {r11} and {r12} and stir until incorporated and a sticky dough forms.",
+        "substeps": []
+      },
+      {
+        "text": "Shape the dough into balls and place on a {r15} lined with {r16}. Can use a {r13} scoop for this. Brush the remaining {r10} over each piece.",
+        "substeps": []
+      },
+      {
+        "text": "Bake for {r14}, until lightly golden and puffed. The top should be crisp to the touch.",
+        "substeps": []
+      },
+      {
+        "text": "Serve warm.",
+        "substeps": []
+      }
+    ],
+    "missing": [
+      "yield",
+      "weight needed: Whole milk",
+      "weight needed: Olive oil",
+      "equipment not in list: scoop"
+    ]
+  },
+  "parse_checks": {
+    "undefined_placeholders": [],
+    "unused_refs": [],
+    "bad_targets": [],
+    "stray_digits": [],
+    "two_volume_measures": []
+  },
+  "revisions": {
+    "beginner": {
+      "method": [
+        {
+          "text": "Preheat your oven to {r1}.",
+          "substeps": [
+            "Turn the oven on early so it is fully hot when the dough goes in. A properly heated oven helps the puffs rise and set."
+          ]
+        },
+        {
+          "text": "Prepare the cheeses, if needed.",
+          "substeps": [
+            "If you are starting with fresh cheese blocks rather than pre-grated cheese, grate the {r11} and {r12} to the amounts listed above.",
+            "If your cheeses are already grated or shredded, skip this step."
+          ]
+        },
+        {
+          "text": "Mix the dry seasonings in a large bowl.",
+          "substeps": [
+            "Add the {r2}, {r3}, {r4}, {r5}, and {r6} to a large bowl.",
+            "Stir thoroughly, until the mixture looks evenly blended with no clumps of spice. Set the bowl aside."
+          ]
+        },
+        {
+          "text": "Make the hot garlic mixture in a pan.",
+          "substeps": [
+            "Add the {r7}, {r9}, and {r8} to a pan.",
+            "Bring it to a boil. This means heating until big bubbles rise across the whole surface and keep bubbling even when you stir.",
+            "Pour the hot mixture into the bowl with the {r2} and stir until everything is combined."
+          ]
+        },
+        {
+          "text": "Add the egg and cheeses to make the dough.",
+          "substeps": [
+            "Whisk the {r10} in a small dish until the white and yolk are fully blended.",
+            "Briskly stir most of the beaten {r10} into the dough until it is combined. Keep a little back for brushing later.",
+            "Add the {r11} and {r12} and stir until they are fully mixed in and a sticky dough forms.",
+            "Sticky dough should be soft and thick, clinging to your spoon and holding its shape rather than running off."
+          ]
+        },
+        {
+          "text": "Shape the dough and prepare it for the oven.",
+          "substeps": [
+            "Line a {r15} with {r16}. Parchment keeps the puffs from sticking to the pan.",
+            "Shape the dough into balls and place them on the lined pan. You can use a {r13} scoop to portion equal amounts.",
+            "Brush the reserved {r10} over each piece. This helps the tops brown and turn shiny."
+          ]
+        },
+        {
+          "text": "Bake until golden and puffed.",
+          "substeps": [
+            "Bake for {r14}.",
+            "They are done when they are lightly golden and puffed up. The tops should feel crisp when you gently touch them."
+          ]
+        },
+        {
+          "text": "Serve the puffs warm.",
+          "substeps": [
+            "They are best eaten soon after baking, while the outside is still crisp and the cheese is soft."
+          ]
+        }
+      ],
+      "checks": {
+        "missing_refs": [],
+        "invented_refs": [],
+        "stray_digits": []
+      }
+    },
+    "expert": {
+      "method": [
+        {
+          "text": "Preheat oven to {r1}.",
+          "substeps": []
+        },
+        {
+          "text": "Grate {r11} and {r12} if using fresh cheese.",
+          "substeps": []
+        },
+        {
+          "text": "Mix {r2}, {r3}, {r4}, {r5}, and {r6} in a large bowl. Set aside.",
+          "substeps": []
+        },
+        {
+          "text": "Bring {r7}, {r9}, and {r8} to a boil in a pan. Pour into the {r2} mixture and stir until combined.",
+          "substeps": []
+        },
+        {
+          "text": "Whisk the {r10} and stir most of it into the dough until combined. Hold back the remainder. Add {r11} and {r12} and stir until a sticky dough forms.",
+          "substeps": []
+        },
+        {
+          "text": "Shape into balls on a {r15} lined with {r16}, using a {r13} scoop if desired. Brush each piece with the remaining {r10}.",
+          "substeps": []
+        },
+        {
+          "text": "Bake for {r14}, until lightly golden and puffed with a crisp top.",
+          "substeps": []
+        },
+        {
+          "text": "Serve warm.",
+          "substeps": []
+        }
+      ],
+      "checks": {
+        "missing_refs": [],
+        "invented_refs": [],
+        "stray_digits": []
+      }
+    }
+  },
+  "metas": [
+    {
+      "seconds": 40.4,
+      "stop": "end_turn",
+      "in": 4583,
+      "out": 7337,
+      "thinking": 4560,
+      "cost": 0.0041268,
+      "label": "parse"
+    },
+    {
+      "seconds": 13.2,
+      "stop": "end_turn",
+      "in": 1507,
+      "out": 2100,
+      "thinking": 1246,
+      "cost": 0.0012006999999999999,
+      "label": "beginner"
+    },
+    {
+      "seconds": 2.5,
+      "stop": "end_turn",
+      "in": 1495,
+      "out": 376,
+      "thinking": 0,
+      "cost": 0.0003375,
+      "label": "expert"
+    }
+  ],
+  "fanout_seconds": 13.2,
+  "total_cost": 0.005665
+}

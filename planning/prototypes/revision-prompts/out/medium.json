@@ -1,0 +1,897 @@
+{
+  "effort": "medium",
+  "recipe": {
+    "title": "Brownie Recipe To Share",
+    "headnote": "",
+    "yield": {
+      "quantity": 0,
+      "unit": ""
+    },
+    "times": [
+      {
+        "kind": "bake",
+        "min_minutes": 27,
+        "max_minutes": 30
+      }
+    ],
+    "equipment": [
+      {
+        "id": "e1",
+        "name": "baking pan",
+        "size": "",
+        "type": "rect_pan"
+      },
+      {
+        "id": "e2",
+        "name": "parchment paper",
+        "size": "",
+        "type": "other"
+      },
+      {
+        "id": "e3",
+        "name": "small bowl/cup",
+        "size": "",
+        "type": "other"
+      },
+      {
+        "id": "e4",
+        "name": "large heat-proof bowl",
+        "size": "",
+        "type": "other"
+      },
+      {
+        "id": "e5",
+        "name": "pot or saucepan",
+        "size": "",
+        "type": "other"
+      },
+      {
+        "id": "e6",
+        "name": "sieve or sifter",
+        "size": "",
+        "type": "other"
+      },
+      {
+        "id": "e7",
+        "name": "cooling rack",
+        "size": "",
+        "type": "other"
+      },
+      {
+        "id": "e8",
+        "name": "food thermometer",
+        "size": "",
+        "type": "other"
+      },
+      {
+        "id": "e9",
+        "name": "mixing bowl",
+        "size": "",
+        "type": "other"
+      }
+    ],
+    "groups": [
+      {
+        "id": "g1",
+        "name": "Espresso mixture",
+        "lines": [
+          {
+            "id": "i1",
+            "item": "Hot water",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 0.33,
+                "max": 0.33,
+                "unit": "cup"
+              },
+              {
+                "kind": "weight",
+                "min": 79,
+                "max": 79,
+                "unit": "g"
+              }
+            ]
+          },
+          {
+            "id": "i2",
+            "item": "Espresso powder",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "if using instant coffee use the same amount by weight, double by volume (2 tbsp)",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 1,
+                "max": 1,
+                "unit": "tbsp"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "g2",
+        "name": "Ganache",
+        "lines": [
+          {
+            "id": "i3",
+            "item": "Cold-pressed coconut oil",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 100,
+                "max": 100,
+                "unit": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 7.3,
+                "max": 7.3,
+                "unit": "tbsp"
+              }
+            ]
+          },
+          {
+            "id": "i4",
+            "item": "Dark chocolate",
+            "brand": "Guittard",
+            "prep_note": "for melting",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 134,
+                "max": 134,
+                "unit": "g"
+              }
+            ]
+          },
+          {
+            "id": "i5",
+            "item": "Dutch-process cocoa powder",
+            "brand": "",
+            "prep_note": "add after the ganache is prepared",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 35,
+                "max": 35,
+                "unit": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 0.33,
+                "max": 0.33,
+                "unit": "cup"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "g3",
+        "name": "Wet ingredients",
+        "lines": [
+          {
+            "id": "i6",
+            "item": "Granulated sugar",
+            "brand": "Domino",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 150,
+                "max": 150,
+                "unit": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 0.75,
+                "max": 0.75,
+                "unit": "cup"
+              }
+            ]
+          },
+          {
+            "id": "i7",
+            "item": "Eggs",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "count",
+            "measures": [
+              {
+                "kind": "count",
+                "min": 3,
+                "max": 3,
+                "unit": "large"
+              }
+            ]
+          },
+          {
+            "id": "i8",
+            "item": "Date syrup",
+            "brand": "Date Lady",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 130,
+                "max": 130,
+                "unit": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 0.5625,
+                "max": 0.5625,
+                "unit": "cup"
+              }
+            ]
+          },
+          {
+            "id": "i9",
+            "item": "Vanilla bean paste",
+            "brand": "",
+            "prep_note": "",
+            "substitution_note": "can also use the same amount of vanilla extract",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 0.5,
+                "max": 0.5,
+                "unit": "tbsp"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "g4",
+        "name": "Dry ingredients",
+        "lines": [
+          {
+            "id": "i10",
+            "item": "All-purpose flour",
+            "brand": "King Arthur",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 60,
+                "max": 60,
+                "unit": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 0.5,
+                "max": 0.5,
+                "unit": "cup"
+              }
+            ]
+          },
+          {
+            "id": "i11",
+            "item": "Kosher salt",
+            "brand": "Diamond Crystal",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "volume",
+            "measures": [
+              {
+                "kind": "volume",
+                "min": 0.75,
+                "max": 0.75,
+                "unit": "tsp"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "g5",
+        "name": "Add-ins",
+        "lines": [
+          {
+            "id": "i12",
+            "item": "63% chocolate chips",
+            "brand": "Guittard",
+            "prep_note": "",
+            "substitution_note": "",
+            "optional": false,
+            "primary": "weight",
+            "measures": [
+              {
+                "kind": "weight",
+                "min": 120,
+                "max": 120,
+                "unit": "g"
+              },
+              {
+                "kind": "volume",
+                "min": 0.67,
+                "max": 0.67,
+                "unit": "cup"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "refs": [
+      {
+        "id": "r1",
+        "kind": "equipment",
+        "target": "e1",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r2",
+        "kind": "equipment",
+        "target": "e2",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r3",
+        "kind": "ingredient",
+        "target": "i1",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r4",
+        "kind": "equipment",
+        "target": "e3",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r5",
+        "kind": "ingredient",
+        "target": "i2",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r6",
+        "kind": "group",
+        "target": "g2",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r7",
+        "kind": "equipment",
+        "target": "e4",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r8",
+        "kind": "ingredient",
+        "target": "i4",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r9",
+        "kind": "ingredient",
+        "target": "i3",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r10",
+        "kind": "amount",
+        "target": "",
+        "fraction": 0,
+        "min": 1,
+        "max": 2,
+        "unit": "cup",
+        "convection": 0
+      },
+      {
+        "id": "r11",
+        "kind": "equipment",
+        "target": "e5",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r12",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 1,
+        "max": 2,
+        "unit": "minutes",
+        "convection": 0
+      },
+      {
+        "id": "r13",
+        "kind": "temperature",
+        "target": "",
+        "fraction": 0,
+        "min": 95,
+        "max": 115,
+        "unit": "F",
+        "convection": 0
+      },
+      {
+        "id": "r14",
+        "kind": "equipment",
+        "target": "e8",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r15",
+        "kind": "group",
+        "target": "g1",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r16",
+        "kind": "ingredient",
+        "target": "i5",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r17",
+        "kind": "group",
+        "target": "g4",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r18",
+        "kind": "equipment",
+        "target": "e9",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r19",
+        "kind": "equipment",
+        "target": "e6",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r20",
+        "kind": "ingredient",
+        "target": "i10",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r21",
+        "kind": "group",
+        "target": "g5",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r22",
+        "kind": "temperature",
+        "target": "",
+        "fraction": 0,
+        "min": 375,
+        "max": 375,
+        "unit": "F",
+        "convection": 360
+      },
+      {
+        "id": "r23",
+        "kind": "ingredient",
+        "target": "i6",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r24",
+        "kind": "ingredient",
+        "target": "i7",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r25",
+        "kind": "ingredient",
+        "target": "i8",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r26",
+        "kind": "ingredient",
+        "target": "i9",
+        "fraction": 1,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r27",
+        "kind": "group",
+        "target": "g3",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      },
+      {
+        "id": "r28",
+        "kind": "duration",
+        "target": "",
+        "fraction": 0,
+        "min": 27,
+        "max": 30,
+        "unit": "minutes",
+        "convection": 0
+      },
+      {
+        "id": "r29",
+        "kind": "equipment",
+        "target": "e7",
+        "fraction": 0,
+        "min": 0,
+        "max": 0,
+        "unit": "",
+        "convection": 0
+      }
+    ],
+    "method": [
+      {
+        "text": "Line {r1} with {r2}.",
+        "substeps": []
+      },
+      {
+        "text": "Heat up the {r3} then in a {r4} add the {r5}.",
+        "substeps": []
+      },
+      {
+        "text": "Make the {r6}.",
+        "substeps": [
+          "In a separate {r7}, combine the {r8} and {r9}.",
+          "Add {r10} of water to a {r11}, the {r7} should be able to sit on top of {r11} without requiring you to consistently hold it.",
+          "Put the {r11} in the stove, begin to heat {r10} of water. Put your {r7} on top of the {r11}. Begin to stir the {r8}-{r9} mixture.",
+          "As soon as the {r8} has completely melted and incorporated, take the {r7} off the heat. If you’re using a glass {r7}, it will retain more heat than steel or aluminum, take this off the stove {r12} earlier and continue to mix until melted and incorporated.",
+          "If you see a layer of oil begin to pool on the surface of the mixture, instantly take it off the heat. This is a sign the chocolate has been overheated and is releasing its cocoa butter. If you have a {r14}, the ideal temperature of this mixture while cooking is {r13}. If you exceed this, briefly take the {r7} off the heat and reduce your stove temperature."
+        ]
+      },
+      {
+        "text": "While {r6} is warm, add your {r15} to the {r6} along with the {r16}. This is called ‘blooming’ the {r16} and the {r5} enhances the {r8}. Mix to combine.",
+        "substeps": []
+      },
+      {
+        "text": "In a separate {r18}, mix together the {r17}.",
+        "substeps": [
+          "If you have a {r19}, sift in the {r20} rather than adding them directly. This helps avoid clumps."
+        ]
+      },
+      {
+        "text": "Mix the {r21} to the {r17}.",
+        "substeps": []
+      },
+      {
+        "text": "Preheat the oven to {r22}.",
+        "substeps": []
+      },
+      {
+        "text": "Mix the {r23} and {r24} in a separate {r18}. Then add the {r25} and {r26}.",
+        "substeps": []
+      },
+      {
+        "text": "Ensure your {r6} is room temperature, at most lukewarm. If so, **gradually** mix in the {r27}. If the {r6} is hot then you risk curdling the {r24} and ending up with a grainy batter. At this point you should have one {r18} with the {r6} (including {r27}) and one {r18} with the {r17}.",
+        "substeps": []
+      },
+      {
+        "text": "Gradually incorporate the {r17} into the {r27}. We want to minimize gluten formation so you should stop mixing as soon as there are just barely noticeable streaks of {r20}.",
+        "substeps": []
+      },
+      {
+        "text": "Bake {r28}, test for moist crumbs.",
+        "substeps": []
+      },
+      {
+        "text": "Let the brownies cool on a {r29} until room temperature or lukewarm. If not adding frosting, slice and serve.",
+        "substeps": []
+      }
+    ],
+    "missing": [
+      "yield",
+      "pan size"
+    ]
+  },
+  "parse_checks": {
+    "undefined_placeholders": [],
+    "unused_refs": [],
+    "bad_targets": [],
+    "stray_digits": [],
+    "two_volume_measures": []
+  },
+  "revisions": {
+    "beginner": {
+      "method": [
+        {
+          "text": "Line the {r1} with {r2}. Lining means laying paper in the pan so the brownies lift out easily later and cleanup is simpler.",
+          "substeps": [
+            "Cut a sheet of {r2} wide enough to cover the bottom and rise up the sides.",
+            "Press it into the corners so it lies flat, and leave some overhang on the edges to grab later."
+          ]
+        },
+        {
+          "text": "Heat the {r3} until it is hot, then in a {r4}, add the {r5}. Hot water helps the espresso powder dissolve. Espresso powder will not make the brownies taste like coffee. It just makes the chocolate taste deeper and richer.",
+          "substeps": []
+        },
+        {
+          "text": "Make the {r6}. A ganache is simply melted chocolate mixed with fat, and it forms the rich base of these brownies.",
+          "substeps": [
+            "In a separate {r7}, combine the {r8} and {r9}. The coconut oil helps the chocolate melt smoothly and gives it a glossy finish.",
+            "Add {r10} of water to a {r11}. The {r7} should rest on top of the {r11} without you needing to hold it, like a lid sitting on the rim. This setup is called a double boiler, and the gentle steam heats the bowl slowly so the chocolate does not scorch.",
+            "Place the {r11} on the stove over medium heat and bring the water to a gentle simmer, meaning small bubbles rise slowly. Set the {r7} on top and stir the {r8} and {r9} with a spatula as they melt.",
+            "Take the {r7} off the heat as soon as the chocolate is fully melted and the mixture is smooth. If your {r7} is glass, it holds heat longer than steel or aluminum, so lift it off about {r12} earlier and keep stirring until everything is melted and blended.",
+            "Watch the surface as you go. If you see a shiny layer of oil separating and pooling on top, the chocolate is overheated and its cocoa butter is splitting out, so remove the bowl from the heat right away. If you have a {r14}, a probe thermometer that reads the temperature of food, aim for a mixture temperature of {r13} while cooking. If it climbs above that, lift the {r7} off the heat briefly and turn down the stove."
+          ]
+        },
+        {
+          "text": "While the {r6} is still warm, add the {r15} and the {r16}. This is called blooming the cocoa. The warm liquid soaks into the dry cocoa powder, which deepens its color and flavor. Stir until no dry powder remains.",
+          "substeps": []
+        },
+        {
+          "text": "In a separate {r18}, mix together the {r17}. Whisk them so the ingredients are spread evenly.",
+          "substeps": [
+            "If you have a {r19}, sift the {r20} rather than dumping it straight in. Sifting pushes the flour through a fine mesh, which breaks up lumps so you do not find pockets of dry flour in the finished brownies."
+          ]
+        },
+        {
+          "text": "Stir the {r21} into the {r17} so they are spread evenly through the dry mixture.",
+          "substeps": []
+        },
+        {
+          "text": "Preheat the oven to {r22}. Preheating means letting the oven reach the right temperature before the pan goes in, so the brownies start baking right away. Use the convection number if your oven has a fan.",
+          "substeps": []
+        },
+        {
+          "text": "In another {r18}, mix the {r23} and {r24} together until they are blended into a smooth, slightly thick mixture. Then add the {r25} and {r26} and stir again.",
+          "substeps": []
+        },
+        {
+          "text": "Make sure the {r6} is at room temperature or at most lukewarm, meaning it feels barely warm against your wrist.",
+          "substeps": [
+            "If the {r6} is hot, let it cool for a few minutes and check again. Hot chocolate can scramble the eggs, which curdles them and leaves the batter grainy.",
+            "Once it is cool enough, add the {r27} to the {r6} a little at a time, stirring gently after each addition until smooth."
+          ]
+        },
+        {
+          "text": "You should now have one {r18} holding the chocolate mixture with the wet ingredients stirred in, and one {r18} holding the dry ingredients.",
+          "substeps": []
+        },
+        {
+          "text": "Add the {r17} to the chocolate and wet mixture a little at a time, folding gently. Folding means using a spatula to cut down through the batter, sweep along the bottom, and turn the mixture over.",
+          "substeps": [
+            "Stop as soon as you see just faint streaks of {r20} and no dry patches remain. Overmixing develops gluten, the stretchy protein in flour, which makes brownies tough and cakey instead of fudgy."
+          ]
+        },
+        {
+          "text": "Spread the batter into the {r1} and bake for {r28}. Check for doneness by inserting a toothpick into the center. It should come out with a few moist crumbs clinging to it, not wet batter.",
+          "substeps": []
+        },
+        {
+          "text": "Let the brownies cool on a {r29} until they are room temperature or lukewarm. Cooling lets them firm up so they slice cleanly.",
+          "substeps": [
+            "Lift the brownies out of the pan using the overhang of {r2} before slicing.",
+            "If you are not adding frosting, slice and serve."
+          ]
+        }
+      ],
+      "checks": {
+        "missing_refs": [],
+        "invented_refs": [],
+        "stray_digits": []
+      }
+    },
+    "expert": {
+      "method": [
+        {
+          "text": "Line {r1} with {r2}.",
+          "substeps": []
+        },
+        {
+          "text": "Heat the {r3}. In a {r4}, add the {r5}.",
+          "substeps": []
+        },
+        {
+          "text": "Make the {r6}.",
+          "substeps": [
+            "Combine {r8} and {r9} in a {r7}.",
+            "Add {r10} water to a {r11}; set {r7} on top so it rests without you holding it.",
+            "Heat the water to a gentle simmer and stir the {r8}-{r9} until fully melted and smooth.",
+            "Remove from heat immediately once melted. Glass {r7} retains more heat, so pull it {r12} earlier and keep stirring off the heat.",
+            "If oil pools on the surface, pull off heat instantly; the chocolate is overheated. With a {r14}, hold {r13}. If over, lift {r7} off heat and lower stove temperature."
+          ]
+        },
+        {
+          "text": "While {r6} is warm, add {r15} and {r16}. Mix to combine.",
+          "substeps": []
+        },
+        {
+          "text": "In a {r18}, whisk together {r17}. Sift {r20} through a {r19} if available.",
+          "substeps": []
+        },
+        {
+          "text": "Mix {r21} into {r17}.",
+          "substeps": []
+        },
+        {
+          "text": "Preheat the oven to {r22}.",
+          "substeps": []
+        },
+        {
+          "text": "In a separate {r18}, beat {r23} and {r24}. Add {r25} and {r26}.",
+          "substeps": []
+        },
+        {
+          "text": "Ensure {r6} is room temperature or lukewarm, then gradually mix in {r27}. Hot {r6} will curdle {r24} and leave the batter grainy.",
+          "substeps": []
+        },
+        {
+          "text": "Gradually fold {r17} into {r27}. Stop as soon as faint streaks of {r20} remain to minimize gluten.",
+          "substeps": []
+        },
+        {
+          "text": "Bake {r28}, until a tester shows moist crumbs.",
+          "substeps": []
+        },
+        {
+          "text": "Cool on {r29} to room temperature or lukewarm. If not frosting, slice and serve.",
+          "substeps": []
+        }
+      ],
+      "checks": {
+        "missing_refs": [],
+        "invented_refs": [],
+        "stray_digits": []
+      }
+    }
+  },
+  "metas": [
+    {
+      "seconds": 103.8,
+      "stop": "end_turn",
+      "in": 4704,
+      "out": 20527,
+      "thinking": 16335,
+      "cost": 0.0107339,
+      "truncated_first_try": {
+        "seconds": 83.0,
+        "stop": "max_tokens",
+        "in": 4704,
+        "out": 16000,
+        "thinking": 12963,
+        "cost": 0.0084704
+      },
+      "label": "parse"
+    },
+    {
+      "seconds": 30.7,
+      "stop": "end_turn",
+      "in": 2248,
+      "out": 5228,
+      "thinking": 3539,
+      "cost": 0.0028388,
+      "label": "beginner"
+    },
+    {
+      "seconds": 11.2,
+      "stop": "end_turn",
+      "in": 2236,
+      "out": 1904,
+      "thinking": 1223,
+      "cost": 0.0011756,
+      "label": "expert"
+    }
+  ],
+  "fanout_seconds": 30.7,
+  "total_cost": 0.014748299999999999
+}

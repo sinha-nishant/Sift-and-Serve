@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE — Publishing flow</title>
+<!-- PROTOTYPE, throwaway. Three variants of the Author's Publishing flow in the Admin area (/recipes/admin/new): ?variant=A|B|C.
+     Model calls are simulated with timers; durations shown are the real measured ones. Data = real parse + Revision output. -->
+<script src="tailwind-play.js"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { flour: '#FAFAF7', cocoa: '#3A2620', crumb: '#7A6A63', pistachio: '#6F8A4A', pistachioSoft: '#E6EDD9', butter: '#F7E7A8', berry: '#A8324A', berrySoft: '#F7E1E5', line: '#E7E3DF', sky: '#DCEBF5' },
+  fontFamily: { display: ['"Young Serif"', 'Georgia', 'serif'], body: ['Figtree', 'system-ui', 'sans-serif'] },
+}}};
+</script>
+<style>
+  body { font-family: Figtree, system-ui, sans-serif; }
+  .ref { border-radius: 6px; padding: 0 4px; margin: 0 1px; cursor: pointer; white-space: nowrap; }
+  .k-ingredient { background: #F7E7A8; } .k-group { background: #E6DDF7; } .k-equipment { background: #DCEBF5; }
+  .k-temperature { background: #F7E1E5; } .k-duration { background: #E6EDD9; } .k-amount { background: #ECE8E4; }
+  .ref.sel { outline: 2px solid #3A2620; }
+  .unlinked { text-decoration: underline wavy #A8324A; text-underline-offset: 3px; }
+  :focus-visible { outline: 2px solid #6F8A4A; outline-offset: 2px; }
+  @keyframes spin { to { transform: rotate(360deg); } } .spin { animation: spin 1s linear infinite; }
+  @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+</style>
+</head>
+<body class="bg-flour text-cocoa antialiased">
+<div id="app"></div><div id="bar"></div>
+<script>
+const D = /*DATA*/null;
+const R = D.recipe;
+const P = new URLSearchParams(location.search);
+const S = { variant: P.get('variant') || 'A', scale: 1, grams: true, level: 'hobbyist', phase: 'paste', step: 0,
+            speed: 10, failCheck: false, ov: { 0.5: {}, 2: {} }, done: {}, running: {}, t0: {}, resolved: {}, selRef: null,
+            photo: null, stale: false, revisionsWritten: false, lookupsApplied: false };
+/*HELPERS*/
+// ---------- guard + overrides on top of the Reader page's scaling helper ----------
+const _si = scaleInfo;
+scaleInfo = s => {
+  if (basePan && !RECT.find(p => p[0] === basePan.size)) return s === 1 ? { ok: true, size: '', name: basePan.name, count: 1, warn: false } : { ok: false, reason: 'Pick the pan size first.' };
+  const o = S.ov[s] || {}, over = o.pan || o.time || o.temp;
+  if (o.pan) { const p = RECT.find(x => x[0] === o.pan); return { ok: true, size: p[0], name: p[2], count: 1, warn: false, over: true }; }
+  const i = _si(s); if (over && i.ok) { i.warn = false; i.over = true; } return i;
+};
+const VARIANTS = { A: 'Everything on one page', B: 'Preview with checklist', C: 'Two-phase wizard' };
+const meta = l => (D.metas.find(m => m.label === l) || {}).seconds || 1;
+const allLines = () => R.groups.flatMap(g => g.lines);
+
+// ---------- pipeline (simulated) ----------
+const lookupNames = Object.keys(D.lookups);
+const STAGES = {
+  parse:    { label: 'Reading your recipe', sub: 'Ingredients, steps and every link between them', secs: D.parseLog ? D.parseLog.total : meta('parse'), after: [] },
+  lookup:   { label: 'Looking up weights', sub: lookupNames.map(n => n.toLowerCase()).join(', '), secs: Math.max(0, ...lookupNames.map(n => D.lookups[n].seconds)), after: ['parse'], skip: !lookupNames.length },
+  beginner: { label: 'Writing the Beginner version', sub: 'Plainer words, more detail', secs: meta('beginner'), after: ['parse'] },
+  expert:   { label: 'Writing the Expert version', sub: 'Short and direct', secs: meta('expert'), after: ['parse'], retry: D.tag === 'brownie' },
+  checks:   { label: 'Checking links and numbers', sub: 'Every amount, time and temperature must survive the rewrite', secs: 0.4, after: ['beginner', 'expert'] },
+  scales:   { label: 'Working out ½× and 2×', sub: 'Arithmetic only, no AI', secs: 0.2, after: ['checks', 'lookup'] },
+};
+let timer = null;
+function run(ids, then) {
+  ids.forEach(id => { delete S.done[id]; delete S.running[id]; if (STAGES[id].skip) S.done[id] = true; });
+  const start = performance.now();
+  clearInterval(timer);
+  timer = setInterval(() => {
+    const now = performance.now();
+    ids.forEach(id => {
+      const st = STAGES[id];
+      if (S.done[id]) return;
+      if (!S.running[id] && st.after.every(a => S.done[a] || !ids.includes(a) && (S.done[a] || STAGES[a].skip || !(a in STAGES)))) { S.running[id] = true; S.t0[id] = now; }
+      if (S.running[id] && (now - S.t0[id]) / 1000 * S.speed >= st.secs) { S.running[id] = false; S.done[id] = true; onStageDone(id); }
+    });
+    if (ids.every(id => S.done[id])) { clearInterval(timer); then(); }
+    render();
+  }, 100);
+}
+function onStageDone(id) {
+  if (id === 'lookup') applyLookups();
+  if (id === 'beginner' || id === 'expert') S.revisionsWritten = true;
+}
+function applyLookups() {
+  if (S.lookupsApplied) return; S.lookupsApplied = true;
+  allLines().forEach(l => { const k = D.lookups[l.item]; if (!k) return;
+    const has = Object.fromEntries(l.measures.map(m => [m.kind, m]));
+    if (k.reverse && has.weight && !has.volume) { const c = has.weight.min / k.g_per_cup; l.measures.push({ kind: 'volume', min: c, max: c, unit: 'cup', unit_plural: 'cups', approx: true, lookup: k }); }
+    if (!k.reverse && has.volume && !has.weight) { const cups = has.volume.min * ({ cup: 1, tbsp: 1 / 16, tsp: 1 / 48, ml: 1 / 236.6 }[has.volume.unit]); const w = Math.round(cups * k.g_per_cup); l.measures.push({ kind: 'weight', min: w, max: w, unit: 'g', unit_plural: 'g', lookup: k }); }
+  });
+}
+function stageRow(id, compact) {
+  const st = STAGES[id]; if (st.skip) return '';
+  const done = S.done[id], on = S.running[id];
+  const el = on ? Math.min(st.secs, (performance.now() - S.t0[id]) / 1000 * S.speed) : done ? st.secs : 0;
+  const icon = done ? `<span class="w-6 h-6 rounded-full bg-pistachio text-white grid place-items-center text-sm">✓</span>`
+    : on ? `<span class="w-6 h-6 rounded-full border-2 border-pistachio border-t-transparent spin" style="animation-delay:-${Math.round(performance.now() % 1000)}ms"></span>` : `<span class="w-6 h-6 rounded-full border-2 border-line"></span>`;
+  const retry = st.retry && done ? `<span class="text-xs text-crumb"> · one check failed, fixed on the automatic retry</span>` : '';
+  const detail = id === 'parse' && (on || done) && D.parseLog ? parseDetail(el, done) : '';
+  return compact
+    ? `<li class="flex items-center gap-2 text-sm ${done || on ? '' : 'text-crumb'}">${icon}<span>${st.label}</span></li>`
+    : `<li class="flex items-start gap-3 py-2.5">${icon}<div class="flex-1"><div class="font-semibold ${done || on ? '' : 'text-crumb'}">${st.label}</div>
+        <div class="text-sm text-crumb">${esc(st.sub)}${retry}</div>${detail}</div><span class="tabular-nums text-sm text-crumb">${on || done ? Math.round(el) + 's' : '~' + Math.round(st.secs) + 's'}</span></li>`;
+}
+function parseDetail(el, done) { // replays the recorded stream: Haiku's own progress summary, then counts as the JSON arrives
+  const L = D.parseLog, ev = L.events.filter(e => e[0] <= el), has = k => ev.some(e => e[1] === k);
+  const count = lab => ev.filter(e => new RegExp(`^${lab} \\d+ done$`).test(e[1])).length;
+  const textAt = (L.events.find(e => e[1] === 'block start: text') || [L.total])[0];
+  const phases = [['Thinking it through', el >= textAt, true], [`Ingredients${count('ingredient') ? ' · ' + count('ingredient') : ''}`, has('key refs'), has('key groups')],
+    [`Links to amounts, times and temperatures${count('ref') ? ' · ' + count('ref') : ''}`, has('key method'), has('key refs')], [`Steps${count('step') ? ' · ' + count('step') : ''}`, has('key missing'), has('key method')]];
+  let thought = '';
+  if (!done && el < textAt) { // the server collects Haiku's lines and publishes them every 5 s; the browser shows the latest batch
+    for (let k = Math.floor(el / 5); k >= 1 && !thought; k--) thought = L.thoughts.filter(x => x[0] >= (k - 1) * 5 && x[0] < k * 5).map(x => x[1]).join(' ');
+    thought = thought || 'Starting…';
+  }
+  return `<ul class="mt-2 space-y-0.5 text-sm">${phases.map(([l, fin, started]) => `<li class="flex items-center gap-2 ${started || fin ? '' : 'text-crumb/60'}"><span class="w-4 text-center ${fin ? 'text-pistachio' : ''}">${fin || done ? '✓' : started ? '•' : '·'}</span>${esc(l)}</li>`).join('')}</ul>
+    ${thought ? `<p class="mt-2 text-sm italic text-crumb border-l-2 border-line pl-3 leading-6">${esc(thought)}</p>` : ''}`;
+}
+const running = () => Object.keys(STAGES).some(id => S.running[id]) || timer && !Object.keys(STAGES).every(id => S.done[id] || STAGES[id].skip);
+
+// ---------- issues ----------
+function unlinkedMentions() {
+  const out = [];
+  Object.entries(D.methods).forEach(([lvl, steps]) => steps.forEach((s, i) => [s.text, ...s.substeps].forEach(t => {
+    const plain = t.replace(/\{r\d+\}/g, ' ');
+    allLines().forEach(l => { const words = [l.item.toLowerCase(), l.item.toLowerCase().split(' ').pop()].filter(w => w.length > 3);
+      for (const w of words) if (new RegExp(`\\b${w.replace(/[^a-z0-9 ]/g, '.')}\\b`, 'i').test(plain)) { out.push({ lvl, step: i + 1, word: w, line: l }); break; } });
+  })));
+  const seen = new Set(); return out.filter(o => { const k = o.lvl + o.step + o.word; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+function issues() {
+  const L = [], miss = R.missing || [];
+  if (!R.yield.quantity) L.push({ id: 'yield', sev: 'block', title: 'How much does this make?', body: 'Yield wasn\'t in your text. Readers see it, and scaling needs it.', form: 'yield' });
+  if (basePan && !basePan.size) L.push({ id: 'pansize', sev: 'block', title: 'Which pan size?', body: `Your text says "${basePan.name}" without a size. Scaling needs it.`, form: 'pansize' });
+  miss.filter(m => m.startsWith('equipment not in list')).forEach(m => { const tool = m.split(':')[1].trim();
+    L.push({ id: 'eq-' + tool, sev: 'warn', title: `"${tool}" isn't on your equipment list`, body: 'It stays as plain words in the step unless you add it to the list.', actions: [['Add to list', 'add'], ['Keep as plain words', 'keep']] }); });
+  if (S.lookupsApplied) allLines().forEach(l => l.measures.filter(m => m.lookup).forEach(m => L.push({ id: 'lk-' + l.id, sev: 'info',
+    title: `${l.item}: ${m.kind === 'weight' ? m.min + 'g' : '~' + fracText(m.min) + ' cup'} was looked up`,
+    body: `${esc(m.lookup.source)}${m.lookup.url ? ` · <a class="underline" href="${esc(m.lookup.url)}" target="_blank" rel="noopener">source</a>` : ''}. Used for ${m.kind === 'weight' ? 'the grams Readers see' : 'the cups shown when grams are off'}.`,
+    form: 'lookup', line: l, m, actions: [['Looks right', 'ok']] })));
+  if (S.revisionsWritten || S.phase === 'review') unlinkedMentions().forEach(u => L.push({ id: `ul-${u.lvl}-${u.step}-${u.word}`, sev: 'warn',
+    title: `"${u.word}" in ${u.lvl[0].toUpperCase() + u.lvl.slice(1)} step ${u.step} isn't linked`, body: `It reads like ${esc(u.line.item)} but won't scale or show an amount.`, actions: [[`Link to ${u.line.item}`, 'link'], ['Leave as words', 'keep']] }));
+  if (S.failCheck && S.revisionsWritten) L.push({ id: 'fail-expert', sev: 'block', title: 'The Expert version lost a link, even after the retry', body: 'Step 4 no longer mentions cocoa powder, so its amount would vanish for Expert Readers.', actions: [['Rewrite Expert', 'regen'], ['Show Hobbyist steps to Experts', 'fallback']] });
+  if (S.stale) L.push({ id: 'stale', sev: 'block', title: 'You changed the Hobbyist steps', body: 'Beginner and Expert were written from the old wording.', actions: [['Rewrite both versions', 'regen']] });
+  return L.map(i => ({ ...i, open: !S.resolved[i.id] }));
+}
+const blockers = () => issues().filter(i => i.open && i.sev === 'block');
+const SEV = { block: ['bg-berrySoft', 'text-berry', 'Must fix'], warn: ['bg-butter/60', 'text-cocoa', 'Check'], info: ['bg-sky', 'text-cocoa', 'FYI'] };
+function issueCard(i) {
+  const [bg, fg, tag] = SEV[i.sev];
+  if (!i.open) return `<li class="flex items-center gap-2 text-sm text-crumb py-1"><span class="text-pistachio">✓</span>${esc(i.title)}</li>`;
+  let form = '';
+  if (i.form === 'yield') form = `<div class="mt-2 flex gap-2"><input data-bind="yq" type="number" min="1" placeholder="30" class="w-20 rounded-lg ring-1 ring-line px-2 py-1"><input data-bind="yu" placeholder="pieces" class="w-32 rounded-lg ring-1 ring-line px-2 py-1"><button data-act="setyield" class="rounded-lg bg-cocoa text-flour px-3 text-sm font-semibold">Save</button></div>`;
+  if (i.form === 'pansize') form = `<div class="mt-2 flex gap-2 flex-wrap">${RECT.filter(p => p[2] === basePan.name || basePan.name === 'square pan' && p[2] === 'square pan').map(p => `<button data-act="pansize" data-v="${p[0]}" class="rounded-lg ring-1 ring-line bg-white px-3 py-1 text-sm font-semibold">${p[0]}</button>`).join('')}</div>`;
+  if (i.form === 'lookup') form = `<div class="mt-2 flex items-center gap-2 text-sm"><span class="text-crumb">Change to</span><input data-bind="lk" data-line="${i.line.id}" type="number" value="${i.m.kind === 'weight' ? i.m.min : Math.round(i.m.min * 100) / 100}" class="w-20 rounded-lg ring-1 ring-line px-2 py-1"><span>${i.m.kind === 'weight' ? 'g' : 'cup'}</span></div>`;
+  return `<li class="rounded-xl ${bg} ${fg} p-3"><div class="flex items-start gap-2"><span class="text-[11px] font-bold rounded px-1.5 py-0.5 bg-white/70 shrink-0 mt-0.5">${tag}</span>
+    <div class="flex-1"><div class="font-semibold">${esc(i.title)}</div><div class="text-sm opacity-90">${i.body}</div>${form}
+    ${i.actions ? `<div class="mt-2 flex flex-wrap gap-2">${i.actions.map(([l, a]) => `<button data-act="issue" data-id="${esc(i.id)}" data-a="${a}" class="rounded-lg bg-white ring-1 ring-line px-3 py-1 text-sm font-semibold text-cocoa">${esc(l)}</button>`).join('')}</div>` : ''}</div></div></li>`;
+}
+const issueList = (filter = () => true) => { const L = issues().filter(filter); return L.length ? `<ul class="space-y-2">${L.sort((a, b) => b.open - a.open).map(issueCard).join('')}</ul>` : `<p class="text-sm text-crumb">Nothing to check.</p>`; };
+
+// ---------- shared review pieces ----------
+function chipText(t, editable) { // References as coloured chips (their target is what they render); unlinked ingredient words underlined
+  const words = allLines().flatMap(l => [l.item.toLowerCase(), l.item.toLowerCase().split(' ').pop()]).filter(w => w.length > 3);
+  return t.split(/(\{r\d+\})/).map(seg => {
+    const m = seg.match(/^\{(r\d+)\}$/);
+    if (m) { const x = refs[m[1]], txt = refHTML(m[1], 'plain').replace(/<[^>]+>/g, '');
+      const tgt = x.kind === 'ingredient' ? `Ingredient: ${lines[x.target].item}${x.fraction !== 1 ? ` × ${x.fraction}` : ''}` : x.kind === 'group' ? `Group: ${groups[x.target].name}` : x.kind === 'equipment' ? `Equipment: ${equip[x.target].name}` : x.kind;
+      return `<span contenteditable="false" data-ref="${m[1]}" data-act="ref" data-v="${m[1]}" title="${esc(tgt)}" class="ref k-${x.kind} ${S.selRef === m[1] ? 'sel' : ''}">${esc(txt)}</span>`; }
+    let h = esc(seg); words.forEach(w => { h = h.replace(new RegExp(`\\b(${w.replace(/[^a-z0-9 ]/g, '.')})\\b`, 'gi'), '<span class="unlinked" title="Not linked to an ingredient">$1</span>'); });
+    return h;
+  }).join('');
+}
+function refEditor() {
+  const x = refs[S.selRef]; if (!x) return '';
+  const opts = x.kind === 'ingredient' ? allLines().map(l => [l.id, l.item]) : x.kind === 'group' ? R.groups.map(g => [g.id, g.name || 'All ingredients']) : x.kind === 'equipment' ? R.equipment.map(e => [e.id, e.name]) : null;
+  return `<div class="rounded-xl bg-white ring-1 ring-cocoa p-3 text-sm flex flex-wrap items-center gap-2"><span class="font-semibold">This link points to</span>
+    ${opts ? `<select data-bind="target" class="rounded-lg ring-1 ring-line px-2 py-1">${opts.map(([v, l]) => `<option value="${v}" ${v === x.target ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : `<span>${esc(refHTML(S.selRef, 'plain').replace(/<[^>]+>/g, ''))}</span><span class="text-crumb">(edit the value in Scales for overrides)</span>`}
+    ${x.kind === 'ingredient' ? `<label class="flex items-center gap-1">amount used <select data-bind="frac" class="rounded-lg ring-1 ring-line px-2 py-1">${[[1, 'all of it'], [0.5, 'half'], [0.25, 'a quarter'], [0.75, 'three-quarters']].map(([v, l]) => `<option value="${v}" ${v == x.fraction ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+    <button data-act="ref" data-v="" class="ml-auto text-crumb underline">Done</button></div>`;
+}
+function stepsHTML(level, editable) {
+  return `<ol class="space-y-3">${D.methods[level].map((s, i) => `<li class="grid grid-cols-[1.75rem_1fr] gap-2">
+    <span class="font-display text-lg text-pistachio leading-7">${i + 1}</span><div>
+    <p ${editable ? `contenteditable="true" data-edit="step" data-i="${i}" class="leading-7 rounded-md px-1 -mx-1 hover:bg-white focus:bg-white focus:outline-none focus:ring-1 focus:ring-line"` : 'class="leading-7"'}>${chipText(s.text)}</p>
+    ${s.substeps.length ? `<ol class="mt-1 space-y-1 border-l-2 border-line pl-3">${s.substeps.map((x, j) => `<li class="text-[15px] leading-6"><span class="text-crumb mr-1">${i + 1}.${j + 1}</span><span ${editable ? `contenteditable="true" data-edit="sub" data-i="${i}" data-j="${j}" class="focus:outline-none focus:bg-white"` : ''}>${chipText(x)}</span></li>`).join('')}</ol>` : ''}</div></li>`).join('')}</ol>`;
+}
+const legend = () => `<p class="text-xs text-crumb flex flex-wrap gap-x-3 gap-y-1">Links: ${[['ingredient', 'ingredient'], ['group', 'group'], ['equipment', 'equipment'], ['temperature', 'temperature'], ['duration', 'time'], ['amount', 'fixed amount']].map(([k, l]) => `<span class="ref k-${k}">${l}</span>`).join('')} <span class="unlinked">not linked</span> · click a link to change what it points to</p>`;
+function levelTabs() {
+  return `<div class="inline-flex rounded-full bg-white ring-1 ring-line p-1 text-sm">${[['hobbyist', 'Hobbyist (yours)'], ['beginner', 'Beginner'], ['expert', 'Expert']].map(([v, l]) =>
+    `<button data-act="level" data-v="${v}" class="px-3 py-1 rounded-full font-semibold ${S.level === v ? 'bg-cocoa text-flour' : ''}">${l}</button>`).join('')}</div>`;
+}
+function basicsForm() {
+  const f = (label, bind, val, ph = '', area) => `<label class="block"><span class="text-sm font-semibold">${label}</span>${area
+    ? `<textarea data-bind="${bind}" rows="3" placeholder="${ph}" class="mt-1 w-full rounded-xl ring-1 ring-line bg-white px-3 py-2">${esc(val)}</textarea>`
+    : `<input data-bind="${bind}" value="${esc(val)}" placeholder="${ph}" class="mt-1 w-full rounded-xl ring-1 ring-line bg-white px-3 py-2">`}</label>`;
+  return `<div class="grid sm:grid-cols-2 gap-3">${f('Title', 'title', R.title)}${f('Makes', 'yieldtxt', R.yield.quantity ? R.yield.quantity + ' ' + R.yield.unit : '', 'e.g. 30 pieces')}
+    <div class="sm:col-span-2">${f('Headnote (optional, hidden at Expert)', 'headnote', R.headnote || '', 'A few words about this recipe', true)}</div></div>
+    <div class="mt-4">${equipmentEditor()}</div>`;
+}
+const EQUIP_LIST = ['square pan', 'rectangular pan', 'half sheet pan', 'round pan', 'loaf pan', 'muffin tin', 'bundt pan', 'tube pan', 'springform pan',
+  'food scale', 'stand mixer', 'hand mixer', 'food thermometer', 'sieve', 'cooling rack', 'parchment paper'];
+const PAN_SIZES = { 'square pan': ['8×8', '9×9'], 'rectangular pan': ['9×13'], 'half sheet pan': ['13×18'], 'round pan': ['8"', '9"'], 'loaf pan': ['9×5'] };
+function equipUse(id) { // steps (any level) whose text links to this equipment
+  const n = []; Object.entries(D.methods).forEach(([lvl, steps]) => steps.forEach((s, i) => { if ([s.text, ...s.substeps].join(' ').match(/\{(r\d+)\}/g)?.some(m => { const x = refs[m.slice(1, -1)]; return x && x.kind === 'equipment' && x.target === id; })) n.push(`${lvl} step ${i + 1}`); }));
+  return n;
+}
+function equipmentEditor() {
+  const chips = R.equipment.map(e => { const used = equipUse(e.id), isPan = e === basePan || PAN_SIZES[e.name];
+    return `<li class="flex items-center gap-2 rounded-full ring-1 ring-line bg-white pl-3 pr-1 py-0.5 text-sm"><span>${esc(e.name)}</span>
+      ${isPan ? `<select data-bind="eqsize" data-id="${e.id}" class="rounded-md bg-flour px-1 py-0.5 text-sm"><option value="">size?</option>${(PAN_SIZES[e.name] || RECT.map(r => r[0])).map(sz => `<option ${e.size === sz ? 'selected' : ''}>${sz}</option>`).join('')}</select>` : ''}
+      ${e === basePan ? `<span class="text-xs text-crumb pr-2">the recipe's pan</span>` : `<button data-act="eqremove" data-v="${e.id}" ${used.length ? `disabled title="Linked in ${esc(used.join(', '))}. Edit those steps first."` : 'title="Remove"'} class="w-6 h-6 rounded-full ${used.length ? 'text-crumb/40 cursor-not-allowed' : 'hover:bg-berrySoft'}">×</button>`}</li>`; }).join('');
+  const avail = EQUIP_LIST.filter(n => !R.equipment.some(e => e.name === n));
+  return `<div class="text-sm font-semibold mb-1.5">Equipment</div><ul class="flex flex-wrap gap-2">${chips}</ul>
+    <div class="mt-2 flex flex-wrap items-center gap-2 text-sm"><select data-bind="eqadd" class="rounded-lg ring-1 ring-line bg-white px-2 py-1"><option value="">Add equipment…</option>${avail.map(n => `<option>${esc(n)}</option>`).join('')}<option value="__new">New item for the list…</option></select>
+    <span class="text-xs text-crumb">Only items on your equipment list. Bowls, pots and whisks stay plain words in the steps.</span></div>`;
+}
+function addEquipment(name) {
+  if (!EQUIP_LIST.includes(name)) EQUIP_LIST.push(name);
+  const id = 'e' + (Math.max(0, ...R.equipment.map(e => +e.id.slice(1))) + 1), e = { id, name, size: '', type: PAN_SIZES[name] ? 'rect_pan' : 'other' };
+  R.equipment.push(e); equip[id] = e;
+}
+function ingredientsEditor() {
+  return R.groups.map(g => `<div class="mb-4">${g.name ? `<h4 class="text-sm font-semibold text-pistachio mb-1">${esc(g.name)}</h4>` : ''}
+    <table class="w-full text-sm"><tbody>${g.lines.map(l => { const lk = l.measures.find(m => m.lookup);
+      return `<tr class="border-b border-line align-top"><td class="py-1.5 pr-3 w-44 font-semibold tabular-nums">${esc(lineAmount(l, 1))}${lk ? `<span title="${esc(lk.lookup.source)}" class="ml-1 text-[10px] font-bold rounded bg-sky px-1 align-middle">looked up</span>` : ''}</td>
+        <td class="py-1.5">${esc(itemName(l, 1))}${l.brand ? `<span class="text-crumb"> · ${esc(l.brand)}</span>` : ''}${l.prep_note ? `<span class="text-crumb">, ${esc(l.prep_note)}</span>` : ''}${l.substitution_note ? `<div class="text-xs text-crumb">Swap: ${esc(l.substitution_note)}</div>` : ''}</td>
+        <td class="py-1.5 text-right"><button data-act="editline" class="text-crumb underline text-xs">Edit</button></td></tr>`; }).join('')}</tbody></table></div>`).join('');
+}
+function scalesPanel(compact) {
+  const dur = R.refs.find(x => x.kind === 'duration' && x.min >= 10), temp = R.refs.find(x => x.kind === 'temperature' && x.min >= 250);
+  return `<div class="grid ${compact ? 'grid-cols-1' : 'sm:grid-cols-3'} gap-3">${[0.5, 1, 2].map(s => { const i = scaleInfo(s), o = S.ov[s] || {};
+    return `<div class="rounded-xl ring-1 ring-line bg-white p-3 ${i.ok ? '' : 'opacity-80'}"><div class="flex items-baseline justify-between"><span class="font-display text-2xl">${s === 0.5 ? '½' : s}×</span>
+      <span class="text-xs font-semibold ${!i.ok ? 'text-berry' : i.warn ? 'text-berry' : i.over ? 'text-pistachio' : 'text-crumb'}">${!i.ok ? 'Unavailable' : i.warn ? 'Pan changes: Readers see “not tested”' : i.over ? 'Your overrides: no warning' : s === 1 ? 'As written' : 'Same pan'}</span></div>
+      <div class="text-sm mt-1">${i.ok ? `Makes ${R.yield.quantity ? R.yield.quantity * s + ' ' + R.yield.unit : '?'} · ${i.count > 1 ? '2 × ' : ''}${i.size ? i.size + ' ' : ''}${i.name}${i.count > 1 ? 's' : ''}` : esc(i.reason)}</div>
+      ${s !== 1 ? `<details class="mt-2 text-sm" ${o.pan || o.time || o.temp ? 'open' : ''}><summary class="cursor-pointer text-crumb">Override pan, time or temperature</summary><div class="mt-2 space-y-1.5">
+        <label class="flex items-center justify-between gap-2">Pan <select data-bind="ovpan" data-s="${s}" class="rounded-lg ring-1 ring-line px-1 py-0.5"><option value="">Automatic</option>${RECT.map(p => `<option ${o.pan === p[0] ? 'selected' : ''}>${p[0]}</option>`).join('')}</select></label>
+        ${dur ? `<label class="flex items-center justify-between gap-2">Bake (min) <input data-bind="ovtime" data-s="${s}" value="${o.time || ''}" placeholder="${dur.min}–${dur.max}" class="w-20 rounded-lg ring-1 ring-line px-1 py-0.5"></label>` : ''}
+        ${temp ? `<label class="flex items-center justify-between gap-2">Oven (°F) <input data-bind="ovtemp" data-s="${s}" value="${o.temp || ''}" placeholder="${temp.min}" class="w-20 rounded-lg ring-1 ring-line px-1 py-0.5"></label>` : ''}</div></details>` : ''}
+      ${!compact && i.ok ? `<ul class="mt-2 text-xs text-crumb space-y-0.5">${allLines().slice(0, 5).map(l => `<li>${esc(lineAmount(l, s))} ${esc(itemName(l, s).toLowerCase())}</li>`).join('')}<li>…</li></ul>` : ''}</div>`; }).join('')}</div>`;
+}
+function photoField() {
+  return S.photo ? `<div class="flex items-center gap-3"><img src="${S.photo}" alt="" class="w-24 h-24 object-cover rounded-xl"><button data-act="nophoto" class="text-sm underline text-crumb">Remove</button></div>`
+    : `<label class="block rounded-xl border-2 border-dashed border-line p-5 text-center text-sm text-crumb cursor-pointer hover:bg-white">Add a photo (optional)<input data-bind="photo" type="file" accept="image/*" class="sr-only"></label>`;
+}
+function publishBtn(cls = '') {
+  const b = blockers().length, busy = running();
+  return `<button data-act="publish" ${b || busy ? 'disabled' : ''} class="rounded-full px-6 py-2.5 font-semibold ${b || busy ? 'bg-line text-crumb cursor-not-allowed' : 'bg-pistachio text-white'} ${cls}">Publish</button>
+    ${busy ? `<span class="text-sm text-crumb">Still working…</span>` : b ? `<span class="text-sm text-berry">${b} thing${b > 1 ? 's' : ''} to fix first</span>` : ''}`;
+}
+const draftNote = () => S.done.parse ? `<span class="text-xs text-crumb">Draft saved ${S.revisionsWritten ? 'with all versions' : 'after reading'} · safe to close this tab</span>` : '';
+function header() {
+  return `<header class="border-b border-line bg-white"><div class="max-w-6xl mx-auto px-5 h-14 flex items-center gap-4"><span class="font-display text-lg">Recipes</span><span class="text-sm text-crumb">Admin</span>
+    <span class="text-sm font-semibold">New recipe</span><span class="ml-auto text-sm text-crumb">Signed in as the Author</span></div></header>`;
+}
+function pasteScreen(btn) {
+  return `<main class="max-w-3xl mx-auto px-5 py-8"><h1 class="font-display text-3xl">New recipe</h1><p class="text-crumb mt-1">Paste the recipe as you'd write it. Ingredients, steps, notes, all of it.</p>
+    <textarea data-bind="raw" rows="16" class="mt-4 w-full rounded-2xl ring-1 ring-line bg-white p-4 font-mono text-sm leading-6">${esc(D.raw)}</textarea>
+    <div class="mt-4 flex items-center gap-3"><button data-act="start" class="rounded-full bg-cocoa text-flour px-6 py-2.5 font-semibold">${btn}</button>
+    <span class="text-sm text-crumb">${btn === 'Read my recipe' ? 'Takes about a minute.' : 'Takes about 1–2 minutes. You can leave this page; the draft is saved as it goes.'}</span></div></main>`;
+}
+const published = () => `<main class="max-w-xl mx-auto px-5 py-20 text-center"><div class="text-5xl">✓</div><h1 class="font-display text-3xl mt-3">Published</h1>
+  <p class="text-crumb mt-2">${esc(R.title)} is live at /recipes/${R.title.toLowerCase().normalize('NFD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')}</p>
+  <div class="mt-6 flex justify-center gap-3"><a href="#" class="rounded-full bg-cocoa text-flour px-5 py-2 font-semibold">View recipe</a><button data-act="restart" class="rounded-full ring-1 ring-line px-5 py-2 font-semibold">Start over</button></div></main>`;
+
+// ---------- Variant A: everything on one page ----------
+function VariantA() {
+  if (S.phase === 'paste') return pasteScreen('Publish');
+  if (S.phase === 'published') return published();
+  const ids = Object.keys(STAGES).filter(id => !STAGES[id].skip), done = ids.filter(id => S.done[id]).length;
+  const progress = `<div class="sticky top-0 z-10 bg-flour/95 backdrop-blur border-b border-line"><div class="max-w-4xl mx-auto px-5 py-3">
+    <div class="flex items-center justify-between text-sm"><span class="font-semibold">${done < ids.length ? STAGES[ids.find(id => !S.done[id])].label + '…' : 'Ready to review'}</span><span class="text-crumb">${done} of ${ids.length} · ${draftNote()}</span></div>
+    <div class="mt-2 flex gap-1">${ids.map(id => `<div title="${STAGES[id].label}" class="h-1.5 flex-1 rounded-full ${S.done[id] ? 'bg-pistachio' : S.running[id] ? 'bg-pistachio/40' : 'bg-line'}"></div>`).join('')}</div></div></div>`;
+  if (!S.done.parse) return progress + `<main class="max-w-4xl mx-auto px-5 py-8"><ul class="divide-y divide-line">${ids.map(id => stageRow(id)).join('')}</ul></main>`;
+  const sec = (t, body, extra = '') => `<section class="mt-8"><div class="flex flex-wrap items-center justify-between gap-2 mb-3"><h2 class="font-display text-2xl">${t}</h2>${extra}</div>${body}</section>`;
+  return progress + `<main class="max-w-4xl mx-auto px-5 pb-32">
+    ${sec('To check', issueList())}
+    ${sec('Basics', basicsForm())}
+    ${sec('Photo', photoField())}
+    ${sec('Ingredients', ingredientsEditor())}
+    ${sec('Method', `${S.selRef ? `<div class="mb-3">${refEditor()}</div>` : ''}${S.level !== 'hobbyist' && !S.done[S.level] ? `<p class="text-crumb">Writing this version… <ul>${stageRow(S.level, true)}</ul></p>` : stepsHTML(S.level, S.level === 'hobbyist')}<div class="mt-3">${legend()}</div>`,
+        levelTabs() + (S.revisionsWritten ? `<button data-act="regen" class="text-sm underline text-crumb">Rewrite Beginner and Expert</button>` : ''))}
+    ${sec('Scales', S.done.scales ? scalesPanel() : `<p class="text-crumb text-sm">Worked out after the versions are written.</p>`)}
+  </main><div class="fixed bottom-0 inset-x-0 bg-white border-t border-line"><div class="max-w-4xl mx-auto px-5 py-3 flex items-center gap-3">${publishBtn()}<span class="ml-auto">${draftNote()}</span></div></div>`;
+}
+
+// ---------- Variant B: Reader preview with a checklist beside it ----------
+function VariantB() {
+  if (S.phase === 'paste') return pasteScreen('Publish');
+  if (S.phase === 'published') return published();
+  const ids = Object.keys(STAGES).filter(id => !STAGES[id].skip);
+  if (!ids.every(id => S.done[id])) return `<main class="max-w-lg mx-auto px-5 py-16"><h1 class="font-display text-3xl">Publishing ${esc(R.title)}</h1>
+    <p class="text-crumb mt-1">About 1–2 minutes. You can close this tab; we'll keep going and save a draft.</p>
+    <ul class="mt-6 rounded-2xl bg-white ring-1 ring-line px-4 divide-y divide-line">${ids.map(id => stageRow(id)).join('')}</ul><p class="mt-3">${draftNote()}</p></main>`;
+  const i = scaleInfo(S.scale);
+  const preview = `<article class="rounded-3xl bg-white ring-1 ring-line p-6">
+    <div class="flex flex-wrap items-center gap-3 justify-between mb-4"><span class="text-xs font-bold text-crumb">Reader preview</span>${levelTabs()}
+      <div class="inline-flex rounded-full ring-1 ring-line p-1 text-sm">${[0.5, 1, 2].map(s => { const k = scaleInfo(s); return `<button data-act="scale" data-v="${s}" ${k.ok ? '' : `disabled title="${esc(k.reason)}"`} class="px-3 py-1 rounded-full font-semibold ${S.scale === s ? 'bg-cocoa text-flour' : k.ok ? '' : 'text-crumb/50 line-through'}">${s === 0.5 ? '½' : s}×</button>`; }).join('')}</div></div>
+    ${S.photo ? `<img src="${S.photo}" alt="" class="w-full aspect-[4/3] object-cover rounded-2xl mb-4">` : ''}
+    <h1 class="font-display text-4xl">${esc(R.title)}</h1>${S.level !== 'expert' && R.headnote ? `<p class="mt-2 text-crumb">${esc(R.headnote)}</p>` : ''}
+    <p class="mt-2 text-sm">Makes <b>${R.yield.quantity ? R.yield.quantity * S.scale + ' ' + R.yield.unit : '<span class="text-berry">?</span>'}</b> · Pan <b>${i.ok ? esc(panText()) : '?'}</b></p>
+    ${i.warn ? `<div class="mt-3 rounded-xl bg-berrySoft text-berry px-3 py-2 text-sm"><b>Not tested at this size.</b> Readers see this warning.</div>` : ''}
+    <h2 class="font-display text-xl mt-6 mb-2">Ingredients</h2><ul class="space-y-1 text-sm">${allLines().map(l => `<li class="grid grid-cols-[10rem_1fr] gap-2"><b class="tabular-nums">${esc(lineAmount(l))}</b><span>${esc(itemName(l))}${l.measures.some(m => m.lookup) ? ` <span class="text-[10px] font-bold rounded bg-sky px-1">looked up</span>` : ''}</span></li>`).join('')}</ul>
+    <h2 class="font-display text-xl mt-6 mb-2">Method</h2>${S.selRef ? `<div class="mb-3">${refEditor()}</div>` : ''}${stepsHTML(S.level, S.level === 'hobbyist')}<div class="mt-4">${legend()}</div></article>`;
+  const side = `<aside class="lg:sticky lg:top-4 space-y-5"><div><h2 class="font-display text-xl mb-2">Before you publish</h2>${issueList()}</div>
+    <div><h3 class="font-semibold mb-2">Scales</h3>${scalesPanel(true)}</div><div><h3 class="font-semibold mb-2">Photo</h3>${photoField()}</div>
+    <div class="flex flex-wrap items-center gap-3">${publishBtn()}</div>${S.revisionsWritten ? `<button data-act="regen" class="text-sm underline text-crumb">Rewrite Beginner and Expert</button>` : ''}<p>${draftNote()}</p></aside>`;
+  return `<main class="max-w-6xl mx-auto px-5 py-6 pb-24 lg:grid lg:grid-cols-[1fr_360px] lg:gap-8">${preview}<div class="mt-6 lg:mt-0">${side}</div></main>`;
+}
+
+// ---------- Variant C: two-phase wizard (check the parse before any versions are written) ----------
+const CSTEPS = ['Paste', 'Check the reading', 'Compare versions', 'Scales', 'Photo & publish'];
+function VariantC() {
+  if (S.phase === 'published') return published();
+  const stepper = `<nav class="max-w-4xl mx-auto px-5 pt-6"><ol class="flex flex-wrap gap-x-5 gap-y-1 text-sm">${CSTEPS.map((l, n) => `<li class="${n === S.step ? 'font-semibold' : n < S.step ? 'text-pistachio' : 'text-crumb'}">${n < S.step ? '✓' : n + 1}. ${l}</li>`).join('')}</ol></nav>`;
+  if (S.step === 0) return stepper + pasteScreen('Read my recipe');
+  const nav = (ok, label = 'Next', why = '') => `<div class="mt-8 flex items-center gap-3"><button data-act="cback" class="rounded-full ring-1 ring-line px-5 py-2 font-semibold">Back</button>
+    <button data-act="cnext" ${ok ? '' : 'disabled'} class="rounded-full px-6 py-2 font-semibold ${ok ? 'bg-cocoa text-flour' : 'bg-line text-crumb cursor-not-allowed'}">${label}</button><span class="text-sm text-crumb">${ok ? '' : why}</span><span class="ml-auto">${draftNote()}</span></div>`;
+  let body = '';
+  if (S.step === 1) {
+    if (!S.done.parse || !S.done.lookup && !STAGES.lookup.skip) body = `<ul class="mt-6 rounded-2xl bg-white ring-1 ring-line px-4 divide-y divide-line">${['parse', 'lookup'].map(id => stageRow(id)).join('')}</ul>`;
+    else { const b = issues().filter(i => i.open && i.sev === 'block' && !i.id.startsWith('fail') && i.id !== 'stale').length;
+      body = `<div class="mt-6 grid lg:grid-cols-[1fr_320px] gap-8"><div><h2 class="font-display text-2xl mb-3">What I read</h2>${basicsForm()}<h3 class="font-display text-xl mt-6 mb-2">Ingredients</h3>${ingredientsEditor()}
+        <h3 class="font-display text-xl mt-6 mb-2">Your steps</h3>${S.selRef ? `<div class="mb-3">${refEditor()}</div>` : ''}${stepsHTML('hobbyist', true)}<div class="mt-3">${legend()}</div></div>
+        <aside><h3 class="font-semibold mb-2">To check</h3>${issueList(i => !i.id.startsWith('ul-') || i.id.startsWith('ul-hobbyist'))}</aside></div>
+        ${nav(!b, 'Write Beginner and Expert versions', 'Fix the items marked “Must fix” first.')}`; }
+  }
+  if (S.step === 2) {
+    if (!['beginner', 'expert', 'checks'].every(id => S.done[id])) body = `<ul class="mt-6 rounded-2xl bg-white ring-1 ring-line px-4 divide-y divide-line">${['beginner', 'expert', 'checks'].map(id => stageRow(id)).join('')}</ul>`;
+    else body = `<div class="mt-6">${issueList(i => i.id.startsWith('fail') || i.id.startsWith('ul-b') || i.id.startsWith('ul-e'))}</div>${S.selRef ? `<div class="mt-3">${refEditor()}</div>` : ''}
+      <div class="mt-6 grid lg:grid-cols-3 gap-5">${[['beginner', 'Beginner'], ['hobbyist', 'Hobbyist (yours)'], ['expert', 'Expert']].map(([v, l]) => `<div class="rounded-2xl bg-white ring-1 ring-line p-4"><h3 class="font-display text-xl mb-3">${l}</h3>${stepsHTML(v, false)}
+        ${v !== 'hobbyist' ? `<button data-act="regen1" data-v="${v}" class="mt-3 text-sm underline text-crumb">Rewrite ${l}</button>` : ''}</div>`).join('')}</div><div class="mt-3">${legend()}</div>
+      ${nav(!blockers().length, 'Next', 'Fix the items marked “Must fix” first.')}`;
+  }
+  if (S.step === 3) body = `<div class="mt-6"><h2 class="font-display text-2xl mb-3">Scales</h2><p class="text-crumb mb-4">Worked out by arithmetic. Override anything you've actually tested.</p>${scalesPanel()}</div>${nav(true)}`;
+  if (S.step === 4) body = `<div class="mt-6 max-w-xl"><h2 class="font-display text-2xl mb-3">Photo</h2>${photoField()}<div class="mt-8 flex flex-wrap items-center gap-3">${publishBtn()}</div></div>
+    <div class="mt-6"><button data-act="cback" class="rounded-full ring-1 ring-line px-5 py-2 font-semibold">Back</button></div>`;
+  return stepper + `<main class="max-w-6xl mx-auto px-5 pb-24"><h1 class="font-display text-3xl mt-4">${esc(R.title)}</h1>${body}</main>`;
+}
+
+// ---------- prototype switcher (not part of the design) ----------
+function bar() {
+  const btn = (act, label, on) => `<button data-act="${act}" class="px-2.5 py-1 rounded-md text-xs font-semibold ${on ? 'bg-yellow-300 text-black' : 'bg-white/10 hover:bg-white/20'}">${label}</button>`;
+  return `<div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-black text-white rounded-xl shadow-2xl px-3 py-2 flex items-center gap-2 font-mono text-xs">
+    <button data-act="prev" aria-label="Previous variant" class="px-2 text-lg">‹</button><span class="min-w-[14rem] text-center">${S.variant} — ${VARIANTS[S.variant]}</span>
+    <button data-act="next" aria-label="Next variant" class="px-2 text-lg">›</button><span class="w-px h-5 bg-white/30"></span>
+    ${btn('speed', S.speed === 10 ? 'Sim 10× faster' : 'Real time', S.speed === 1)}${btn('fail', 'Check fails after retry', S.failCheck)}</div>`;
+}
+function render() {
+  const ae = document.activeElement; if (ae && ae.closest && ae.closest('[contenteditable="true"], input, textarea') && running()) { document.getElementById('bar').innerHTML = bar(); return; }
+  document.getElementById('app').innerHTML = header() + { A: VariantA, B: VariantB, C: VariantC }[S.variant]();
+  document.getElementById('bar').innerHTML = bar();
+}
+function reset() { clearInterval(timer); timer = null; Object.assign(S, { phase: 'paste', step: 0, done: {}, running: {}, resolved: {}, selRef: null, stale: false, revisionsWritten: false, level: 'hobbyist', scale: 1 }); }
+function serialize(el) { return [...el.childNodes].map(n => n.nodeType === 3 ? n.textContent : n.dataset && n.dataset.ref ? `{${n.dataset.ref}}` : n.textContent).join('').replace(/\s+/g, ' ').trim(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act, v = b.dataset.v, keys = Object.keys(VARIANTS);
+  if (a === 'next' || a === 'prev') { S.variant = keys[(keys.indexOf(S.variant) + (a === 'next' ? 1 : keys.length - 1)) % keys.length]; reset(); }
+  if (a === 'speed') S.speed = S.speed === 10 ? 1 : 10;
+  if (a === 'fail') S.failCheck = !S.failCheck;
+  if (a === 'start') { if (S.variant === 'C') { S.step = 1; run(['parse', 'lookup'], () => {}); } else { S.phase = 'running'; run(Object.keys(STAGES), () => { S.phase = 'review'; }); } }
+  if (a === 'cnext') { if (S.step === 1) { S.step = 2; delete S.resolved.stale; S.stale = false; run(['beginner', 'expert', 'checks', 'scales'], () => {}); } else S.step++; }
+  if (a === 'cback') S.step = Math.max(0, S.step - 1);
+  if (a === 'level') S.level = v; if (a === 'scale') S.scale = +v;
+  if (a === 'ref') S.selRef = v || null;
+  if (a === 'pansize') { basePan.size = v; }
+  if (a === 'setyield') { const q = +document.querySelector('[data-bind="yq"]').value, u = document.querySelector('[data-bind="yu"]').value.trim(); if (q && u) R.yield = { quantity: q, unit: u }; }
+  if (a === 'issue') { const id = b.dataset.id, act = b.dataset.a;
+    if (act === 'regen') { S.resolved[id] = true; S.stale = false; S.failCheck = false; S.revisionsWritten = false; run(['beginner', 'expert', 'checks'], () => {}); }
+    else if (act === 'fallback') { D.methods.expert = D.methods.hobbyist; S.resolved[id] = true; }
+    else { if (id.startsWith('eq-') && act === 'add') addEquipment(id.slice(3)); S.resolved[id] = true; } }
+  if (a === 'regen') { S.stale = false; S.revisionsWritten = false; run(['beginner', 'expert', 'checks'], () => {}); }
+  if (a === 'regen1') run([v, 'checks'], () => {});
+  if (a === 'nophoto') S.photo = null;
+  if (a === 'eqremove') { R.equipment = R.equipment.filter(e => e.id !== v); }
+  if (a === 'editline') alert('PROTOTYPE: opens an inline form for amount, item, brand, prep note and swap note.');
+  if (a === 'publish') S.phase = 'published';
+  if (a === 'restart') reset();
+  render();
+});
+document.addEventListener('change', e => { const t = e.target, k = t.dataset.bind; if (!k) return;
+  if (k === 'target') refs[S.selRef].target = t.value;
+  if (k === 'frac') refs[S.selRef].fraction = +t.value;
+  if (k === 'title') R.title = t.value; if (k === 'headnote') R.headnote = t.value;
+  if (k === 'yieldtxt') { const m = t.value.match(/^\s*(\d+)\s+(.+)$/); if (m) R.yield = { quantity: +m[1], unit: m[2] }; }
+  if (k === 'ovpan') S.ov[t.dataset.s].pan = t.value; if (k === 'ovtime') S.ov[t.dataset.s].time = t.value; if (k === 'ovtemp') S.ov[t.dataset.s].temp = t.value;
+  if (k === 'lk') { const l = lines[t.dataset.line], m = l.measures.find(x => x.lookup); m.min = m.max = +t.value; S.resolved['lk-' + l.id] = true; }
+  if (k === 'photo' && t.files[0]) S.photo = URL.createObjectURL(t.files[0]);
+  if (k === 'raw') D.raw = t.value;
+  if (k === 'eqsize') { equip[t.dataset.id].size = t.value; }
+  if (k === 'eqadd' && t.value) { const name = t.value === '__new' ? (prompt('Name of the new equipment (it joins your list for every recipe):') || '').trim().toLowerCase() : t.value; if (name) addEquipment(name); }
+  render();
+});
+document.addEventListener('focusout', e => { const t = e.target; if (!t.dataset || !t.dataset.edit) return;
+  const st = D.methods.hobbyist[+t.dataset.i], val = serialize(t);
+  if (t.dataset.edit === 'step' && val !== st.text) { st.text = val; S.stale = S.revisionsWritten; }
+  if (t.dataset.edit === 'sub' && val !== st.substeps[+t.dataset.j]) { st.substeps[+t.dataset.j] = val; S.stale = S.revisionsWritten; }
+  setTimeout(render, 0);
+});
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') document.querySelector(`[data-act="${e.key === 'ArrowRight' ? 'next' : 'prev'}"]`)?.click();
+});
+render();
+</script>
+</body>
+</html>

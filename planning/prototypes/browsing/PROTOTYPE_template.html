@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE — Recipes home page (/recipes)</title>
+<!-- PROTOTYPE, throwaway (ticket 22). Three structurally different variants of the Reader home page at /recipes,
+     on one page: ?variant=A|B|C. A = photo grid, B = contents page, C = search index. Built by PROTOTYPE_build.py. -->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="tailwind-play.js"></script>
+<script>
+tailwind.config = { theme: { extend: {
+  colors: { flour: '#FAFAF7', cocoa: '#3A2620', crumb: '#7A6A63', pistachio: '#6F8A4A', pistachioSoft: '#E6EDD9', butter: '#F7E7A8', berry: '#A8324A', berrySoft: '#F7E1E5', line: '#E7E3DF' },
+  fontFamily: { display: ['"Young Serif"', 'serif'], body: ['Figtree', 'system-ui', 'sans-serif'] },
+}}};
+</script>
+<style>
+  body { font-family: Figtree, system-ui, sans-serif; }
+  :focus-visible { outline: 2px solid #6F8A4A; outline-offset: 2px; }
+  .leader { flex: 1; min-width: 1.5rem; border-bottom: 2px dotted #E7E3DF; transform: translateY(-0.3em); }
+  .noscroll::-webkit-scrollbar { display: none; } .noscroll { scrollbar-width: none; }
+  mark { background: linear-gradient(transparent 55%, #F7E7A8 55%); color: inherit; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
+</style>
+</head>
+<body class="bg-flour text-cocoa antialiased">
+<div id="app"></div>
+<div id="bar"></div>
+<script>
+const ALL = /*DATA*/null;
+const TODAY = new Date('2026-12-06');
+const P = new URLSearchParams(location.search);
+const S = { variant: P.get('variant') || 'A', frame: P.get('frame') === '1', mobile: P.get('mobile') === '1',
+            author: P.get('author') === '1', photos: P.get('photos') || 'mixed',
+            sort: 'newest', cat: 'All', q: '', tags: new Set(), group: 'category', filtersOpen: false };
+const VARIANTS = { A: 'Photo grid', B: 'Contents page', C: 'Search index' };
+const PHOTO_MODES = ['mixed', 'none', 'all'];
+
+// ---------- data helpers ----------
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const recipes = () => ALL.map(r => ({ ...r, photo: S.photos === 'none' ? null : S.photos === 'all' && !r.photo ? ['#cbb59a', '#7a6a63'] : r.photo }));
+const CATS = [...new Set(ALL.map(r => r.category))].sort();
+const TAGS = [...new Set(ALL.flatMap(r => r.tags))].sort();
+const bake = r => `${r.bake[0]}–${r.bake[1]} min`;
+const isNew = r => (TODAY - new Date(r.added)) / 864e5 <= 14;
+const sortKey = r => r.title.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const sorted = list => [...list].sort((a, b) => S.sort === 'az' ? sortKey(a).localeCompare(sortKey(b)) : b.added.localeCompare(a.added));
+const monthName = d => new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const photoBlock = (r, cls, label = true) => r.photo
+  ? `<div class="${cls}" style="background:radial-gradient(circle at 30% 30%, ${r.photo[0]}, ${r.photo[1]})" role="img" aria-label="Photo of ${esc(r.title)}"></div>`
+  : `<div class="${cls} bg-pistachioSoft grid place-items-center text-pistachio">${label ? `<span class="font-display text-sm px-3 text-center">${esc(r.category)}</span>` : ''}</div>`;
+const newBadge = r => isNew(r) ? `<span class="inline-block font-body rounded-full bg-butter text-cocoa text-xs font-semibold px-2 py-0.5 align-middle">New</span>` : '';
+const seg = (act, opts, cur) => `<div class="inline-flex rounded-full ring-1 ring-line bg-white p-0.5 text-sm" role="group">${opts.map(([v, l]) =>
+  `<button data-act="${act}" data-v="${v}" aria-pressed="${cur === v}" class="px-3 py-1 rounded-full font-semibold ${cur === v ? 'bg-cocoa text-flour' : 'text-crumb hover:text-cocoa'}">${l}</button>`).join('')}</div>`;
+const sortControl = () => seg('sort', [['newest', 'Newest'], ['az', 'A–Z']], S.sort);
+
+function siteHeader(wide) {
+  return `<header class="${wide} mx-auto px-5 pt-8 sm:pt-12 flex items-end justify-between gap-4">
+    <div><a href="?variant=${S.variant}" class="font-display text-4xl sm:text-5xl leading-none">Recipes</a>
+      <p class="mt-2 text-crumb">What I bake at home, written so you can bake it too.</p></div>
+    ${S.author ? `<a href="#admin-new" class="shrink-0 rounded-full bg-pistachio text-white text-sm font-semibold px-4 py-2">New recipe</a>` : ''}</header>`;
+}
+
+// ---------- Variant A: photo grid with category chips ----------
+function VariantA() {
+  const list = sorted(recipes().filter(r => S.cat === 'All' || r.category === S.cat));
+  const count = c => c === 'All' ? ALL.length : ALL.filter(r => r.category === c).length;
+  const chip = c => `<button data-act="cat" data-v="${esc(c)}" aria-pressed="${S.cat === c}" class="shrink-0 rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 ${S.cat === c ? 'bg-cocoa text-flour ring-cocoa' : 'bg-white ring-line text-cocoa hover:ring-crumb'}">${esc(c)} <span class="${S.cat === c ? 'text-flour/70' : 'text-crumb'} font-normal">${count(c)}</span></button>`;
+  const card = r => `<li><a href="${r.link}" class="group block">
+      ${photoBlock(r, 'aspect-[4/3] rounded-2xl ring-1 ring-black/5')}
+      <h2 class="mt-2.5 font-display text-lg sm:text-xl leading-snug group-hover:underline decoration-pistachio underline-offset-4">${esc(r.title)} ${newBadge(r)}</h2>
+      <p class="mt-1 text-sm text-crumb">Makes ${esc(r.yield)}</p>
+      <p class="text-sm text-crumb">Bake ${bake(r)}</p></a></li>`;
+  return `${siteHeader('max-w-6xl')}
+  <main class="max-w-6xl mx-auto px-5 pb-40">
+    <div class="mt-8 flex flex-col sm:flex-row sm:items-center gap-3 sm:justify-between">
+      <div class="noscroll -mx-5 px-5 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto" aria-label="Categories">${['All', ...CATS].map(chip).join('')}</div>
+      <div class="shrink-0">${sortControl()}</div></div>
+    <ul class="mt-6 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6 sm:gap-y-10">${list.map(card).join('')}</ul>
+  </main>`;
+}
+
+// ---------- Variant B: contents page — dense text, grouped ----------
+function VariantB() {
+  const rs = recipes();
+  let groups;
+  if (S.group === 'category') groups = CATS.map(c => [c, sorted(rs.filter(r => r.category === c))]);
+  else if (S.group === 'az') { const m = {}; sorted(rs).forEach(r => (m[sortKey(r)[0].toUpperCase()] ??= []).push(r)); groups = Object.entries(m); }
+  else { const m = {}; sorted(rs).forEach(r => (m[monthName(r.added)] ??= []).push(r)); groups = Object.entries(m); }
+  const row = r => `<li><a href="${r.link}" class="group block py-2.5 sm:py-2">
+      <span class="flex items-baseline gap-3">
+        <span class="font-semibold text-lg leading-snug group-hover:underline decoration-pistachio underline-offset-4">${esc(r.title)}</span>${newBadge(r)}
+        <span class="leader hidden sm:block"></span>
+        <span class="hidden sm:inline text-sm text-crumb tabular-nums whitespace-nowrap">${esc(r.yield)}</span>
+        <span class="hidden sm:inline text-sm text-crumb tabular-nums whitespace-nowrap w-28 text-right">${bake(r)}</span></span>
+      <span class="sm:hidden block text-sm text-crumb">Makes ${esc(r.yield)}, bake ${bake(r)}</span></a></li>`;
+  const sub = S.group === 'category' ? `<div class="flex items-center gap-2 text-sm text-crumb">Within each: ${sortControl()}</div>` : '';
+  return `${siteHeader('max-w-2xl')}
+  <main class="max-w-2xl mx-auto px-5 pb-40">
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+      ${seg('group', [['category', 'By category'], ['az', 'A–Z'], ['newest', 'Newest']], S.group)}${sub}</div>
+    ${groups.map(([name, list]) => `<section class="mt-8">
+      <h2 class="font-display text-2xl sm:text-3xl flex items-baseline gap-3">${esc(name)}<span class="text-base font-body text-crumb">${list.length}</span></h2>
+      <ul class="mt-2 divide-y divide-line">${list.map(row).join('')}</ul></section>`).join('')}
+    <p class="mt-12 text-sm text-crumb">${ALL.length} recipes.</p>
+  </main>`;
+}
+
+// ---------- Variant C: search index with tag filters ----------
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+function matches(r) {
+  if (S.tags.size && ![...S.tags].every(t => r.tags.includes(t))) return null;
+  if (S.cat !== 'All' && r.category !== S.cat) return null;
+  const q = norm(S.q.trim()); if (!q) return { by: null };
+  if (norm(r.title).includes(q)) return { by: 'title' };
+  const ing = r.ingredients.filter(i => norm(i).includes(q));
+  return ing.length ? { by: 'ingredient', ing } : null;
+}
+const hl = (text, q) => { if (!q.trim()) return esc(text); const i = norm(text).indexOf(norm(q.trim()));
+  return i < 0 ? esc(text) : esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.trim().length)) + '</mark>' + esc(text.slice(i + q.trim().length)); };
+function resultsHTML() {
+  const hits = sorted(recipes()).map(r => [r, matches(r)]).filter(([, m]) => m);
+  const filters = S.tags.size + (S.cat !== 'All' ? 1 : 0);
+  const summary = S.q.trim() || filters
+    ? `${hits.length} of ${ALL.length} recipes${S.q.trim() ? ` match “${esc(S.q.trim())}”` : ''}${filters ? ` with ${filters} filter${filters > 1 ? 's' : ''}` : ''}`
+    : `${ALL.length} recipes`;
+  if (!hits.length) return `<p class="text-crumb">${summary}</p>
+    <div class="mt-6 rounded-2xl ring-1 ring-line bg-white p-6"><p class="font-semibold">No recipes match.</p>
+    <p class="mt-1 text-crumb">Search looks at recipe names and ingredients. Try a single word, like “butter”.</p>
+    <button data-act="clear" class="mt-4 rounded-full bg-cocoa text-flour text-sm font-semibold px-4 py-2">Clear search and filters</button></div>`;
+  let lastLetter = '';
+  const row = ([r, m]) => {
+    const L = sortKey(r)[0].toUpperCase(), head = S.sort === 'az' && L !== lastLetter ? (lastLetter = L, `<li id="letter-${L}" class="pt-5 pb-1 font-display text-2xl text-pistachio scroll-mt-28">${L}</li>`) : '';
+    return `${head}<li><a href="${r.link}" class="group flex gap-4 py-3 border-b border-line">
+      ${photoBlock(r, 'w-16 h-16 sm:w-20 sm:h-20 rounded-xl shrink-0', false)}
+      <div class="min-w-0">
+        <h2 class="font-display text-lg sm:text-xl leading-snug group-hover:underline decoration-pistachio underline-offset-4">${m.by === 'title' ? hl(r.title, S.q) : esc(r.title)} ${newBadge(r)}</h2>
+        <p class="text-sm text-crumb">Makes ${esc(r.yield)}, bake ${bake(r)}</p>
+        ${m.by === 'ingredient' ? `<p class="mt-0.5 text-sm">Uses ${m.ing.map(i => hl(i.toLowerCase(), S.q)).join(', ')}</p>` : ''}
+        <p class="mt-1 flex flex-wrap gap-1">${r.tags.map(t => `<span class="text-xs rounded-full bg-pistachioSoft text-pistachio font-semibold px-2 py-0.5">${esc(t)}</span>`).join('')}</p>
+      </div></a></li>`;
+  };
+  const letters = S.sort === 'az' ? [...new Set(hits.map(([r]) => sortKey(r)[0].toUpperCase()))] : [];
+  return `<div class="flex flex-wrap items-center justify-between gap-3"><p class="text-crumb" aria-live="polite">${summary}</p>${sortControl()}</div>
+    ${letters.length > 1 ? `<nav class="mt-3 flex flex-wrap gap-1" aria-label="Jump to letter">${letters.map(l => `<a href="#letter-${l}" class="w-8 h-8 grid place-items-center rounded-full text-sm font-semibold ring-1 ring-line bg-white hover:ring-pistachio">${l}</a>`).join('')}</nav>` : ''}
+    <ul class="mt-2">${hits.map(row).join('')}</ul>`;
+}
+function filterPanel(id) {
+  const tag = t => `<label class="flex items-center gap-2 py-1 cursor-pointer"><input type="checkbox" data-act="tag" data-v="${esc(t)}" ${S.tags.has(t) ? 'checked' : ''} class="w-4 h-4 accent-pistachio">${esc(t)}<span class="ml-auto text-sm text-crumb">${ALL.filter(r => r.tags.includes(t)).length}</span></label>`;
+  const cat = c => `<label class="flex items-center gap-2 py-1 cursor-pointer"><input type="radio" name="cat-${id}" data-act="cat" data-v="${esc(c)}" ${S.cat === c ? 'checked' : ''} class="w-4 h-4 accent-pistachio">${esc(c)}<span class="ml-auto text-sm text-crumb">${c === 'All' ? ALL.length : ALL.filter(r => r.category === c).length}</span></label>`;
+  return `<h2 class="font-display text-lg">Category</h2><div class="mt-1">${['All', ...CATS].map(cat).join('')}</div>
+    <h2 class="mt-5 font-display text-lg">Tags</h2><p class="text-xs text-crumb">Shows recipes with every tag ticked.</p><div class="mt-1">${TAGS.map(tag).join('')}</div>`;
+}
+function VariantC() {
+  const n = S.tags.size + (S.cat !== 'All' ? 1 : 0);
+  return `${siteHeader('max-w-5xl')}
+  <main class="max-w-5xl mx-auto px-5 pb-40">
+    <div class="sticky top-0 z-10 bg-flour pt-6 pb-3">
+      <label for="q" class="sr-only">Search recipes</label>
+      <div class="relative"><svg aria-hidden="true" class="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-crumb" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="6"/><path d="m13 13 5 5"/></svg>
+        <input id="q" type="search" value="${esc(S.q)}" autocomplete="off" placeholder="Search recipes or ingredients"
+          class="w-full rounded-2xl bg-white ring-1 ring-line focus:ring-2 focus:ring-pistachio outline-none pl-12 pr-4 py-3.5 text-lg placeholder:text-crumb/70"></div>
+      <button data-act="filters" aria-expanded="${S.filtersOpen}" class="md:hidden mt-3 text-sm font-semibold underline decoration-line underline-offset-4">${S.filtersOpen ? 'Hide filters' : 'Filters'}${n ? ` (${n})` : ''}</button>
+    </div>
+    ${S.filtersOpen ? `<div class="md:hidden mt-1 mb-4 rounded-2xl bg-white ring-1 ring-line p-4">${filterPanel('m')}</div>` : ''}
+    <div class="mt-2 grid md:grid-cols-[13rem_1fr] gap-10">
+      <aside class="hidden md:block"><div class="sticky top-28">${filterPanel('d')}</div></aside>
+      <div id="results">${resultsHTML()}</div></div>
+  </main>`;
+}
+
+// ---------- prototype switcher (not part of the design) ----------
+function bar() {
+  if (S.frame) return '';
+  const btn = (act, label, on) => `<button data-act="${act}" class="px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap ${on ? 'bg-yellow-300 text-black' : 'bg-white/10 hover:bg-white/20'}">${label}</button>`;
+  return `<div class="print:hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-1rem)] bg-black text-white rounded-xl shadow-2xl px-3 py-2 flex flex-wrap items-center justify-center gap-2 font-mono text-xs">
+    <span class="flex items-center gap-1"><button data-act="prev" aria-label="Previous variant" class="px-2 text-lg">‹</button>
+    <span class="min-w-[10rem] text-center">PROTOTYPE ${S.variant} — ${VARIANTS[S.variant]}</span>
+    <button data-act="next" aria-label="Next variant" class="px-2 text-lg">›</button></span>
+    <span class="flex flex-wrap items-center justify-center gap-2"><span class="w-px h-5 bg-white/30 hidden sm:block"></span>${btn('mobile', 'Phone frame', S.mobile)}${btn('author', 'Author signed in', S.author)}${btn('photos', 'Photos: ' + S.photos, S.photos !== 'mixed')}</span></div>`;
+}
+function syncURL() {
+  const q = new URLSearchParams({ variant: S.variant }); if (S.mobile) q.set('mobile', '1'); if (S.author) q.set('author', '1'); if (S.photos !== 'mixed') q.set('photos', S.photos);
+  try { history.replaceState(null, '', '?' + q); } catch {} // fails harmlessly in data: URL snapshots
+}
+function render() {
+  const app = document.getElementById('app');
+  if (S.mobile && !S.frame) {
+    const q = new URLSearchParams({ variant: S.variant, frame: '1', author: S.author ? '1' : '0', photos: S.photos });
+    app.innerHTML = `<div class="min-h-screen bg-neutral-300 grid place-items-center py-8"><iframe title="Phone preview" src="?${q}" class="w-[375px] h-[800px] rounded-[2rem] ring-8 ring-black bg-white"></iframe></div>`;
+  } else app.innerHTML = { A: VariantA, B: VariantB, C: VariantC }[S.variant]();
+  document.getElementById('bar').innerHTML = bar();
+  if (!S.frame) syncURL();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v, keys = Object.keys(VARIANTS);
+  if (a === 'sort') S.sort = v; if (a === 'group') S.group = v; if (a === 'cat') S.cat = v;
+  if (a === 'tag') b.checked ? S.tags.add(v) : S.tags.delete(v);
+  if (a === 'filters') S.filtersOpen = !S.filtersOpen;
+  if (a === 'clear') { S.q = ''; S.tags.clear(); S.cat = 'All'; }
+  if (a === 'next' || a === 'prev') { S.variant = keys[(keys.indexOf(S.variant) + (a === 'next' ? 1 : keys.length - 1)) % keys.length]; S.cat = 'All'; S.tags.clear(); S.q = ''; }
+  if (a === 'mobile') S.mobile = !S.mobile; if (a === 'author') S.author = !S.author;
+  if (a === 'photos') S.photos = PHOTO_MODES[(PHOTO_MODES.indexOf(S.photos) + 1) % PHOTO_MODES.length];
+  render();
+});
+document.addEventListener('input', e => { // re-render only the results so the search box keeps focus
+  if (e.target.id !== 'q') return; S.q = e.target.value; document.getElementById('results').innerHTML = resultsHTML();
+});
+document.addEventListener('keydown', e => {
+  if (S.frame || e.target.closest('input,textarea,[contenteditable]')) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') document.querySelector(`[data-act="${e.key === 'ArrowRight' ? 'next' : 'prev'}"]`)?.click();
+});
+if (!VARIANTS[S.variant]) S.variant = 'A';
+render();
+</script>
+</body>
+</html>

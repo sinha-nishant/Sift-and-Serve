@@ -1,0 +1,190 @@
+[
+[
+1.0,
+"connected"
+],
+[
+1.0,
+"block start: thinking"
+],
+[
+2.3,
+"thinking text arriving"
+],
+[
+31.3,
+"block start: text"
+],
+[
+31.3,
+"key title"
+],
+[
+31.3,
+"key yield"
+],
+[
+31.3,
+"key equipment"
+],
+[
+31.3,
+"key groups"
+],
+[
+31.3,
+"ingredient 1 done"
+],
+[
+31.8,
+"ingredient 2 done"
+],
+[
+32.4,
+"ingredient 3 done"
+],
+[
+32.8,
+"ingredient 4 done"
+],
+[
+33.3,
+"ingredient 5 done"
+],
+[
+33.8,
+"ingredient 6 done"
+],
+[
+34.3,
+"ingredient 7 done"
+],
+[
+34.9,
+"ingredient 8 done"
+],
+[
+35.5,
+"ingredient 9 done"
+],
+[
+36.1,
+"ingredient 10 done"
+],
+[
+36.7,
+"ingredient 11 done"
+],
+[
+37.3,
+"key refs"
+],
+[
+37.5,
+"ref 1 done"
+],
+[
+37.7,
+"ref 2 done"
+],
+[
+38.0,
+"ref 3 done"
+],
+[
+38.2,
+"ref 4 done"
+],
+[
+38.4,
+"ref 5 done"
+],
+[
+38.6,
+"ref 6 done"
+],
+[
+38.8,
+"ref 7 done"
+],
+[
+39.0,
+"ref 8 done"
+],
+[
+39.2,
+"ref 9 done"
+],
+[
+39.5,
+"ref 10 done"
+],
+[
+39.7,
+"ref 11 done"
+],
+[
+39.9,
+"ref 12 done"
+],
+[
+40.1,
+"ref 13 done"
+],
+[
+40.3,
+"ref 14 done"
+],
+[
+40.5,
+"ref 15 done"
+],
+[
+40.7,
+"ref 16 done"
+],
+[
+40.7,
+"key method"
+],
+[
+40.9,
+"step 1 done"
+],
+[
+41.1,
+"step 2 done"
+],
+[
+41.3,
+"step 3 done"
+],
+[
+41.8,
+"step 4 done"
+],
+[
+42.1,
+"step 5 done"
+],
+[
+42.3,
+"step 6 done"
+],
+[
+42.4,
+"step 7 done"
+],
+[
+42.4,
+"key missing"
+],
+[
+42.6,
+"stop: end_turn usage={'input_tokens': 4583, 'output_tokens': 8255, 'cache_creation': {'ephemeral_5m_input_tokens': 0, 'ephemeral_1h_input_tokens': 0}, 'output_tokens_details': {'thinking_tokens': 5411}, 'speed': 'standard'}"
+],
+[
+42.6,
+"end (thinking chars streamed: 3528)"
+]
+]
