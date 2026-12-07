@@ -228,8 +228,11 @@ class Processing:
         """The background task. Never raises: every way it ends is recorded on the stage."""
         run: datetime | None = None
         try:
+            # Its own transaction, so a failure reading the paste fails a stage that is running
+            # (and so offers Retry), rather than one rolled back to waiting.
             with self._database.connection() as conn:
                 run = stage_running(conn, recipe_id)
+            with self._database.connection() as conn:
                 source = pasted_text(conn, recipe_id)
                 categories = category_names(conn)
             self._process(recipe_id, run, source, categories)

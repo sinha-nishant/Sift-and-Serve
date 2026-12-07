@@ -10,6 +10,7 @@ the stage's last-progress time keeps moving while the call runs. The clock is in
 tests.
 """
 
+import math
 import re
 import time
 from collections.abc import Callable
@@ -58,11 +59,13 @@ class ProgressBatcher:
         self._pending = [label] if label else []
 
     def retrying(self, delay: float) -> None:
-        """The call failed and is retried after `delay` s: say so now (which also moves the
-        stage's last-progress time), and start the counts again for the next attempt."""
+        """The call failed and is retried after `delay` s (0 as the new attempt starts): say so
+        now (which also moves the stage's last-progress time), and start the counts again for
+        the next attempt."""
         self._json = ""
         self._pending = []
-        self.text = f"{UNAVAILABLE} Trying again in {delay:.0f} s…"
+        wait = f" in {math.ceil(delay)} s" if delay >= 1 else ""
+        self.text = f"{UNAVAILABLE} Trying again{wait}…"
         self._last_save = self._clock()
         self._save(self.text)
 

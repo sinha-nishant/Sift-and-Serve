@@ -201,9 +201,11 @@ def test_a_passing_outage_is_retried_and_the_progress_says_so() -> None:
 
     assert outcome.recipe == parsed("brownie")
     assert gateway.waits == [2.0, 8.0]
-    assert saved[:2] == [
+    assert saved[:4] == [
         "Couldn't reach the AI service. Trying again in 2 s…",
+        "Couldn't reach the AI service. Trying again…",
         "Couldn't reach the AI service. Trying again in 8 s…",
+        "Couldn't reach the AI service. Trying again…",
     ]
     assert saved[-1].startswith("Ingredients:")
 
@@ -373,6 +375,18 @@ def test_at_startup_unfinished_stages_are_interrupted_and_can_be_retried(conn: C
     assert processing.retry(recipe_id)
     queued.pop()()
     assert stages(conn, recipe_id)[0].state == "done"
+
+
+def test_a_failure_reading_the_paste_fails_the_stage_with_retry(conn: Conn) -> None:
+    queued: list[Any] = []
+    processing = Processing(OneConnectionDatabase(conn), FakeAI([]), submit=queued.append)
+    recipe_id = processing.start("Brownies")
+    conn.execute("update recipe_contents set pasted_text = null where recipe_id = %s", (recipe_id,))
+
+    queued.pop()()
+
+    [stage] = stages(conn, recipe_id)
+    assert (stage.state, stage.error) == ("failed", "Something went wrong while processing your recipe.")
 
 
 def test_a_refused_request_fails_without_retrying(conn: Conn) -> None:

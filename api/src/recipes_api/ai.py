@@ -11,8 +11,9 @@ caller checks `stop_reason`.
 Failures (spec §6, Failures): timeouts, connection errors, 429 and 5xx (and the same errors
 arriving mid-stream) are retried twice, after about 2 s and then 8 s, or after the Gateway's
 `retry-after` when it sends one (capped at 30 s). The SDK's own retries are off, so this is the
-one retry policy; `on_retry` hears about each wait, so the stage shows it and its last-progress
-time moves. When every attempt fails: "Couldn't reach the AI service." A 402 is never retried:
+one retry policy; `on_retry` hears about each wait (its delay) and each new attempt (0), so the
+stage shows the wait and its last-progress time keeps moving. When every attempt fails:
+"Couldn't reach the AI service." A 402 is never retried:
 "AI budget reached for this month." Provider failover inside the Gateway is relied on.
 
 The key (AI_GATEWAY_API_KEY) stays on the server: it is only ever given to the SDK, never
@@ -187,6 +188,9 @@ class GatewayClient:
                 logger.info("AI Gateway: attempt %d of %d failed, retrying in %.1f s", attempt + 1, attempts, delay)
                 on_retry(delay)
                 self._sleep(delay)
+                # Again as the next attempt starts: the stage's last-progress time moves after
+                # the wait too, and a run that was superseded meanwhile stops here.
+                on_retry(0.0)
         raise AssertionError("unreachable")
 
     def _stream_once(

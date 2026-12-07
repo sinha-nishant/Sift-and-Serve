@@ -172,6 +172,17 @@ def stream_error_response(error_type: str = "overloaded_error") -> httpx2.Respon
     return stream_response(sse(_message_start(), *_thinking_events(["Reading the "]), error))
 
 
+class _Stalls(httpx2.SyncByteStream):
+    def __iter__(self) -> Iterator[bytes]:
+        yield sse(_message_start(), *_thinking_events(["Reading the "]))
+        raise httpx2.ReadTimeout("no byte for READ_TIMEOUT")
+
+
+def stalled_stream_response() -> httpx2.Response:
+    """A 200 stream that starts thinking, then goes quiet until the read times out."""
+    return httpx2.Response(200, stream=_Stalls(), headers={"content-type": "text/event-stream"})
+
+
 Reply = httpx2.Response | Exception
 
 

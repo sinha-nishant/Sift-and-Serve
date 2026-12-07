@@ -22,7 +22,7 @@ WAIT_SECONDS=${WAIT_SECONDS:-180}
 CHECK_EVERY=10
 
 running_stages() {
-  docker run --rm --name recipes-stage-check \
+  docker run --rm --name "recipes-stage-check-$$" \
     --network recipes \
     --user 10001:10001 \
     --read-only --tmpfs /tmp \

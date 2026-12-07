@@ -38,7 +38,7 @@ class Paste(BaseModel):
 
 
 def _database_unavailable() -> JSONResponse:
-    return JSONResponse({"detail": "Can't reach the database. Try again shortly."}, 503)
+    return JSONResponse({"detail": "Can't reach the database. Try again shortly."}, 503, headers=NO_STORE)
 
 
 @admin.post("/recipes")
@@ -53,7 +53,7 @@ def process_recipe(paste: Paste, request: Request) -> JSONResponse:
         recipe_id = processing.start(paste.text)
     except AINotConfigured:
         logger.error("Processing refused: AI_GATEWAY_API_KEY isn't set")
-        return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503)
+        return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
     except psycopg.Error as exc:
         logger.warning("Processing couldn't start: %s", type(exc).__name__)
         return _database_unavailable()
@@ -98,7 +98,7 @@ def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
             )
     except AINotConfigured:
         logger.error("Retry refused: AI_GATEWAY_API_KEY isn't set")
-        return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503)
+        return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
     except psycopg.Error as exc:
         logger.warning("Retry of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()

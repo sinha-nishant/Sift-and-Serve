@@ -11,6 +11,7 @@ from fakes import (
     answer_response,
     status_response,
     stream_error_response,
+    stalled_stream_response,
     stream_response,
     streamed_answer,
 )
@@ -108,7 +109,29 @@ def test_a_passing_failure_is_retried_after_2_s_then_8_s(failure: httpx2.Respons
     assert result.text == '{"title": "Brownies"}'
     assert len(gateway.requests) == 3
     assert gateway.waits == [2.0, 8.0]
-    assert retries == [2.0, 8.0]  # the stage hears about each wait
+    assert retries == [2.0, 0.0, 8.0, 0.0]  # the stage hears about each wait and attempt
+
+
+def test_a_stream_that_stalls_partway_is_retried() -> None:
+    thinking: list[str] = []
+    gateway = FakeGateway([stalled_stream_response(), answer_response('{"title": "Brownies"}')])
+
+    result = gateway.client().stream_json(
+        system="s", user="u", schema={}, on_thinking=thinking.append, on_text=lambda _: None
+    )
+
+    assert result.text == '{"title": "Brownies"}'
+    assert gateway.waits == [2.0]
+    assert thinking == ["Reading the ", "Reading. "]
+
+
+def test_the_stage_hears_each_wait_and_each_new_attempt() -> None:
+    gateway = FakeGateway([status_response(503), status_response(503), answer_response("{}")])
+    retries: list[float] = []
+    call(gateway.client(), retries)
+    # Before each wait (the page says how long), and as each new attempt starts (so the stage's
+    # last-progress time moves after the wait too, and a superseded run stops there).
+    assert retries == [2.0, 0.0, 8.0, 0.0]
 
 
 def test_when_every_attempt_fails_the_ai_service_is_unreachable() -> None:
