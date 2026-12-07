@@ -702,3 +702,23 @@ def test_a_retried_processing_queues_the_lookups_again(conn: Conn) -> None:
         ("processing", "done"),
         ("weight_lookups", "done"),
     ]
+
+
+def test_the_table_prompt_counts_salt_as_more_specific_but_not_brand_or_vitamins() -> None:
+    # The Author's rule: unsalted butter takes USDA's "Butter, without salt" over King Arthur's
+    # "Butter", as whole milk takes "Milk, whole, 3.25% milkfat" over "Milk".
+    from recipes_api.weight_lookups import TABLES_SYSTEM
+
+    assert '"Butter, without salt" rather than King Arthur\'s "Butter"' in TABLES_SYSTEM
+    assert "brand and added vitamins don't make a row more specific" in TABLES_SYSTEM
+    assert "salt, brand and enrichment" not in TABLES_SYSTEM
+
+
+def test_a_chart_volume_with_an_unclosed_parenthesis_shows_without_it() -> None:
+    # The chart's Butter row reads "8 tablespoons (1/2" (the page split "(1/2 cup)").
+    from recipes_api.weight_lookups import chart_row
+
+    row = chart_row({"item": "Butter", "volume": "8 tablespoons (1/2", "ounces": "4", "grams": "113"})
+    assert row is not None
+    assert row.volume == "8 tablespoons"
+    assert row.grams_per_cup == 226

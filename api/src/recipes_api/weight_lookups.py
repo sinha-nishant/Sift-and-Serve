@@ -362,7 +362,10 @@ def chart_row(entry: dict[str, str]) -> ChartRow | None:
         grams = _number(entry["grams"])
     except (ValueError, ZeroDivisionError):
         return None
-    return ChartRow(name, entry["volume"], entry["grams"], grams / cups)
+    volume = entry["volume"].strip()
+    if volume.count("(") > volume.count(")"):  # "8 tablespoons (1/2": the page split "(1/2 cup)"
+        volume = volume[: volume.rindex("(")].rstrip()
+    return ChartRow(name, volume, entry["grams"], grams / cups)
 
 
 @cache
@@ -502,9 +505,10 @@ TABLES_SYSTEM = (
     " Prefer King Arthur. Pick the USDA row only when it is more specific for the same ingredient"
     ' than the King Arthur row (for whole milk, "Milk, whole, 3.25% milkfat" rather than King'
     ' Arthur\'s "Milk"), or when King Arthur doesn\'t list it. More specific means USDA names a'
-    " variety that the ingredient names and King Arthur's row leaves open, such as fat content;"
-    " salt, brand and enrichment don't make a row more specific (for unsalted butter,"
-    ' King Arthur\'s "Butter"). Answer "none" when neither table lists the same ingredient.'
+    " variety that the ingredient names and King Arthur's row leaves open, such as fat content"
+    ' or salt (for unsalted butter, "Butter, without salt" rather than King Arthur\'s "Butter");'
+    " brand and added vitamins don't make a row more specific."
+    ' Answer "none" when neither table lists the same ingredient.'
 )
 
 
