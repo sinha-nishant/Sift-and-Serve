@@ -67,6 +67,9 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     if (answer) return Promise.resolve(answer())
   }
   if (url === `${API}/recipes/7`) return Promise.resolve(Response.json(served))
+  if (url === `${API}/recipes/7/photo`) {
+    return Promise.resolve(Response.json({ photo: { large: '/live-1600.webp', small: '/live-600.webp' } }))
+  }
   return Promise.resolve(Response.json({ detail: 'Not Found' }, { status: 404 }))
 })
 
@@ -207,4 +210,20 @@ test('Paste starts the pending changes over from new text', async () => {
 
   await waitFor(() => expect(posts).toEqual([{ url: '/recipes/7/paste', body: { text: 'New recipe text' } }]))
   await waitFor(() => expect(screen.queryByRole('textbox', { name: /New recipe text/ })).not.toBeInTheDocument())
+})
+
+test('a published Recipe\u2019s photo can be replaced only as a pending change', async () => {
+  openAt('/recipes/admin/recipes/7')
+  const livePhoto = await found('Photo')
+  expect(await livePhoto.findByRole('img')).toHaveAttribute('src', '/live-600.webp')
+  expect(livePhoto.queryByLabelText('Replace photo')).not.toBeInTheDocument()
+
+  answers['/recipes/7/edit'] = () => {
+    served = withChanges()
+    return Response.json(served)
+  }
+  fireEvent.click(section('Published').getByRole('button', { name: 'Edit' }))
+
+  await screen.findByRole('region', { name: 'Pending changes' })
+  expect(await (await found('Photo')).findByLabelText('Replace photo')).toBeInTheDocument()
 })

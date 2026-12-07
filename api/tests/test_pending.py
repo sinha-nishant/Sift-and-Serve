@@ -23,6 +23,7 @@ from recipes_api.pending import (
     has_working_copy,
     start_editing,
 )
+from recipes_api.photos import live_photo, set_photo, working_copy_photo
 from recipes_api.processing import Processing
 from recipes_api.publish import (
     PublishRefused,
@@ -418,6 +419,22 @@ def test_discard_settles_a_stage_that_failed_on_the_dropped_changes(conn: Conn) 
     discard(conn, recipe_id)
 
     assert stage_states(conn, recipe_id)["processing"] == "done"
+
+
+def test_a_new_photo_is_a_pending_change_until_published(conn: Conn) -> None:
+    recipe_id = draft(conn)
+    set_photo(conn, recipe_id, "old-1600.webp", "old-600.webp")
+    publish(conn, recipe_id)
+    start_editing(conn, recipe_id)
+    assert working_copy_photo(conn, recipe_id) == {"large": "old-1600.webp", "small": "old-600.webp"}
+
+    set_photo(conn, recipe_id, "new-1600.webp", "new-600.webp")
+
+    assert live_photo(conn, recipe_id) == {"large": "old-1600.webp", "small": "old-600.webp"}
+    publish(conn, recipe_id)
+    assert live_photo(conn, recipe_id) == {"large": "new-1600.webp", "small": "new-600.webp"}
+    photos = [m[2]["photo"]["large"] for m in milestones(conn, recipe_id)]
+    assert photos == ["old-1600.webp", "new-1600.webp"]  # each Milestone keeps its own photo
 
 
 def test_changes_discarded_while_rewriting_leave_nothing_to_attend_to(conn: Conn) -> None:
