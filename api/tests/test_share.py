@@ -4,7 +4,9 @@ sitemap.xml and robots.txt. The tags are pure; the routes use recipes-dev's data
 rolled-back transaction."""
 
 import json
+import logging
 import re
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -22,6 +24,7 @@ from recipes_api.auth import AdminAuth
 from recipes_api.main import create_app
 from recipes_api.processing import Processing
 from recipes_api.publish import publish
+from recipes_api.renderer import Renderer, RendererStatus, SocketRenderer
 from recipes_api.revisions import Revisions
 from recipes_api.share import (
     description,
@@ -29,10 +32,12 @@ from recipes_api.share import (
     iso_duration,
     json_ld,
     not_found_html,
+    reader_page,
     recipe_html,
     recipe_times,
     robots_txt,
     sitemap_xml,
+    with_rendered_page,
 )
 
 Conn = psycopg.Connection[Any]
@@ -154,6 +159,40 @@ def test_the_recipes_words_are_escaped() -> None:
     assert head.json_ld[0]["name"] == nasty
 
 
+# ---------- the rendered body (#82) ----------
+
+
+def embedded_page(text: str) -> Any:
+    """The page the web app hydrates from: the JSON in <script id="reader-recipe">."""
+    found = re.search(r'<script id="reader-recipe" type="application/json">(.*?)</script>', text, re.DOTALL)
+    assert found is not None, "no embedded page"
+    return json.loads(found.group(1))
+
+
+def test_the_rendered_body_goes_in_root_with_the_page_it_came_from() -> None:
+    reader = reader_page(shared(), None)
+    text = with_rendered_page(recipe_html(INDEX_HTML, shared(), None), "<main>Fudgy</main>", reader)
+
+    assert '<div id="root"><main>Fudgy</main></div><script id="reader-recipe"' in text
+    assert embedded_page(text) == reader
+    # The head tags are as before.
+    assert Head(text).title == "Brownie Recipe To Share · Recipes · Nishant Sinha"
+
+
+def test_the_reader_page_is_the_reader_apis_with_the_photos_urls() -> None:
+    photo = {"large": PHOTO, "small": "https://cdn.test/photos/small.webp"}
+    assert reader_page(shared(), photo) == {**page(brownie()), "photo": photo}
+
+
+def test_the_embedded_page_cant_close_its_script() -> None:
+    nasty = "</script><script>alert(1)</script><!-- & -->"
+    reader = reader_page(shared(title=nasty, headnote=nasty), None)
+    text = with_rendered_page(INDEX_HTML, "<main></main>", reader)
+
+    assert "<script>alert" not in text and "<!--" not in text
+    assert embedded_page(text)["title"] == nasty
+
+
 # ---------- the JSON-LD ----------
 
 
@@ -251,8 +290,27 @@ def test_robots_keeps_crawlers_out_of_the_admin_area_and_the_api(path: str, allo
 # ---------- over HTTP ----------
 
 
+class FakeRenderer:
+    """Renders a page as its title, and keeps the pages it was asked for; `down` is no answer."""
+
+    def __init__(self) -> None:
+        self.pages: list[dict[str, Any]] = []
+        self.down = False
+
+    def render(self, page: Mapping[str, Any]) -> str | None:
+        self.pages.append(dict(page))
+        return None if self.down else f"<main><h1>{page['title']}</h1></main>"
+
+    def status(self) -> RendererStatus:
+        return "unavailable" if self.down else "ok"
+
+
 @pytest.fixture
-def client(conn: Conn, tmp_path: Path) -> TestClient:
+def renderer() -> FakeRenderer:
+    return FakeRenderer()
+
+
+def make_client(conn: Conn, tmp_path: Path, renderer: Renderer) -> TestClient:
     (tmp_path / "index.html").write_text(INDEX_HTML)
     database = OneConnectionDatabase(conn)
     return TestClient(
@@ -263,8 +321,14 @@ def client(conn: Conn, tmp_path: Path) -> TestClient:
             processing=Processing(database, None, submit=lambda t: t()),
             revisions=Revisions(database, None, None, None, submit=lambda t: t()),
             photo_store=FakeStore(),
+            renderer=renderer,
         )
     )
+
+
+@pytest.fixture
+def client(conn: Conn, tmp_path: Path, renderer: FakeRenderer) -> TestClient:
+    return make_client(conn, tmp_path, renderer)
 
 
 def published(conn: Conn) -> tuple[int, str]:
@@ -308,7 +372,74 @@ def test_the_page_shows_the_live_photo(conn: Conn, client: TestClient) -> None:
     assert head.json_ld[0]["image"] == [PHOTO]
 
 
-def test_unknown_draft_and_unpublished_slugs_are_the_friendly_404(conn: Conn, client: TestClient) -> None:
+def test_a_published_recipes_page_holds_its_rendered_body_and_the_reader_apis_page(
+    conn: Conn, client: TestClient, renderer: FakeRenderer
+) -> None:
+    recipe_id, slug = published(conn)
+    conn.execute(
+        "update recipe_contents set photo_large = 'large.webp', photo_small = 'small.webp'"
+        " where recipe_id = %s and role = 'live'",
+        (recipe_id,),
+    )
+
+    response = client.get(f"/recipes/{slug}")
+
+    assert response.status_code == 200
+    assert '<div id="root"><main><h1>Brownie Recipe To Share</h1></main></div>' in response.text
+    # Exactly what the web app would have asked the API for on its first view.
+    api = client.get(f"/recipes/api/recipes/{slug}").json()
+    assert renderer.pages == [api]
+    assert embedded_page(response.text) == api
+    # The tags are as before.
+    head = Head(response.text)
+    assert head.title == "Brownie Recipe To Share · Recipes · Nishant Sinha"
+    assert head.meta["og:image"] == PHOTO
+    assert head.json_ld[0]["recipeYield"] == "16 brownies"
+
+
+def test_a_head_request_is_answered_without_rendering(
+    conn: Conn, client: TestClient, renderer: FakeRenderer
+) -> None:
+    _, slug = published(conn)
+
+    response = client.head(f"/recipes/{slug}")
+
+    # Uptime checks and `curl -I` get no body, so they cost the renderer nothing.
+    assert response.status_code == 200
+    assert renderer.pages == []
+
+
+def test_with_the_renderer_down_the_page_is_served_as_before(
+    conn: Conn, client: TestClient, renderer: FakeRenderer
+) -> None:
+    _, slug = published(conn)
+    renderer.down = True
+
+    response = client.get(f"/recipes/{slug}")
+
+    assert response.status_code == 200
+    assert '<div id="root"></div>' in response.text
+    assert "reader-recipe" not in response.text
+    assert Head(response.text).title == "Brownie Recipe To Share · Recipes · Nishant Sinha"
+
+
+def test_with_no_renderer_listening_the_page_is_served_and_says_why_in_the_log(
+    conn: Conn, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    _, slug = published(conn)
+    client = make_client(conn, tmp_path, SocketRenderer(str(tmp_path / "nobody.sock")))
+
+    with caplog.at_level(logging.WARNING, logger="uvicorn.error"):
+        response = client.get(f"/recipes/{slug}")
+
+    assert response.status_code == 200
+    assert '<div id="root"></div>' in response.text
+    assert f"Renderer didn't render '{slug}'" in caplog.text
+
+
+def test_unknown_draft_and_unpublished_slugs_are_the_friendly_404(
+    conn: Conn, client: TestClient, renderer: FakeRenderer
+) -> None:
     draft_slug = recipe_row(conn, draft(conn))[1]
     _, unpublished = published(conn)
     conn.execute("update recipes set state = 'unpublished' where slug = %s", (unpublished,))
@@ -319,6 +450,9 @@ def test_unknown_draft_and_unpublished_slugs_are_the_friendly_404(conn: Conn, cl
         assert response.headers["cache-control"] == "no-store"
         assert '<a href="/recipes">All recipes</a>' in response.text
         assert "application/ld+json" not in response.text
+        assert "reader-recipe" not in response.text
+    # Nothing to render: the renderer is only asked for published Recipes.
+    assert renderer.pages == []
 
 
 def test_the_sitemap_lists_the_home_page_and_published_recipes_only(conn: Conn, client: TestClient) -> None:

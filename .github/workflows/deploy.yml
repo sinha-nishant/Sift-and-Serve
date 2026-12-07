@@ -83,13 +83,6 @@ jobs:
         with:
           ref: ${{ needs.check.outputs.sha }}
           persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-      - name: API tests and types (database tests skip without recipes-dev's .env)
-        working-directory: api
-        run: |
-          uv sync --locked
-          uv run pytest
-          uv run mypy
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -97,13 +90,22 @@ jobs:
           cache-dependency-path: |
             web/package-lock.json
             site/package-lock.json
-      - name: Web types, lint and tests
+      # Before the API tests, which run the built recipe page renderer (web/dist-server, #82).
+      - name: Web types, lint, tests and build
         working-directory: web
         run: |
           npm ci --no-audit --no-fund
           npm run typecheck
           npm run lint
           npm test
+          npm run build
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: API tests and types (database tests skip without recipes-dev's .env)
+        working-directory: api
+        run: |
+          uv sync --locked
+          uv run pytest
+          uv run mypy
       - name: Personal site lint and build (types are checked by its build)
         working-directory: site
         run: |
@@ -187,7 +189,15 @@ jobs:
           done
           echo "Status: $status"
           [[ $status == Success ]]
-      - name: Health from outside
-        run: curl -fsS --retry 5 --retry-all-errors --max-time 10 "$HEALTH_URL"
+      - name: Health from outside (the database and the recipe page renderer answer)
+        run: |
+          # deploy.sh already waited for both on the server; this retries only network blips.
+          for attempt in 1 2 3 4 5 6; do
+            body=$(curl -fsS --retry 5 --retry-all-errors --max-time 10 "$HEALTH_URL") || body=""
+            echo "$body"
+            [[ $body == *'"renderer":"ok"'* ]] && exit 0
+            sleep 5
+          done
+          exit 1
       - name: Personal site from outside
         run: curl -fsS --retry 5 --retry-all-errors --max-time 10 -o /dev/null "$SITE_URL"

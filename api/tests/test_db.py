@@ -58,14 +58,14 @@ def test_health_is_503_when_the_database_is_unreachable(tmp_path: Path) -> None:
     status, body = health(Database(UNREACHABLE), tmp_path)
 
     assert status == 503
-    assert body == {"status": "unavailable", "database": "unreachable"}
+    assert body == {"status": "unavailable", "database": "unreachable", "renderer": "off"}
 
 
 def test_health_is_503_when_no_database_is_configured(tmp_path: Path) -> None:
     status, body = health(Database(None), tmp_path)
 
     assert status == 503
-    assert body == {"status": "unavailable", "database": "unreachable"}
+    assert body == {"status": "unavailable", "database": "unreachable", "renderer": "off"}
 
 
 @pytest.mark.parametrize("method", ["GET", "HEAD"])
@@ -76,4 +76,4 @@ def test_health_reports_recipes_dev_reachable(
 
     assert status == 200
     if method == "GET":
-        assert body == {"status": "ok", "database": "reachable"}
+        assert body == {"status": "ok", "database": "reachable", "renderer": "off"}

@@ -35,7 +35,14 @@ Open http://localhost:5173/recipes. The Vite dev server proxies `/recipes/api` t
 
 To run the production build the way the server does, `cd web && npm run build`, then start
 uvicorn as above and open http://127.0.0.1:8000/recipes. FastAPI serves `web/dist`
-(`WEB_DIST_DIR` overrides the path).
+(`WEB_DIST_DIR` overrides the path). The build also makes the recipe page renderer,
+`web/dist-server/main.js` (#82). Recipe pages are rendered on the server only when uvicorn knows
+where it listens; to try it, start it and point uvicorn at it:
+
+```sh
+cd web && RENDERER_SOCKET=/tmp/recipes-renderer.sock NODE_ENV=production node dist-server/main.js
+cd api && RENDERER_SOCKET=/tmp/recipes-renderer.sock uv run uvicorn recipes_api.main:app --env-file ../.env
+```
 
 The personal site works the same way: `cd site && npm ci && npm run build`, then open
 http://127.0.0.1:8000/. FastAPI serves `site/dist` at `/` (`SITE_DIST_DIR` overrides the path);

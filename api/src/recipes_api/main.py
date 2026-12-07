@@ -6,8 +6,9 @@ The routing table lives in `create_app`, in this order:
                             the rest, the Reader API, is limited per IP (rate_limit.py)
     /recipes/assets/...  -> React build, hashed files, cached 1 year
     /recipes/...         -> React index.html, never cached; a Recipe's page gets its title,
-                            sharing tags and JSON-LD filled in, and an unknown or unpublished
-                            slug is a 404 (share.py, spec §11)
+                            sharing tags and JSON-LD filled in, and its body from the renderer
+                            when it answers in time (renderer.py, #82); an unknown or
+                            unpublished slug is a 404 (share.py, spec §11)
 
     /sitemap.xml, /robots.txt -> share.py (spec §11)
     /.well-known/acme-challenge/... -> certbot's webroot (also on port 80, see redirect.py)
@@ -41,14 +42,17 @@ from recipes_api.processing import Processing
 from recipes_api.recipe_list_api import recipe_list_admin
 from recipes_api.rate_limit import Limits, ReaderLimit
 from recipes_api.reader import reader_recipe
+from recipes_api.renderer import Renderer, renderer_from_env
 from recipes_api.revisions import OpenRouterResearch, Revisions
 from recipes_api.share import (
     not_found_html,
+    reader_page,
     recipe_html,
     robots_txt,
     share_recipe,
     sitemap_entries,
     sitemap_xml,
+    with_rendered_page,
 )
 from recipes_api.site import mount_site, site_dist_from_env
 from recipes_api.weight_lookups import OpenRouterSearch
@@ -66,11 +70,16 @@ api = APIRouter()
 
 @api.api_route("/health", methods=["GET", "HEAD"])
 def health(request: Request) -> JSONResponse:
-    """For the uptime monitor (spec §13): 503 unless the database answers."""
+    """For the uptime monitor (spec §13): 503 unless the database answers. It also says whether
+    the renderer answers (#82), which the deploy checks; recipe pages are served without it, so
+    it never makes this a 503."""
     database: Database = request.app.state.database
+    renderer: Renderer = request.app.state.renderer
     if database.is_reachable():
-        return JSONResponse({"status": "ok", "database": "reachable"})
-    return JSONResponse({"status": "unavailable", "database": "unreachable"}, status_code=503)
+        return JSONResponse({"status": "ok", "database": "reachable", "renderer": renderer.status()})
+    return JSONResponse(
+        {"status": "unavailable", "database": "unreachable", "renderer": renderer.status()}, status_code=503
+    )
 
 
 @api.get("/auth-config")
@@ -137,6 +146,7 @@ def create_app(
     limits: Limits | None = None,
     photo_store: PhotoStore | None = None,
     publish_changes: PublishChanges | None = None,
+    renderer: Renderer | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -159,6 +169,8 @@ def create_app(
         limits = Limits.default()
     if photo_store is None:
         photo_store = SupabaseStorage.from_env(os.environ)
+    if renderer is None:
+        renderer = renderer_from_env(os.environ)
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:
@@ -190,6 +202,7 @@ def create_app(
     # Spec §12: the Reader API is limited per IP (rate_limit.py); Publishing in its route.
     app.add_middleware(ReaderLimit, limit=limits.reader)
     app.state.photo_store = photo_store
+    app.state.renderer = renderer
 
     # Before `admin`, whose catch-all answers unknown admin paths.
     app.include_router(photo_admin, prefix="/recipes/api/admin")
@@ -216,7 +229,7 @@ def create_app(
     # HEAD too: `curl -I` and uptime monitors use it.
     @app.api_route("/recipes", methods=["GET", "HEAD"], include_in_schema=False)
     @app.api_route("/recipes/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
-    def web_app(path: str = "") -> Response:
+    def web_app(request: Request, path: str = "") -> Response:
         if not index_html.is_file():
             return PlainTextResponse(
                 f"The web app isn't built: run `npm run build` in web/ ({web_dist}).",
@@ -245,7 +258,17 @@ def create_app(
             return HTMLResponse(not_found_html(page), 404, headers=headers)
         photo = photo_urls(photo_store, recipe["photo"])
         large = photo["large"] if photo else None
-        return HTMLResponse(recipe_html(page, recipe, large), headers=headers)
+        page = recipe_html(page, recipe, large)
+        # The body, from the same components the browser runs (#82). Without it (the renderer
+        # down, slow or failing; it logs why) the page is as before and the web app loads it.
+        # A HEAD request gets no body, so it isn't rendered.
+        if request.method == "HEAD":
+            return HTMLResponse(page, headers=headers)
+        reader = reader_page(recipe, photo)
+        rendered = renderer.render(reader)
+        if rendered is not None:
+            page = with_rendered_page(page, rendered, reader)
+        return HTMLResponse(page, headers=headers)
 
     @app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
     def sitemap() -> Response:

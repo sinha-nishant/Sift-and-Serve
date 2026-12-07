@@ -24,7 +24,8 @@ AWS Lightsail $24 instance (us-east-1, static IP, dual-stack)
     /                    → personal site static build (site/dist)
     /recipes/api/...     → API
     /recipes/assets/...  → React build, hashed files, cached 1 year
-    /recipes/...         → React index.html (never cached; recipe pages get meta tags filled in)
+    /recipes/...         → React index.html (never cached; recipe pages get meta tags filled in
+                           and their body rendered on the server, §11)
     /sitemap.xml, /robots.txt, /.well-known/acme-challenge/
         │                         │                         │
         ▼                         ▼                         ▼
@@ -343,6 +344,12 @@ FastAPI serves `index.html` for recipe paths with these filled in:
 - **schema.org `Recipe` JSON-LD**, from the Hobbyist version.
 - **Canonical URL:** `https://www.sinhanishant.com/recipes/<slug>`.
 
+**Server rendering** (decided 2026-12-07, #82): a published Recipe's page arrives with the recipe itself in it, rendered from the same React components the browser runs, not an empty shell. Chosen over a Python template or HTML saved at Publish: one layout, the standard pattern.
+- **Renderer:** a small Node process (`web/src/server`, a Vite SSR build of `web/`: `renderToString` with `StaticRouter`) that turns a Reader page into HTML. It listens on a Unix socket in the app's container (§14) and holds no state.
+- **FastAPI stays in front:** TLS, routing, the database read, the tags above and the status codes (404, 503) are unchanged. For a published Recipe it posts the Reader page (the same JSON as `GET /recipes/api/recipes/<slug>` at Hobbyist 1× with grams) to the renderer, puts the HTML into `#root`, and adds that JSON to the page in `<script id="reader-recipe" type="application/json">`, escaped so it can't close its tag. React escapes the HTML's text. A `HEAD` request isn't rendered.
+- **Browser:** recipe pages are hydrated (`hydrateRoot`) from the embedded JSON, so the first view makes no API call; Level, scale and grams still use the API, and so does any later visit (the embedded JSON is for the first view only). Every other page starts with `createRoot`. Values only the browser knows (the Author's Edit link, Keep screen on) appear just after hydration.
+- **Fallback:** if the renderer is down, slow (0.3 s timeout) or fails, FastAPI logs a warning and serves the page as before: the tags and the empty shell, which the web app fills in from the API. A renderer failure never answers 5xx.
+
 FastAPI also generates `sitemap.xml` (home plus published Recipes). `robots.txt` disallows `/recipes/admin` and `/recipes/api`. Unknown or unpublished slugs get a friendly 404 with a link to `/recipes`.
 
 ## 12. Abuse protection
@@ -391,7 +398,8 @@ Everything is enforced in FastAPI:
   - Fix python.org Python's TLS certificates.
 - **Releases:**
   - No staging. GitHub Actions deploys on every push to `main` through Systems Manager Run Command, signing in to AWS with GitHub's OIDC and a narrow IAM role (no stored AWS keys, no SSH).
-  - The workflow builds one Docker image per commit on GitHub's runner: FastAPI, the built `web` and `site`, and the Supabase migrations with the command that applies them. The server never builds anything. Images go to a private Amazon ECR repository (keep the last 10); Actions pushes with its OIDC role and the server pulls with its Systems Manager role, so no registry credentials are stored anywhere.
+  - The workflow builds one Docker image per commit on GitHub's runner: FastAPI, the built `web` and `site`, Node with the recipe page renderer (§11), and the Supabase migrations with the command that applies them.
+  - The container runs two processes: `python -m recipes_api.serve` (uvicorn) starts the renderer (`node`, on a Unix socket in its `/tmp`), starts it again if it exits, and stops it on the way out. The renderer gets only the environment it needs, none of `.env`'s secrets, and a 128 MB heap cap. `/recipes/api/health` says whether it answers (`"renderer": "ok"`) without failing on it; the deploy's health check and the workflow's check from outside require it. The server never builds anything. Images go to a private Amazon ECR repository (keep the last 10); Actions pushes with its OIDC role and the server pulls with its Systems Manager role, so no registry credentials are stored anywhere.
   - On the server, outside the image: Docker, certbot (the certificate is mounted into the container read-only), `.env` (built from Parameter Store at deploy: `/recipes/dev/` until launch, so the server runs against `recipes-dev` while everything is developed and tested end to end; `/recipes/prod/` from launch), the SSM Agent and the daily certificate check.
   - Deploy steps on the server, run by Run Command:
     1. Pull the commit's image.

@@ -6,6 +6,8 @@ web app.
   Step when there's none), Open Graph and Twitter tags (the 1600 px photo when there is one,
   otherwise no image tag: the fixed site image is deferred, #54), schema.org `Recipe` JSON-LD
   from the Hobbyist version at 1×, and the canonical URL.
+- `reader_page` and `with_rendered_page` (#82): the page's body from the renderer (renderer.py)
+  in `#root`, and the Reader API's page it was rendered from as JSON for the web app to hydrate.
 - `not_found_html`: the friendly 404 for an unknown or unpublished slug, with a link to
   `/recipes` that shows before (and without) the web app's own not-found page.
 - `sitemap_xml` (the Recipes home plus published Recipes) and `robots_txt`.
@@ -196,6 +198,32 @@ def recipe_html(index_html: str, recipe: dict[str, Any], photo: str | None) -> s
     """The web app's page for a published Recipe, with its tags filled in. `photo` is the 1600 px
     photo's URL, or None."""
     return _with_head(index_html, head_tags(recipe, photo))
+
+
+# ---------- the page's body (#82) ----------
+
+# What `share_recipe` adds to the Reader API's page for the tags.
+_FOR_THE_TAGS = ("times", "category", "first_published_at")
+
+# The <script> the web app reads the page from (web/src/reader/initialRecipe.ts).
+INITIAL_RECIPE_ID = "reader-recipe"
+
+
+def reader_page(recipe: dict[str, Any], photo: dict[str, str] | None) -> dict[str, Any]:
+    """The Reader API's page (`GET /recipes/api/recipes/<slug>` at Hobbyist 1× with grams) from
+    what `share_recipe` read, with the photo's URLs: what the renderer renders and the web app
+    hydrates from."""
+    page = {k: v for k, v in recipe.items() if k not in _FOR_THE_TAGS}
+    page["photo"] = photo
+    return page
+
+
+def with_rendered_page(page_html: str, root_html: str, page: dict[str, Any]) -> str:
+    """`page_html` with the renderer's HTML in `#root` and, after it, the page it was rendered
+    from as JSON, so the web app hydrates it without asking the API again. The JSON can't close
+    its <script> early (`_script_json`); React escaped the HTML's text."""
+    data = f'<script id="{INITIAL_RECIPE_ID}" type="application/json">{_script_json(page)}</script>'
+    return page_html.replace(ROOT, f'<div id="root">{root_html}</div>{data}', 1)
 
 
 NOT_FOUND = (

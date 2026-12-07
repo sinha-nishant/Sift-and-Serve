@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from 'react'
+import { useContext, useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { Link, useParams } from 'react-router'
+import { InitialRecipe } from './initialRecipe'
 import { limitedMessage } from './limited'
 import {
   DEFAULT_CHOICES,
@@ -30,10 +31,16 @@ export function RecipePage() {
 
 function RecipeAt({ slug }: { slug: string }) {
   const [choices, setChoices] = useState<Choices>(DEFAULT_CHOICES)
+  // The page the server rendered this HTML from (#82), when it is this Recipe's at the defaults:
+  // the first view shows it, as the server did, and asks the API for nothing.
+  const initial = useContext(InitialRecipe)
+  const start = initial?.slug === slug && choicesQuery(choicesOf(initial)) === '' ? initial : undefined
   // Each page loaded so far, by its choices' query (so switching back is instant), and the
   // last one to arrive: while another is on its way, or if it fails, that one stays shown.
-  const [pages, setPages] = useState<Record<string, Loaded>>({})
-  const [lastKey, setLastKey] = useState<string>()
+  const [pages, setPages] = useState((): Record<string, Loaded> =>
+    start ? { '': { kind: 'found', recipe: start } } : {},
+  )
+  const [lastKey, setLastKey] = useState<string | undefined>(start ? '' : undefined)
   const key = choicesQuery(choices)
   const wanted = pages[key]
 
@@ -417,6 +424,9 @@ function ScaleControl({
   )
 }
 
+// For a browser fact read once, with a different answer on the server (useSyncExternalStore).
+const unchanging = () => () => {}
+
 // Whether this browser holds a Supabase Auth session: the Admin area keeps it in localStorage
 // as `sb-<project>-auth-token` (admin/supabase.ts). Read without supabase-js, which Reader pages
 // never load; the Admin area checks the session itself before anything is edited.
@@ -435,7 +445,8 @@ function hasAuthorSession(storage: Storage | undefined = globalThis.localStorage
 // "Edit", only when the Author is signed in on this browser (spec §8): opens the Publishing flow
 // at Review for this Recipe's pending changes. Readers never see it.
 function AuthorEdit({ slug }: { slug: string }) {
-  const [signedIn] = useState(() => hasAuthorSession())
+  // Never in the server's HTML (it can't know), so hydration matches; shown just after.
+  const signedIn = useSyncExternalStore(unchanging, () => hasAuthorSession(), () => false)
   if (!signedIn) return null
   return (
     <Link
@@ -451,7 +462,8 @@ function AuthorEdit({ slug }: { slug: string }) {
 // when the page is hidden, so it's taken again when the page comes back.
 function KeepScreenOn() {
   const [on, setOn] = useState(false)
-  const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator
+  // Not in the server's HTML, like the Edit link.
+  const supported = useSyncExternalStore(unchanging, () => 'wakeLock' in navigator, () => false)
 
   useEffect(() => {
     if (!on) return

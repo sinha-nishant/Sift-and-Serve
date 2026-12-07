@@ -9,6 +9,9 @@ import { BASE_PATH } from './src/basePath.ts'
 export default defineConfig({
   base: `${BASE_PATH}/`,
   plugins: [react(), tailwindcss(), serveBasePathWithoutSlash()],
+  // The renderer (`vite build --ssr src/server/main.ts`, #82) is one file with React and the
+  // router in it, so the image needs only Node and dist-server/, not node_modules.
+  ssr: { noExternal: true },
   server: {
     proxy: {
       [`${BASE_PATH}/api`]: process.env.API_URL ?? 'http://127.0.0.1:8000',

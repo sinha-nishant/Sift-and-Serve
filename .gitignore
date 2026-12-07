@@ -18,6 +18,7 @@ Recipe Website Concept.rtf
 # Build and dependency output
 node_modules/
 dist/
+dist-server/
 *.tsbuildinfo
 *.local
 *.log

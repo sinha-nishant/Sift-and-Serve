@@ -1,0 +1,191 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { hydrateRoot, type Root } from 'react-dom/client'
+import { createMemoryRouter } from 'react-router'
+import { afterEach, expect, test, vi } from 'vitest'
+import { App } from '../App'
+import { BASE_PATH } from '../basePath'
+import { INITIAL_RECIPE_ID, readInitialRecipe } from '../reader/initialRecipe'
+import type { ReaderRecipe } from '../reader/recipe'
+import { BROWNIES } from '../reader/testRecipe'
+import { routes } from '../routes'
+import { renderRecipePage } from './render'
+
+// #82: a Recipe's page is rendered on the server from the same components, and the browser
+// hydrates it from the embedded page without asking the API again.
+
+function routerAt(slug: string) {
+  return createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [`${BASE_PATH}/${slug}`] })
+}
+
+function stubFetch(page: ReaderRecipe = BROWNIES) {
+  const fetch = vi.fn((url: string) => {
+    const level = new URLSearchParams(url.split('?')[1] ?? '').get('level') ?? 'hobbyist'
+    return Promise.resolve(Response.json({ ...page, level, headnote: level === 'expert' ? '' : page.headnote }))
+  })
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+let hydrated: Root | undefined
+let container: HTMLElement | undefined
+
+// The server's HTML in a page, hydrated as main.tsx does; React's hydration complaints collected.
+async function hydrate(page: ReaderRecipe) {
+  container = document.createElement('div')
+  container.innerHTML = renderRecipePage(page)
+  document.body.append(container)
+  const before = container.innerHTML
+  const errors: unknown[] = []
+  const router = routerAt(page.slug)
+  const consoleError = vi.spyOn(console, 'error').mockImplementation((...args) => errors.push(args))
+  await act(async () => {
+    hydrated = hydrateRoot(container!, <App router={router} initialRecipe={page} />, {
+      onRecoverableError: (error) => errors.push(error),
+    })
+  })
+  consoleError.mockRestore()
+  return { errors, before, container, router }
+}
+
+afterEach(() => {
+  act(() => hydrated?.unmount())
+  hydrated = undefined
+  container?.remove()
+  container = undefined
+  vi.unstubAllGlobals()
+  localStorage.clear()
+})
+
+test('the server’s HTML holds the title, headnote, ingredients and Hobbyist steps', () => {
+  const html = renderRecipePage(BROWNIES)
+  const page = document.createElement('div')
+  page.innerHTML = html
+
+  const text = page.textContent ?? ''
+  expect(within(page).getByRole('heading', { level: 1 })).toHaveTextContent('Fudgy Brownies')
+  expect(text).toContain('Dense and dark.')
+  expect(text).toContain('134 g')
+  expect(text).toContain('Dark chocolate')
+  expect(text).toContain('Salt, to taste')
+  expect(text).toContain('Melt the chocolate.')
+  expect(text).toContain('Bake at 350°F (180°C) for 25 minutes.')
+  expect(text).not.toContain('Loading')
+})
+
+test('the server’s HTML is what the app shows once it has loaded the recipe', async () => {
+  stubFetch()
+  const { container } = render(<App router={routerAt('brownies')} />)
+  await screen.findByRole('heading', { level: 1, name: 'Fudgy Brownies' })
+  const server = document.createElement('div')
+  server.innerHTML = renderRecipePage(BROWNIES)
+
+  // The same elements, attributes and text (in any attribute order), React’s <!-- --> aside.
+  expect(comparable(server).isEqualNode(comparable(container))).toBe(true)
+})
+
+function comparable(element: HTMLElement): HTMLElement {
+  const copy = element.cloneNode(true) as HTMLElement
+  const walker = document.createTreeWalker(copy, NodeFilter.SHOW_COMMENT)
+  const comments: Node[] = []
+  while (walker.nextNode()) comments.push(walker.currentNode)
+  comments.forEach((comment) => comment.parentNode?.removeChild(comment))
+  copy.normalize()
+  return copy
+}
+
+test('the browser hydrates the server’s HTML with no mismatch and no request for the recipe', async () => {
+  const fetch = stubFetch()
+
+  const { errors, before, container } = await hydrate(BROWNIES)
+
+  expect(errors).toEqual([])
+  expect(fetch).not.toHaveBeenCalled()
+  expect(container.innerHTML).toBe(before)
+  await act(async () => {})
+  expect(document.title).toBe('Fudgy Brownies · Recipes · Nishant Sinha')
+})
+
+test('after hydrating, Level, scale and grams still ask the API', async () => {
+  const fetch = stubFetch()
+  const { container } = await hydrate(BROWNIES)
+  const level = within(container).getByRole('radiogroup', { name: 'Expertise level' })
+
+  fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
+
+  await within(container).findByText(/AI-written from the Hobbyist version/)
+  expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=expert', expect.anything())
+  fireEvent.click(within(container).getByRole('radio', { name: '2×' }))
+  expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=expert&scale=2', expect.anything())
+  fireEvent.click(within(container).getByRole('checkbox', { name: 'Show grams' }))
+  expect(fetch).toHaveBeenLastCalledWith(
+    '/recipes/api/recipes/brownies?level=expert&scale=2&grams=false',
+    expect.anything(),
+  )
+})
+
+test('the Author’s Edit link and Keep screen on appear after hydrating, without a mismatch', async () => {
+  localStorage.setItem('sb-example-auth-token', '{}')
+  Object.defineProperty(navigator, 'wakeLock', { value: { request: vi.fn() }, configurable: true })
+  try {
+    stubFetch()
+    // Neither is in the server's HTML: the server can't know.
+    expect(renderRecipePage(BROWNIES)).not.toContain('Keep screen on')
+
+    const { errors, container } = await hydrate(BROWNIES)
+
+    expect(errors).toEqual([])
+    expect(within(container).getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/recipes/admin/edit/brownies')
+    expect(within(container).getByRole('button', { name: 'Keep screen on' })).toBeInTheDocument()
+  } finally {
+    Reflect.deleteProperty(navigator, 'wakeLock')
+  }
+})
+
+test('text is escaped: a <script> in a step is shown, never run', () => {
+  const nasty = '</p><script>alert(1)</script>'
+  const html = renderRecipePage({
+    ...BROWNIES,
+    title: nasty,
+    method: [{ ...BROWNIES.method[0], parts: [{ text: nasty }] }],
+  })
+
+  expect(html).not.toContain('<script')
+  expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;')
+})
+
+test('the embedded page is read from its <script>, and anything else is no page', () => {
+  const script = document.createElement('script')
+  script.id = INITIAL_RECIPE_ID
+  script.type = 'application/json'
+  script.textContent = JSON.stringify(BROWNIES)
+  document.body.append(script)
+  try {
+    expect(readInitialRecipe()).toEqual(BROWNIES)
+    script.textContent = '{not json'
+    expect(readInitialRecipe()).toBeUndefined()
+    script.remove()
+    expect(readInitialRecipe()).toBeUndefined()
+  } finally {
+    script.remove()
+  }
+})
+
+test('a page for another slug, or not at the defaults, is not used for the first view', async () => {
+  const fetch = stubFetch()
+
+  render(<App router={routerAt('brownies')} initialRecipe={{ ...BROWNIES, slug: 'blondies' }} />)
+
+  await screen.findByRole('heading', { level: 1, name: 'Fudgy Brownies' })
+  expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
+})
+
+test('once the reader moves on, coming back to the Recipe asks the API for it again', async () => {
+  const fetch = stubFetch()
+  const { router } = await hydrate(BROWNIES)
+
+  await act(() => router.navigate("/blondies"))
+  await act(() => router.navigate("/brownies"))
+
+  // The embedded page was for the first view only: after an edit and a republish it is stale.
+  expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
+})

@@ -9,7 +9,7 @@ reached only through Systems Manager (Run Command, and Session Manager for a she
 
 | Where | What |
 |---|---|
-| Docker container `recipes` | Image `recipes:current` (a tag on the deployed `…/recipes:<sha>` from ECR; the commit is the image label `org.opencontainers.image.revision`). Runs `python -m recipes_api.serve` as uid 10001 (`recipes`), read-only root filesystem, no capabilities. Host 443 → container 8443 (the app, HTTPS), host 80 → 8080 (301 to HTTPS, except `/.well-known/acme-challenge/`). Restart policy `unless-stopped`. Logs to journald, tag `recipes`. |
+| Docker container `recipes` | Image `recipes:current` (a tag on the deployed `…/recipes:<sha>` from ECR; the commit is the image label `org.opencontainers.image.revision`). Runs `python -m recipes_api.serve` as uid 10001 (`recipes`), read-only root filesystem, no capabilities. Host 443 → container 8443 (the app, HTTPS), host 80 → 8080 (301 to HTTPS, except `/.well-known/acme-challenge/`). Restart policy `unless-stopped`. Logs to journald, tag `recipes`. Two processes (below). |
 | Docker network `recipes` | Has IPv6 (`--ipv6`), so Docker NATs IPv6 like IPv4 and the app sees real client addresses on both (per-IP rate limits, spec §12). |
 | `/opt/recipes/.env` | The app's environment, `recipes:recipes` mode 0600, rebuilt by every deploy from Parameter Store `/recipes/dev/` (`PARAMETER_PATH` in `settings.sh`; `/recipes/prod/` from launch) by `write_env.py`. Passed with `--env-file`. |
 | `/opt/recipes/tls/` | Copy of the certificate, `root:recipes`, dir 0750, files 0640, mounted read-only at `/tls`. Certbot's own `live/` and `archive/` stay root-only. |
@@ -27,6 +27,16 @@ reached only through Systems Manager (Run Command, and Session Manager for a she
 whenever it exits, unless someone ran `docker stop`. This is simpler than a systemd unit wrapping
 `docker run`: one restart mechanism instead of two that could fight, and nothing to install.
 
+**Two processes in the container (#82):** `python -m recipes_api.serve` (uvicorn, PID 1) starts the
+recipe page renderer, `node --max-old-space-size=128 /app/web/renderer/main.js`, listening on the
+Unix socket `/tmp/recipes-renderer.sock` (the container's tmpfs). If node exits, serve logs
+"The renderer exited with …" and starts it again after 1 s, doubling up to 60 s while it keeps
+failing; meanwhile recipe pages are served without their rendered body (FastAPI logs "Renderer
+didn't render …"). On SIGTERM serve stops both. Node gets only `PATH`, `RENDERER_SOCKET` and
+`NODE_ENV`, none of `.env`. `/recipes/api/health` reports `"renderer": "ok"` or `"unavailable"`
+without turning into a 503 over it; deploy step 5 and the workflow's outside check require "ok".
+Its output goes to the container's log with the app's.
+
 **Ports as non-root:** the container listens on 8080/8443 and Docker publishes host 80/443 to
 them, so the process needs no `CAP_NET_BIND_SERVICE`. This replaces the spec's systemd
 `AmbientCapabilities` line, which was for running uvicorn outside Docker.
@@ -41,7 +51,8 @@ Every push to `main` runs `.github/workflows/deploy.yml` (spec §14, Releases):
    (`infra/deploy.yaml`; ECR keeps the last 10).
 3. **Deploy**: Run Command sends the `recipes-deploy` document to `recipes-web` with the SHA, waits
    for the result and prints the script's output; the job fails if the deploy fails. Then it
-   checks `https://next.sinhanishant.com/recipes/api/health` from outside.
+   checks `https://next.sinhanishant.com/recipes/api/health` from outside (200 with
+   `"renderer":"ok"`).
 
 GitHub signs in to AWS with OIDC as `recipes-github-deploy`: no AWS keys, SSH keys or registry
 passwords are stored in GitHub. The document pulls the image, copies its `/app/ops` out and runs
@@ -54,7 +65,8 @@ passwords are stored in GitHub. The document pulls the image, copies its `/app/o
    new 0600 file and renames it into place; it prints names only).
 3. `migrate.sh`: apply the image's migrations in a one-off container (below).
 4. Tag the image `recipes:current` and `restart.sh` (which first waits for running Publishes).
-5. Check `/recipes/api/health` on the new container (200 means the database answers).
+5. Check `/recipes/api/health` on the new container (200 means the database answers, and
+   `"renderer":"ok"` that the recipe page renderer runs).
 
 **Any failing step stops the deploy**: before step 4 the old container keeps running untouched.
 A failure in step 5 means the new container is up but unhealthy: roll back.
@@ -119,6 +131,8 @@ valid certificate.
 ```sh
 curl -4 -I https://next.sinhanishant.com/recipes          # 200; also -6
 curl -I http://next.sinhanishant.com/recipes              # 301 to https
+curl -s https://next.sinhanishant.com/recipes/api/health  # "renderer":"ok" too
+sudo docker top recipes -o pid,rss,args                  # both processes and their memory (KB)
 sudo certbot renew --dry-run --run-deploy-hooks           # renewal through the webroot, and the hook
 sudo journalctl -t recipes-deploy -t recipes-certbot -t recipes-restart -t recipes-migrate   # the scripts' log lines
 sudo journalctl -t recipes -f                             # the app's log

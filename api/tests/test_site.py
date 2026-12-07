@@ -144,7 +144,7 @@ def test_app_paths_keep_their_routing(client: TestClient, path: str, text: str) 
 
 
 def test_recipes_api_keeps_its_routing(client: TestClient) -> None:
-    assert client.get("/recipes/api/health").json() == {"status": "ok", "database": "reachable"}
+    assert client.get("/recipes/api/health").json() == {"status": "ok", "database": "reachable", "renderer": "off"}
     unknown = client.get("/recipes/api/nope")
     assert unknown.status_code == 404
     assert unknown.headers["content-type"] == "application/json"

@@ -11,7 +11,8 @@
 #   2. rebuild /opt/recipes/.env from Parameter Store ($PARAMETER_PATH in settings.sh)
 #   3. apply the image's migrations in a one-off container (migrate.sh)
 #   4. tag it recipes:current and restart.sh (which waits for running Publishes first)
-#   5. check /recipes/api/health on the new container (200: the database is reachable)
+#   5. check /recipes/api/health on the new container (200: the database is reachable; and the
+#      renderer answers, #82)
 #
 # Rollback: deploy the previous commit's SHA (its image is still in ECR, the last 10 are kept).
 # Never prints .env values: write_env.py prints names only, migrate.sh redacts URLs.
@@ -46,14 +47,22 @@ docker tag "$IMAGE" recipes:current
 "$OPS/restart.sh"
 
 log "5. health"
+# 200 (the database answers) and the renderer, the container's second process, answering too
+# (#82): recipe pages are served without it, but a deploy that can't run it is a failed deploy.
+healthy=
 for _ in $(seq 30); do
-  if body=$(curl -fsSk --max-time 5 https://127.0.0.1/recipes/api/health 2>/dev/null); then
+  if body=$(curl -fsSk --max-time 5 https://127.0.0.1/recipes/api/health 2>/dev/null) \
+    && [[ $body == *'"renderer":"ok"'* ]]; then
+    healthy=1
     log "healthy: $body"
     break
   fi
   sleep 2
 done
-[[ -n ${body:-} ]] || { log "the new container did not answer /recipes/api/health with 200 in 60 s"; exit 1; }
+[[ -n $healthy ]] || {
+  log "the new container did not answer /recipes/api/health with 200 and the renderer ok in 60 s (last: ${body:-no answer})"
+  exit 1
+}
 
 # Keep this image and the 2 newest others for a quick local rollback; ECR keeps 10.
 docker image ls --format '{{.Repository}}:{{.Tag}}' "$REPOSITORY" | grep -vx "$IMAGE" | tail -n +3 \

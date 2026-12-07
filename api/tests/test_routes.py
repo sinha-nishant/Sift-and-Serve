@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from recipes_api.db import Database
 from recipes_api.main import create_app
+from recipes_api.renderer import SocketRenderer
 
 INDEX_HTML = '<!doctype html><html><body><div id="root"></div></body></html>'
 ASSET_JS = "console.log('recipes')"
@@ -40,7 +41,19 @@ def test_health_returns_ok_json(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.headers["content-type"] == "application/json"
-    assert response.json() == {"status": "ok", "database": "reachable"}
+    assert response.json() == {"status": "ok", "database": "reachable", "renderer": "off"}
+
+
+def test_health_says_whether_the_renderer_answers_but_isnt_failed_by_it(web_dist: Path, tmp_path: Path) -> None:
+    # Recipe pages are served without the renderer (#82), so it never makes the health a 503;
+    # the deploy checks the field.
+    nobody = SocketRenderer(str(tmp_path / "nobody.sock"))
+    client = TestClient(create_app(web_dist=web_dist, database=ReachableDatabase(), renderer=nobody))
+
+    response = client.get("/recipes/api/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "database": "reachable", "renderer": "unavailable"}
 
 
 @pytest.mark.parametrize("method", ["GET", "HEAD"])

@@ -8,6 +8,11 @@ One process, two uvicorn servers (spec §2, HTTPS without a web server):
 The container runs as a non-root user, so it listens on unprivileged ports; Docker publishes
 host 443 and 80 to them. Each port gets an IPv4 and an IPv6 socket: asyncio makes a `::`
 socket IPv6-only, so binding `::` alone would drop IPv4.
+
+The container's second process is the recipe page renderer (#82, renderer.py): `node` on
+RENDERER_SCRIPT, listening on RENDERER_SOCKET, both set by the image. This process starts it,
+starts it again if it exits (recipe pages are served without it meanwhile), and stops it on
+the way out. Neither set (local runs, tests): no renderer.
 """
 
 import asyncio
@@ -22,6 +27,7 @@ import uvicorn
 
 from recipes_api.main import create_app
 from recipes_api.redirect import create_redirect_app
+from recipes_api.renderer import renderer_process_from_env
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -76,6 +82,17 @@ def configs(env: Mapping[str, str]) -> tuple[uvicorn.Config, uvicorn.Config]:
 
 
 async def serve(env: Mapping[str, str]) -> None:
+    renderer = renderer_process_from_env(env)
+    renderer_task = asyncio.create_task(renderer.run()) if renderer else None
+    try:
+        await _serve(env)
+    finally:
+        if renderer and renderer_task:
+            await renderer.stop()
+            await renderer_task
+
+
+async def _serve(env: Mapping[str, str]) -> None:
     servers = [_Server(config) for config in configs(env)]
 
     def stop() -> None:
