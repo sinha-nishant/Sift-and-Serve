@@ -1,0 +1,37 @@
+{
+ "order": "opus-v4~sonnethigh-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “grate around the pale, woody core and leave it out” changes which parts of the carrots go into the pot. “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” changes the Author’s stopping point from combined to cooked down a second time.",
+    "Techniques: “grate them on the larger grating side” identifies the side to use but does not explain the grating motion or the shreds it should produce.",
+    "No additions: “Leave the lid off the whole time,” “Scrape the thick milk bits from the sides back in,” and “move it to a clean pan without scraping the bottom” introduce instructions or fixes the Author did not give.",
+    "Style: Step 6 layers “one moist mass,” “still looks a little soft,” “dry or shows brown streaks,” and a burnt-pan rescue onto a simple instruction to combine. The individual sentences are plain, but the pileup obscures when to stop."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “skip its pale, woody core” changes the carrot preparation. “Once that has combined, turn off the heat” preserves the original stopping instruction, but the later “ghee should shine at the edge” suggests that a second target must also be met.",
+    "No additions: “skip its pale, woody core” and “Scrape the sides and bottom” prescribe extra handling. “The ghee should shine at the edge” adds a finish requirement not found in the Method.",
+    "Style: “if you can melt the ghee in short microwave bursts” is immediately followed by “Here, though, melt it in the pot.” The microwave tip is allowed, but presenting an option only to dismiss it is distracting."
+   ],
+   "overall": 4
+  },
+  "better": "B",
+  "why": "B explains grating, boiling and simmering in terms a first-timer can use. Its spatula-track cue makes the crucial decision—when to add the sugar—easier to judge. Neither rewrite is publishable as is, but B explicitly says to turn off the heat once combined; A instead directs the reader to cook for roughly another 10–15 minutes."
+ },
+ "cost": 0.045414
+}

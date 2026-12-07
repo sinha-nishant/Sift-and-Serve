@@ -1,0 +1,156 @@
+{
+ "arm": "sonnethigh-v4",
+ "recipe": "pao-de-queijo",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "high",
+ "notes": [
+  {
+   "kind": "technique",
+   "point": "Scalding: the milk and oil have to reach a full rolling boil, not just steam, before you pour them over the tapioca. The boiling liquid makes the starch swell and turn sticky (gelatinize). If the liquid is only hot, the rolls bake flat, gritty or dense.",
+   "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+   "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+  },
+  {
+   "kind": "mistake",
+   "point": "The scalded dough will look lumpy, with clear patches, like wallpaper paste. That is normal, so keep stirring hard with a wooden spoon until no dry starch is left.",
+   "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+   "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't add the eggs while the dough is hot or they will scramble. Let it cool about 15 minutes, until it feels just warm and you can hold a finger against it for several seconds.",
+   "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+   "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+  },
+  {
+   "kind": "technique",
+   "point": "When you beat in the egg, the dough may look broken and break apart before it comes back together. Keep mixing. The eggs are the only thing that makes these rise, so use room-temperature eggs.",
+   "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+   "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Finished dough is soft, sticky and stretchy, like thick cookie dough. If it runs off the spoon, work in more tapioca a tablespoon at a time. If it is stiff and crumbly, add a splash of milk.",
+   "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+   "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+  },
+  {
+   "kind": "technique",
+   "point": "The dough is sticky on purpose. Oil your hands lightly, or dip your scoop in water between scoops. Space the balls about 1½–2 inches apart, because they grow a lot in the oven.",
+   "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+   "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't open the oven in the first 15 minutes. Steam is what makes the rolls rise, and an early peek can make them collapse.",
+   "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+   "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "They're done when they are puffed, dry to the touch, pale gold (not white) with a few darker spots, and sound hollow when tapped. A gummy middle means they were underbaked, so give them the full time. Cracked tops are normal.",
+   "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+   "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+  },
+  {
+   "kind": "technique",
+   "point": "Grate the mozzarella and parmesan from a block yourself rather than buying pre-shredded cheese. Taste the dough before adding the eggs and adjust the salt, since salty cheese adds a lot.",
+   "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+   "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Serve them warm. They're best within the first hour, and leftovers turn rubbery when cold. Reheat them for about 5 minutes at 350°F to crisp them up again.",
+   "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+   "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+  }
+ ],
+ "write_seconds": 26,
+ "cost": 0.0365373,
+ "failed_checks": [],
+ "method": [
+  {
+   "text": "Heat the oven to {r2}. Let it fully heat up before the pans go in.",
+   "substeps": []
+  },
+  {
+   "text": "If you are using fresh cheeses, grate {r3} and {r4} to the amounts listed above. Otherwise skip this step.",
+   "substeps": [
+    "Grating means rubbing the block of cheese across the small holes of a grater. It makes fine shreds.",
+    "Use the coarsest side you have if your grater has no large side."
+   ]
+  },
+  {
+   "text": "Mix the dry ingredients.",
+   "substeps": [
+    "Put {r5}, {r6}, {r7}, {r8} and {r9} in a large bowl.",
+    "Whisk or stir with a fork until you see no clumps and the spices are spread evenly.",
+    "Set the bowl aside."
+   ]
+  },
+  {
+   "text": "Scald the liquid. Scalding means heating liquid until it boils hard. Then you pour it over a dry ingredient.",
+   "substeps": [
+    "Put {r10}, {r11} and {r12} in a pan.",
+    "Heat until the liquid boils. You should see big bubbles breaking across the whole surface, not just steam.",
+    "Carefully pour the hot liquid into the {r5} mixture. Stir until combined.",
+    "The dough will look lumpy and patchy, a bit like wallpaper paste. This is normal. Keep stirring hard with a wooden spoon until no dry powder is left."
+   ]
+  },
+  {
+   "text": "Whisk the {r14} in a small bowl until the yolks and whites are mixed.",
+   "substeps": [
+    "Make sure the dough is no longer steaming hot. Hot dough scrambles the eggs. Stir it until the outside of the bowl feels just warm.",
+    "Briskly stir most of the egg into the dough, but not all. Keep the rest for brushing later.",
+    "The dough may look broken and split apart at first. Keep mixing and it will come back together."
+   ]
+  },
+  {
+   "text": "Add the {r3} and {r4}. Stir until they are mixed in and a sticky dough forms. The dough should be soft, sticky and stretchy.",
+   "substeps": []
+  },
+  {
+   "text": "Line the {r15} with {r16}. No parchment? Grease the pan with oil or butter.",
+   "substeps": []
+  },
+  {
+   "text": "Shape the dough into balls and place them on the lined pan.",
+   "substeps": [
+    "The dough is sticky on purpose. Wet your hands or your scoop with water to keep it from sticking.",
+    "You can use a {r17} scoop for this."
+   ]
+  },
+  {
+   "text": "Brush the remaining {r18} over each ball. No brush? Dab it on with the back of a spoon.",
+   "substeps": []
+  },
+  {
+   "text": "Bake for {r19}. Keep the oven door shut until near the end, because an early peek can make them collapse.",
+   "substeps": [
+    "They are done when they look puffed and lightly golden. Aim for pale gold with a few darker spots, not white.",
+    "The top should be crisp to the touch and sound hollow when tapped.",
+    "Cracks on top are normal.",
+    "A gummy middle means they need the full time."
+   ]
+  },
+  {
+   "text": "Serve warm.",
+   "substeps": []
+  }
+ ],
+ "new_refs": {},
+ "sources": [
+  {
+   "url": "https://www.tableandtraditions.com/recipes/pao-de-queijo",
+   "title": "Pão de Queijo (Brazilian Cheese Bread from Minas Gerais) — Table & Traditions"
+  },
+  {
+   "url": "https://www.thekitchn.com/how-to-make-po-de-queijo-brazilian-cheese-bread-cooking-lessons-from-the-kitchn-176118",
+   "title": "Brazilian Cheese Puffs Recipe (Oven-Baked) | The Kitchn"
+  },
+  {
+   "url": "https://www.amigofoods.com/blogs/brazilian-recipes-receitas-brasileiras/pao-de-queijo-recipe",
+   "title": "Pão de Queijo: Brazilian Cheese Bread Guide & Recipe"
+  }
+ ]
+}

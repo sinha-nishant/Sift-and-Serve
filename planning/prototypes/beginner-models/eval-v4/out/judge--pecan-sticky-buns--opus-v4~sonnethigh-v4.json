@@ -1,0 +1,37 @@
+{
+ "order": "opus-v4~sonnethigh-v4",
+ "grade": {
+  "A": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Gently stretch a small piece” adds a windowpane test, and “If it tears, mix a bit longer” makes that new test a reason to keep mixing after the author's smooth-dough target is met.",
+    "“If the dough keeps springing back, keep rolling slowly and firmly” adds a fix. “A gentle poke should spring back slowly,” “push a toothpick into the centre bun,” and “Scrape any left in the pan onto the buns” add checks or steps.",
+    "“In the square pan, add the sticky caramel glaze at the bottom of the pan” is repetitive. “A properly hot oven matters, so don't skip this” pads an already clear preheat instruction."
+   ],
+   "overall": 4
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“1. Preheat the oven” and “2. Toast the pecans” reverse the author's order. Preheating first is practical, but it is a change. The glaze alternative, “Use short bursts and stir between each,” also relaxes the author's continuous-stirring instruction.",
+    "“Rub the bowl with a little oil or butter” adds a greasing substitute. “Melt the butter, sugar and honey in the microwave instead” replaces the whole stovetop glaze method; it is not just a tip for melting the brushing butter.",
+    "“Press one gently with a finger,” “put the half sheet pan on the rack below,” “check a little early,” and “Scrape any caramel and nuts left in the pan onto the buns” add checks or steps.",
+    "“Until they smell nutty” is immediately repeated as “when they smell fragrant.” Likewise, “Commit to it, and don't hesitate halfway” repeats “in a single smooth motion.”"
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A better separates what a beginner needs to see from what they need to do: the whisk leaves trails, the dough stands about twice as tall, and the caramel bubbles beneath golden buns. It also preserves the author's sequence and continuous-stirring glaze method. Its main editing need is deletion: remove the extra tests and fixes rather than asking a novice to reconcile them with the author's targets."
+ },
+ "cost": 0.067604
+}

@@ -1,0 +1,33 @@
+{
+ "order": "opus-v4~sonnethigh-v4",
+ "grade": {
+  "A": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a step the author did not give."
+   ],
+   "overall": 4
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Weigh the first ball on a kitchen scale. Then match the rest by eye” softens the target of 30 g for each ball. Equal-looking portions may not weigh the same.",
+    "“Beat on medium speed and scrape the sides of the bowl now and then” prescribes a mixer setting and a scraping step the author did not give."
+   ],
+   "overall": 4
+  },
+  "better": "A",
+  "why": "A keeps the 30 g target for every ball without steering a beginner toward an estimate. Both rewrites give useful dough and baking cues, but A also explains why short pulses matter: they help the baker stop at a powder rather than a paste."
+ },
+ "cost": 0.033394
+}

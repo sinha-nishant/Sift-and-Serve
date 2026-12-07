@@ -1,0 +1,37 @@
+{
+ "order": "sonnethigh-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Overmixing makes brownies tough” keeps the flour-streak stopping point but drops the author's stated aim to “minimize gluten formation.” “Start testing about 1–2 min before the time is up” also muddies the instruction to bake 27–30 minutes, then test.",
+    "“Grease the pan well with oil or butter” substitutes for the required parchment. “Do not use a mixer for this” imposes a new restriction, and “spread it evenly” adds a step beyond transferring the batter to the pan.",
+    "The sentences are plain, but “Stop if you see any oil on top” repeats the oil warning, and “You can lift them out using the paper overhang” repeats the handles tip."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Overmixing makes brownies tough” retains the warning and the visible stopping point, but not the author's explicit aim to “minimize gluten formation.”",
+    "“Grease the pan well with a little oil or butter instead” changes the lining instruction. “A metal pan is best,” “not a mixer,” and “If you plan to frost them, wait until they've cooled” introduce advice the author did not give.",
+    "During melting, “Feel the outside of the bowl” invites a beginner to touch a bowl heated over steam. Its surface may be hot and is not a reliable gauge of the chocolate's temperature. “A heat-proof bowl sitting on a pot of hot water” also leaves unclear whether the bowl should touch the water.",
+    "The prose is friendly but padded in places: “It should feel only slightly warm or barely warm” says the same thing twice, and the pan and frosting asides distract from the method."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A is clearer at the two points where a beginner must make a decision. It says to keep the bowl above the water and judge the melting chocolate by sight rather than touch the heated bowl. At the oven, it distinguishes wet batter from moist crumbs and tells the baker what to do if the centre is still wet. Both rewrites need trimming and should restore the gluten rationale."
+ },
+ "cost": 0.056844
+}

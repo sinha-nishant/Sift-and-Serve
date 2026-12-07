@@ -1,0 +1,38 @@
+{
+ "order": "opus-v4~sonnethigh-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "Keeps: “No parchment? Grease the pan with a little oil” makes the Author’s parchment lining optional.",
+    "Techniques: “Whisk the eggs in a small bowl” names whisking but gives no action or endpoint. For a beginner, the useful endpoint is that the whites and yolks are mixed. “Scalding here means heating the liquid to a full boil” gives the right instruction for this recipe, but a full boil is not the usual meaning of scalding milk.",
+    "No additions: “Use the coarsest side” specifies a grate size the Author did not give. “It should be just warm, not hot” adds a cooling target. Greasing the pan and “lightly oil your hands, or dip the scoop in water” are new fixes, unlike the permitted measuring and brush-substitution tips."
+   ],
+   "overall": 4
+  },
+  "B": {
+   "keeps": false,
+   "techniques": false,
+   "cues": false,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “No parchment? Grease the pan with oil or butter” makes lining optional. “A few darker spots” and “sound hollow when tapped” change the finish from lightly golden, puffed and crisp on top.",
+    "Techniques: “Small holes” for “fine shreds” conflicts with the next instruction to use the “coarsest side.” “Scalding means heating liquid until it boils hard” is an inaccurate general definition, even though the Author does want a boil here.",
+    "Cues: The time, color and crisp top are useful, but “sound hollow when tapped” is not a reliable requirement for a chewy cheese roll. “A gummy middle means they need the full time” is not a clear stopping rule; a beginner could keep baking past the Author’s visual and touch cues.",
+    "No additions: “Stir it until the outside of the bowl feels just warm” adds a cooling step. “Soft, sticky and stretchy” adds a stretch target. Greasing with “oil or butter” and “wet your hands or your scoop” add fixes; butter is also a new ingredient.",
+    "Style: “Use the coarsest side you have if your grater has no large side” is wordy without clarifying which holes to use. The cluster of darker-spot, hollow-tap and gummy-middle instructions also buries the simpler doneness test."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A gives the beginner a clearer stopping decision: check at 15–18 minutes for puffed, lightly golden rolls with crisp tops. B explains the whisked-egg endpoint better, but its conflicting grater advice and extra baking tests make it harder to follow. Both need the unrequested pan and sticky-dough fixes removed."
+ },
+ "cost": 0.047084
+}

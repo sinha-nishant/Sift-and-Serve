@@ -1,0 +1,36 @@
+{
+ "order": "sonnethigh-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Briskly stir most of the egg into the dough” omits the Author’s explicit “until combined” before adding cheese. “Sound hollow when tapped” also makes an extra test part of the doneness target.",
+    "Techniques: “Scalding means heating liquid until it boils hard” is not an accurate general definition. The Author does want a boil here; it is the hot liquid poured over the tapioca that scalds the starch.",
+    "No additions: “Stir it until the outside of the bowl feels just warm” adds a cooling step. “Grease the pan with oil or butter” and “Wet your hands or your scoop” add fixes not in the Method.",
+    "Style: “the small holes,” followed by “the coarsest side you have if your grater has no large side,” makes a simple grating instruction needlessly confusing."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": true,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "Techniques: “Whisk the eggs in a small bowl” names the technique but does not tell a beginner to beat until the yolks and whites are blended. “Use the coarsest side” likewise identifies a grater surface without explaining the motion.",
+    "No additions: “It should be just warm, not hot” introduces a cooling target. “Grease the pan with a little oil” and “Lightly oil your hands, or dip the scoop in water” are unrequested fixes, unlike the permitted measuring and brush-substitution tips."
+   ],
+   "overall": 4
+  },
+  "better": "B",
+  "why": "B keeps the egg-mixing endpoint and gives the beginner a usable finish line: 15–18 minutes, puffed and lightly golden, with a crisp top. A explains whisking better, but its grater advice is confusing and its hollow-tap test could lead a beginner to keep baking rolls that already meet the Author’s target."
+ },
+ "cost": 0.040564
+}

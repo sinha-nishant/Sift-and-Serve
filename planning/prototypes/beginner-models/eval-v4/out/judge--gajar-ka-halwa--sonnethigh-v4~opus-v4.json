@@ -1,0 +1,38 @@
+{
+ "order": "sonnethigh-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Skip its pale, woody core” changes the instruction to grate the peeled carrots. The ghee-coating warning, by contrast, is preserved where it matters: before the milk goes in.",
+    "“Garnish with the ground pistachios” names the technique without telling a beginner to sprinkle the pistachios on top.",
+    "“Stir every 3–4 min” and “Scrape the sides and bottom” prescribe a new routine. “The ghee should shine at the edge” adds a target the Author did not require; the original says to stop heating once the sugar and spices are combined.",
+    "“Here, though, melt it in the pot” makes the preceding microwave directions a distracting detour. The tip is allowed, but it pads this step."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Leave it out” changes which part of the carrot gets grated. More importantly, “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” replaces the Author’s stopping point—once combined—with a further cooking requirement.",
+    "“Use the coarsest side you have” identifies the grater surface but does not explain how to grate. “Garnish with the ground pistachios” likewise does not explain how to finish the dish.",
+    "“Leave the lid off the whole time,” “Scrape the thick milk bits from the sides back in,” and “move it to a clean pan without scraping the bottom” introduce directions and a rescue procedure absent from the original.",
+    "Step 6 is crowded. “Keep stirring until the liquid is soaked up,” “It's ready when it pulls away,” and “stop while it still looks a little soft” make the beginner reconcile several stopping rules instead of following one."
+   ],
+   "overall": 2
+  },
+  "better": "A",
+  "why": "A explains grating and gives a useful visual test for the oatmeal-like stage. Its extra finishing cues should be cut, but it still tells the cook to turn off the heat once the sugar and spices are combined. B’s additional 10–15 minutes could change the texture of the halwa."
+ },
+ "cost": 0.044814
+}

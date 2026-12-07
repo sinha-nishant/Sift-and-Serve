@@ -1,0 +1,36 @@
+{
+ "order": "opus-v4~sonnethigh-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Overmixing makes brownies tough” preserves the flour-streak stopping point but drops the author's explicit aim to “minimize gluten formation.” “Leave some paper hanging” is compatible with lining the pan; “Grease the pan well ... instead” makes that instruction optional.",
+    "No additions: “A metal pan is best,” “Use a spoon or spatula, not a mixer,” and “If you plan to frost them, wait” introduce preferences or instructions the author did not give. The grease and cooling-rack substitutions are also new.",
+    "Style: The sentences are friendly, but the method is padded. “A metal pan is best” opens a pan-selection detour, and “only slightly warm or barely warm” says the same thing twice."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Overmixing makes brownies tough” drops the author's explicit gluten-formation rationale. “If you have no parchment paper, grease the pan” softens the lining instruction. “Start testing about 1–2 min before the time is up” is ambiguous against “Bake for 27–30 minutes, then test”: a beginner could start before 27 minutes.",
+    "No additions: “Gently fold it in ... Scrape down the side of the bowl and lift the mixture up and over” prescribes a specific technique where the author asked only for gradual mixing. “Do not use a mixer,” the grease substitution, and the alternative to the cooling rack are also new.",
+    "Style: “Not touching the water” is repeated as “The bottom of the bowl must not touch the water.” The later reminder about “gently simmering water” and oil on top repeats two more instructions in an already crowded melting step."
+   ],
+   "overall": 3
+  },
+  "better": "B",
+  "why": "B is slightly better for a first-time baker. It explains how to position the double boiler and distinguishes wet batter on the toothpick from moist crumbs, so the baker knows when to keep baking. Its glossary-like definition of ganache is useful, too. A gives good visual cues, but feeling the outside of a bowl over hot water is a less reliable guide to the chocolate than watching for the last solid bits to melt. Neither is ready to publish under the strict no-additions rule."
+ },
+ "cost": 0.058084
+}

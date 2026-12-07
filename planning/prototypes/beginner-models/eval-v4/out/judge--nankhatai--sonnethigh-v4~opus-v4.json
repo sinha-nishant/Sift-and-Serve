@@ -1,0 +1,34 @@
+{
+ "order": "sonnethigh-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Weigh the first ball on a kitchen scale. Then match the rest by eye” softens “30 g each”: only the first ball is checked.",
+    "“Beat on medium speed and scrape the sides of the bowl now and then” adds a mixer setting and a scraping step the Author didn't specify."
+   ],
+   "overall": 4
+  },
+  "B": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a step the Author didn't specify.",
+    "“Handle them gently, because warm cookies crumble easily” adds a post-bake handling instruction."
+   ],
+   "overall": 4
+  },
+  "better": "B",
+  "why": "B keeps the 30 g target for every ball and explains why it matters: equal portions bake evenly. It also gives a beginner a useful reason to stop pulsing at the sandy-powder stage, before the nuts turn to paste. Both versions give a usable bake time and colour cue."
+ },
+ "cost": 0.034194
+}

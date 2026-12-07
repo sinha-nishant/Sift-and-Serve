@@ -38,7 +38,7 @@ RECIPES = ["brownie", "nankhatai", "pao-de-queijo", "pecan-sticky-buns", "gajar-
 NEMO = "nvidia/nemotron-3-ultra-550b-a55b"
 NEMO_PROVIDER = {"order": ["fireworks"], "allow_fallbacks": False, "require_parameters": True}  # coreweave (bf16) no longer serves it
 JUDGE = "openai/gpt-6.2-astra"
-BUDGET = 4.00
+BUDGET = 4.60
 
 def recipe(name):
     return json.loads((ROOT / f"api/tests/fixtures/parsed/{name}.json").read_text())
@@ -104,7 +104,7 @@ def opus_research(question):
     return r.notes, raw, r.cost
 
 # ---------- gen ----------
-# An arm is model-prompt: opus-v3, opus-v4, nemotron-v4. Research is per model and recipe, shared by its arms.
+# An arm is model-prompt: opus-v3, opus-v4, sonnet-v4 (medium effort), sonnethigh-v4 (Sonnet, high effort), nemotron-v4. Research is per model and recipe, shared by its arms.
 (OUT / "research").mkdir(exist_ok=True)
 def research(model, name):
     f = OUT / "research" / f"{name}--{model}.json"
@@ -125,8 +125,8 @@ def gen_one(arm, name):
     except Exception as e:
         return f"{name}/{arm}: RESEARCH FAILED {type(e).__name__}: {str(e)[:300]}"
     client = (OpenRouterClient(KEY, model=ai.BEGINNER_MODEL) if model == "opus"
-              else OpenRouterClient(KEY, model=ai.EXPERT_MODEL) if model == "sonnet" else NemotronClient())
-    effort = "medium" if model == "sonnet" else "low"
+              else OpenRouterClient(KEY, model=ai.EXPERT_MODEL) if model in ("sonnet", "sonnethigh") else NemotronClient())
+    effort = {"sonnet": "medium", "sonnethigh": "high"}.get(model, "low")
     system, rules = V3 if version == "v3" else V4
     t1 = time.monotonic()
     with PROMPT_LOCK:  # the prompt is module state; one write at a time

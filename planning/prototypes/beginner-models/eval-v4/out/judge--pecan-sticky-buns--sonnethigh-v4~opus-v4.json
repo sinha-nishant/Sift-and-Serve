@@ -1,0 +1,36 @@
+{
+ "order": "sonnethigh-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“1. Preheat the oven” and “2. Toast the pecans” reverse the Author’s order. The rewrite also offers to “melt the butter, sugar and honey in the microwave instead.” That replaces the medium-heat, continuously stirred glaze method; it is not just a tip for melting butter.",
+    "“Rub the bowl with a little oil or butter” adds a greasing substitute. “Put the half sheet pan on the rack below” adds an oven setup, and “Scrape any caramel and nuts left in the pan onto the buns” adds a finishing step.",
+    "The language is plain, but some instructions are padded: “invert them in a single smooth motion” is immediately repeated as “Commit to it, and don't hesitate halfway.”"
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Gently stretch a small piece” adds a second mixing test beyond the Author’s smooth dough and clean bowl sides. “If it tears, mix a bit longer” adds a fix. “If the dough keeps springing back, keep rolling slowly and firmly” is another unrequested fix.",
+    "“Push a toothpick into the centre bun” adds a baking test, and “Scrape any left in the pan onto the buns” adds a finishing step. By contrast, the flour-measuring tip, spoon in place of a brush, and microwave tip for melting the filling butter are permitted.",
+    "“This is called blooming the instant dry yeast. The foam shows the instant dry yeast is alive and active” repeats a long ingredient name where “the yeast” would do. “A properly hot oven matters, so don't skip this” also pads an already clear preheating instruction."
+   ],
+   "overall": 3
+  },
+  "better": "B",
+  "why": "B keeps the Author’s sequence and stovetop glaze method. Its first-rise cue, “about twice as tall,” gives a beginner a more concrete target than A’s “much taller.” Both explain how to recognize the thickened paste, slice without crushing the rolls, and judge browning. B needs edits, especially removal of the extra mixing and baking tests, but fewer changes to restore the Author’s method."
+ },
+ "cost": 0.067484
+}

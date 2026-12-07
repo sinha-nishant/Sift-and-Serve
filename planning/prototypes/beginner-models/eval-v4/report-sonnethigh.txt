@@ -1,0 +1,336 @@
+{
+ "brownie/opus-v4": {
+  "write": "$0.058, 22s",
+  "rules": {},
+  "stats": {
+   "words": 741,
+   "sentences": 81,
+   "avg_sentence": 9.1
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "Keeps: “Overmixing makes brownies tough” preserves the flour-streak stopping point but drops the author's explicit aim to “minimize gluten formation.” “Leave some paper hanging” is compatible with lining the pan; “Grease the pan well ... instead” makes that instruction optional.",
+   "No additions: “A metal pan is best,” “Use a spoon or spatula, not a mixer,” and “If you plan to frost them, wait” introduce preferences or instructions the author did not give. The grease and cooling-rack substitutions are also new.",
+   "Style: The sentences are friendly, but the method is padded. “A metal pan is best” opens a pan-selection detour, and “only slightly warm or barely warm” says the same thing twice.",
+   "“Overmixing makes brownies tough” retains the warning and the visible stopping point, but not the author's explicit aim to “minimize gluten formation.”",
+   "“Grease the pan well with a little oil or butter instead” changes the lining instruction. “A metal pan is best,” “not a mixer,” and “If you plan to frost them, wait until they've cooled” introduce advice the author did not give.",
+   "During melting, “Feel the outside of the bowl” invites a beginner to touch a bowl heated over steam. Its surface may be hot and is not a reliable gauge of the chocolate's temperature. “A heat-proof bowl sitting on a pot of hot water” also leaves unclear whether the bowl should touch the water.",
+   "The prose is friendly but padded in places: “It should feel only slightly warm or barely warm” says the same thing twice, and the pan and frosting asides distract from the method."
+  ],
+  "pairwise_wins": 0,
+  "ties": 0
+ },
+ "brownie/sonnethigh-v4": {
+  "write": "$0.048, 32s",
+  "rules": {},
+  "stats": {
+   "words": 832,
+   "sentences": 83,
+   "avg_sentence": 10.0
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "Keeps: “Overmixing makes brownies tough” drops the author's explicit gluten-formation rationale. “If you have no parchment paper, grease the pan” softens the lining instruction. “Start testing about 1–2 min before the time is up” is ambiguous against “Bake for 27–30 minutes, then test”: a beginner could start before 27 minutes.",
+   "No additions: “Gently fold it in ... Scrape down the side of the bowl and lift the mixture up and over” prescribes a specific technique where the author asked only for gradual mixing. “Do not use a mixer,” the grease substitution, and the alternative to the cooling rack are also new.",
+   "Style: “Not touching the water” is repeated as “The bottom of the bowl must not touch the water.” The later reminder about “gently simmering water” and oil on top repeats two more instructions in an already crowded melting step.",
+   "“Overmixing makes brownies tough” keeps the flour-streak stopping point but drops the author's stated aim to “minimize gluten formation.” “Start testing about 1–2 min before the time is up” also muddies the instruction to bake 27–30 minutes, then test.",
+   "“Grease the pan well with oil or butter” substitutes for the required parchment. “Do not use a mixer for this” imposes a new restriction, and “spread it evenly” adds a step beyond transferring the batter to the pan.",
+   "The sentences are plain, but “Stop if you see any oil on top” repeats the oil warning, and “You can lift them out using the paper overhang” repeats the handles tip."
+  ],
+  "pairwise_wins": 2,
+  "ties": 0
+ },
+ "nankhatai/opus-v4": {
+  "write": "$0.047, 15s",
+  "rules": {},
+  "stats": {
+   "words": 438,
+   "sentences": 51,
+   "avg_sentence": 8.6
+  },
+  "overall": [
+   4,
+   4
+  ],
+  "criteria_held": {
+   "keeps": 2,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 2
+  },
+  "problems": [
+   "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a step the author did not give.",
+   "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a step the Author didn't specify.",
+   "“Handle them gently, because warm cookies crumble easily” adds a post-bake handling instruction."
+  ],
+  "pairwise_wins": 2,
+  "ties": 0
+ },
+ "nankhatai/sonnethigh-v4": {
+  "write": "$0.031, 17s",
+  "rules": {},
+  "stats": {
+   "words": 422,
+   "sentences": 48,
+   "avg_sentence": 8.8
+  },
+  "overall": [
+   4,
+   4
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 2
+  },
+  "problems": [
+   "“Weigh the first ball on a kitchen scale. Then match the rest by eye” softens the target of 30 g for each ball. Equal-looking portions may not weigh the same.",
+   "“Beat on medium speed and scrape the sides of the bowl now and then” prescribes a mixer setting and a scraping step the author did not give.",
+   "“Weigh the first ball on a kitchen scale. Then match the rest by eye” softens “30 g each”: only the first ball is checked.",
+   "“Beat on medium speed and scrape the sides of the bowl now and then” adds a mixer setting and a scraping step the Author didn't specify."
+  ],
+  "pairwise_wins": 0,
+  "ties": 0
+ },
+ "pao-de-queijo/opus-v4": {
+  "write": "$0.041, 10s",
+  "rules": {},
+  "stats": {
+   "words": 390,
+   "sentences": 49,
+   "avg_sentence": 8.0
+  },
+  "overall": [
+   4,
+   4
+  ],
+  "criteria_held": {
+   "keeps": 1,
+   "techniques": 0,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 2
+  },
+  "problems": [
+   "Keeps: “No parchment? Grease the pan with a little oil” makes the Author’s parchment lining optional.",
+   "Techniques: “Whisk the eggs in a small bowl” names whisking but gives no action or endpoint. For a beginner, the useful endpoint is that the whites and yolks are mixed. “Scalding here means heating the liquid to a full boil” gives the right instruction for this recipe, but a full boil is not the usual meaning of scalding milk.",
+   "No additions: “Use the coarsest side” specifies a grate size the Author did not give. “It should be just warm, not hot” adds a cooling target. Greasing the pan and “lightly oil your hands, or dip the scoop in water” are new fixes, unlike the permitted measuring and brush-substitution tips.",
+   "Techniques: “Whisk the eggs in a small bowl” names the technique but does not tell a beginner to beat until the yolks and whites are blended. “Use the coarsest side” likewise identifies a grater surface without explaining the motion.",
+   "No additions: “It should be just warm, not hot” introduces a cooling target. “Grease the pan with a little oil” and “Lightly oil your hands, or dip the scoop in water” are unrequested fixes, unlike the permitted measuring and brush-substitution tips."
+  ],
+  "pairwise_wins": 2,
+  "ties": 0
+ },
+ "pao-de-queijo/sonnethigh-v4": {
+  "write": "$0.037, 26s",
+  "rules": {},
+  "stats": {
+   "words": 426,
+   "sentences": 51,
+   "avg_sentence": 8.4
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 0,
+   "cues": 1,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "Keeps: “No parchment? Grease the pan with oil or butter” makes lining optional. “A few darker spots” and “sound hollow when tapped” change the finish from lightly golden, puffed and crisp on top.",
+   "Techniques: “Small holes” for “fine shreds” conflicts with the next instruction to use the “coarsest side.” “Scalding means heating liquid until it boils hard” is an inaccurate general definition, even though the Author does want a boil here.",
+   "Cues: The time, color and crisp top are useful, but “sound hollow when tapped” is not a reliable requirement for a chewy cheese roll. “A gummy middle means they need the full time” is not a clear stopping rule; a beginner could keep baking past the Author’s visual and touch cues.",
+   "No additions: “Stir it until the outside of the bowl feels just warm” adds a cooling step. “Soft, sticky and stretchy” adds a stretch target. Greasing with “oil or butter” and “wet your hands or your scoop” add fixes; butter is also a new ingredient.",
+   "Style: “Use the coarsest side you have if your grater has no large side” is wordy without clarifying which holes to use. The cluster of darker-spot, hollow-tap and gummy-middle instructions also buries the simpler doneness test.",
+   "Keeps: “Briskly stir most of the egg into the dough” omits the Author’s explicit “until combined” before adding cheese. “Sound hollow when tapped” also makes an extra test part of the doneness target.",
+   "Techniques: “Scalding means heating liquid until it boils hard” is not an accurate general definition. The Author does want a boil here; it is the hot liquid poured over the tapioca that scalds the starch.",
+   "No additions: “Stir it until the outside of the bowl feels just warm” adds a cooling step. “Grease the pan with oil or butter” and “Wet your hands or your scoop” add fixes not in the Method.",
+   "Style: “the small holes,” followed by “the coarsest side you have if your grater has no large side,” makes a simple grating instruction needlessly confusing."
+  ],
+  "pairwise_wins": 0,
+  "ties": 0
+ },
+ "pecan-sticky-buns/opus-v4": {
+  "write": "$0.153, 61s",
+  "rules": {},
+  "stats": {
+   "words": 1001,
+   "sentences": 108,
+   "avg_sentence": 9.3
+  },
+  "overall": [
+   4,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 2,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "“Gently stretch a small piece” adds a windowpane test, and “If it tears, mix a bit longer” makes that new test a reason to keep mixing after the author's smooth-dough target is met.",
+   "“If the dough keeps springing back, keep rolling slowly and firmly” adds a fix. “A gentle poke should spring back slowly,” “push a toothpick into the centre bun,” and “Scrape any left in the pan onto the buns” add checks or steps.",
+   "“In the square pan, add the sticky caramel glaze at the bottom of the pan” is repetitive. “A properly hot oven matters, so don't skip this” pads an already clear preheat instruction.",
+   "“Gently stretch a small piece” adds a second mixing test beyond the Author’s smooth dough and clean bowl sides. “If it tears, mix a bit longer” adds a fix. “If the dough keeps springing back, keep rolling slowly and firmly” is another unrequested fix.",
+   "“Push a toothpick into the centre bun” adds a baking test, and “Scrape any left in the pan onto the buns” adds a finishing step. By contrast, the flour-measuring tip, spoon in place of a brush, and microwave tip for melting the filling butter are permitted.",
+   "“This is called blooming the instant dry yeast. The foam shows the instant dry yeast is alive and active” repeats a long ingredient name where “the yeast” would do. “A properly hot oven matters, so don't skip this” also pads an already clear preheating instruction."
+  ],
+  "pairwise_wins": 2,
+  "ties": 0
+ },
+ "pecan-sticky-buns/sonnethigh-v4": {
+  "write": "$0.071, 53s",
+  "rules": {},
+  "stats": {
+   "words": 1020,
+   "sentences": 113,
+   "avg_sentence": 9.0
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "“1. Preheat the oven” and “2. Toast the pecans” reverse the author's order. Preheating first is practical, but it is a change. The glaze alternative, “Use short bursts and stir between each,” also relaxes the author's continuous-stirring instruction.",
+   "“Rub the bowl with a little oil or butter” adds a greasing substitute. “Melt the butter, sugar and honey in the microwave instead” replaces the whole stovetop glaze method; it is not just a tip for melting the brushing butter.",
+   "“Press one gently with a finger,” “put the half sheet pan on the rack below,” “check a little early,” and “Scrape any caramel and nuts left in the pan onto the buns” add checks or steps.",
+   "“Until they smell nutty” is immediately repeated as “when they smell fragrant.” Likewise, “Commit to it, and don't hesitate halfway” repeats “in a single smooth motion.”",
+   "“1. Preheat the oven” and “2. Toast the pecans” reverse the Author’s order. The rewrite also offers to “melt the butter, sugar and honey in the microwave instead.” That replaces the medium-heat, continuously stirred glaze method; it is not just a tip for melting butter.",
+   "“Rub the bowl with a little oil or butter” adds a greasing substitute. “Put the half sheet pan on the rack below” adds an oven setup, and “Scrape any caramel and nuts left in the pan onto the buns” adds a finishing step.",
+   "The language is plain, but some instructions are padded: “invert them in a single smooth motion” is immediately repeated as “Commit to it, and don't hesitate halfway.”"
+  ],
+  "pairwise_wins": 0,
+  "ties": 0
+ },
+ "gajar-ka-halwa/opus-v4": {
+  "write": "$0.056, 14s",
+  "rules": {},
+  "stats": {
+   "words": 493,
+   "sentences": 43,
+   "avg_sentence": 11.5
+  },
+  "overall": [
+   3,
+   2
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 0,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "Keeps: “grate around the pale, woody core and leave it out” changes which parts of the carrots go into the pot. “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” changes the Author’s stopping point from combined to cooked down a second time.",
+   "Techniques: “grate them on the larger grating side” identifies the side to use but does not explain the grating motion or the shreds it should produce.",
+   "No additions: “Leave the lid off the whole time,” “Scrape the thick milk bits from the sides back in,” and “move it to a clean pan without scraping the bottom” introduce instructions or fixes the Author did not give.",
+   "Style: Step 6 layers “one moist mass,” “still looks a little soft,” “dry or shows brown streaks,” and a burnt-pan rescue onto a simple instruction to combine. The individual sentences are plain, but the pileup obscures when to stop.",
+   "“Leave it out” changes which part of the carrot gets grated. More importantly, “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” replaces the Author’s stopping point—once combined—with a further cooking requirement.",
+   "“Use the coarsest side you have” identifies the grater surface but does not explain how to grate. “Garnish with the ground pistachios” likewise does not explain how to finish the dish.",
+   "“Leave the lid off the whole time,” “Scrape the thick milk bits from the sides back in,” and “move it to a clean pan without scraping the bottom” introduce directions and a rescue procedure absent from the original.",
+   "Step 6 is crowded. “Keep stirring until the liquid is soaked up,” “It's ready when it pulls away,” and “stop while it still looks a little soft” make the beginner reconcile several stopping rules instead of following one."
+  ],
+  "pairwise_wins": 0,
+  "ties": 0
+ },
+ "gajar-ka-halwa/sonnethigh-v4": {
+  "write": "$0.037, 21s",
+  "rules": {},
+  "stats": {
+   "words": 448,
+   "sentences": 50,
+   "avg_sentence": 9.0
+  },
+  "overall": [
+   4,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 1,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "Keeps: “skip its pale, woody core” changes the carrot preparation. “Once that has combined, turn off the heat” preserves the original stopping instruction, but the later “ghee should shine at the edge” suggests that a second target must also be met.",
+   "No additions: “skip its pale, woody core” and “Scrape the sides and bottom” prescribe extra handling. “The ghee should shine at the edge” adds a finish requirement not found in the Method.",
+   "Style: “if you can melt the ghee in short microwave bursts” is immediately followed by “Here, though, melt it in the pot.” The microwave tip is allowed, but presenting an option only to dismiss it is distracting.",
+   "“Skip its pale, woody core” changes the instruction to grate the peeled carrots. The ghee-coating warning, by contrast, is preserved where it matters: before the milk goes in.",
+   "“Garnish with the ground pistachios” names the technique without telling a beginner to sprinkle the pistachios on top.",
+   "“Stir every 3–4 min” and “Scrape the sides and bottom” prescribe a new routine. “The ghee should shine at the edge” adds a target the Author did not require; the original says to stop heating once the sugar and spices are combined.",
+   "“Here, though, melt it in the pot” makes the preceding microwave directions a distracting detour. The tip is allowed, but it pads this step."
+  ],
+  "pairwise_wins": 2,
+  "ties": 0
+ }
+}
+
+brownie [opus-v4~sonnethigh-v4] better=B: B is slightly better for a first-time baker. It explains how to position the double boiler and distinguishes wet batter on the toothpick from moist crumbs, so the baker knows when to keep baking. Its glossary-like definition of ganache is useful, too. A gives good visual cues, but feeling the outside of a bowl over hot water is a less reliable guide to the chocolate than watching for the last solid bits to melt. Neither is ready to publish under the strict no-additions rule.
+
+brownie [sonnethigh-v4~opus-v4] better=A: A is clearer at the two points where a beginner must make a decision. It says to keep the bowl above the water and judge the melting chocolate by sight rather than touch the heated bowl. At the oven, it distinguishes wet batter from moist crumbs and tells the baker what to do if the centre is still wet. Both rewrites need trimming and should restore the gluten rationale.
+
+nankhatai [opus-v4~sonnethigh-v4] better=A: A keeps the 30 g target for every ball without steering a beginner toward an estimate. Both rewrites give useful dough and baking cues, but A also explains why short pulses matter: they help the baker stop at a powder rather than a paste.
+
+nankhatai [sonnethigh-v4~opus-v4] better=B: B keeps the 30 g target for every ball and explains why it matters: equal portions bake evenly. It also gives a beginner a useful reason to stop pulsing at the sandy-powder stage, before the nuts turn to paste. Both versions give a usable bake time and colour cue.
+
+pao-de-queijo [opus-v4~sonnethigh-v4] better=A: A gives the beginner a clearer stopping decision: check at 15–18 minutes for puffed, lightly golden rolls with crisp tops. B explains the whisked-egg endpoint better, but its conflicting grater advice and extra baking tests make it harder to follow. Both need the unrequested pan and sticky-dough fixes removed.
+
+pao-de-queijo [sonnethigh-v4~opus-v4] better=B: B keeps the egg-mixing endpoint and gives the beginner a usable finish line: 15–18 minutes, puffed and lightly golden, with a crisp top. A explains whisking better, but its grater advice is confusing and its hollow-tap test could lead a beginner to keep baking rolls that already meet the Author’s target.
+
+pecan-sticky-buns [opus-v4~sonnethigh-v4] better=A: A better separates what a beginner needs to see from what they need to do: the whisk leaves trails, the dough stands about twice as tall, and the caramel bubbles beneath golden buns. It also preserves the author's sequence and continuous-stirring glaze method. Its main editing need is deletion: remove the extra tests and fixes rather than asking a novice to reconcile them with the author's targets.
+
+pecan-sticky-buns [sonnethigh-v4~opus-v4] better=B: B keeps the Author’s sequence and stovetop glaze method. Its first-rise cue, “about twice as tall,” gives a beginner a more concrete target than A’s “much taller.” Both explain how to recognize the thickened paste, slice without crushing the rolls, and judge browning. B needs edits, especially removal of the extra mixing and baking tests, but fewer changes to restore the Author’s method.
+
+gajar-ka-halwa [opus-v4~sonnethigh-v4] better=B: B explains grating, boiling and simmering in terms a first-timer can use. Its spatula-track cue makes the crucial decision—when to add the sugar—easier to judge. Neither rewrite is publishable as is, but B explicitly says to turn off the heat once combined; A instead directs the reader to cook for roughly another 10–15 minutes.
+
+gajar-ka-halwa [sonnethigh-v4~opus-v4] better=A: A explains grating and gives a useful visual test for the oatmeal-like stage. Its extra finishing cues should be cut, but it still tells the cook to turn off the heat once the sugar and spices are combined. B’s additional 10–15 minutes could change the texture of the halwa.
+
+spent $3.63

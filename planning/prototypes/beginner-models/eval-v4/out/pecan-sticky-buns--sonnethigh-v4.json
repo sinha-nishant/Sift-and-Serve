@@ -1,0 +1,201 @@
+{
+ "arm": "sonnethigh-v4",
+ "recipe": "pecan-sticky-buns",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "high",
+ "notes": [
+  {
+   "kind": "mistake",
+   "point": "Don't add extra flour to dough that feels sticky. It usually just needs more kneading, and extra flour gives you dry, tough buns. Weigh your flour if you can.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Windowpane test for the kneaded dough: gently stretch a small piece between your fingers. It should stretch thin enough to almost see through without tearing. If it tears, knead a bit longer.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "kind": "technique",
+   "point": "Tangzhong is a small amount of flour cooked with liquid until it becomes a thick paste. The cooked flour can soak up more water, so the buns turn out moister, softer and puff up more. It only takes a couple of minutes.",
+   "url": "https://www.jessicagavin.com/sticky-buns",
+   "title": "Sticky Buns Recipe from Scratch - Jessica Gavin"
+  },
+  {
+   "kind": "mistake",
+   "point": "Dense, heavy buns mean the dough didn't double in size. A cold kitchen slows rising, so watch the dough rather than the clock. For a warm spot, heat the oven to 170°F for 5 minutes, turn it off, then put the covered dough inside with a bowl of warm water.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "The second rise is done when the buns fill the pan and look very puffy. Press one gently with a finger: it should spring back slowly and leave a small dent.",
+   "url": "https://whattocooktoday.com/miso-sticky-buns.html",
+   "title": "Miso Caramel Walnut Sticky Buns (Tangzhong)"
+  },
+  {
+   "kind": "mistake",
+   "point": "Roll the log snug but not tight. If it's rolled too tight, the centers push up into cone shapes as they bake. If the dough keeps springing back while you roll it out, cover it and let it rest for 5 minutes.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Without a thermometer: push a toothpick into the center bun, which bakes slowest. A little sticky caramel on it is fine, but if there's raw, sticky dough, bake 5 more minutes and test again. Start checking at 30 minutes, and if the tops brown too fast, lay foil loosely over the pan.",
+   "url": "https://whattocooktoday.com/miso-sticky-buns.html",
+   "title": "Miso Caramel Walnut Sticky Buns (Tangzhong)"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Finished buns are deep golden brown, with the caramel filling bubbling up around the edges of the pan.",
+   "url": "http://www.kingarthurbaking.com/blog/2018/08/10/how-to-make-sticky-buns",
+   "title": "How to make sticky buns | King Arthur Baking"
+  },
+  {
+   "kind": "mistake",
+   "point": "Flip timing matters. Flip too soon and the caramel runs off the buns. Wait too long and it sticks in the pan. If that happens, put the pan back in the oven for a few minutes to loosen it. Wear oven mitts, because the caramel is dangerously hot.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "kind": "technique",
+   "point": "To turn the buns out: run a knife around the edges, put a plate or a parchment-lined sheet pan on top, flip quickly, then lift the pan off slowly. Scrape any leftover caramel and nuts from the pan onto the buns.",
+   "url": "https://www.jessicagavin.com/sticky-buns",
+   "title": "Sticky Buns Recipe from Scratch - Jessica Gavin"
+  },
+  {
+   "kind": "technique",
+   "point": "Put a sheet pan on the rack below the buns to catch caramel drips, so they don't burn and smoke on the oven floor.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Pecans are toasted when they smell fragrant, about 8 to 10 minutes at 350°F. Let them cool before using.",
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  }
+ ],
+ "write_seconds": 53,
+ "cost": 0.0706853,
+ "failed_checks": [],
+ "method": [
+  {
+   "text": "Preheat the oven to {r4}.",
+   "substeps": []
+  },
+  {
+   "text": "Toast the {r1} on a {r2} for {r3}.",
+   "substeps": [
+    "Toasting means baking nuts until they smell nutty and look a little darker. This brings out their flavor.",
+    "They are ready when they smell fragrant. Watch them near the end, because nuts burn fast."
+   ]
+  },
+  {
+   "text": "Make the {r5}. This is a small amount of flour cooked with liquid into a thick paste. It helps the buns turn out soft and moist.",
+   "substeps": [
+    "Put the {r6}, {r7} and {r8} in a medium saucepan on the stove.",
+    "Whisk until it thickens into a gelatinous paste. It should look like thick pudding, and the whisk should leave trails.",
+    "Keep whisking so it doesn't stick or scorch on the bottom."
+   ]
+  },
+  {
+   "text": "Yeast Activation & Dough",
+   "substeps": [
+    "Combine the {r9} and the warm {r10}. Let it stand for {r11}. The milk should be warm, not hot, because heat that's too high can kill yeast.",
+    "This is called blooming. You are checking that the {r9} is alive and active. Foam should begin to form on top.",
+    "Add the {r12}, {r13} and {r14} to the {r15} bowl. Whisk to mix the dry ingredients.",
+    "Add the bloomed {r9}, the {r16} and the thickened {r5} mixture.",
+    "Add the {r17}.",
+    "Use the {r15} with the dough hook. Mix the dough for {r18}. While it mixes, add the {r19}, {r20} at a time. Let the {r19} mix in after each addition.",
+    "Mix on medium-low speed for another {r21}. The dough should look smooth and stretchy, with nothing sticking to the sides of the bowl.",
+    "If the dough still looks too dry, add a tiny amount of {r16} at a time. Use no more than {r22} total.",
+    "Tip: if the dough looks a bit sticky, don't add extra flour. It usually just needs more mixing, and extra flour makes tough, dry buns.",
+    "Gently shape the dough into a ball.",
+    "Lightly grease a bowl with pan spray. If you have no spray, rub the bowl with a little oil or butter.",
+    "Set the dough ball inside. Cover it with plastic wrap or a damp kitchen towel.",
+    "Let the dough rise for {r23} until doubled in size. It should stand much taller in the bowl and look puffy.",
+    "Watch the dough, not the clock. A cold kitchen slows rising, and dough that hasn't doubled bakes up dense."
+   ]
+  },
+  {
+   "text": "Glaze",
+   "substeps": [
+    "In a small pot, combine the {r24}, {r25} and {r26}.",
+    "Set the pot on the stove over medium heat. Stir until thoroughly combined.",
+    "Stir continuously to avoid splitting (separation). A split glaze has oil pooling on top or looks greasy and grainy.",
+    "Take the pot off the heat once the mixture is completely combined. Put it aside to cool down.",
+    "Tip: you can melt the butter, sugar and honey in the microwave instead. Use short bursts and stir between each. Stop while a few bits remain, and stir until they melt."
+   ]
+  },
+  {
+   "text": "Dough Shaping",
+   "substeps": [
+    "Deflate your dough. Gently press it down with your fist to push out the air bubbles.",
+    "Lightly flour a surface to work on.",
+    "Cover the dough and rest it for another {r27}.",
+    "Flatten the dough, then roll it out with the {r28}. Aim for a rectangle {r29} long and {r30} thick. A ruler or tape measure helps.",
+    "Do not mix the {r31} with the {r32} and {r33} yet! The {r31} is used separately. Only the dry ingredients can be combined.",
+    "Brush the surface of your dough rectangle with {r34}.",
+    "Make sure the {r31} is warm but NOT HOT. Too much heat will kill your {r9} and keep the dough from rising well. The outside of its bowl should feel warm, not hot."
+   ]
+  },
+  {
+   "text": "Cinnamon Sugar",
+   "substeps": [
+    "Mix your {r32}, {r33} and {r35} together.",
+    "Sprinkle the cinnamon sugar mixture onto the buttered dough, edge to edge. Leave {r30} around the borders un-sugared."
+   ]
+  },
+  {
+   "text": "Roll Shaping and Assembly",
+   "substeps": [
+    "Roll the dough rectangle up the long way, like a jelly roll. Roll it snugly, but not too tightly.",
+    "If you want a neater look, trim {r36} off the ends of the log.",
+    "Cut the log into {r37} rolls using a sharp, serrated knife. This makes a total of {r38} equal-sized buns.",
+    "Use a sawing motion with the serrated knife. That way you don't squish or pinch the dough, as pressing straight down with a plain knife would.",
+    "Add the sticky caramel glaze to the bottom of the {r39}.",
+    "Sprinkle the {r40} on top of the glaze.",
+    "Arrange your rolls in rows of {r41} on top of the glaze and nuts. Space the rolls about {r42} apart.",
+    "Cover your rolls with plastic wrap or a damp towel. Let them rise at room temperature for {r43} or until they have doubled in size.",
+    "The rolls should look very puffy. Press one gently with a finger. It should spring back slowly and leave a small dent."
+   ]
+  },
+  {
+   "text": "Bake",
+   "substeps": [
+    "Uncover the rolls. Preheat the oven to {r4} if you haven't done so yet.",
+    "Tip: put the {r2} on the rack below to catch any caramel drips. This keeps them from burning on the oven floor.",
+    "Place the rolls in the preheated oven on the middle rack at {r4} for {r44}.",
+    "Keep the oven door closed as much as you can. A glass or dark pan browns faster, so check a little early if yours is one.",
+    "The rolls should be a toasty golden-brown and smell fragrant. The caramel should be bubbling at the bottom and around the edges of the pan.",
+    "Wear oven mitts when you take the rolls out. The caramel is dangerously hot.",
+    "Let the rolls sit at room temperature for {r45} to cool down and set. Don't flip too soon, or the caramel runs off. Wait too long, and it sticks to the pan.",
+    "If needed, gently loosen any buns that have stuck to the edges of your {r39}. Slide a knife around the edges.",
+    "Put a serving tray on top of the pan. Holding both with oven mitts, invert them in a single smooth motion. Commit to it, and don't hesitate halfway.",
+    "Lift the pan off slowly. Scrape any caramel and nuts left in the pan onto the buns.",
+    "The caramel and nuts should now glisten on top of your rolls."
+   ]
+  }
+ ],
+ "new_refs": {},
+ "sources": [
+  {
+   "url": "https://sugargeekshow.com/homemade-sticky-buns-recipe",
+   "title": "Sticky Buns Recipe (Caramel Pecan Glaze) – Sugar Geek Show"
+  },
+  {
+   "url": "https://www.jessicagavin.com/sticky-buns",
+   "title": "Sticky Buns Recipe from Scratch - Jessica Gavin"
+  },
+  {
+   "url": "https://whattocooktoday.com/miso-sticky-buns.html",
+   "title": "Miso Caramel Walnut Sticky Buns (Tangzhong)"
+  },
+  {
+   "url": "http://www.kingarthurbaking.com/blog/2018/08/10/how-to-make-sticky-buns",
+   "title": "How to make sticky buns | King Arthur Baking"
+  }
+ ]
+}
