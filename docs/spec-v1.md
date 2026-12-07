@@ -359,7 +359,7 @@ Everything is enforced in FastAPI:
 - **Backups:** none in v1 (deferred). Supabase's free plan has none, so **there is no copy of the data outside Supabase.** The later options were costed: our own dumps plus Lightsail snapshots at under about $1/month, or Supabase Pro at about $25/month.
 - **Updates:** `unattended-upgrades` for security patches, with no automatic reboot; the Author reboots by hand.
 - **Monitoring:**
-  - A free uptime monitor checks `https://www.sinhanishant.com` and the FastAPI health endpoint, alerting by email.
+  - An AWS Route 53 HTTPS health check (about $1–2.75 a month) checks the FastAPI health endpoint from outside; a CloudWatch alarm on it emails the Author through SNS. One check covers both sites, since FastAPI serves both.
   - A daily job logs the days left on the certificate; a CloudWatch alarm emails the Author only when 7 days or fewer remain (renewal normally happens at 30, so this means renewal has failed).
   - A Lightsail alarm fires on low CPU burst credits.
 - **Logs:**
@@ -409,6 +409,7 @@ Everything is enforced in FastAPI:
 | Supabase (free plan) | $0 |
 | AI Gateway: about $0.15–0.25 per publish (Beginner on Opus), plus about $0.002 per weight lookup; about 40 publishes or Beginner rewrites a month fit | Capped by the $10 budget |
 | Gateway web search | Free until 2027-01-31, then about $0.005 per search |
+| Route 53 HTTPS health check (uptime) | About $1–2.75 |
 | CloudWatch Logs | Likely $0 (expected well under the free tier; unconfirmed) |
 
 An AWS Budget, `recipes-monthly` (`infra/budget.yaml`), emails the Author when the whole account's actual spend passes 80% or 100% of $40 a month, or is forecast to pass $40. AWS has no hard cap; the budget only warns.
