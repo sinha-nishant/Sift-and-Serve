@@ -2,7 +2,9 @@
 
 The site is one page with no client-side routing, so unknown paths are a 404 (as on Vercel),
 not its index.html. Mounted at `/`, it catches every path, so `mount_site` must come after
-every other route and mount in `create_app`.
+every other route and mount in `create_app`. A side effect: a request that matches an app path
+but not its method (POST /recipes) gets StaticFiles' 405 without an Allow header, and a
+missing trailing slash is no longer redirected; nothing relies on either.
 """
 
 import os
@@ -26,7 +28,8 @@ RESERVED = frozenset({"robots.txt", "sitemap.xml"})
 
 
 def site_dist_from_env() -> Path:
-    return Path(os.environ.get("SITE_DIST_DIR", DEFAULT_SITE_DIST))
+    # An empty value means unset, not the working directory.
+    return Path(os.environ.get("SITE_DIST_DIR") or DEFAULT_SITE_DIST)
 
 
 class SiteFiles(StaticFiles):
@@ -39,9 +42,9 @@ class SiteFiles(StaticFiles):
 
     async def get_response(self, path: str, scope: Scope) -> Response:
         if self.directory is None or not Path(self.directory, "index.html").is_file():
+            # No server path in the body: this is the public homepage.
             return PlainTextResponse(
-                f"The personal site isn't built: run `npm run build` in site/ ({self.directory}).",
-                status_code=503,
+                "The personal site isn't built: run `npm run build` in site/.", status_code=503
             )
         if path in RESERVED:
             raise HTTPException(status_code=404)

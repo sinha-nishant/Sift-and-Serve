@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from recipes_api.db import Database
 from recipes_api.main import create_app
+from recipes_api.site import DEFAULT_SITE_DIST, site_dist_from_env
 
 INDEX_HTML = '<!doctype html><html><body><div id="root"></div></body></html>'
 SITE_HTML = '<!doctype html><html><head><title>Nishant Sinha</title></head></html>'
@@ -165,3 +166,10 @@ def test_missing_site_build_is_explained_and_the_rest_still_works(
     assert "npm run build" in response.text
     assert client.get("/recipes").status_code == 200
     assert client.get("/recipes/api/health").status_code == 200
+
+
+def test_an_empty_site_dist_setting_means_the_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Not Path(""), the working directory, which would then be served at /.
+    monkeypatch.setenv("SITE_DIST_DIR", "")
+
+    assert site_dist_from_env() == DEFAULT_SITE_DIST

@@ -32,6 +32,7 @@ env:
   SSM_DOCUMENT: recipes-deploy
   MANAGED_NODE_ID: mi-0fea9be0353901e48 # recipes-web
   HEALTH_URL: https://next.sinhanishant.com/recipes/api/health
+  SITE_URL: https://next.sinhanishant.com/
 
 jobs:
   check:
@@ -188,3 +189,5 @@ jobs:
           [[ $status == Success ]]
       - name: Health from outside
         run: curl -fsS --retry 5 --retry-all-errors --max-time 10 "$HEALTH_URL"
+      - name: Personal site from outside
+        run: curl -fsS --retry 5 --retry-all-errors --max-time 10 -o /dev/null "$SITE_URL"
