@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
-import { splitReferences, type Draft } from './drafts'
+import { clockSeconds, nextClock, splitReferences, type Draft } from './drafts'
 
 // The Author is signed in with TOTP; FastAPI is a fake that serves the draft's stages in turn.
 const fakeClient = {
@@ -38,6 +38,7 @@ const stage = (
   error,
   error_link,
   can_retry: state === 'failed',
+  started_at: state === 'waiting' ? null : '2026-12-07T03:40:00+00:00',
   elapsed_seconds: 12,
   estimate_seconds: 60,
 })
@@ -132,6 +133,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 function renderAt(path: string) {
@@ -198,6 +200,68 @@ test('pasting a recipe processes it and the draft page follows the stage to the 
   const checks = draftChecks()
   await new Promise((resolve) => setTimeout(resolve, 100))
   expect(draftChecks()).toBe(checks)
+})
+
+test('the seconds clock ticks every second from the stage start, not on each check', async () => {
+  // Only the clock's timer and Date are fake: the 20 ms checks keep running for real, and each
+  // answers 12 s again, which must not pull the clock back.
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+  drafts = [{ recipe, processing: stage('running', 'Reading.') as Draft['processing'], weight_lookups: null, working_copy: null }]
+  renderAt('/recipes/admin/recipes/7')
+  expect(await screen.findByText('Reading.')).toBeInTheDocument()
+  expect(screen.getByTestId('stage-state')).toHaveTextContent('Running · 12 s of about 60 s')
+
+  act(() => vi.advanceTimersByTime(1000))
+  expect(screen.getByTestId('stage-state')).toHaveTextContent('Running · 13 s of about 60 s')
+  const checks = draftChecks()
+  await act(() => new Promise((resolve) => setTimeout(resolve, 100)))
+  expect(draftChecks()).toBeGreaterThan(checks + 1)
+  expect(screen.getByTestId('stage-state')).toHaveTextContent('Running · 13 s of about 60 s')
+  act(() => vi.advanceTimersByTime(3000))
+  expect(screen.getByTestId('stage-state')).toHaveTextContent('Running · 16 s of about 60 s')
+
+  // A new run (Retry) starts its own clock.
+  drafts = [
+    {
+      recipe,
+      processing: {
+        ...stage('running', 'Again.'),
+        started_at: '2026-12-07T03:45:00+00:00',
+        elapsed_seconds: 2,
+      } as Draft['processing'],
+      weight_lookups: null,
+      working_copy: null,
+    },
+  ]
+  expect(await screen.findByText('Again.')).toBeInTheDocument()
+  expect(screen.getByTestId('stage-state')).toHaveTextContent('Running · 2 s of about 60 s')
+})
+
+test('a spinner shows while the stage waits or runs, and holds still under reduced motion', async () => {
+  drafts = [
+    { recipe, processing: stage('waiting') as Draft['processing'], weight_lookups: null, working_copy: null },
+    { recipe, processing: stage('running', 'Reading.') as Draft['processing'], weight_lookups: null, working_copy: null },
+    processed,
+  ]
+  renderAt('/recipes/admin/recipes/7')
+  expect(await screen.findByText('Waiting to start')).toBeInTheDocument()
+  const spinner = screen.getByTestId('spinner')
+  // jsdom can't apply media queries: the class is what turns the animation off.
+  expect(spinner).toHaveClass('animate-spin', 'motion-reduce:animate-none')
+  expect(spinner).toHaveAttribute('aria-hidden', 'true')
+  expect(await screen.findByText('Reading.')).toBeInTheDocument()
+  expect(screen.getByTestId('spinner')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
+  expect(screen.queryByTestId('spinner')).not.toBeInTheDocument()
+})
+
+test('a failed stage shows no spinner', async () => {
+  drafts = [
+    { recipe, processing: stage('failed', '', "Couldn't reach the AI service.") as Draft['processing'], weight_lookups: null, working_copy: null },
+  ]
+  renderAt('/recipes/admin/recipes/7')
+  expect(await screen.findByText("Couldn't reach the AI service.")).toBeInTheDocument()
+  expect(screen.queryByTestId('spinner')).not.toBeInTheDocument()
 })
 
 test('the draft reopens from its URL after a reload', async () => {
@@ -302,4 +366,17 @@ test('placeholders split into text and References', () => {
     '.',
   ])
   expect(splitReferences('{r9} stays', refs)).toEqual(['{r9} stays'])
+})
+
+test('the clock starts once per run and a check never pulls it back', () => {
+  const running = { ...stage('running'), elapsed_seconds: 12 } as NonNullable<Draft['processing']>
+  const first = nextClock(undefined, running, 100_000)!
+  expect(clockSeconds(first, 100_000)).toBe(12)
+  // A later check answers 13 s after only 0.5 s here (rounding): the start stays.
+  const later = nextClock(first, { ...running, elapsed_seconds: 13 }, 100_500)!
+  expect(later.start).toBe(first.start)
+  expect(clockSeconds(later, 0)).toBe(12) // before the next tick: the latest check's time
+  expect(clockSeconds(later, 101_000)).toBe(13)
+  expect(nextClock(later, stage('done') as Draft['processing'], 102_000)).toBeUndefined()
+  expect(nextClock(later, stage('waiting') as Draft['processing'], 102_000)).toBeUndefined()
 })

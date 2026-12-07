@@ -2,8 +2,10 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import {
+  clockSeconds,
   fetchDraft,
   isFinished,
+  nextClock,
   POLL_MS,
   retryStage,
   splitReferences,
@@ -11,6 +13,7 @@ import {
   type LookedUp,
   type ProcessingStage,
   type Reference,
+  type StageClock,
   type WorkingCopy,
 } from './drafts'
 import { ScalesStep } from './ScalesStep'
@@ -20,7 +23,8 @@ import { useAuthor } from './useAuthor'
 
 // `/recipes/admin/recipes/<id>`: a draft Recipe, by URL, so a reload or a closed tab comes back
 // to it. While Processing runs on the server, the page checks every 5 s and shows the stage's
-// state and its latest progress batch (spec §6); then it shows the processed draft. A failed
+// state and its latest progress line (spec §6), with a spinner and a seconds clock that ticks
+// every second between checks; then it shows the processed draft. A failed
 // stage says what went wrong and offers Retry, which starts the checks again.
 export function DraftPage() {
   const { id = '' } = useParams()
@@ -39,6 +43,8 @@ export function DraftPage() {
 
 function useDraft(supabase: SupabaseClient, id: string) {
   const [draft, setDraft] = useState<Draft>()
+  // Each stage's ticking clock, by stage.
+  const [clocks, setClocks] = useState<Partial<Record<StageName, StageClock>>>({})
   const [error, setError] = useState('')
   // Bumped after a Retry, so checking starts again after it stopped at a failed stage.
   const [round, setRound] = useState(0)
@@ -52,7 +58,12 @@ function useDraft(supabase: SupabaseClient, id: string) {
       try {
         const next = await fetchDraft(supabase, id)
         if (cancelled) return
+        const seenAt = Date.now()
         setDraft(next)
+        setClocks((previous) => ({
+          processing: nextClock(previous.processing, next.processing, seenAt),
+          weight_lookups: nextClock(previous.weight_lookups, next.weight_lookups ?? null, seenAt),
+        }))
         setError('')
         finished = isFinished(next)
       } catch (err) {
@@ -69,11 +80,11 @@ function useDraft(supabase: SupabaseClient, id: string) {
     }
   }, [supabase, id, round])
 
-  return { draft, error, setError, setDraft, checkAgain: () => setRound((n) => n + 1) }
+  return { draft, clocks, error, setError, setDraft, checkAgain: () => setRound((n) => n + 1) }
 }
 
 function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
-  const { draft, error, setError, setDraft, checkAgain } = useDraft(supabase, id)
+  const { draft, clocks, error, setError, setDraft, checkAgain } = useDraft(supabase, id)
   const [retrying, setRetrying] = useState('')
 
   async function retry(stage: string) {
@@ -95,6 +106,7 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
       {draft.processing && (
         <StageRow
           stage={draft.processing}
+          clock={clocks.processing}
           label="Processing"
           title="Processing your recipe"
           about="Ingredients, steps and every link between them."
@@ -106,6 +118,7 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
       {draft.weight_lookups && draft.processing?.state === 'done' && (
         <StageRow
           stage={draft.weight_lookups}
+          clock={clocks.weight_lookups}
           label="Weight lookups"
           title="Looking up missing weights"
           about="Grams for liquids measured by volume, and volumes for weighed ingredients, each with its source."
@@ -122,6 +135,8 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   )
 }
 
+type StageName = 'processing' | 'weight_lookups'
+
 const STAGE_TEXT: Record<ProcessingStage['state'], string> = {
   waiting: 'Waiting to start',
   running: 'Running',
@@ -129,8 +144,32 @@ const STAGE_TEXT: Record<ProcessingStage['state'], string> = {
   failed: 'Needs attention',
 }
 
+// A running stage's seconds, ticking every second in the browser between the 5 s checks.
+function useElapsed(clock: StageClock | undefined): number | null {
+  const [now, setNow] = useState(0)
+  const ticking = clock !== undefined
+  useEffect(() => {
+    if (!ticking) return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [ticking])
+  return clock ? clockSeconds(clock, now) : null
+}
+
+// Spins while a stage waits or runs; holds still for readers who ask for reduced motion.
+function Spinner() {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="spinner"
+      className="inline-block size-4 animate-spin rounded-full border-2 border-stone-300 border-t-stone-700 motion-reduce:animate-none"
+    />
+  )
+}
+
 function StageRow({
   stage,
+  clock,
   label,
   title,
   about,
@@ -139,6 +178,7 @@ function StageRow({
   onRetry,
 }: {
   stage: ProcessingStage
+  clock: StageClock | undefined
   label: string
   title: string
   about: string
@@ -146,14 +186,16 @@ function StageRow({
   retrying: boolean
   onRetry: () => void
 }) {
-  const seconds =
-    stage.state === 'running' && stage.elapsed_seconds !== null
-      ? ` · ${stage.elapsed_seconds} s of about ${stage.estimate_seconds} s`
-      : ''
+  const elapsed = useElapsed(clock)
+  const seconds = elapsed === null ? '' : ` · ${elapsed} s of about ${stage.estimate_seconds} s`
+  const busy = stage.state === 'waiting' || stage.state === 'running'
   return (
     <section aria-label={label} className="rounded border border-stone-200 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-semibold">{title}</h2>
+        <h2 className="flex items-center gap-2 font-semibold">
+          {busy && <Spinner />}
+          {title}
+        </h2>
         <span className="text-sm text-stone-600" data-testid="stage-state">
           {STAGE_TEXT[stage.state]}
           {seconds}

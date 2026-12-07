@@ -14,6 +14,9 @@ export type ProcessingStage = {
   error_link: { label: string; url: string } | null
   // Every failed stage offers Retry (spec §6, Failures).
   can_retry: boolean
+  // When this run started (ISO); null before the first run. It names the run for the clock.
+  started_at: string | null
+  // Seconds since started_at, by the server's clock, when it answered.
   elapsed_seconds: number | null
   estimate_seconds: number
 }
@@ -158,6 +161,29 @@ function stageFinished(stage: ProcessingStage | null): boolean {
 export function isFinished(draft: Pick<Draft, 'processing' | 'weight_lookups'>): boolean {
   if (draft.processing?.state === 'failed') return true
   return stageFinished(draft.processing) && stageFinished(draft.weight_lookups ?? null)
+}
+
+// A running stage's clock, in the browser's milliseconds: `start` is placed once per run (its
+// started_at), from the server's elapsed_seconds when the run is first seen, so a browser clock
+// that is off doesn't matter and later checks don't move it. `seenAt` is the latest check.
+export type StageClock = { run: string; start: number; seenAt: number }
+
+export function nextClock(
+  previous: StageClock | undefined,
+  stage: ProcessingStage | null,
+  seenAt: number,
+): StageClock | undefined {
+  if (stage?.state !== 'running' || stage.started_at === null || stage.elapsed_seconds === null) {
+    return undefined
+  }
+  const run = stage.started_at
+  const start = previous?.run === run ? previous.start : seenAt - stage.elapsed_seconds * 1000
+  return { run, start, seenAt }
+}
+
+// Seconds on the clock at `now`; never before the latest check, so a check never pulls it back.
+export function clockSeconds(clock: StageClock, now: number): number {
+  return Math.max(0, Math.floor((Math.max(now, clock.seenAt) - clock.start) / 1000))
 }
 
 // Step text split into plain text and References: "Bake for {r3}." →

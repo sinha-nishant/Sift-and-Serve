@@ -61,6 +61,7 @@ const draft = (scales: Scale[]): Draft => ({
     state: 'done',
     progress: '',
     error: null,
+    started_at: '2026-12-07T03:40:00+00:00',
     elapsed_seconds: 60,
     estimate_seconds: 60,
     error_link: null,
