@@ -170,6 +170,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             Jump to method
           </a>
           <KeepScreenOn />
+          <AuthorEdit slug={recipe.slug} />
         </nav>
       </header>
 
@@ -412,6 +413,36 @@ function ScaleControl({
         </p>
       )}
     </div>
+  )
+}
+
+// Whether this browser holds a Supabase Auth session: the Admin area keeps it in localStorage
+// as `sb-<project>-auth-token` (admin/supabase.ts). Read without supabase-js, which Reader pages
+// never load; the Admin area checks the session itself before anything is edited.
+function hasAuthorSession(storage: Storage | undefined = globalThis.localStorage): boolean {
+  try {
+    if (!storage) return false
+    for (let i = 0; i < storage.length; i++) {
+      if (/^sb-.+-auth-token$/.test(storage.key(i) ?? '')) return true
+    }
+  } catch {
+    // Storage blocked (private mode, say): not signed in here.
+  }
+  return false
+}
+
+// "Edit", only when the Author is signed in on this browser (spec §8): opens the Publishing flow
+// at Review for this Recipe's pending changes. Readers never see it.
+function AuthorEdit({ slug }: { slug: string }) {
+  const [signedIn] = useState(() => hasAuthorSession())
+  if (!signedIn) return null
+  return (
+    <Link
+      to={`/admin/edit/${encodeURIComponent(slug)}`}
+      className="text-sm font-semibold underline decoration-line underline-offset-4 hover:decoration-pistachio"
+    >
+      Edit
+    </Link>
   )
 }
 

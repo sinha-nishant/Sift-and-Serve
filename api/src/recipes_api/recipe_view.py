@@ -615,6 +615,9 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
             "first_published_at": None
             if recipe.first_published_at is None
             else recipe.first_published_at.isoformat(),
+            # Edits to a published or unpublished Recipe that aren't live yet (spec §7): its
+            # Working copy. Readers see the live content until "Publish changes".
+            "pending_changes": recipe.state.value in ("published", "unpublished") and content is not None,
         },
         # The Working copy's last save: the page's 5 s check compares it (spec §6).
         "version": None if content is None else content[1],

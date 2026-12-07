@@ -16,7 +16,8 @@ export function PhotoStep({
   supabase: SupabaseClient
   id: string
   title: string
-  // False once published: pending changes (and so a new photo) come in a later slice.
+  // False for a published Recipe with no pending changes: Edit first, and the new photo stays a
+  // pending change until Publish changes (spec §7).
   editable: boolean
 }) {
   const [photo, setPhoto] = useState<Photo | null>()

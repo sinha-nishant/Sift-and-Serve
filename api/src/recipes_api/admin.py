@@ -17,8 +17,9 @@ from recipes_api.auth import AuthorDep, require_author
 from recipes_api.categories import CategoryError, list_categories, rename_category
 from recipes_api.db import Database
 from recipes_api.parse_checks import review_issues
+from recipes_api.pending import EditRefused, PublishChanges, discard, start_editing
 from recipes_api.processing import AINotConfigured, Processing
-from recipes_api.publish import PublishRefused, publish
+from recipes_api.publish import PublishRefused
 from recipes_api.rate_limit import count_publishing_run, publishing_refused
 from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
@@ -59,6 +60,16 @@ def _database_unavailable() -> JSONResponse:
     return JSONResponse({"detail": "Can't reach the database. Try again shortly."}, 503, headers=NO_STORE)
 
 
+def _view(request: Request, conn: Any, recipe_id: int) -> dict[str, Any] | None:
+    """The Recipe as the draft page shows it (`recipe_view.admin_recipe`), with where "Publish
+    changes" stands: null, or rewriting stale Revisions first, or needing attention, with why."""
+    view = admin_recipe(conn, recipe_id)
+    if view is not None:
+        publish_changes: PublishChanges = request.app.state.publish_changes
+        view["publish_changes"] = publish_changes.status(recipe_id)
+    return view
+
+
 @admin.post("/recipes")
 def process_recipe(paste: Paste, request: Request) -> JSONResponse:
     """"Process my recipe" (spec §6 Phase 1): a new draft Recipe from the pasted text, with
@@ -86,7 +97,7 @@ def recipe(recipe_id: int, request: Request) -> JSONResponse:
     try:
         with database.connection() as conn:
             fail_stuck_stages(conn, recipe_id)
-            view = admin_recipe(conn, recipe_id)
+            view = _view(request, conn, recipe_id)
     except psycopg.Error as exc:
         logger.warning("Recipe %s unreadable: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
@@ -126,6 +137,7 @@ def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
     except psycopg.Error as exc:
         logger.warning("Retry of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
+    request.app.state.publish_changes.clear_attention(recipe_id)
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
 
 
@@ -159,6 +171,7 @@ def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
     except psycopg.Error as exc:
         logger.warning("Revisions of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
+    request.app.state.publish_changes.clear_attention(recipe_id)
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
 
 
@@ -193,6 +206,7 @@ def rewrite_revision(recipe_id: int, level: str, body: RewriteRequest, request: 
     except psycopg.Error as exc:
         logger.warning("Rewrite of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
+    request.app.state.publish_changes.clear_attention(recipe_id)
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
 
 
@@ -208,7 +222,7 @@ def _change_note(recipe_id: int, request: Request, change: Callable[[Any], bool]
         with database.connection() as conn:
             if not change(conn):
                 return JSONResponse({"detail": "No such note."}, 404, headers=NO_STORE)
-            view = admin_recipe(conn, recipe_id)
+            view = _view(request, conn, recipe_id)
     except psycopg.Error as exc:
         logger.warning("Recipe %s note not changed: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
@@ -285,7 +299,7 @@ def override_scale(
                 oven_temperature=body.oven_temperature,
             )
             set_overrides(conn, recipe_id, SCALE_NAMES[scale], overrides)
-            view = admin_recipe(conn, recipe_id)
+            view = _view(request, conn, recipe_id)
     except UnknownPan:
         return JSONResponse({"detail": PICK_A_PAN}, 422, headers=NO_STORE)
     except psycopg.Error as exc:
@@ -311,7 +325,7 @@ def edit_recipe(recipe_id: int, edit: dict[str, Any], request: Request) -> JSONR
             except (psycopg.errors.IntegrityError, psycopg.errors.DataError) as exc:
                 logger.info("Recipe %s edit refused by the database: %s", recipe_id, type(exc).__name__)
                 return JSONResponse({"detail": "That edit doesn't fit the recipe."}, 422, headers=NO_STORE)
-            view = admin_recipe(conn, recipe_id)
+            view = _view(request, conn, recipe_id)
     except psycopg.Error as exc:
         logger.warning("Recipe %s edit failed: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
@@ -322,28 +336,66 @@ def edit_recipe(recipe_id: int, edit: dict[str, Any], request: Request) -> JSONR
 
 @admin.post("/recipes/{recipe_id}/publish")
 def publish_recipe(recipe_id: int, request: Request) -> JSONResponse:
-    """Photo & publish (spec §6): make a reviewed draft live. Refused (409, with `reasons`)
-    while a Must fix remains or a Revision isn't written, is being written, fails its checks
-    or is stale. Answers with the Recipe as `GET /recipes/<id>` shows it, plus where Readers
-    find it. Past 10 runs an hour, refused (429) before it runs (spec §12)."""
+    """Photo & publish (spec §6), and "Publish changes" (spec §7): make a reviewed draft, or a
+    published Recipe's pending changes, live. Refused (409, with `reasons`) while a Must fix
+    remains or a Revision isn't written, is being written, fails its checks or is stale.
+    Answers with the Recipe as `GET /recipes/<id>` shows it, plus where Readers find it.
+
+    Pending changes whose Revisions are stale (or not written, or whose last run failed) are
+    rewritten first: then it answers 202 at once, with `publish_changes` "rewriting", and
+    publishes in the background when the rewrites pass their checks; if they don't, nothing
+    goes live and `publish_changes` says "needs_attention". Past 10 runs an hour, refused (429)
+    before it runs (spec §12)."""
     if (refused := publishing_refused(request)) is not None:
         return refused
+    database: Database = request.app.state.database
+    publish_changes: PublishChanges = request.app.state.publish_changes
+    try:
+        try:
+            published = publish_changes.request(recipe_id)
+        except PublishRefused as exc:
+            return JSONResponse({"detail": exc.detail, "reasons": exc.reasons}, exc.status, headers=NO_STORE)
+        except NotReady:
+            return JSONResponse(
+                {"detail": "Processing hasn't finished, so there are no steps to rewrite yet."}, 409, headers=NO_STORE
+            )
+        except AINotConfigured:
+            logger.error("Publish changes refused: OPENROUTER_KEY isn't set")
+            return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
+        count_publishing_run(request)
+        with database.connection() as conn:
+            view = _view(request, conn, recipe_id)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s not published: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    if published is None:
+        return JSONResponse(view, 202, headers=NO_STORE)
+    logger.info("Recipe %s published as %s, Milestone %s", recipe_id, published.slug, published.milestone)
+    return JSONResponse(view, headers=NO_STORE)
+
+
+def _edit_refused(exc: EditRefused) -> JSONResponse:
+    return JSONResponse({"detail": exc.detail}, exc.status, headers=NO_STORE)
+
+
+@admin.post("/recipes/{recipe_id}/edit")
+def edit_live_recipe(recipe_id: int, request: Request) -> JSONResponse:
+    """"Edit" (spec §7): a published or unpublished Recipe's live content is copied into a
+    Working copy, its pending changes, for Review. Readers keep seeing the live Recipe. Pending
+    changes already under way (or a draft) are kept as they are. Answers with the Recipe as
+    `GET /recipes/<id>` shows it."""
     database: Database = request.app.state.database
     try:
         with database.connection() as conn:
             try:
                 with conn.transaction():
-                    published = publish(conn, recipe_id)
-                count_publishing_run(request)
-            except PublishRefused as exc:
-                return JSONResponse(
-                    {"detail": exc.detail, "reasons": exc.reasons}, exc.status, headers=NO_STORE
-                )
-            view = admin_recipe(conn, recipe_id)
+                    start_editing(conn, recipe_id)
+            except EditRefused as exc:
+                return _edit_refused(exc)
+            view = _view(request, conn, recipe_id)
     except psycopg.Error as exc:
-        logger.warning("Recipe %s not published: %s", recipe_id, type(exc).__name__)
+        logger.warning("Recipe %s not opened for editing: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
-    logger.info("Recipe %s published as %s, Milestone %s", recipe_id, published.slug, published.milestone)
     return JSONResponse(view, headers=NO_STORE)
 
 
@@ -385,6 +437,79 @@ def rename_a_category(category_id: int, body: CategoryName, request: Request) ->
         return _database_unavailable()
     logger.info("Category %s renamed", category_id)
     return JSONResponse({"category": category}, headers=NO_STORE)
+
+
+@admin.post("/slugs/{slug}/edit")
+def edit_recipe_at(slug: str, request: Request) -> JSONResponse:
+    """The recipe page's "Edit" (spec §8), which knows the Recipe by its slug: as `POST
+    /recipes/<id>/edit`, answering with the Recipe's id for the draft page."""
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            row = conn.execute("select id from recipes where slug = %s", (slug,)).fetchone()
+            if row is None:
+                return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+            try:
+                with conn.transaction():
+                    start_editing(conn, row[0])
+            except EditRefused as exc:
+                return _edit_refused(exc)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s not opened for editing: %s", slug, type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse({"id": row[0]}, headers=NO_STORE)
+
+
+@admin.post("/recipes/{recipe_id}/discard")
+def discard_changes(recipe_id: int, request: Request) -> JSONResponse:
+    """"Discard changes" (spec §7): a published or unpublished Recipe's pending changes are
+    dropped, and the live Recipe is untouched. Answers with the Recipe as `GET /recipes/<id>`
+    shows it."""
+    database: Database = request.app.state.database
+    publish_changes: PublishChanges = request.app.state.publish_changes
+    try:
+        with database.connection() as conn:
+            try:
+                with conn.transaction():
+                    discard(conn, recipe_id)
+            except EditRefused as exc:
+                return _edit_refused(exc)
+            publish_changes.forget(recipe_id)
+            view = _view(request, conn, recipe_id)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s changes not discarded: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse(view, headers=NO_STORE)
+
+
+@admin.post("/recipes/{recipe_id}/paste")
+def paste_again(recipe_id: int, paste: Paste, request: Request) -> JSONResponse:
+    """"Paste" (spec §7 Editing): start the Recipe's Working copy over from new text, which
+    Processing runs on again in the background (a published Recipe's pending changes are made
+    first, if it has none). Readers keep seeing the live Recipe. Answers 202 at once; the page
+    checks `GET /recipes/<id>` every 5 s."""
+    if not paste.text.strip():
+        return JSONResponse({"detail": "Paste a recipe first."}, 422)
+    database: Database = request.app.state.database
+    processing: Processing = request.app.state.processing
+    try:
+        # One transaction: a refused Paste leaves no pending changes behind.
+        if not processing.reprocess(recipe_id, paste.text, before=lambda conn: start_editing(conn, recipe_id)):
+            return JSONResponse(
+                {"detail": "Wait for the steps still running to finish, then paste again."}, 409, headers=NO_STORE
+            )
+    except EditRefused as exc:
+        return _edit_refused(exc)
+    except LookupError:
+        return JSONResponse({"detail": "This Recipe has nothing to paste over."}, 409, headers=NO_STORE)
+    except AINotConfigured:
+        logger.error("Paste refused: OPENROUTER_KEY isn't set")
+        return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s not processed again: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    request.app.state.publish_changes.forget(recipe_id)
+    return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
 
 
 @admin.api_route("/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])

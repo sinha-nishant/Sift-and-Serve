@@ -35,6 +35,7 @@ from recipes_api.db import Database
 from recipes_api.home import home
 from recipes_api.photo_api import photo_admin
 from recipes_api.photos import PhotoStore, SupabaseStorage, photo_urls
+from recipes_api.pending import PublishChanges
 from recipes_api.processing import Processing
 from recipes_api.rate_limit import Limits, ReaderLimit
 from recipes_api.reader import reader_recipe
@@ -125,6 +126,7 @@ def create_app(
     revisions: Revisions | None = None,
     limits: Limits | None = None,
     photo_store: PhotoStore | None = None,
+    publish_changes: PublishChanges | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -139,6 +141,8 @@ def create_app(
             OpenRouterClient.from_env(os.environ, EXPERT_MODEL),
             OpenRouterResearch.from_env(os.environ),
         )
+    if publish_changes is None:
+        publish_changes = PublishChanges(database, revisions)
     if auth is None:
         auth = AdminAuth.from_env(os.environ)
     if limits is None:
@@ -161,6 +165,7 @@ def create_app(
         finally:
             processing.shutdown()
             revisions.shutdown()
+            publish_changes.shutdown()
             database.close()
 
     app = FastAPI(
@@ -170,6 +175,7 @@ def create_app(
     app.state.auth = auth
     app.state.processing = processing
     app.state.revisions = revisions
+    app.state.publish_changes = publish_changes
     app.state.limits = limits
     # Spec §12: the Reader API is limited per IP (rate_limit.py); Publishing in its route.
     app.add_middleware(ReaderLimit, limit=limits.reader)

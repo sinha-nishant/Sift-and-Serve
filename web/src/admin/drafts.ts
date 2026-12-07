@@ -199,6 +199,9 @@ export type Draft = {
     slug_editable: boolean
     // Set at the first Publish and never again (an ISO time); null for a draft never published.
     first_published_at?: string | null
+    // A published or unpublished Recipe's edits that aren't live yet (its Working copy): Readers
+    // see the live Recipe until "Publish changes" (spec §7).
+    pending_changes?: boolean
   }
   // The Working copy's last save; the 5 s check compares it to spot another device's save.
   version: string | null
@@ -216,6 +219,15 @@ export type Draft = {
   // The Author's saved instructions for each level, in the order added: every rewrite of that
   // level sends them all.
   revision_notes?: Record<RevisionLevel, RevisionNote[]>
+  // "Publish changes" under way: rewriting the stale Revisions first, or stopped with nothing
+  // live because a rewrite still fails (spec §7 Rewrites). Null otherwise.
+  publish_changes?: PublishChangesStatus | null
+}
+
+export type PublishChangesStatus = {
+  state: 'rewriting' | 'needs_attention'
+  levels: RevisionLevel[]
+  reasons: string[]
 }
 
 export type RevisionNote = { id: number; text: string }
@@ -357,6 +369,46 @@ export async function publishRecipe(supabase: SupabaseClient, id: string): Promi
     throw new PublishError(message, reasons)
   }
   return (await response.json()) as Draft
+}
+
+// "Edit" on a published Recipe: FastAPI copies the live Recipe into pending changes (kept if
+// there are some already) and answers with the Recipe's view, now with a Working copy.
+export async function editRecipe(supabase: SupabaseClient, id: string): Promise<Draft> {
+  const response = await adminFetch(supabase, `/recipes/${encodeURIComponent(id)}/edit`, { method: 'POST' })
+  if (!response.ok) throw new Error(await detail(response))
+  return (await response.json()) as Draft
+}
+
+// The recipe page's "Edit", which knows only the slug: the same, answered with the Recipe's id.
+export async function editRecipeAt(supabase: SupabaseClient, slug: string): Promise<number> {
+  const response = await adminFetch(supabase, `/slugs/${encodeURIComponent(slug)}/edit`, { method: 'POST' })
+  if (!response.ok) throw new Error(await detail(response))
+  return ((await response.json()) as { id: number }).id
+}
+
+// "Discard changes": the pending changes are dropped; the live Recipe stays as it is.
+export async function discardChanges(supabase: SupabaseClient, id: string): Promise<Draft> {
+  const response = await adminFetch(supabase, `/recipes/${encodeURIComponent(id)}/discard`, { method: 'POST' })
+  if (!response.ok) throw new Error(await detail(response))
+  return (await response.json()) as Draft
+}
+
+// "Paste": start the Working copy over from new text; Processing runs again in the background.
+export async function pasteAgain(supabase: SupabaseClient, id: string, text: string): Promise<void> {
+  const response = await adminFetch(supabase, `/recipes/${encodeURIComponent(id)}/paste`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  })
+  if (!response.ok) throw new Error(await detail(response))
+}
+
+// Whether the 5 s check saw the Recipe move on as a whole: published, its pending changes made,
+// discarded or published, or "Publish changes" moving along. Then the page shows it afresh.
+export function recipeMoved(current: Draft, next: Draft): boolean {
+  const part = (d: Draft) =>
+    JSON.stringify([d.recipe.state, d.recipe.pending_changes ?? false, d.publish_changes ?? null])
+  return part(current) !== part(next)
 }
 
 // What the 5 s check takes from FastAPI while the Author reviews: the Revision stages, the

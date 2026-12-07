@@ -43,6 +43,7 @@ from recipes_api.progress import ProgressBatcher
 from recipes_api.scales import recompute_scales
 from recipes_api.weight_lookups import WeightSearch, lookup_weights
 from recipes_api.working_copy import (
+    Conn,
     PROCESSING,
     Superseded,
     WEIGHT_LOOKUPS,
@@ -210,6 +211,37 @@ class Processing:
             recipe_id = create_from_paste(conn, clean_pasted_text(text))
         self._submit(lambda: self.run(recipe_id))
         return recipe_id
+
+    def reprocess(self, recipe_id: int, text: str, before: Callable[[Conn], object] | None = None) -> bool:
+        """"Paste" on a Recipe's Working copy (spec §7 Editing): the new text replaces the
+        pasted text and Processing runs again from it, in the background, replacing the
+        Working copy's content (the scale overrides, the photo and the slug are kept). False,
+        changing nothing, while any of its stages is waiting or running. `before` runs first
+        in the same transaction (making a published Recipe's pending changes), so a refusal
+        leaves nothing behind. Raises AINotConfigured, LookupError when it has no Working copy,
+        and whatever `before` raises."""
+        if self._ai is None:
+            raise AINotConfigured()
+        with self._database.connection() as conn:
+            conn.execute("select 1 from recipes where id = %s for update", (recipe_id,))
+            busy = conn.execute(
+                "select 1 from publishing_stages where recipe_id = %s and state in ('waiting', 'running')",
+                (recipe_id,),
+            ).fetchone()
+            if busy is not None:
+                return False
+            if before is not None:
+                before(conn)
+            updated = conn.execute(
+                "update recipe_contents set pasted_text = %s, updated_at = clock_timestamp()"
+                " where recipe_id = %s and role = 'working_copy'",
+                (clean_pasted_text(text), recipe_id),
+            )
+            if updated.rowcount == 0:
+                raise LookupError(f"Recipe {recipe_id} has no Working copy")
+            stage_queue(conn, recipe_id, PROCESSING)
+        self._submit(lambda: self.run(recipe_id))
+        return True
 
     def retry(self, recipe_id: int) -> bool:
         """Retry a failed Processing stage in the background. False if it isn't failed.

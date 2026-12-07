@@ -1,5 +1,6 @@
-"""Publish (spec §6 Photo & publish, §3 Recipe and Milestones): a reviewed draft Recipe goes
-live for Readers.
+"""Publish (spec §6 Photo & publish, §3 Recipe and Milestones, §7 Editing): a reviewed draft
+Recipe goes live for Readers, and later a published Recipe's pending changes replace what they
+see ("Publish changes").
 
 `publish` refuses while anything blocks it (`blockers`): a Must fix item, or a Revision that
 isn't written, is still being written, fails its checks or was written before the latest
@@ -9,12 +10,18 @@ its checks"). Otherwise, in the caller's transaction:
 1. A proposed Category and proposed Equipment items join their lists, and the scales are
    recomputed (a proposed item had no scale row until it was on the list).
 2. The Working copy becomes the live content, the content Readers see (`working_copy.LIVE`); no
-   rows are copied, so its References, Revisions and scales keep their ids.
+   rows are copied, so its References, Revisions and scales keep their ids. The live content it
+   replaces (a published Recipe's, or an unarchived one's) is deleted; its Milestone keeps it.
 3. The Recipe is published: `state`, its title and Category, and `first_published_at`, set once
    (which also locks the slug, see review.py).
-4. Milestone N is saved: the whole Recipe as it went live, with its number and date.
+4. Milestone N is saved when this Publish changed the Recipe: the whole Recipe as it went live,
+   with its number and date. Content that matches the latest Milestone (pending changes edited
+   back to what was live, say) saves none.
+
+Stale Revisions aren't rewritten here: "Publish changes" does that first (pending.py).
 """
 
+import json
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any
@@ -22,7 +29,7 @@ from typing import Any
 from psycopg.types.json import Jsonb
 
 from recipes_api.parse_checks import ParsedRecipe, review_issues
-from recipes_api.photos import live_photo
+from recipes_api.photos import live_photo, working_copy_photo
 from recipes_api.revision_checks import check_revision, failures
 from recipes_api.revision_store import LEVELS, Revision, hobbyist_hash, load_revisions
 from recipes_api.scales import load_overrides, load_scales, recompute_scales
@@ -54,47 +61,68 @@ class PublishRefused(Exception):
 class Published:
     slug: str
     first_published_at: datetime
-    milestone: int
+    # None when the Publish changed nothing, so no Milestone was saved.
+    milestone: int | None
 
 
-def revision_blockers(
+# What keeps a Revision from going live. A rewrite can fix the first three by itself, so
+# "Publish changes" rewrites those automatically (spec §7 Rewrites); the others wait for a run
+# that is under way, or for the Author.
+NOT_WRITTEN = "not_written"
+LAST_RUN_FAILED = "last_run_failed"
+STALE = "stale"
+BEING_WRITTEN = "being_written"
+FAILS_CHECKS = "fails_checks"
+REWRITABLE = frozenset({NOT_WRITTEN, LAST_RUN_FAILED, STALE})
+
+
+def revision_problems(
     recipe: ParsedRecipe, revisions: dict[str, Revision], stage_states: dict[str, str]
-) -> list[str]:
-    """Why the Revisions can't go live yet: one reason per level, or none."""
-    reasons = []
+) -> dict[str, tuple[str, str]]:
+    """Why each Revision can't go live yet, by level: its problem (NOT_WRITTEN, STALE…) and the
+    reason the Author reads. A level that can go live isn't in it."""
+    problems: dict[str, tuple[str, str]] = {}
     current = hobbyist_hash(recipe["method"])
     for level in LEVELS:
         name = NAMES[level]
         state = stage_states.get(level)
         revision = revisions.get(level)
         if state in ("waiting", "running"):
-            reasons.append(f"The {name} version is still being written")
+            problems[level] = (BEING_WRITTEN, f"The {name} version is still being written")
         elif revision is None:
-            reasons.append(f"The {name} version hasn't been written")
+            problems[level] = (NOT_WRITTEN, f"The {name} version hasn't been written")
         elif state == "failed":
-            reasons.append(f"The {name} version needs a rewrite: its last run failed")
+            problems[level] = (LAST_RUN_FAILED, f"The {name} version needs a rewrite: its last run failed")
         elif revision.hobbyist_hash != current:
-            reasons.append(f"The {name} version was written before your latest step edits")
+            problems[level] = (STALE, f"The {name} version was written before your latest step edits")
         else:
             new = {r["id"]: r["kind"] for r in revision.new_refs}
             failing = failures(check_revision(level, revision.method, recipe["method"], new))
             if failing:
                 checks = ", ".join(n.replace("_", " ") for n in failing)
-                reasons.append(f"The {name} version fails its checks ({checks})")
-    return reasons
+                problems[level] = (FAILS_CHECKS, f"The {name} version fails its checks ({checks})")
+    return problems
 
 
-def blockers(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> list[str]:
+def stage_states(conn: Conn, recipe_id: int) -> dict[str, str]:
+    return {s.stage: s.state for s in stages(conn, recipe_id)}
+
+
+def blockers(
+    conn: Conn, recipe_id: int, recipe: ParsedRecipe, *, skip_levels: frozenset[str] = frozenset()
+) -> list[str]:
     """Everything that blocks a Publish of the Working copy: Processing or the weight lookups
-    still filling it in, Must fix items, then Revisions."""
-    stage_states = {s.stage: s.state for s in stages(conn, recipe_id)}
+    still filling it in, Must fix items, then Revisions, except those in `skip_levels` (about to
+    be rewritten)."""
+    states = stage_states(conn, recipe_id)
     running = [
         f"{name} {'is' if stage == 'processing' else 'are'} still running"
         for stage, name in (("processing", "Processing"), ("weight_lookups", "The weight lookups"))
-        if stage_states.get(stage) in ("waiting", "running")
+        if states.get(stage) in ("waiting", "running")
     ]
     must_fix = [issue.text for issue in review_issues(recipe) if issue.tier == "must_fix"]
-    return running + must_fix + revision_blockers(recipe, load_revisions(conn, recipe_id), stage_states)
+    problems = revision_problems(recipe, load_revisions(conn, recipe_id), states)
+    return running + must_fix + [r for level, (_, r) in problems.items() if level not in skip_levels]
 
 
 def _list_id(conn: Conn, table: str, name: str, extra: dict[str, Any]) -> int:
@@ -152,12 +180,13 @@ def _plain(value: Any) -> Any:
     return value
 
 
-def snapshot(conn: Conn, recipe_id: int) -> dict[str, Any]:
+def snapshot(conn: Conn, recipe_id: int, role: str = LIVE) -> dict[str, Any]:
     """The live Recipe, whole, as a Milestone keeps it (spec §3): the Hobbyist content, both
-    Revisions, every scale and override, the Equipment, the photo and the Category by id."""
-    recipe = load_parsed(conn, recipe_id, LIVE)
+    Revisions, every scale and override, the Equipment, the photo and the Category by id. With
+    `role` WORKING_COPY, the Working copy the same way."""
+    recipe = load_parsed(conn, recipe_id, role)
     assert recipe is not None
-    content_id = _content_id(conn, recipe_id, LIVE)
+    content_id = _content_id(conn, recipe_id, role)
     row = conn.execute(
         "select category_id from recipe_contents where id = %s", (content_id,)
     ).fetchone()
@@ -166,31 +195,86 @@ def snapshot(conn: Conn, recipe_id: int) -> dict[str, Any]:
         "recipe": {k: v for k, v in recipe.items() if k != "pasted_text"},
         "category_id": row[0],
         "revisions": {
-            level: asdict(revision) for level, revision in load_revisions(conn, recipe_id, LIVE).items()
+            level: asdict(revision) for level, revision in load_revisions(conn, recipe_id, role).items()
         },
-        "scales": _plain({f: asdict(s) for f, s in load_scales(conn, recipe_id, LIVE).items()}),
-        "overrides": _plain({f: asdict(o) for f, o in load_overrides(conn, recipe_id, LIVE).items()}),
+        "scales": _plain({f: asdict(s) for f, s in load_scales(conn, recipe_id, role).items()}),
+        "overrides": _plain({f: asdict(o) for f, o in load_overrides(conn, recipe_id, role).items()}),
         # Both file names, or None: a Recipe can be published without a photo. Replaced photos'
         # files are never deleted, so a Milestone's photo can always be shown again.
-        "photo": live_photo(conn, recipe_id),
+        "photo": live_photo(conn, recipe_id) if role == LIVE else working_copy_photo(conn, recipe_id),
     }
 
 
+def _canonical(content: dict[str, Any]) -> Any:
+    """A Milestone's content with its row ids ("g12", "i40", "e7") renamed by position, so two
+    copies of the same Recipe compare equal: pending changes are a copy of the live content, with
+    new ids (pending.py). References keep their numbers."""
+    recipe = content.get("recipe", {})
+    names: dict[str, str] = {}
+    for n, item in enumerate(recipe.get("equipment", []), 1):
+        names[item["id"]] = f"e#{n}"
+    lines = 0
+    for n, group in enumerate(recipe.get("groups", []), 1):
+        names[group["id"]] = f"g#{n}"
+        for line in group["lines"]:
+            lines += 1
+            names[line["id"]] = f"i#{lines}"
+
+    def rename(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {names.get(k, k): rename(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [rename(v) for v in value]
+        if isinstance(value, str):
+            return names.get(value, value)
+        return value
+
+    # Through JSON, as jsonb stores it: tuples become lists, float keys text.
+    return rename(json.loads(json.dumps(content)))
+
+
+def _save_milestone(conn: Conn, recipe_id: int) -> int | None:
+    """Milestone N for the content now live, unless it is the same as the latest Milestone (a
+    Publish that changed nothing). Returns its number, or None."""
+    content = snapshot(conn, recipe_id)
+    latest = conn.execute(
+        "select content from recipe_milestones where recipe_id = %s order by number desc limit 1",
+        (recipe_id,),
+    ).fetchone()
+    if latest is not None and _canonical(latest[0]) == _canonical(content):
+        return None
+    row = conn.execute(
+        "insert into recipe_milestones (recipe_id, number, content)"
+        " select %s, coalesce(max(number), 0) + 1, %s from recipe_milestones where recipe_id = %s"
+        " returning number",
+        (recipe_id, Jsonb(content), recipe_id),
+    ).fetchone()
+    assert row is not None
+    number: int = row[0]
+    return number
+
+
 def publish(conn: Conn, recipe_id: int) -> Published:
-    """Publish a draft Recipe (see the module's docstring). Raises PublishRefused, with nothing
-    changed, when it can't go live."""
+    """Publish a draft Recipe, or a published Recipe's pending changes (see the module's
+    docstring). Raises PublishRefused, with nothing changed, when it can't go live."""
     row = conn.execute(
         "select state::text from recipes where id = %s for update", (recipe_id,)
     ).fetchone()
     if row is None:
         raise PublishRefused(404, "No such recipe.")
-    if row[0] != "draft":
-        raise PublishRefused(409, "Only a draft Recipe can be published.")
+    state = row[0]
+    if state == "unpublished":
+        # Republishing, with or without the pending changes, is the recipe list's (spec §7).
+        raise PublishRefused(409, "This Recipe is unpublished: republish it first.")
+    if state not in ("draft", "published"):
+        raise PublishRefused(409, "Only a draft Recipe or pending changes can be published.")
     # Held until commit: a Review edit waits, so what is checked is what goes live.
-    conn.execute(
+    held = conn.execute(
         "select id from recipe_contents where recipe_id = %s and role = 'working_copy' for update",
         (recipe_id,),
-    )
+    ).fetchone()
+    if held is None and state == "published":
+        raise PublishRefused(409, "There are no pending changes to publish.")
     recipe = load_parsed(conn, recipe_id)
     if recipe is None or not has_content(recipe):
         raise PublishRefused(409, "Process the recipe first.")
@@ -201,8 +285,8 @@ def publish(conn: Conn, recipe_id: int) -> Published:
     content_id = _content_id(conn, recipe_id, WORKING_COPY)
     _add_proposed_items(conn, content_id)
     recompute_scales(conn, recipe_id)
-    # A Recipe published before and unarchived to draft still has its old live content; its
-    # Milestone keeps a copy.
+    # The content it replaces: a published Recipe's, or that of one published before and
+    # unarchived to draft. Its Milestone keeps a copy.
     conn.execute("delete from recipe_contents where recipe_id = %s and role = 'live'", (recipe_id,))
     conn.execute(
         "update recipe_contents set role = 'live', pasted_text = null, updated_at = now()"
@@ -217,11 +301,4 @@ def publish(conn: Conn, recipe_id: int) -> Published:
         (content_id, recipe_id),
     ).fetchone()
     assert published is not None
-    number = conn.execute(
-        "insert into recipe_milestones (recipe_id, number, content)"
-        " select %s, coalesce(max(number), 0) + 1, %s from recipe_milestones where recipe_id = %s"
-        " returning number",
-        (recipe_id, Jsonb(snapshot(conn, recipe_id)), recipe_id),
-    ).fetchone()
-    assert number is not None
-    return Published(published[0], published[1], number[0])
+    return Published(published[0], published[1], _save_milestone(conn, recipe_id))

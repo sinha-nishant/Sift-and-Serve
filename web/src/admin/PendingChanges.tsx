@@ -1,0 +1,107 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { BASE_PATH } from '../basePath'
+import { pasteAgain, type Draft } from './drafts'
+import { errorMessage } from './signIn'
+import { buttonClass, ErrorText, linkButtonClass } from './ui'
+
+// Pending changes (spec §7): a published Recipe's edits, kept apart from the live Recipe that
+// Readers keep seeing until "Publish changes". "Discard changes" drops them; "Paste" starts the
+// Working copy over from new text, which Processing reads again.
+export function PendingChanges({
+  supabase,
+  draft,
+  onDiscard,
+  onPasted,
+}: {
+  supabase: SupabaseClient
+  draft: Draft
+  // Sends "Discard changes"; the page shows the answer.
+  onDiscard: () => Promise<unknown>
+  onPasted: () => void
+}) {
+  const { id, slug, state } = draft.recipe
+  const [busy, setBusy] = useState('')
+  const [error, setError] = useState('')
+  const [pasting, setPasting] = useState(false)
+  const [text, setText] = useState('')
+
+  async function discard() {
+    if (!window.confirm('Discard the pending changes? The live Recipe stays as it is.')) return
+    setBusy('discard')
+    setError('')
+    try {
+      await onDiscard()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  async function paste(event: FormEvent) {
+    event.preventDefault()
+    setBusy('paste')
+    setError('')
+    try {
+      await pasteAgain(supabase, String(id), text)
+      setPasting(false)
+      setText('')
+      onPasted()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setBusy('')
+    }
+  }
+
+  return (
+    <section aria-label="Pending changes" className="space-y-3 rounded border border-amber-300 bg-amber-50 p-4 text-sm">
+      <p className="font-semibold">Pending changes</p>
+      <p>
+        Readers see the live Recipe at{' '}
+        <Link to={`/${slug}`} className="underline">
+          {`${BASE_PATH}/${slug}`}
+        </Link>{' '}
+        {state === 'unpublished'
+          ? 'once it is republished; these changes stay until then.'
+          : 'until you choose "Publish changes".'}
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={buttonClass} disabled={busy !== ''} onClick={() => void discard()}>
+          {busy === 'discard' ? 'Discarding…' : 'Discard changes'}
+        </button>
+        {!pasting && (
+          <button type="button" className={linkButtonClass} onClick={() => setPasting(true)}>
+            Paste new text
+          </button>
+        )}
+      </div>
+      {pasting && (
+        <form className="space-y-2" onSubmit={(event) => void paste(event)}>
+          <label className="block">
+            New recipe text (starts the pending changes over; Processing runs again)
+            <textarea
+              className="mt-2 block w-full rounded border border-stone-300 bg-white p-3 font-mono text-sm"
+              name="recipe"
+              rows={12}
+              required
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+          </label>
+          <div className="flex gap-3">
+            <button type="submit" className={buttonClass} disabled={busy !== ''}>
+              {busy === 'paste' ? 'Sending…' : 'Process again'}
+            </button>
+            <button type="button" className={linkButtonClass} onClick={() => setPasting(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      <ErrorText error={error} />
+    </section>
+  )
+}

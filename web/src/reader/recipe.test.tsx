@@ -406,3 +406,26 @@ test('a choice refused by the rate limit keeps the page and shows the server’s
   expect(alert).toHaveTextContent('Too many requests. Wait a minute and try again. The limit is temporary.')
   expect(screen.getByRole('heading', { level: 1, name: 'Fudgy Brownies' })).toBeInTheDocument()
 })
+
+// ---------- The Author's Edit (#56) ----------
+
+test('a Reader with no Author session gets no Edit link', async () => {
+  stubFetch(Response.json(BROWNIES))
+  renderAt('/recipes/brownies')
+  await screen.findByRole('heading', { level: 1, name: 'Fudgy Brownies' })
+  expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
+})
+
+test('the Edit link shows while a Supabase session is kept in this browser', async () => {
+  localStorage.setItem('sb-example-auth-token', '{}')
+  try {
+    stubFetch(Response.json(BROWNIES))
+    renderAt('/recipes/brownies')
+    expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/recipes/admin/edit/brownies',
+    )
+  } finally {
+    localStorage.removeItem('sb-example-auth-token')
+  }
+})

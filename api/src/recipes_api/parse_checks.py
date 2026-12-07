@@ -322,9 +322,17 @@ def _is_pan(item: dict[str, Any]) -> bool:
     return item["name"] in PAN_SIZES or item["name"] == "muffin tin"
 
 
+def pasted_source(recipe: ParsedRecipe) -> str:
+    """What a Working copy's checks compare against: its pasted text. Pending changes copied
+    from the live content have none (the paste isn't kept at Publish), so there is nothing to
+    hold the Headnote to: it is compared with itself."""
+    pasted = recipe.get("pasted_text")
+    return recipe["headnote"] if pasted is None else str(pasted)
+
+
 def live_checks(recipe: ParsedRecipe) -> dict[str, list[str]]:
     """The parse checks failing on a Working copy as it is now (against its `pasted_text`)."""
-    return failures(check_parse(recipe, recipe.get("pasted_text") or ""))
+    return failures(check_parse(recipe, pasted_source(recipe)))
 
 
 def failures(checks: dict[str, list[str]]) -> dict[str, list[str]]:

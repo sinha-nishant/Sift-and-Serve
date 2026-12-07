@@ -15,7 +15,9 @@ import {
   type Lists,
   type LookedUp,
   type Measure,
+  type PublishChangesStatus,
   type Reference,
+  type RevisionLevel,
   type WorkingCopy,
 } from './drafts'
 import { CHIP_COLOURS } from './chipColours'
@@ -231,30 +233,56 @@ const ACTION_LABELS: Record<IssueAction, string> = {
 // step passes `onPublish` once publishing exists.
 // The server checks again at Publish (Must fix items, and both Revisions written, current and
 // passing their checks); what it refuses for is listed under the button.
+//
+// For a published Recipe's pending changes the button says "Publish changes" (spec §7): stale
+// Revisions are rewritten first, so `status` says while that runs (the button waits), or that
+// nothing went live because a rewrite still fails, and why.
 export function PublishStep({
   mustFix,
   onPublish,
   publishing = false,
   refusal,
+  action = 'Publish',
+  status,
 }: {
   mustFix: Issue[]
   onPublish: () => void
   publishing?: boolean
   refusal?: { message: string; reasons: string[] }
+  action?: string
+  status?: PublishChangesStatus | null
 }) {
   const blocked = mustFix.length > 0
+  const rewriting = status?.state === 'rewriting'
   const count = `${mustFix.length} Must fix ${mustFix.length === 1 ? 'item' : 'items'}`
   return (
-    <section aria-label="Publish" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+    <section aria-label={action} className="space-y-2 rounded border border-stone-200 p-4 text-sm">
       <button
         type="button"
         className={buttonClass}
-        disabled={blocked || publishing}
+        disabled={blocked || publishing || rewriting}
         aria-describedby="publish-why"
         onClick={onPublish}
       >
-        {publishing ? 'Publishing…' : 'Publish'}
+        {publishing || rewriting ? 'Publishing…' : action}
       </button>
+      {rewriting && (
+        <p role="status" className="text-stone-600">
+          {`Rewriting the ${status.levels.map(levelName).join(' and ')} ${status.levels.length === 1 ? 'version' : 'versions'} first; the changes go live when ${status.levels.length === 1 ? 'it passes its' : 'they pass their'} checks.`}
+        </p>
+      )}
+      {status?.state === 'needs_attention' && (
+        <div role="alert" className="text-red-700">
+          <p className="font-semibold">Needs attention: nothing went live.</p>
+          {status.reasons.length > 0 && (
+            <ul className="mt-1 list-disc pl-5">
+              {status.reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       <p id="publish-why" className={blocked ? 'text-red-700' : 'text-stone-600'}>
         {blocked
           ? `Fix ${count} before publishing: ${mustFix.map((x) => x.text).join('; ')}.`
@@ -276,8 +304,17 @@ export function PublishStep({
   )
 }
 
-// After Publish: the Recipe is live at `/recipes/<slug>`, and its slug is locked.
-export function PublishedStep({ slug }: { slug: string }) {
+// After Publish: the Recipe is live at `/recipes/<slug>`, and its slug is locked. "Edit" starts
+// pending changes from the live Recipe (spec §7); Readers keep the live one meanwhile.
+export function PublishedStep({
+  slug,
+  onEdit,
+  editing = false,
+}: {
+  slug: string
+  onEdit?: () => void
+  editing?: boolean
+}) {
   return (
     <section aria-label="Published" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
       <p className="font-semibold">Published.</p>
@@ -288,8 +325,17 @@ export function PublishedStep({ slug }: { slug: string }) {
         </Link>
         .
       </p>
+      {onEdit && (
+        <button type="button" className={buttonClass} disabled={editing} onClick={onEdit}>
+          {editing ? 'Opening…' : 'Edit'}
+        </button>
+      )}
     </section>
   )
+}
+
+function levelName(level: RevisionLevel): string {
+  return level === 'beginner' ? 'Beginner' : 'Expert'
 }
 
 // ---------- Basics ----------

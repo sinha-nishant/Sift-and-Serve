@@ -4,6 +4,8 @@ import { useParams } from 'react-router'
 import {
   changeRevisionNote,
   clockSeconds,
+  discardChanges,
+  editRecipe,
   fetchDraft,
   isFinished,
   nextClock,
@@ -11,6 +13,7 @@ import {
   PublishError,
   publishRecipe,
   retryStage,
+  recipeMoved,
   rewriteRevision,
   revisionsChanged,
   saveEdit,
@@ -23,6 +26,7 @@ import {
   type StageClock,
 } from './drafts'
 import { CompareVersions } from './CompareVersions'
+import { PendingChanges } from './PendingChanges'
 import { PhotoStep } from './PhotoStep'
 import { ScalesStep } from './ScalesStep'
 import { PublishedStep, PublishStep, ReviewView } from './Review'
@@ -103,6 +107,9 @@ function useDraft(supabase: SupabaseClient, id: string) {
         } else if (!current?.working_copy || !isFinished(current) || !isFinished(next)) {
           // Processing or the weight lookups are still filling the Working copy, or have just
           // finished filling it.
+          show(next)
+        } else if (recipeMoved(current, next)) {
+          // Published, discarded, or "Publish changes" moved along (perhaps on another device).
           show(next)
         } else if (next.version !== current.version) {
           setStale(true)
@@ -215,6 +222,21 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   const [writeError, setWriteError] = useState('')
   const [publishing, setPublishing] = useState(false)
   const [refusal, setRefusal] = useState<{ message: string; reasons: string[] }>()
+  const [editing, setEditing] = useState(false)
+
+  // "Edit" on a published Recipe: its live content is copied into pending changes, shown afresh.
+  async function edit() {
+    setEditing(true)
+    setError('')
+    try {
+      await editRecipe(supabase, id)
+      reload()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setEditing(false)
+    }
+  }
 
   async function publish() {
     setPublishing(true)
@@ -260,9 +282,22 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   }
 
   if (!draft) return error ? <ErrorText error={error} /> : <p className="text-stone-600">Loading…</p>
+  const pending = draft.recipe.pending_changes === true
+  const publishable = draft.recipe.state === 'draft' || (draft.recipe.state === 'published' && pending)
   return (
     <div className="space-y-6">
       <ErrorText error={error} />
+      {pending && (
+        <PendingChanges
+          supabase={supabase}
+          draft={draft}
+          onDiscard={() => {
+            setRefusal(undefined)
+            return change(() => discardChanges(supabase, id))
+          }}
+          onPasted={reload}
+        />
+      )}
       {draft.processing && (
         <StageRow
           stage={draft.processing}
@@ -321,19 +356,24 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
       {draft.scales && (
         <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={show} />
       )}
-      {draft.working_copy && draft.recipe.state === 'draft' && isFinished(draft) && (
-        <PhotoStep supabase={supabase} id={id} title={draft.recipe.title} editable />
+      {draft.working_copy && (draft.recipe.state === 'draft' || pending) && isFinished(draft) && (
+        // A published Recipe's new photo is a pending change: the live one stays until Publish.
+        <PhotoStep key="working-copy" supabase={supabase} id={id} title={draft.recipe.title} editable />
       )}
-      {draft.recipe.state === 'published' && (
-        <PhotoStep supabase={supabase} id={id} title={draft.recipe.title} editable={false} />
+      {draft.recipe.state === 'published' && !pending && (
+        <PhotoStep key="live" supabase={supabase} id={id} title={draft.recipe.title} editable={false} />
       )}
-      {draft.recipe.state === 'published' && <PublishedStep slug={draft.recipe.slug} />}
-      {draft.working_copy && draft.recipe.state === 'draft' && isFinished(draft) && (
+      {draft.recipe.state === 'published' && !pending && (
+        <PublishedStep slug={draft.recipe.slug} onEdit={() => void edit()} editing={editing} />
+      )}
+      {draft.working_copy && publishable && isFinished(draft) && (
         <PublishStep
           mustFix={draft.working_copy.issues.must_fix}
           onPublish={() => void publish()}
           publishing={publishing}
           refusal={refusal}
+          action={pending ? 'Publish changes' : 'Publish'}
+          status={draft.publish_changes}
         />
       )}
     </div>
