@@ -1,0 +1,35 @@
+{
+ "order": "opus-v4~sonnet-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: The author says to turn off the heat once the sugar, cardamom and saffron are combined. “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” changes that stopping point.",
+    "No additions: “Grate around the pale, woody core and leave it out,” “Leave the lid off the whole time,” and “Scrape the thick milk bits from the sides back in” are new instructions. “Move it to a clean pan without scraping the bottom” is an unrequested fix.",
+    "Style: Step 6 piles up competing stopping cues, from “pulls away from the pot sides as one moist mass” to “stop while it still looks a little soft,” then adds a burnt-pan rescue. The beginner has to hunt for the instruction to turn off the heat."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "Keeps: “Keep stirring until it thickens again and the liquid is soaked up” makes further reduction a condition for turning off the heat. The author requires only that the sugar, cardamom and saffron be combined on low heat.",
+    "No additions: “Leave out its pale, woody core,” “Leave the pot uncovered,” and “Scrape the milk solids from the sides back in” prescribe steps the author did not give. The microwave melting tip, by contrast, is allowed."
+   ],
+   "overall": 3
+  },
+  "better": "B",
+  "why": "B gives a beginner a clear decision before adding sugar: look for the thick oatmeal texture and a track that fills in slowly. A gives that cue too, but B is easier to follow without the extra cooking estimates and burnt-pan rescue. Both need the original post-sugar stopping point restored."
+ },
+ "cost": 0.041184
+}

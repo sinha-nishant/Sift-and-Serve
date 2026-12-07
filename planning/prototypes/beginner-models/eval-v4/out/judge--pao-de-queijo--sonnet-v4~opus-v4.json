@@ -1,0 +1,37 @@
+{
+ "order": "sonnet-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “No parchment paper? Grease the pan with oil or butter” makes the author's parchment lining optional. “Boils hard” also asks for more than “bring to a boil.”",
+    "Techniques: “Scalding means heating liquid until it boils hard” is a misleading general definition. The author does want a boil here, but that is not what scalding generally means. “Whisk the eggs” gives no endpoint, such as when the yolks and whites are blended.",
+    "No additions: “Wait until the bowl feels only warm,” “lightly oil your hands, or dip your scoop in water,” and the oil-or-butter pan substitute are new steps or fixes.",
+    "Style: “Keep the rest of the egg for brushing later. It is the egg (½ large)” is awkward and repetitive. The aside “Grating from a block works better than buying pre-shredded cheese” distracts from the simple instruction to grate or skip."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "Keeps: “No parchment? Grease the pan with a little oil” softens the author's instruction to use a parchment-lined half sheet pan.",
+    "Techniques: “Whisk the eggs in a small bowl” names the action but does not tell a first-timer to beat until the yolks and whites are blended.",
+    "No additions: “It should be just warm, not hot” imposes a cooling checkpoint. “Lightly oil your hands, or dip the scoop in water” and greasing the pan are new fixes, unlike the permitted measuring and missing-brush tips."
+   ],
+   "overall": 4
+  },
+  "better": "B",
+  "why": "B puts the scrambling warning before the eggs go in, when a beginner can act on it. Its rolling-bubble cue explains how to recognize the boil the author calls for without A's misleading claim that scalding always means boiling hard. Both retain usable baking cues: 15–18 minutes, a light gold color, visible puffing and a crisp top. B is easier to follow, though neither is publishable as is under the no-additions rule."
+ },
+ "cost": 0.042334
+}

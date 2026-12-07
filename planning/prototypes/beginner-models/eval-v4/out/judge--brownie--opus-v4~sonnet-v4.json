@@ -1,0 +1,38 @@
+{
+ "order": "opus-v4~sonnet-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Grease the pan well with a little oil or butter instead” makes the author's parchment instruction optional. “Glass or dark pans brown the edges faster, so check early” adds an exception to the 27–30-minute timing.",
+    "“Overmixing makes brownies tough” gives the consequence but drops the author's stated reason for stopping at faint flour streaks: to minimize gluten formation.",
+    "“Leave some paper hanging over two opposite sides,” “Use a spoon or spatula, not a mixer,” and “No cooling rack? Set the pan on a heat-safe surface” prescribe a sling, a tool restriction, and a cooling substitute the author did not give.",
+    "The sentences are plain, but the pan recommendation (“A metal pan is best”) and frosting detour (“If you plan to frost them, wait”) pad the method."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Grease the pan with butter or oil instead” makes parchment optional. “Start testing a little before the earliest time” changes the author's test timing and conflicts with B's own “Bake for 27–30 minutes, then test.”",
+    "“Fold gently” specifies a technique where the author asked only for gradual incorporation. “Overmixing makes brownies tough” omits the author's explicit goal of minimizing gluten formation.",
+    "“Let the paper hang over two opposite sides like a sling,” “If your pan is glass, check early,” and “No rack? Set the pan on a heat-safe surface” introduce instructions or substitutes not in the original.",
+    "The language is friendly, but “It should look smooth and glossy” repeats “a smooth, glossy chocolate mixture,” and the extra glass-pan and frosting advice pads the final steps."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "Both explain the double boiler, blooming, sifting, and the moist-crumb test. A has a slight edge: “Start checking at the early end of the time” gives a beginner a clearer default than B's instruction to test before 27 minutes. A's “only slightly warm or barely warm” is also a more useful cue before adding eggs than B's “should not feel hot.”"
+ },
+ "cost": 0.056194
+}

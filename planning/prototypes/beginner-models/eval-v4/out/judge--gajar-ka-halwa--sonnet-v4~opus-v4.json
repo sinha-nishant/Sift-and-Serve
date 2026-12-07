@@ -1,0 +1,36 @@
+{
+ "order": "sonnet-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: The Author says to turn off the heat once the sugar and spices are combined. “Keep stirring until it thickens again and the liquid is soaked up” replaces that endpoint with a stricter one.",
+    "No additions: “Leave out its pale, woody core” changes the carrot prep. “Leave the pot uncovered” and “Scrape the milk solids from the sides back in” are new directions. The microwave tip is allowed.",
+    "Style: The sentences are plain, but the finish is padded: “until it thickens again,” “pull away from the sides,” and “stop while it still looks a little soft” give the beginner several stopping tests where the Author gave one."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” changes the Author’s instruction to stop once the sugar and spices are combined.",
+    "No additions: “Grate around the pale, woody core,” “Leave the lid off the whole time,” and “Scrape the thick milk bits from the sides back in” are new directions. “Move it to a clean pan” adds an unauthorized fix. The estimates “about 3 min,” “35–50 min,” and “10–15 min” are not supplied by the Author.",
+    "Style: Step 6 puts “Wait until a spatula dragged across the bottom leaves a clear track” after the instruction to add sugar, although the test belongs before it. The long list of finishing cues and the branch beginning “If it smells or tastes burnt” make the sequence harder to follow."
+   ],
+   "overall": 2
+  },
+  "better": "A",
+  "why": "A puts the clear-track test before the sugar goes in, so a beginner gets the cue when it matters. Both explain boiling and simmering well, but A avoids B’s unsupported cooking times and burnt-pan fix. Neither is publishable as is: both change the Author’s stopping point."
+ },
+ "cost": 0.043304
+}

@@ -1,0 +1,38 @@
+{
+ "order": "sonnet-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": true,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Use the stand mixer with the dough hook. Mix the dough for 6 minutes” tells the reader what to do but never names the technique as kneading or explains that it develops the dough's stretch. “Roll the dough rectangle up the ‘long way’” also leaves a first-timer guessing which edge to start from.",
+    "“Let them cool before using” adds a cooling step for the nuts. “If you have none, rub it with a little oil or butter” adds a substitute for the specified pan spray.",
+    "“Stretch a small piece gently,” “If it tears, mix a bit longer,” and “Check the center bun with a toothpick” introduce tests and a mixing fix the Author didn't give. “Put a sheet pan on the rack below” and “lay foil loosely over the pan” add equipment and steps.",
+    "Some wording is padded or less plain than it needs to be: “Preheat the oven … Don't skip this. Buns bake best in an oven that is already hot” belabors a simple instruction, and “inhibit its rise” is formal for this audience."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": true,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Toast the pecans on a half sheet pan” gives a time and excellent sensory cues but doesn't tell a novice that toasting here means heating the nuts in the oven. “Using the stand mixer with dough hook, mix dough” describes the setup without naming or explaining kneading.",
+    "“Gently stretch a small piece” and “If it tears, mix a bit longer” add a test and a fix beyond the Author's bowl-clearing cue. “If the dough keeps springing back, keep rolling slowly and firmly” adds another fix.",
+    "“A gentle poke should spring back slowly,” “push a toothpick into the centre bun,” and “Scrape any left in the pan onto the buns” add actions not in the Method.",
+    "“Whisk to incorporate dry ingredients” and “the thickened mixture of tangzhong” are stiffer than the surrounding prose. “This is called blooming the instant dry yeast. The foam shows the instant dry yeast is alive and active” needlessly repeats the full ingredient name."
+   ],
+   "overall": 3
+  },
+  "better": "B",
+  "why": "B is better for a beginner by a narrow margin. “The whisk leaves trails” makes the tangzhong endpoint easy to recognize, and the warning about flipping too soon or too late explains why the 5–7 minute wait matters. B keeps the original targets without A's pan-spray substitute, extra sheet pan or foil fix. Its spoon option and microwave melting tip are permitted aids; the added dough and baking tests are what keep it from being publishable as is."
+ },
+ "cost": 0.074054
+}

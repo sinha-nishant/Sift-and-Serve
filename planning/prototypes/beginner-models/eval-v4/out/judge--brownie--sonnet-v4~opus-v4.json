@@ -1,0 +1,37 @@
+{
+ "order": "sonnet-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Overmixing makes brownies tough” preserves the flour-streak stopping cue but drops the author's stated goal of minimizing gluten formation. “Start testing a little before the earliest time” also changes the instruction to bake 27–30 minutes and test.",
+    "No additions: “Grease the pan with butter or oil instead” replaces the required parchment. “Fold gently” prescribes a mixing method the author did not require, and “If your pan is glass, check early” adds a pan-specific baking instruction.",
+    "Style: The sentences are friendly and plain, but the testing instructions are padded: “Bake for 27–30 minutes, then test,” “Start testing a little before the earliest time,” and “If your pan is glass, check early” give a beginner competing directions."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Overmixing makes brownies tough” retains the practical warning and the flour-streak target, but omits the author's goal of minimizing gluten formation. “Glass or dark pans brown the edges faster, so check early” qualifies the author's baking schedule.",
+    "No additions: “Grease the pan well with a little oil or butter instead” substitutes for parchment. “A metal pan is best” adds a pan preference, and “Use a spoon or spatula, not a mixer” adds an equipment restriction.",
+    "Beginner safety: “No thermometer? Feel the outside of the bowl” appears while the bowl is being heated over steam. The outside can be hot enough to burn and does not reliably indicate the chocolate's temperature. The smooth, melted appearance and oil-pooling warning already give useful visual guidance.",
+    "Style: The double-boiler explanation repeats the setup: “a heat-proof bowl sitting on a pot of hot water,” “The bowl should sit on top of the pan,” and “Put your heat-proof bowl on top of the pan.”"
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A is better for a beginner without a thermometer: it explains that the bowl sits above the water and uses visible changes in the chocolate rather than telling the baker to touch a bowl over steam. B's “early end of the time” is clearer than A's advice to test before 27 minutes, but that advantage does not outweigh the hot-bowl instruction."
+ },
+ "cost": 0.057354
+}

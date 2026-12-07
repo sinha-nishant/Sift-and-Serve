@@ -1,0 +1,38 @@
+{
+ "order": "opus-v4~sonnet-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "Keeps: “No parchment? Grease the pan with a little oil” makes the author's parchment lining optional. The original quantities, egg reserve, baking targets and warm serving instruction are otherwise intact.",
+    "Techniques: “Scalding here means heating the liquid to a full boil” blurs two things: the author wants the liquid brought to a boil, but scalding milk does not itself require a full boil. “Whisk the eggs” also gives no action or endpoint for someone unfamiliar with whisking.",
+    "No additions: “Use the coarsest side” imposes a grate size. Waiting until the bowl is “just warm, not hot,” greasing the pan, and “Lightly oil your hands, or dip the scoop in water” introduce a wait and fixes the author didn't specify. The measuring tips and spoon substitute are not problems."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": false,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Grease the pan with oil or butter” makes the parchment optional. “With a few darker spots” adds a browning target beyond lightly golden; a beginner could keep baking a roll that already meets the author's cues.",
+    "Techniques: “Scalding means heating liquid until it boils hard ... and pouring it over the flour” is not an accurate definition, even though boiling and pouring are the right actions here. “Whisk the eggs” is named but not explained.",
+    "Mistakes: “Briskly stir most of it into the dough” comes before “if the dough is still hot, the eggs can scramble.” A beginner following the directions in order gets the warning too late.",
+    "No additions: “Wait until the bowl feels only warm,” “Lightly oil your hands, or dip your scoop in water,” and “Grease the pan with oil or butter” add a cooling step and unrequested fixes, including butter.",
+    "Style: “It is the egg (½ large)” is awkward where the reader needs a clear instruction about how much to reserve. “Grating from a block works better than buying pre-shredded cheese” adds commentary rather than helping with the grating step."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A puts the hot-dough warning before the eggs go in and tells the baker what to look for without asking for darker spots. Both give usable doneness cues—15–18 minutes, puffed, lightly golden and crisp to the touch—but both need the unrequested fixes removed and the technique explanations corrected before publication."
+ },
+ "cost": 0.045374
+}

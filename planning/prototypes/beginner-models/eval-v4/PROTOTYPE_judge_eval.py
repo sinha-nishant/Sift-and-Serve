@@ -38,7 +38,7 @@ RECIPES = ["brownie", "nankhatai", "pao-de-queijo", "pecan-sticky-buns", "gajar-
 NEMO = "nvidia/nemotron-3-ultra-550b-a55b"
 NEMO_PROVIDER = {"order": ["fireworks"], "allow_fallbacks": False, "require_parameters": True}  # coreweave (bf16) no longer serves it
 JUDGE = "openai/gpt-6.2-astra"
-BUDGET = 3.00
+BUDGET = 4.00
 
 def recipe(name):
     return json.loads((ROOT / f"api/tests/fixtures/parsed/{name}.json").read_text())
@@ -121,14 +121,17 @@ def gen_one(arm, name):
     model, version = arm.split("-")
     r = recipe(name)
     try:
-        res_ = research(model, name)
+        res_ = research("nemotron" if model == "nemotron" else "opus", name)  # Sonnet writes from Opus's notes, as in the app
     except Exception as e:
         return f"{name}/{arm}: RESEARCH FAILED {type(e).__name__}: {str(e)[:300]}"
-    client = OpenRouterClient(KEY, model=ai.BEGINNER_MODEL) if model == "opus" else NemotronClient()
+    client = (OpenRouterClient(KEY, model=ai.BEGINNER_MODEL) if model == "opus"
+              else OpenRouterClient(KEY, model=ai.EXPERT_MODEL) if model == "sonnet" else NemotronClient())
+    effort = "medium" if model == "sonnet" else "low"
     system, rules = V3 if version == "v3" else V4
     t1 = time.monotonic()
     with PROMPT_LOCK:  # the prompt is module state; one write at a time
         revisions.BEGINNER_SYSTEM, revision_prompt.BEGINNER_RULES = system, rules
+        ai.EFFORT = effort
         try:
             out = write_revision(client, BEGINNER, r, ProgressBatcher(lambda s: None), res_["notes"])
         except Exception as e:
@@ -136,9 +139,10 @@ def gen_one(arm, name):
             return f"{name}/{arm}: WRITE FAILED {type(e).__name__}: {str(e)[:300]}"
         finally:
             revisions.BEGINNER_SYSTEM, revision_prompt.BEGINNER_RULES = CURRENT
+            ai.EFFORT = "low"
     first = max((int(x["id"][1:]) for x in r["refs"]), default=0) + 1
     method, new_refs = numbered(out.revision, first)
-    d = {"arm": arm, "recipe": name, "notes": res_["notes"], "write_seconds": round(time.monotonic() - t1),
+    d = {"arm": arm, "recipe": name, "model": client.model if hasattr(client, "model") else NEMO, "effort": effort, "notes": res_["notes"], "write_seconds": round(time.monotonic() - t1),
          "cost": out.cost, "failed_checks": out.failed_checks, "method": method, "new_refs": new_refs,
          "sources": out.revision.sources}
     f.write_text(json.dumps(d, indent=1, ensure_ascii=False))

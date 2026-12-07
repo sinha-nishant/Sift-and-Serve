@@ -1,0 +1,35 @@
+{
+ "order": "sonnet-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“The bottoms look golden and the tops are still fairly pale” shifts the author's “lightly golden” target. A beginner could rely on the underside alone while waiting for no colour on top.",
+    "“Use the hand mixer to whisk it until smooth and airy” gives a useful endpoint, but doesn't name creaming or explain that beating the ghee incorporates air. Pulsing, sifting and scoring are explained.",
+    "“Scrape the sides of the bowl now and then with a spatula” adds a step the author didn't give.",
+    "“Those are the ones you pulse in the next step” is padding: the very next line repeats “the set-aside pistachios (7.5 g (0.06 cup)).”"
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a mixing step. “Handle them gently, because warm cookies crumble easily” also extends the instructions beyond the author's baking endpoint. The scale and levelling tips, by contrast, are permitted measuring advice."
+   ],
+   "overall": 4
+  },
+  "better": "B",
+  "why": "B tells a beginner both what beating does (“whips air in”) and when to stop (“pale, light and fluffy”). It also pairs the first check at 11 minutes with the author's light-golden target, without implying that golden bottoms alone mean the cookies are done. Its main editing need is to remove the unrequested steps."
+ },
+ "cost": 0.044424
+}

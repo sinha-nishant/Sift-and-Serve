@@ -1,0 +1,38 @@
+{
+ "order": "opus-v4~sonnet-v4",
+ "grade": {
+  "A": {
+   "keeps": true,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Toast the pecans on a half sheet pan” names toasting and gives a useful endpoint, but never tells a first-timer that the pan goes in the oven. That matters because the preheat instruction comes next.",
+    "“Gently stretch a small piece” and “If it tears, mix a bit longer” introduce a new dough test and fix. “A gentle poke” and “push a toothpick into the centre bun” add tests the Author didn't require. “Keep rolling slowly and firmly” and “Scrape any left in the pan onto the buns” add fixes, too.",
+    "The repeated checks make the method feel padded. For example, “A properly hot oven matters, so don't skip this” repeats the point of “preheat oven” without helping the reader carry it out."
+   ],
+   "overall": 4
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“They should look very puffy and fill the pan” changes the second-rise target. Doubling does not necessarily mean filling the pan; a beginner could keep waiting after the buns are ready.",
+    "“Let them cool before using” adds a pecan-cooling step. “Rub it with a little oil or butter” adds a substitute for the specified pan spray. “Put a sheet pan on the rack below” and “lay foil loosely over the pan” add equipment and steps.",
+    "“If it tears, mix a bit longer,” “A gently pressed finger leaves a small dent,” and “Check the center bun with a toothpick” introduce tests or fixes beyond the Author's bowl, rise and bake cues.",
+    "The microwave melting tip is allowed, but “melt the unsalted butter in the microwave instead” appears after the glaze ingredients are already together on the stove. It's unclear what “instead” replaces.",
+    "“Add no more than 1 tbsp total, at a time” awkwardly blends two limits that a beginner needs to distinguish: add a tiny bit at a time, and stop at 1 tbsp total. “Excessive heat will kill your instant dry yeast and inhibit its rise” is also more formal than necessary."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A keeps the Author's targets, states the water limit clearly and puts the microwave tip beside the butter that needs to be warm for brushing. B explains toasting better, but its competing “fill the pan” cue and extra glaze and bake directions give a beginner more chances to depart from the method. Both would benefit from dropping the extra tests and trusting the Author's visible cues."
+ },
+ "cost": 0.074574
+}

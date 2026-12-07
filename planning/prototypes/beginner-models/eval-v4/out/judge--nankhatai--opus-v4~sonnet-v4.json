@@ -1,0 +1,34 @@
+{
+ "order": "opus-v4~sonnet-v4",
+ "grade": {
+  "A": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a step the Author did not give."
+   ],
+   "overall": 4
+  },
+  "B": {
+   "keeps": true,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Use the hand mixer to whisk it until smooth and airy” gives the action and its endpoint, but does not name creaming or explain that beating works air into the ghee.",
+    "“Scrape the sides of the bowl now and then with a spatula” adds a step the Author did not give.",
+    "“Those are the ones you pulse in the next step” is unnecessary padding: the very next sentence says “Pulse the set-aside pistachios” and repeats the full quantity."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "Both preserve the quantities, airtight rest, four cuts and bake target, and both give useful doneness cues. A is better for a beginner because “This beating is called creaming. It whips air in” explains why the mixer matters, while “pale, light and fluffy” tells the baker when to stop."
+ },
+ "cost": 0.038904
+}

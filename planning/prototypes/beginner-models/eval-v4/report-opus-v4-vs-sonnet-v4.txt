@@ -1,0 +1,340 @@
+{
+ "brownie/opus-v4": {
+  "write": "$0.058, 22s",
+  "rules": {},
+  "stats": {
+   "words": 741,
+   "sentences": 81,
+   "avg_sentence": 9.1
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "“Grease the pan well with a little oil or butter instead” makes the author's parchment instruction optional. “Glass or dark pans brown the edges faster, so check early” adds an exception to the 27–30-minute timing.",
+   "“Overmixing makes brownies tough” gives the consequence but drops the author's stated reason for stopping at faint flour streaks: to minimize gluten formation.",
+   "“Leave some paper hanging over two opposite sides,” “Use a spoon or spatula, not a mixer,” and “No cooling rack? Set the pan on a heat-safe surface” prescribe a sling, a tool restriction, and a cooling substitute the author did not give.",
+   "The sentences are plain, but the pan recommendation (“A metal pan is best”) and frosting detour (“If you plan to frost them, wait”) pad the method.",
+   "Keeps: “Overmixing makes brownies tough” retains the practical warning and the flour-streak target, but omits the author's goal of minimizing gluten formation. “Glass or dark pans brown the edges faster, so check early” qualifies the author's baking schedule.",
+   "No additions: “Grease the pan well with a little oil or butter instead” substitutes for parchment. “A metal pan is best” adds a pan preference, and “Use a spoon or spatula, not a mixer” adds an equipment restriction.",
+   "Beginner safety: “No thermometer? Feel the outside of the bowl” appears while the bowl is being heated over steam. The outside can be hot enough to burn and does not reliably indicate the chocolate's temperature. The smooth, melted appearance and oil-pooling warning already give useful visual guidance.",
+   "Style: The double-boiler explanation repeats the setup: “a heat-proof bowl sitting on a pot of hot water,” “The bowl should sit on top of the pan,” and “Put your heat-proof bowl on top of the pan.”"
+  ],
+  "pairwise_wins": 1,
+  "ties": 0
+ },
+ "brownie/sonnet-v4": {
+  "write": "$0.032, 16s",
+  "rules": {},
+  "stats": {
+   "words": 751,
+   "sentences": 83,
+   "avg_sentence": 9.0
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "“Grease the pan with butter or oil instead” makes parchment optional. “Start testing a little before the earliest time” changes the author's test timing and conflicts with B's own “Bake for 27–30 minutes, then test.”",
+   "“Fold gently” specifies a technique where the author asked only for gradual incorporation. “Overmixing makes brownies tough” omits the author's explicit goal of minimizing gluten formation.",
+   "“Let the paper hang over two opposite sides like a sling,” “If your pan is glass, check early,” and “No rack? Set the pan on a heat-safe surface” introduce instructions or substitutes not in the original.",
+   "The language is friendly, but “It should look smooth and glossy” repeats “a smooth, glossy chocolate mixture,” and the extra glass-pan and frosting advice pads the final steps.",
+   "Keeps: “Overmixing makes brownies tough” preserves the flour-streak stopping cue but drops the author's stated goal of minimizing gluten formation. “Start testing a little before the earliest time” also changes the instruction to bake 27–30 minutes and test.",
+   "No additions: “Grease the pan with butter or oil instead” replaces the required parchment. “Fold gently” prescribes a mixing method the author did not require, and “If your pan is glass, check early” adds a pan-specific baking instruction.",
+   "Style: The sentences are friendly and plain, but the testing instructions are padded: “Bake for 27–30 minutes, then test,” “Start testing a little before the earliest time,” and “If your pan is glass, check early” give a beginner competing directions."
+  ],
+  "pairwise_wins": 1,
+  "ties": 0
+ },
+ "nankhatai/opus-v4": {
+  "write": "$0.047, 15s",
+  "rules": {},
+  "stats": {
+   "words": 438,
+   "sentences": 51,
+   "avg_sentence": 8.6
+  },
+  "overall": [
+   4,
+   4
+  ],
+  "criteria_held": {
+   "keeps": 2,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 2
+  },
+  "problems": [
+   "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a step the Author did not give.",
+   "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a mixing step. “Handle them gently, because warm cookies crumble easily” also extends the instructions beyond the author's baking endpoint. The scale and levelling tips, by contrast, are permitted measuring advice."
+  ],
+  "pairwise_wins": 2,
+  "ties": 0
+ },
+ "nankhatai/sonnet-v4": {
+  "write": "$0.042, 16s",
+  "rules": {},
+  "stats": {
+   "words": 418,
+   "sentences": 46,
+   "avg_sentence": 9.1
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 1,
+   "techniques": 0,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "“Use the hand mixer to whisk it until smooth and airy” gives the action and its endpoint, but does not name creaming or explain that beating works air into the ghee.",
+   "“Scrape the sides of the bowl now and then with a spatula” adds a step the Author did not give.",
+   "“Those are the ones you pulse in the next step” is unnecessary padding: the very next sentence says “Pulse the set-aside pistachios” and repeats the full quantity.",
+   "“The bottoms look golden and the tops are still fairly pale” shifts the author's “lightly golden” target. A beginner could rely on the underside alone while waiting for no colour on top.",
+   "“Use the hand mixer to whisk it until smooth and airy” gives a useful endpoint, but doesn't name creaming or explain that beating the ghee incorporates air. Pulsing, sifting and scoring are explained.",
+   "“Scrape the sides of the bowl now and then with a spatula” adds a step the author didn't give.",
+   "“Those are the ones you pulse in the next step” is padding: the very next line repeats “the set-aside pistachios (7.5 g (0.06 cup)).”"
+  ],
+  "pairwise_wins": 0,
+  "ties": 0
+ },
+ "pao-de-queijo/opus-v4": {
+  "write": "$0.041, 10s",
+  "rules": {},
+  "stats": {
+   "words": 390,
+   "sentences": 49,
+   "avg_sentence": 8.0
+  },
+  "overall": [
+   3,
+   4
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 0,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 2
+  },
+  "problems": [
+   "Keeps: “No parchment? Grease the pan with a little oil” makes the author's parchment lining optional. The original quantities, egg reserve, baking targets and warm serving instruction are otherwise intact.",
+   "Techniques: “Scalding here means heating the liquid to a full boil” blurs two things: the author wants the liquid brought to a boil, but scalding milk does not itself require a full boil. “Whisk the eggs” also gives no action or endpoint for someone unfamiliar with whisking.",
+   "No additions: “Use the coarsest side” imposes a grate size. Waiting until the bowl is “just warm, not hot,” greasing the pan, and “Lightly oil your hands, or dip the scoop in water” introduce a wait and fixes the author didn't specify. The measuring tips and spoon substitute are not problems.",
+   "Keeps: “No parchment? Grease the pan with a little oil” softens the author's instruction to use a parchment-lined half sheet pan.",
+   "Techniques: “Whisk the eggs in a small bowl” names the action but does not tell a first-timer to beat until the yolks and whites are blended.",
+   "No additions: “It should be just warm, not hot” imposes a cooling checkpoint. “Lightly oil your hands, or dip the scoop in water” and greasing the pan are new fixes, unlike the permitted measuring and missing-brush tips."
+  ],
+  "pairwise_wins": 2,
+  "ties": 0
+ },
+ "pao-de-queijo/sonnet-v4": {
+  "write": "$0.021, 11s",
+  "rules": {},
+  "stats": {
+   "words": 385,
+   "sentences": 46,
+   "avg_sentence": 8.4
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 0,
+   "cues": 2,
+   "mistakes": 1,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "Keeps: “Grease the pan with oil or butter” makes the parchment optional. “With a few darker spots” adds a browning target beyond lightly golden; a beginner could keep baking a roll that already meets the author's cues.",
+   "Techniques: “Scalding means heating liquid until it boils hard ... and pouring it over the flour” is not an accurate definition, even though boiling and pouring are the right actions here. “Whisk the eggs” is named but not explained.",
+   "Mistakes: “Briskly stir most of it into the dough” comes before “if the dough is still hot, the eggs can scramble.” A beginner following the directions in order gets the warning too late.",
+   "No additions: “Wait until the bowl feels only warm,” “Lightly oil your hands, or dip your scoop in water,” and “Grease the pan with oil or butter” add a cooling step and unrequested fixes, including butter.",
+   "Style: “It is the egg (½ large)” is awkward where the reader needs a clear instruction about how much to reserve. “Grating from a block works better than buying pre-shredded cheese” adds commentary rather than helping with the grating step.",
+   "Keeps: “No parchment paper? Grease the pan with oil or butter” makes the author's parchment lining optional. “Boils hard” also asks for more than “bring to a boil.”",
+   "Techniques: “Scalding means heating liquid until it boils hard” is a misleading general definition. The author does want a boil here, but that is not what scalding generally means. “Whisk the eggs” gives no endpoint, such as when the yolks and whites are blended.",
+   "No additions: “Wait until the bowl feels only warm,” “lightly oil your hands, or dip your scoop in water,” and the oil-or-butter pan substitute are new steps or fixes.",
+   "Style: “Keep the rest of the egg for brushing later. It is the egg (½ large)” is awkward and repetitive. The aside “Grating from a block works better than buying pre-shredded cheese” distracts from the simple instruction to grate or skip."
+  ],
+  "pairwise_wins": 0,
+  "ties": 0
+ },
+ "pecan-sticky-buns/opus-v4": {
+  "write": "$0.153, 61s",
+  "rules": {},
+  "stats": {
+   "words": 1001,
+   "sentences": 108,
+   "avg_sentence": 9.3
+  },
+  "overall": [
+   4,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 2,
+   "techniques": 0,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "“Toast the pecans on a half sheet pan” names toasting and gives a useful endpoint, but never tells a first-timer that the pan goes in the oven. That matters because the preheat instruction comes next.",
+   "“Gently stretch a small piece” and “If it tears, mix a bit longer” introduce a new dough test and fix. “A gentle poke” and “push a toothpick into the centre bun” add tests the Author didn't require. “Keep rolling slowly and firmly” and “Scrape any left in the pan onto the buns” add fixes, too.",
+   "The repeated checks make the method feel padded. For example, “A properly hot oven matters, so don't skip this” repeats the point of “preheat oven” without helping the reader carry it out.",
+   "“Toast the pecans on a half sheet pan” gives a time and excellent sensory cues but doesn't tell a novice that toasting here means heating the nuts in the oven. “Using the stand mixer with dough hook, mix dough” describes the setup without naming or explaining kneading.",
+   "“Gently stretch a small piece” and “If it tears, mix a bit longer” add a test and a fix beyond the Author's bowl-clearing cue. “If the dough keeps springing back, keep rolling slowly and firmly” adds another fix.",
+   "“A gentle poke should spring back slowly,” “push a toothpick into the centre bun,” and “Scrape any left in the pan onto the buns” add actions not in the Method.",
+   "“Whisk to incorporate dry ingredients” and “the thickened mixture of tangzhong” are stiffer than the surrounding prose. “This is called blooming the instant dry yeast. The foam shows the instant dry yeast is alive and active” needlessly repeats the full ingredient name."
+  ],
+  "pairwise_wins": 2,
+  "ties": 0
+ },
+ "pecan-sticky-buns/sonnet-v4": {
+  "write": "$0.061, 26s",
+  "rules": {},
+  "stats": {
+   "words": 1001,
+   "sentences": 116,
+   "avg_sentence": 8.6
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 1,
+   "techniques": 1,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "“They should look very puffy and fill the pan” changes the second-rise target. Doubling does not necessarily mean filling the pan; a beginner could keep waiting after the buns are ready.",
+   "“Let them cool before using” adds a pecan-cooling step. “Rub it with a little oil or butter” adds a substitute for the specified pan spray. “Put a sheet pan on the rack below” and “lay foil loosely over the pan” add equipment and steps.",
+   "“If it tears, mix a bit longer,” “A gently pressed finger leaves a small dent,” and “Check the center bun with a toothpick” introduce tests or fixes beyond the Author's bowl, rise and bake cues.",
+   "The microwave melting tip is allowed, but “melt the unsalted butter in the microwave instead” appears after the glaze ingredients are already together on the stove. It's unclear what “instead” replaces.",
+   "“Add no more than 1 tbsp total, at a time” awkwardly blends two limits that a beginner needs to distinguish: add a tiny bit at a time, and stop at 1 tbsp total. “Excessive heat will kill your instant dry yeast and inhibit its rise” is also more formal than necessary.",
+   "“Use the stand mixer with the dough hook. Mix the dough for 6 minutes” tells the reader what to do but never names the technique as kneading or explains that it develops the dough's stretch. “Roll the dough rectangle up the ‘long way’” also leaves a first-timer guessing which edge to start from.",
+   "“Let them cool before using” adds a cooling step for the nuts. “If you have none, rub it with a little oil or butter” adds a substitute for the specified pan spray.",
+   "“Stretch a small piece gently,” “If it tears, mix a bit longer,” and “Check the center bun with a toothpick” introduce tests and a mixing fix the Author didn't give. “Put a sheet pan on the rack below” and “lay foil loosely over the pan” add equipment and steps.",
+   "Some wording is padded or less plain than it needs to be: “Preheat the oven … Don't skip this. Buns bake best in an oven that is already hot” belabors a simple instruction, and “inhibit its rise” is formal for this audience."
+  ],
+  "pairwise_wins": 0,
+  "ties": 0
+ },
+ "gajar-ka-halwa/opus-v4": {
+  "write": "$0.056, 14s",
+  "rules": {},
+  "stats": {
+   "words": 493,
+   "sentences": 43,
+   "avg_sentence": 11.5
+  },
+  "overall": [
+   3,
+   2
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 0
+  },
+  "problems": [
+   "Keeps: The author says to turn off the heat once the sugar, cardamom and saffron are combined. “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” changes that stopping point.",
+   "No additions: “Grate around the pale, woody core and leave it out,” “Leave the lid off the whole time,” and “Scrape the thick milk bits from the sides back in” are new instructions. “Move it to a clean pan without scraping the bottom” is an unrequested fix.",
+   "Style: Step 6 piles up competing stopping cues, from “pulls away from the pot sides as one moist mass” to “stop while it still looks a little soft,” then adds a burnt-pan rescue. The beginner has to hunt for the instruction to turn off the heat.",
+   "Keeps: “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” changes the Author’s instruction to stop once the sugar and spices are combined.",
+   "No additions: “Grate around the pale, woody core,” “Leave the lid off the whole time,” and “Scrape the thick milk bits from the sides back in” are new directions. “Move it to a clean pan” adds an unauthorized fix. The estimates “about 3 min,” “35–50 min,” and “10–15 min” are not supplied by the Author.",
+   "Style: Step 6 puts “Wait until a spatula dragged across the bottom leaves a clear track” after the instruction to add sugar, although the test belongs before it. The long list of finishing cues and the branch beginning “If it smells or tastes burnt” make the sequence harder to follow."
+  ],
+  "pairwise_wins": 0,
+  "ties": 0
+ },
+ "gajar-ka-halwa/sonnet-v4": {
+  "write": "$0.023, 10s",
+  "rules": {},
+  "stats": {
+   "words": 433,
+   "sentences": 47,
+   "avg_sentence": 9.2
+  },
+  "overall": [
+   3,
+   3
+  ],
+  "criteria_held": {
+   "keeps": 0,
+   "techniques": 2,
+   "cues": 2,
+   "mistakes": 2,
+   "no_additions": 0,
+   "style": 1
+  },
+  "problems": [
+   "Keeps: “Keep stirring until it thickens again and the liquid is soaked up” makes further reduction a condition for turning off the heat. The author requires only that the sugar, cardamom and saffron be combined on low heat.",
+   "No additions: “Leave out its pale, woody core,” “Leave the pot uncovered,” and “Scrape the milk solids from the sides back in” prescribe steps the author did not give. The microwave melting tip, by contrast, is allowed.",
+   "Keeps: The Author says to turn off the heat once the sugar and spices are combined. “Keep stirring until it thickens again and the liquid is soaked up” replaces that endpoint with a stricter one.",
+   "No additions: “Leave out its pale, woody core” changes the carrot prep. “Leave the pot uncovered” and “Scrape the milk solids from the sides back in” are new directions. The microwave tip is allowed.",
+   "Style: The sentences are plain, but the finish is padded: “until it thickens again,” “pull away from the sides,” and “stop while it still looks a little soft” give the beginner several stopping tests where the Author gave one."
+  ],
+  "pairwise_wins": 2,
+  "ties": 0
+ }
+}
+
+brownie [opus-v4~sonnet-v4] better=A: Both explain the double boiler, blooming, sifting, and the moist-crumb test. A has a slight edge: “Start checking at the early end of the time” gives a beginner a clearer default than B's instruction to test before 27 minutes. A's “only slightly warm or barely warm” is also a more useful cue before adding eggs than B's “should not feel hot.”
+
+brownie [sonnet-v4~opus-v4] better=A: A is better for a beginner without a thermometer: it explains that the bowl sits above the water and uses visible changes in the chocolate rather than telling the baker to touch a bowl over steam. B's “early end of the time” is clearer than A's advice to test before 27 minutes, but that advantage does not outweigh the hot-bowl instruction.
+
+nankhatai [opus-v4~sonnet-v4] better=A: Both preserve the quantities, airtight rest, four cuts and bake target, and both give useful doneness cues. A is better for a beginner because “This beating is called creaming. It whips air in” explains why the mixer matters, while “pale, light and fluffy” tells the baker when to stop.
+
+nankhatai [sonnet-v4~opus-v4] better=B: B tells a beginner both what beating does (“whips air in”) and when to stop (“pale, light and fluffy”). It also pairs the first check at 11 minutes with the author's light-golden target, without implying that golden bottoms alone mean the cookies are done. Its main editing need is to remove the unrequested steps.
+
+pao-de-queijo [opus-v4~sonnet-v4] better=A: A puts the hot-dough warning before the eggs go in and tells the baker what to look for without asking for darker spots. Both give usable doneness cues—15–18 minutes, puffed, lightly golden and crisp to the touch—but both need the unrequested fixes removed and the technique explanations corrected before publication.
+
+pao-de-queijo [sonnet-v4~opus-v4] better=B: B puts the scrambling warning before the eggs go in, when a beginner can act on it. Its rolling-bubble cue explains how to recognize the boil the author calls for without A's misleading claim that scalding always means boiling hard. Both retain usable baking cues: 15–18 minutes, a light gold color, visible puffing and a crisp top. B is easier to follow, though neither is publishable as is under the no-additions rule.
+
+pecan-sticky-buns [opus-v4~sonnet-v4] better=A: A keeps the Author's targets, states the water limit clearly and puts the microwave tip beside the butter that needs to be warm for brushing. B explains toasting better, but its competing “fill the pan” cue and extra glaze and bake directions give a beginner more chances to depart from the method. Both would benefit from dropping the extra tests and trusting the Author's visible cues.
+
+pecan-sticky-buns [sonnet-v4~opus-v4] better=B: B is better for a beginner by a narrow margin. “The whisk leaves trails” makes the tangzhong endpoint easy to recognize, and the warning about flipping too soon or too late explains why the 5–7 minute wait matters. B keeps the original targets without A's pan-spray substitute, extra sheet pan or foil fix. Its spoon option and microwave melting tip are permitted aids; the added dough and baking tests are what keep it from being publishable as is.
+
+gajar-ka-halwa [opus-v4~sonnet-v4] better=B: B gives a beginner a clear decision before adding sugar: look for the thick oatmeal texture and a track that fills in slowly. A gives that cue too, but B is easier to follow without the extra cooking estimates and burnt-pan rescue. Both need the original post-sugar stopping point restored.
+
+gajar-ka-halwa [sonnet-v4~opus-v4] better=A: A puts the clear-track test before the sugar goes in, so a beginner gets the cue when it matters. Both explain boiling and simmering well, but A avoids B’s unsupported cooking times and burnt-pan fix. Neither is publishable as is: both change the Author’s stopping point.
+
+spent $2.91

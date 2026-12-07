@@ -1,0 +1,173 @@
+{
+ "arm": "sonnet-v4",
+ "recipe": "brownie",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "medium",
+ "notes": [
+  {
+   "kind": "doneness_cue",
+   "point": "Brownies are dark, so you can't judge doneness by colour. Push a toothpick into the centre: when it comes out with a few moist crumbs stuck to it, they're done. If it comes out clean, they're overbaked and will be dry and chalky.",
+   "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+   "title": "A Guide to Making Brownies | America's Test Kitchen"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't wait until no crumbs stick to the toothpick. Start testing a minute or so before the earliest time (around 26 minutes) and take the pan out while there are still some crumbs. The brownies keep cooking as they cool.",
+   "url": "https://www.thekitchn.com/5-mistakes-to-avoid-when-making-brownies-223004",
+   "title": "5 Mistakes to Avoid When Making Brownies | The Kitchn"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "For fudgy brownies, take them out when the toothpick shows streaks of batter and a few moist crumbs. Don't bake longer than the recipe's time.",
+   "url": "https://www.tasteofhome.com/collection/mistakes-everyone-makes-baking-brownies/",
+   "title": "8 Mistakes Everyone Makes When Baking Brownies | Taste of Home"
+  },
+  {
+   "kind": "mistake",
+   "point": "Let the melted chocolate cool for a few minutes before mixing in the eggs and sugar. If it's too hot it can cook and scramble the eggs. Without a thermometer, it should feel only slightly warm or barely warm.",
+   "url": "https://www.thekitchn.com/5-mistakes-to-avoid-when-making-brownies-223004",
+   "title": "5 Mistakes to Avoid When Making Brownies | The Kitchn"
+  },
+  {
+   "kind": "mistake",
+   "point": "Overmixing is one of the most common brownie mistakes and makes them tough. Stir by hand with a spoon or spatula, not a mixer, and stop once the flour is just mixed in.",
+   "url": "https://bakeorbreak.com/2020/09/tips-for-baking-brownies-from-scratch",
+   "title": "Tips for Baking Brownies from Scratch | Bake or Break"
+  },
+  {
+   "kind": "technique",
+   "point": "Melting chocolate over a pot of water (a double boiler, or bain-marie) means melting it over low, gentle heat. If you prefer, the microwave also works: heat at half power in 30-second bursts, stirring each time. Chocolate bars or discs melt more smoothly than chocolate chips, which are more likely to seize (turn thick and lumpy).",
+   "url": "https://bakeorbreak.com/2020/09/tips-for-baking-brownies-from-scratch",
+   "title": "Tips for Baking Brownies from Scratch | Bake or Break"
+  },
+  {
+   "kind": "technique",
+   "point": "Lining the pan with parchment: cut the paper about 6 inches longer than the pan so it hangs over two opposite sides like a sling. Once the brownies have cooled, lift them out by the paper so they're easy to cut neatly. Spread the batter evenly in the pan so it bakes evenly.",
+   "url": "https://bakeorbreak.com/2020/09/tips-for-baking-brownies-from-scratch",
+   "title": "Tips for Baking Brownies from Scratch | Bake or Break"
+  },
+  {
+   "kind": "technique",
+   "point": "A small amount of espresso powder makes the chocolate taste stronger without making the brownies taste of coffee. Instant coffee works as a substitute.",
+   "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+   "title": "A Guide to Making Brownies | America's Test Kitchen"
+  },
+  {
+   "kind": "mistake",
+   "point": "Use a metal square pan if you can. Glass holds heat and keeps baking the brownies after they leave the oven, so they end up drier. A bigger pan makes thinner brownies that bake faster; a smaller pan makes thicker ones that need longer.",
+   "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+   "title": "A Guide to Making Brownies | America's Test Kitchen"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't cut the brownies while they're hot. Let them cool, ideally for an hour or two, so they slice cleanly and the flavour develops.",
+   "url": "https://www.thekitchn.com/5-mistakes-to-avoid-when-making-brownies-223004",
+   "title": "5 Mistakes to Avoid When Making Brownies | The Kitchn"
+  }
+ ],
+ "write_seconds": 16,
+ "cost": 0.0319565,
+ "failed_checks": [],
+ "method": [
+  {
+   "text": "Line the {r4} with {r5}.",
+   "substeps": [
+    "Tip: no parchment? Grease the pan with butter or oil instead.",
+    "Tip: let the paper hang over two opposite sides like a sling. You can lift the brownies out later."
+   ]
+  },
+  {
+   "text": "Heat up the {r2}. Put the {r3} in a small bowl or cup, then add the hot {r2} to it.",
+   "substeps": [
+    "Stir until the powder dissolves. This is your {r13}."
+   ]
+  },
+  {
+   "text": "Make the {r6}. This is a smooth, glossy chocolate mixture.",
+   "substeps": [
+    "In a separate large heat-proof bowl, combine the {r7} and {r8}.",
+    "Add {r9} of water to a pot or saucepan. The bowl should sit on top of the saucepan without you holding it. The bowl must not touch the water.",
+    "Put the saucepan on the stove and begin to heat the water. Set your heat-proof bowl on top of the pan. This is called a double boiler. The gentle steam melts the chocolate slowly.",
+    "Stir the chocolate and coconut oil mixture as it melts. Keep the bowl and spoon dry. A drop of water can make chocolate turn thick and lumpy.",
+    "As soon as the {r7} has completely melted and mixed in, take the bowl off the heat. It should look smooth and glossy, with no lumps.",
+    "If you're using a glass bowl, it holds more heat than steel or aluminum. Take it off the stove {r10} earlier and keep mixing until melted and smooth.",
+    "If you see a layer of oil pooling on the surface, take it off the heat right away. This means the {r7} has overheated and is releasing its cocoa butter. A greasy or grainy look is also a warning sign.",
+    "If you have a {r12}, the ideal temperature of this mixture while cooking is {r11}. Without one, watch for oil pooling and keep the heat gentle. If it runs too hot, briefly take the bowl off the heat and turn the stove down.",
+    "Tip: you can melt the {r7} and {r8} in the microwave instead. Use short bursts and stir between each. Stop while a few small bits remain, then stir until smooth."
+   ]
+  },
+  {
+   "text": "While the {r6} is warm, add your {r13} to the {r6} along with the {r14}. Mix to combine.",
+   "substeps": [
+    "This is called blooming the {r14}. The warmth helps bring out its flavour. The {r3} makes the {r7} taste stronger."
+   ]
+  },
+  {
+   "text": "In a separate bowl, mix together the {r15}.",
+   "substeps": [
+    "If you have a {r16} or sifter, sift in the {r17} rather than adding it directly. Sifting means shaking it through the mesh to catch lumps. This helps avoid clumps.",
+    "No sieve? Whisk the dry mix in the bowl, or break up lumps with a fork.",
+    "If measuring flour by cup, spoon it into the cup and level it with the back of a knife. Don't scoop from the bag, which packs it in."
+   ]
+  },
+  {
+   "text": "Mix the {r18} into the {r15}.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat the oven to {r19}. Wait for it to fully heat before baking.",
+   "substeps": []
+  },
+  {
+   "text": "Mix the {r20} and {r21} in a separate bowl. Then add the {r22} and {r23}.",
+   "substeps": [
+    "Mix only until combined. Over-beating whips in air and makes the brownies cakey."
+   ]
+  },
+  {
+   "text": "Check that your {r6} is room temperature, at most lukewarm. Feel the outside of the bowl. It should not feel hot. Only then gradually mix in the {r24}.",
+   "substeps": [
+    "If the {r6} is hot, you risk curdling the {r21} and ending up with a grainy batter.",
+    "At this point you should have one bowl with the {r6} (including {r24}) and one bowl with the {r15}."
+   ]
+  },
+  {
+   "text": "Gradually add the {r15} to the {r24}. Fold gently with a spatula or spoon. Folding means scooping from the bottom and turning the batter over.",
+   "substeps": [
+    "Stop mixing as soon as there are just barely noticeable streaks of {r17}. Overmixing makes brownies tough.",
+    "Pour the batter into the lined pan. Spread it evenly so it bakes evenly."
+   ]
+  },
+  {
+   "text": "Bake for {r25}, then test for moist crumbs.",
+   "substeps": [
+    "Push a toothpick into the centre. A few moist crumbs should stick to it.",
+    "If it comes out clean, the brownies are overbaked and will be dry. Start testing a little before the earliest time.",
+    "If your pan is glass, check early. Glass keeps cooking the brownies after they leave the oven.",
+    "Keep the oven door shut until it's time to test."
+   ]
+  },
+  {
+   "text": "Let the brownies cool on a {r26} until room temperature or lukewarm. No rack? Set the pan on a heat-safe surface.",
+   "substeps": [
+    "If not adding frosting, slice and serve. Don't cut them while hot, or they won't slice cleanly.",
+    "If you do add frosting, wait until they've cooled. Frosting on warm brownies melts."
+   ]
+  }
+ ],
+ "new_refs": {},
+ "sources": [
+  {
+   "url": "https://www.americastestkitchen.com/articles/665-a-guide-to-making-brownies",
+   "title": "A Guide to Making Brownies | America's Test Kitchen"
+  },
+  {
+   "url": "https://www.thekitchn.com/5-mistakes-to-avoid-when-making-brownies-223004",
+   "title": "5 Mistakes to Avoid When Making Brownies | The Kitchn"
+  },
+  {
+   "url": "https://bakeorbreak.com/2020/09/tips-for-baking-brownies-from-scratch",
+   "title": "Tips for Baking Brownies from Scratch | Bake or Break"
+  }
+ ]
+}

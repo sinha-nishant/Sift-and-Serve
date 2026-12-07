@@ -1,0 +1,168 @@
+{
+ "arm": "sonnet-v4",
+ "recipe": "gajar-ka-halwa",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "medium",
+ "notes": [
+  {
+   "kind": "mistake",
+   "point": "Don't add the sugar too early. Sugar pulls water out of the carrots, so if it goes in while the milk is still loose, the halwa turns runny and needs about 20 more minutes to thicken. Wait until a spatula dragged across the bottom of the pot leaves a clear track that fills in slowly.",
+   "url": "https://authenticurban.com/blog/cooking-recipes/gajar-ka-halwa-recipe",
+   "title": "Gajar Ka Halwa Recipe: Grams, Timings, and How Much Ghee"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Rough timing: the milk boils, then settles to a slow bubble and thickens over about 35-50 minutes. It's ready for sugar when there is almost no liquid left as you drag the spatula through, and it smells of cooked milk.",
+   "url": "https://authenticurban.com/blog/cooking-recipes/gajar-ka-halwa-recipe",
+   "title": "Gajar Ka Halwa Recipe: Grams, Timings, and How Much Ghee"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "After you add the sugar, the halwa will go runny again. This is normal. Keep stirring for about 10-15 minutes until the sugary liquid is soaked up and it thickens again.",
+   "url": "https://www.livemint.com/mint-lounge/ideas/how-to-make-gajar-ka-halwa-like-a-chef-111672044838702.html",
+   "title": "How to make gajar ka halwa like a chef | Mint"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "It's done when the halwa pulls away from the sides of the pot as one moist mass, looks glossy, ghee shines at the edge, and it smells of toasted milk and cardamom. It firms up as it cools, so stop while it still looks a little soft.",
+   "url": "https://authenticurban.com/blog/cooking-recipes/gajar-ka-halwa-recipe",
+   "title": "Gajar Ka Halwa Recipe: Grams, Timings, and How Much Ghee"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't overcook it. If it turns dry, sticks to the bottom or shows brown streaks, take it off the heat and stir in 3-4 tbsp warm milk.",
+   "url": "https://authenticurban.com/blog/cooking-recipes/gajar-ka-halwa-recipe",
+   "title": "Gajar Ka Halwa Recipe: Grams, Timings, and How Much Ghee"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't leave the pot unattended. Stir often, and more often near the end, so the mixture doesn't stick to the bottom and burn.",
+   "url": "https://www.livemint.com/mint-lounge/ideas/how-to-make-gajar-ka-halwa-like-a-chef-111672044838702.html",
+   "title": "How to make gajar ka halwa like a chef | Mint"
+  },
+  {
+   "kind": "mistake",
+   "point": "Keep it at a gentle simmer, not a rolling boil. Hard boiling makes the milk catch on the bottom and turns the whole pot bitter.",
+   "url": "https://www.cookingwithanadi.com/recipes/gajar-ka-halwa",
+   "title": "Gajar Ka Halwa Recipe (Carrot Pudding) | Cooking With Anadi"
+  },
+  {
+   "kind": "technique",
+   "point": "Cook with no lid, in a wide, heavy pan, so the milk can evaporate. Stir every 3-4 minutes and scrape the milk solids from the sides back in, because they add richness. Covering the pan makes the halwa watery.",
+   "url": "https://thesundaypot.com/recipes/gajar-ka-halwa",
+   "title": "Gajar ka Halwa: Indian Carrot Pudding Slow-Cooked in Milk"
+  },
+  {
+   "kind": "mistake",
+   "point": "If it tastes burnt, move the halwa into a clean pan without scraping the bottom, and use lower heat from then on.",
+   "url": "https://thesundaypot.com/recipes/gajar-ka-halwa",
+   "title": "Gajar ka Halwa: Indian Carrot Pudding Slow-Cooked in Milk"
+  },
+  {
+   "kind": "technique",
+   "point": "Grate on the medium or thicker side of the grater, because the fine side turns the carrots to mush. Leave out the pale, woody core of old, thick carrots, or it will stay stringy.",
+   "url": "https://authenticurban.com/blog/cooking-recipes/gajar-ka-halwa-recipe",
+   "title": "Gajar Ka Halwa Recipe: Grams, Timings, and How Much Ghee"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "Toast the nuts over medium heat, stirring often, until lightly golden brown, about 3 minutes.",
+   "url": "https://www.seriouseats.com/carrot-halwa-gajar-ka-halwa-recipe",
+   "title": "Indian-Style Spiced Carrot Bars (Gajar Ka Halwa) Recipe"
+  }
+ ],
+ "write_seconds": 10,
+ "cost": 0.0227413,
+ "failed_checks": [],
+ "method": [
+  {
+   "text": "Wash and peel the {r1}. Then grate them on the larger grating side.",
+   "substeps": [
+    "Use the coarsest side you have. The fine side turns carrots to mush.",
+    "If a carrot is old and thick, leave out its pale, woody core. It stays stringy."
+   ]
+  },
+  {
+   "text": "Toast the nuts. Toasting means heating nuts in a pan until they smell nutty and turn lightly golden.",
+   "substeps": [
+    "Set a pan on medium heat. Add {r2}, then the {r6} and {r7}.",
+    "Stir often. Roast until light golden brown and aromatic.",
+    "Take care, because nuts go from golden to burnt fast.",
+    "Keep them aside to add later in the halwa."
+   ]
+  },
+  {
+   "text": "Set a deep, heavy-bottomed pot on medium heat. Add the remaining {r4}, for nuttiness and to avoid sticking.",
+   "substeps": [
+    "Tilt the pot so the bottom is fully coated in {r5}. Do this before pouring in the {r8}, so the milk doesn't burn.",
+    "Tip: you can melt the {r5} in the microwave instead, in short bursts, but then add it to the pot and coat the bottom."
+   ]
+  },
+  {
+   "text": "When the {r5} has melted, add the {r8}. Bring it to a boil, stirring at intervals.",
+   "substeps": [
+    "A boil means large bubbles breaking across the whole surface."
+   ]
+  },
+  {
+   "text": "Once the {r8} comes to a boil, add the {r1}. Reduce to a simmer.",
+   "substeps": [
+    "A simmer is a gentle, slow bubbling. Hard boiling makes the milk catch on the bottom and taste bitter.",
+    "Leave the pot uncovered so the milk can cook away.",
+    "Stay nearby and stir every few minutes. Scrape the milk solids from the sides back in.",
+    "Stir more often near the end, so nothing sticks and burns."
+   ]
+  },
+  {
+   "text": "Keep simmering until the {r8} and {r1} have reduced to a very thick, oatmeal-like consistency.",
+   "substeps": [
+    "Drag a spatula across the pot bottom. It should leave a clear track that fills in slowly.",
+    "Almost no liquid should be left. Do not add sugar before this point, or the halwa turns runny."
+   ]
+  },
+  {
+   "text": "Add {r9}, {r10} and {r11}. Continue to combine on low heat.",
+   "substeps": [
+    "The halwa will turn runny again after the sugar goes in. This is normal.",
+    "Keep stirring until it thickens again and the liquid is soaked up.",
+    "It should look glossy and pull away from the sides of the pot as one moist mass.",
+    "Stop while it still looks a little soft, since it firms up as it cools."
+   ]
+  },
+  {
+   "text": "Once that has combined, turn off the heat. Mix in the {r6}, {r7} and {r12}.",
+   "substeps": []
+  },
+  {
+   "text": "Garnish with the ground {r13}.",
+   "substeps": []
+  },
+  {
+   "text": "If the {r13} are pre-salted then don't add other salt.",
+   "substeps": []
+  },
+  {
+   "text": "Remember: make sure the bottom of the pot is coated in {r5} before pouring the {r8}, to ensure the milk doesn't burn.",
+   "substeps": []
+  }
+ ],
+ "new_refs": {},
+ "sources": [
+  {
+   "url": "https://authenticurban.com/blog/cooking-recipes/gajar-ka-halwa-recipe",
+   "title": "Gajar Ka Halwa Recipe: Grams, Timings, and How Much Ghee"
+  },
+  {
+   "url": "https://www.cookingwithanadi.com/recipes/gajar-ka-halwa",
+   "title": "Gajar Ka Halwa Recipe (Carrot Pudding) | Cooking With Anadi"
+  },
+  {
+   "url": "https://thesundaypot.com/recipes/gajar-ka-halwa",
+   "title": "Gajar ka Halwa: Indian Carrot Pudding Slow-Cooked in Milk"
+  },
+  {
+   "url": "https://www.livemint.com/mint-lounge/ideas/how-to-make-gajar-ka-halwa-like-a-chef-111672044838702.html",
+   "title": "How to make gajar ka halwa like a chef | Mint"
+  }
+ ]
+}
