@@ -1,0 +1,91 @@
+"""Processing's progress text, saved as one batch every 5 s (spec §6, Running and progress).
+
+While Haiku thinks, its summarized thinking lines are collected and saved together, one combined
+batch per interval. Once the JSON starts arriving, the progress shows counts in schema order:
+ingredients, links (References), steps. The browser checks every 5 s and shows the latest batch.
+
+`ProgressBatcher` is fed the stream's deltas and calls `save(text)` at most once per interval
+(and once more on `flush()` at the end). A save happens even when no new thinking arrived, so
+the stage's last-progress time keeps moving while the call runs. The clock is injectable for
+tests.
+"""
+
+import re
+import time
+from collections.abc import Callable
+
+INTERVAL_SECONDS = 5.0
+
+_INGREDIENT = re.compile(r'"item_plural"')
+_REFERENCE = re.compile(r'"convection"')
+_STEP = re.compile(r'"substeps"')
+
+
+def json_counts(partial_json: str) -> str:
+    """Counts of what has fully arrived, in schema order: "Ingredients: 11 · Links: 16 · Steps: 3"
+    (only the parts that have started). Counts the last key each object has."""
+    parts = []
+    if '"groups"' in partial_json:
+        parts.append(f"Ingredients: {len(_INGREDIENT.findall(partial_json))}")
+    if '"refs"' in partial_json:
+        parts.append(f"Links: {len(_REFERENCE.findall(partial_json))}")
+    method = partial_json.find('"method"')
+    if method >= 0:
+        parts.append(f"Steps: {len(_STEP.findall(partial_json, method))}")
+    return " · ".join(parts) or "Writing out the recipe…"
+
+
+class ProgressBatcher:
+    def __init__(
+        self,
+        save: Callable[[str], None],
+        clock: Callable[[], float] = time.monotonic,
+        interval: float = INTERVAL_SECONDS,
+    ) -> None:
+        self._save = save
+        self._clock = clock
+        self._interval = interval
+        self._last_save = clock()
+        self._pending: list[str] = []
+        self._json = ""
+        self.text = ""
+
+    def start_attempt(self, label: str = "") -> None:
+        """A new call (the retry): its JSON counts start again from zero."""
+        self._json = ""
+        self._pending = [label] if label else []
+
+    def thinking(self, delta: str) -> None:
+        self._pending.append(delta)
+        self._maybe_save()
+
+    def json(self, delta: str) -> None:
+        self._json += delta
+        self._maybe_save()
+
+    def flush(self) -> None:
+        """Save the current batch now, all of it (the end of a call)."""
+        self._save_batch(whole=True)
+
+    def _maybe_save(self) -> None:
+        if self._clock() - self._last_save >= self._interval:
+            self._save_batch(whole=False)
+
+    def _save_batch(self, whole: bool) -> None:
+        if self._json:
+            self.text = json_counts(self._json)
+            self._pending = []
+        else:
+            pending = "".join(self._pending)
+            # Mid-call, a batch ends at the last finished sentence; the rest waits for the next.
+            cut = len(pending) if whole else _last_sentence_end(pending)
+            if batch := " ".join(pending[:cut].split()):
+                self.text = batch
+            self._pending = [pending[cut:]] if pending[cut:] else []
+        self._last_save = self._clock()
+        self._save(self.text)
+
+
+def _last_sentence_end(text: str) -> int:
+    ends = [m.end() for m in re.finditer(r"[.!?…](?=\s|$)|\n", text)]
+    return ends[-1] if ends else 0

@@ -1,0 +1,82 @@
+"""How the Admin area's draft view formats stored numbers (FastAPI formats, the browser shows)."""
+
+from typing import Any
+
+import pytest
+from fakes import parsed
+
+from recipes_api.recipe_view import (
+    amount_text,
+    duration_text,
+    fraction_text,
+    line_amount,
+    reference_labels,
+    render_text,
+    temperature_text,
+    working_copy_view,
+)
+
+
+def ref(**fields: Any) -> dict[str, Any]:
+    return {"id": "r1", "kind": "", "target": "", "fraction": 0, "min": 0, "max": 0, "unit": "", "convection": 0, **fields}
+
+
+@pytest.mark.parametrize(
+    ("value", "text"),
+    [(1, "1"), (1.5, "1½"), (0.6667, "⅔"), (2.25, "2¼"), (0.125, "⅛"), (0.333, "⅓"), (7.3, "7.3"), (2.999, "3")],
+)
+def test_fractions(value: float, text: str) -> None:
+    assert fraction_text(value) == text
+
+
+def test_temperatures_show_celsius_rounded_for_the_oven() -> None:
+    assert temperature_text(ref(min=375, max=375, unit="F")) == "375°F (190°C)"
+    assert temperature_text(ref(min=375, max=375, unit="F", convection=360)) == (
+        "375°F (190°C), or 360°F (180°C) with convection"
+    )
+    assert temperature_text(ref(min=95, max=115, unit="F")) == "95–115°F (35–46°C)"
+
+
+def test_durations() -> None:
+    assert duration_text(1, 2) == "1–2 minutes"
+    assert duration_text(1, 1) == "1 minute"
+    assert duration_text(27, 30) == "27–30 minutes"
+    assert duration_text(90, 90) == "1½ hours"
+    assert duration_text(60, 60) == "1 hour"
+    assert duration_text(70, 80) == "1 hr 10 min–1 hr 20 min"
+
+
+def test_amounts() -> None:
+    assert amount_text(ref(min=1, max=2, unit="cup")) == "1–2 cups"
+    assert amount_text(ref(min=2, max=2, unit="tbsp")) == "2 tbsp"
+    assert amount_text(ref(min=50, max=50, unit="%")) == "50%"
+    assert amount_text(ref(min=9, max=9, unit="")) == "9"
+
+
+def test_line_amounts_show_the_primary_measure_first() -> None:
+    lines = {line["item"]: line for g in parsed("pao-de-queijo")["groups"] for line in g["lines"]}
+    assert line_amount(lines["Tapioca flour"]) == "260 g (2¼ cups)"
+    assert line_amount(lines["Whole milk"]) == "⅞ cup"
+    assert line_amount(lines["Egg"]) == "1½ large"
+    assert line_amount(lines["Egg"], 0.5) == "¾ large"
+
+
+def test_references_render_as_labels() -> None:
+    recipe = parsed("pao-de-queijo")
+    labels = reference_labels(recipe)
+    assert render_text(recipe["method"][0]["text"], labels) == "Preheat oven to 400°F (200°C)."
+    kinds = {v["kind"] for v in labels.values()}
+    assert {"ingredient", "equipment", "temperature", "duration", "fixed_amount"} <= kinds
+
+
+def test_the_view_lists_the_review_issues_with_placeholders_rendered() -> None:
+    view = working_copy_view(parsed("nankhatai"), ["stray_digits"])
+    assert view["issues"]["must_fix"] == []
+    assert (
+        "No pan was named, so Processing proposed the half sheet pan 13x18 and added"
+        " “on the half sheet pan” to a Step"
+    ) in view["issues"]["check"]
+    assert "Check still failing after the retry: stray_digits" in view["issues"]["check"]
+    [pan] = [e for e in view["equipment"] if e["is_base_pan"]]
+    assert pan["proposed"] is True
+    assert view["yield"] == "12 servings"

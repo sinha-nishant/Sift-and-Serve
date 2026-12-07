@@ -1,0 +1,438 @@
+"""The parse checks (spec §4.4) and the Review issues they feed (spec §6), as pure functions.
+
+They work on a *parsed Recipe*: the dict Processing returns (`parse_prompt.RECIPE_SCHEMA`), or
+the same shape read back from the Working copy (`working_copy.load_parsed`). Ids are strings
+("g1", "i3", "e2"); References are "rN", and texts hold `{rN}` placeholders.
+
+- `check_parse` is the gate after each Processing attempt. A failure is retried once with the
+  errors fed back; what still fails is a Check item. The `STRUCTURAL` ones also mean the result
+  can't be stored, so the stage fails.
+- `unreferenced_names` (an ingredient named in a Step without a Reference) is a heuristic: a
+  Check item only, never a retry and never a Must fix.
+- `review_issues` lists the Must fix and Check items for Review.
+"""
+
+import re
+from collections import Counter
+from collections.abc import Iterator
+from typing import Any
+
+from recipes_api.parse_prompt import EQUIPMENT_NAMES, PAN_SIZES
+
+ParsedRecipe = dict[str, Any]
+
+PLACEHOLDER = re.compile(r"\{r(\d+)\}")
+REF_ID = re.compile(r"r([1-9]\d*)")
+# Digits, and the vulgar fractions `\d` doesn't match.
+DIGIT = re.compile(r"[\d½⅓⅔¼¾⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]")
+STATE_WORDS = [
+    "hot",
+    "cold",
+    "warm",
+    "lukewarm",
+    "room temperature",
+    "softened",
+    "melted",
+    "browned",
+    "toasted",
+    "crushed",
+    "chopped",
+    "minced",
+    "grated",
+    "sifted",
+    "beaten",
+    "peeled",
+    "sliced",
+    "ripe",
+]
+OVEN = re.compile(r"\b(oven|bake|baking|roast)\b", re.I)
+VOLUME_UNITS = {"tsp", "tbsp", "cup"}
+REF_UNITS = {"temperature": "F", "duration": "min", "size": "inch"}
+TARGET_KINDS = {"ingredient", "group", "equipment"}
+
+# Failures that mean the result can't be stored in the normalized tables.
+STRUCTURAL = frozenset(
+    {
+        "bad_ids",
+        "blank_text",
+        "bad_targets",
+        "bad_ref_values",
+        "repeated_measure_kinds",
+        "bad_measures",
+        "equipment_name_not_in_list",
+        "bad_base_pan",
+        "bad_times",
+    }
+)
+
+_DATA_DETECTOR_LINK = re.compile(r"\[([^\]]+)\]\(x-apple-data-detectors://[^)]*\)")
+
+
+def clean_pasted_text(text: str) -> str:
+    """The Author's text as Processing sees it: Apple Notes' data-detector links unwrapped
+    ("[375F](x-apple-data-detectors://…)" → "375F"), line endings normalized, ends trimmed."""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return _DATA_DETECTOR_LINK.sub(r"\1", text).strip()
+
+
+# ---------- the schema's shape ----------
+
+
+def shape_errors(value: Any, schema: dict[str, Any], path: str = "$") -> list[str]:
+    """Where `value` breaks the strict schema (types, enums, required and extra keys). Strict
+    structured outputs should never break it; a result that does is retried once."""
+    kind = schema["type"]
+    if kind == "object":
+        if not isinstance(value, dict):
+            return [f"{path}: not an object"]
+        errors = [f"{path}: missing {k}" for k in schema["required"] if k not in value]
+        errors += [f"{path}: unexpected {k}" for k in value if k not in schema["properties"]]
+        for key, sub in schema["properties"].items():
+            if key in value:
+                errors += shape_errors(value[key], sub, f"{path}.{key}")
+        return errors
+    if kind == "array":
+        if not isinstance(value, list):
+            return [f"{path}: not an array"]
+        return [e for i, item in enumerate(value) for e in shape_errors(item, schema["items"], f"{path}[{i}]")]
+    if kind == "string":
+        if not isinstance(value, str):
+            return [f"{path}: not a string"]
+        if "enum" in schema and value not in schema["enum"]:
+            return [f"{path}: {value!r} not allowed"]
+        return []
+    if kind == "number":
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool)
+        return [] if ok else [f"{path}: not a number"]
+    if kind == "boolean":
+        return [] if isinstance(value, bool) else [f"{path}: not a boolean"]
+    raise ValueError(f"unknown schema type {kind}")
+
+
+# ---------- walking a parsed Recipe ----------
+
+
+def lines_of(recipe: ParsedRecipe) -> list[dict[str, Any]]:
+    return [line for group in recipe["groups"] for line in group["lines"]]
+
+
+def step_texts(recipe: ParsedRecipe) -> Iterator[tuple[str, str]]:
+    for i, step in enumerate(recipe["method"], 1):
+        yield f"step {i}", step["text"]
+        for j, sub in enumerate(step["substeps"], 1):
+            yield f"step {i}.{j}", sub
+
+
+def note_texts(recipe: ParsedRecipe) -> Iterator[tuple[str, str]]:
+    for line in lines_of(recipe):
+        for key in ("prep_note", "substitution_note", "no_measure_phrase"):
+            if line[key]:
+                yield f"{line['item']} {key.replace('_', ' ')}", line[key]
+
+
+def all_texts(recipe: ParsedRecipe) -> list[tuple[str, str]]:
+    return [*step_texts(recipe), *note_texts(recipe)]
+
+
+def refs_by_id(recipe: ParsedRecipe) -> dict[str, dict[str, Any]]:
+    return {ref["id"]: ref for ref in recipe["refs"]}
+
+
+def used_placeholders(recipe: ParsedRecipe) -> set[str]:
+    return {f"r{n}" for _, text in all_texts(recipe) for n in PLACEHOLDER.findall(text)}
+
+
+# ---------- the parse checks ----------
+
+
+def check_parse(recipe: ParsedRecipe, source: str) -> dict[str, list[str]]:
+    """Every parse check, by name: what each found (empty lists pass)."""
+    refs = refs_by_id(recipe)
+    texts = all_texts(recipe)
+    used = used_placeholders(recipe)
+    lines = lines_of(recipe)
+    targets = {
+        "ingredient": {line["id"] for line in lines},
+        "group": {group["id"] for group in recipe["groups"]},
+        "equipment": {item["id"] for item in recipe["equipment"]},
+    }
+    equipment = {item["id"]: item for item in recipe["equipment"]}
+
+    all_ids = [x["id"] for x in [*recipe["groups"], *lines, *recipe["equipment"], *recipe["refs"]]]
+    bad_ids = sorted({i for i, n in Counter(all_ids).items() if n > 1})
+    bad_ids += [r["id"] for r in recipe["refs"] if not REF_ID.fullmatch(r["id"])]
+
+    blank = [] if recipe["title"].strip() else ["title"]
+    blank += [where for where, text in step_texts(recipe) if not text.strip()]
+    blank += [f"line {line['id']} item" for line in lines if not line["item"].strip() or not line["item_plural"].strip()]
+
+    bad_targets = []
+    bad_values = []
+    for ref in recipe["refs"]:
+        kind = ref["kind"]
+        if kind in TARGET_KINDS:
+            if ref["target"] not in targets[kind]:
+                bad_targets.append(f"{ref['id']} ({kind} → {ref['target'] or 'nothing'})")
+            if kind == "ingredient" and not 0 < ref["fraction"] <= 1:
+                bad_targets.append(f"{ref['id']} fraction {ref['fraction']:g}")
+        else:
+            if ref["min"] < 0 or ref["max"] < ref["min"]:
+                bad_values.append(f"{ref['id']} {kind} {ref['min']:g}–{ref['max']:g}")
+            if kind in REF_UNITS and ref["unit"] != REF_UNITS[kind]:
+                bad_values.append(f"{ref['id']} {kind} unit {ref['unit']!r}")
+
+    articles = [
+        f"{where}: “{m[0]}”"
+        for where, text in texts
+        for m in re.finditer(r"\b(?:a|an|the)\s+\{r(\d+)\}", text, re.I)
+        if refs.get(f"r{m[1]}", {}).get("kind") == "duration"
+    ]
+    stray = [f"{where}: {text}" for where, text in texts if DIGIT.search(PLACEHOLDER.sub("", text))]
+
+    repeated = [
+        f"{line['item']}: {kind}"
+        for line in lines
+        for kind, n in Counter(m["kind"] for m in line["measures"]).items()
+        if n > 1
+    ]
+    bad_measures = []
+    for line in lines:
+        kinds = {m["kind"] for m in line["measures"]}
+        if line["primary"] == "none" and kinds:
+            bad_measures.append(f"{line['item']}: measures but no primary")
+        if line["primary"] != "none" and line["primary"] not in kinds:
+            bad_measures.append(f"{line['item']}: primary {line['primary']} has no measure")
+        for m in line["measures"]:
+            unit_ok = {
+                "weight": m["unit"] == "g",
+                "volume": m["unit"] in VOLUME_UNITS,
+                "count": bool(m["unit"].strip() and m["unit_plural"].strip()),
+            }[m["kind"]]
+            if not unit_ok:
+                bad_measures.append(f"{line['item']}: {m['kind']} unit {m['unit']!r}")
+            if m["min"] <= 0 or m["max"] < m["min"]:
+                bad_measures.append(f"{line['item']}: {m['min']:g}–{m['max']:g} {m['unit']}")
+
+    headnote = recipe["headnote"].strip()
+    headnote_bad = [headnote[:120]] if headnote and headnote not in source else []
+
+    not_listed = [item["name"] for item in recipe["equipment"] if item["name"] not in EQUIPMENT_NAMES]
+    bad_sizes = [
+        f"{item['name']} {item['size']!r}"
+        for item in recipe["equipment"]
+        if item["size"] and PAN_SIZES.get(item["name"]) and item["size"] not in PAN_SIZES[item["name"]]
+    ]
+
+    base = recipe["base_pan"]
+    bad_base = []
+    if base["equipment_id"] != "none":
+        pan = equipment.get(base["equipment_id"])
+        if pan is None:
+            bad_base.append(f"{base['equipment_id']} isn't in the Equipment list")
+        elif pan["name"] not in PAN_SIZES and pan["name"] != "muffin tin":
+            bad_base.append(f"{pan['name']} isn't a pan")
+    elif base["added_words"]:
+        bad_base.append("a proposal without a pan")
+    added = base["added_words"].strip()
+    if added and not any(added in text for _, text in step_texts(recipe)):
+        bad_base.append(f"the added words “{added}” aren't in any Step")
+
+    n_steps = len(recipe["method"])
+    bad_moves = [
+        f"step {m['step_number']:g}: {m['source_text']}"
+        for m in recipe["moved_actions"]
+        if not (1 <= m["step_number"] <= n_steps and float(m["step_number"]).is_integer())
+    ]
+
+    time_kinds = Counter(t["kind"] for t in recipe["times"])
+    bad_times = [f"{kind} listed {n} times" for kind, n in time_kinds.items() if n > 1]
+    bad_times += [
+        f"{t['kind']} {t['min_minutes']:g}–{t['max_minutes']:g}"
+        for t in recipe["times"]
+        if t["min_minutes"] < 0 or t["max_minutes"] < t["min_minutes"]
+    ]
+
+    unclean = [
+        line["item"]
+        for line in lines
+        if "(" in line["item"]
+        or re.search(r"[^\x00-\x7F’'éèêàâçñüöäîïôûãõÉ%\-]", line["item"])
+        or any(re.search(rf"(?<![\w-]){w}(?![\w-])", line["item"], re.I) for w in STATE_WORDS)
+    ]
+    emphasis = [where for where, text in texts if re.search(r"\*\*|__|(?<![\w\\])[*_](?=\w)", text)]
+
+    return {
+        "bad_ids": bad_ids,
+        "blank_text": blank,
+        "undefined_placeholders": sorted(used - set(refs)),
+        "unused_references": sorted(set(refs) - used),
+        "bad_targets": bad_targets,
+        "bad_ref_values": bad_values,
+        "article_before_duration": articles,
+        "stray_digits": stray,
+        "repeated_measure_kinds": repeated,
+        "bad_measures": bad_measures,
+        "headnote_not_exact": headnote_bad,
+        "equipment_name_not_in_list": not_listed,
+        "pan_size_not_standard": bad_sizes,
+        "bad_base_pan": bad_base,
+        "moved_action_bad_step": bad_moves,
+        "bad_times": bad_times,
+        "item_names_not_clean": unclean,
+        "markdown_emphasis": emphasis,
+    }
+
+
+def failures(checks: dict[str, list[str]]) -> dict[str, list[str]]:
+    return {name: found for name, found in checks.items() if found}
+
+
+def failure_count(checks: dict[str, list[str]]) -> int:
+    return sum(len(found) for found in checks.values())
+
+
+def is_storable(checks: dict[str, list[str]]) -> bool:
+    return not any(checks.get(name) for name in STRUCTURAL)
+
+
+# ---------- ingredients named without a Reference (a Check item) ----------
+
+# Words too generic to stand for one line on their own.
+_ADJECTIVES = {
+    "all-purpose", "whole", "fine", "dark", "light", "brown", "powdered", "granulated",
+    "unsalted", "salted", "instant", "dry", "low-moisture", "black", "kosher", "baking",
+    "fresh", "large", "cold-pressed", "dutch-process", "sea", "pure", "ground",
+}  # fmt: skip
+
+
+def _name_variants(recipe: ParsedRecipe) -> dict[str, set[str]]:
+    """Names an Ingredient line can be mentioned by: its item and plural, plus its first and
+    last word when no other line has that word (so "sugar" is skipped with three sugars)."""
+    lines = lines_of(recipe)
+
+    def words(line: dict[str, Any]) -> list[str]:
+        return str(line["item"]).lower().split()
+
+    counts = Counter(w for line in lines for w in set(words(line)))
+    out: dict[str, set[str]] = {}
+    for line in lines:
+        ws = words(line)
+        names = {line["item"].lower(), line["item_plural"].lower()}
+        for w in {ws[0], ws[-1]} if ws else set():
+            if w not in _ADJECTIVES and len(w) >= 3 and counts[w] == 1 and not DIGIT.search(w):
+                names |= {w, w + "s"}
+        out[line["id"]] = names
+    return out
+
+
+def unreferenced_names(recipe: ParsedRecipe) -> list[str]:
+    """Ingredients named in a Step or note as plain words. Skips Method headings (a short Step
+    text over Sub-steps), a line's own notes, and the word after a fixed amount ("{r9} of
+    water" names that amount, not the Water line)."""
+    refs = refs_by_id(recipe)
+    variants = _name_variants(recipe)
+    headings = {
+        s["text"]
+        for s in recipe["method"]
+        if s["substeps"] and len(s["text"].split()) <= 5 and not PLACEHOLDER.search(s["text"])
+    }
+    own_notes = {
+        (line["id"], line[key])
+        for line in lines_of(recipe)
+        for key in ("prep_note", "substitution_note", "no_measure_phrase")
+    }
+    found = []
+    for where, text in all_texts(recipe):
+        if text in headings:
+            continue
+        text = re.sub(
+            r"\{r(\d+)\}\s+of\s+[\w-]+",
+            lambda m: " " if refs.get(f"r{m[1]}", {}).get("kind") == "fixed_amount" else m[0],
+            text,
+        )
+        plain = PLACEHOLDER.sub(" ", text).lower()
+        for line_id, names in variants.items():
+            if (line_id, text) in own_notes:
+                continue
+            for name in sorted(names, key=len, reverse=True):
+                if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", plain):
+                    found.append(f"{where}: “{name}”")
+                    break
+    return sorted(set(found))
+
+
+# ---------- Review issues (spec §6) ----------
+
+
+def _first_uses(recipe: ParsedRecipe) -> dict[str, tuple[int, int]]:
+    """Where each placeholder is first used in the Method: (step, sub-step)."""
+    first: dict[str, tuple[int, int]] = {}
+    for i, step in enumerate(recipe["method"]):
+        for j, text in enumerate([step["text"], *step["substeps"]]):
+            for n in PLACEHOLDER.findall(text):
+                first.setdefault(f"r{n}", (i, j))
+    return first
+
+
+def review_issues(
+    recipe: ParsedRecipe, failed_checks: list[str] | None = None
+) -> tuple[list[str], list[str]]:
+    """(Must fix, Check): Must fix blocks Publish; Check items are for the Author to look at."""
+    refs = refs_by_id(recipe)
+    equipment = {item["id"]: item for item in recipe["equipment"]}
+    must: list[str] = []
+    check: list[str] = []
+
+    if not recipe["yield"]["quantity"] or not recipe["yield"]["unit"]:
+        must.append("Missing yield")
+    base_id = recipe["base_pan"]["equipment_id"]
+    pan = equipment.get(base_id)
+    if pan is not None and not pan["size"]:
+        must.append(f"The Base pan ({pan['name']}) has no size")
+    oven = [where for where, text in step_texts(recipe) if OVEN.search(PLACEHOLDER.sub(" ", text))]
+    if base_id == "none" and oven:
+        must.append(f"{oven[0].capitalize()} uses the oven, but no Base pan is named")
+
+    # A line is used when a Step references it, or references its group no later than the
+    # first direct use of any of the group's lines. A group named only after its lines were
+    # used one by one names the mixture they made, so it doesn't cover the unused ones.
+    first = _first_uses(recipe)
+
+    def first_use(target: str, kind: str) -> tuple[int, int] | None:
+        uses = [first[i] for i, r in refs.items() if r["kind"] == kind and r["target"] == target and i in first]
+        return min(uses, default=None)
+
+    used_lines = {r["target"] for i, r in refs.items() if r["kind"] == "ingredient" and i in first}
+    for group in recipe["groups"]:
+        group_use = first_use(group["id"], "group")
+        direct = [u for u in (first_use(line["id"], "ingredient") for line in group["lines"]) if u]
+        if group_use is not None and (not direct or group_use <= min(direct)):
+            continue
+        for line in group["lines"]:
+            if line["id"] not in used_lines:
+                plural = line["primary"] == "count"
+                name = line["item_plural"] if plural else line["item"]
+                where = f" ({group['name']})" if group["name"] else ""
+                verb, pronoun = ("are", "them") if plural else ("is", "it")
+                must.append(f"{name}{where} {verb} listed but no step uses {pronoun}")
+
+    for note in recipe["missing"]:
+        if note.lower().startswith("equipment not in list"):
+            check.append(f"Equipment not on the list: {note.split(':', 1)[-1].strip()}")
+        elif note.strip().lower() != "yield":
+            check.append(f"Missing: {note}")
+    for moved in recipe["moved_actions"]:
+        check.append(
+            f"Moved from the ingredient list to step {moved['step_number']:g}: “{moved['source_text']}”"
+        )
+    if pan is not None and recipe["base_pan"]["added_words"]:
+        size = f" {pan['size']}" if pan["size"] else ""
+        check.append(
+            f"No pan was named, so Processing proposed the {pan['name']}{size} and added"
+            f" “{recipe['base_pan']['added_words']}” to a Step"
+        )
+    check += [f"Ingredient named without a reference: {x}" for x in unreferenced_names(recipe)]
+    if recipe["category"]["is_new"]:
+        check.append(f"New Category proposed: {recipe['category']['name']}")
+    check += [f"Check still failing after the retry: {name}" for name in failed_checks or []]
+    return must, check

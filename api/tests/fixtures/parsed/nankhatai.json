@@ -1,0 +1,494 @@
+{
+ "title": "Nankhatai",
+ "headnote": "",
+ "yield": {
+  "quantity": 12,
+  "unit": "serving",
+  "unit_plural": "servings",
+  "kind": "servings"
+ },
+ "category": {
+  "name": "Cookies",
+  "is_new": false
+ },
+ "times": [
+  {
+   "kind": "prep",
+   "min_minutes": 20,
+   "max_minutes": 25
+  },
+  {
+   "kind": "bake",
+   "min_minutes": 11,
+   "max_minutes": 17
+  },
+  {
+   "kind": "chill",
+   "min_minutes": 10,
+   "max_minutes": 10
+  }
+ ],
+ "equipment": [
+  {
+   "id": "e1",
+   "name": "hand mixer",
+   "size": ""
+  },
+  {
+   "id": "e2",
+   "name": "food processor",
+   "size": ""
+  },
+  {
+   "id": "e3",
+   "name": "half sheet pan",
+   "size": "13x18"
+  }
+ ],
+ "base_pan": {
+  "equipment_id": "e3",
+  "added_words": "on the {r17}"
+ },
+ "groups": [
+  {
+   "id": "g1",
+   "name": "Tuned Ingredients",
+   "lines": [
+    {
+     "id": "i1",
+     "item": "Ghee",
+     "item_plural": "Ghee",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "weight",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 150,
+       "max": 150,
+       "unit": "g",
+       "unit_plural": "g"
+      },
+      {
+       "kind": "volume",
+       "min": 0.75,
+       "max": 0.75,
+       "unit": "cup",
+       "unit_plural": "cups"
+      }
+     ]
+    },
+    {
+     "id": "i2",
+     "item": "Powdered sugar",
+     "item_plural": "Powdered sugar",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "weight",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 85,
+       "max": 85,
+       "unit": "g",
+       "unit_plural": "g"
+      },
+      {
+       "kind": "volume",
+       "min": 0.75,
+       "max": 0.75,
+       "unit": "cup",
+       "unit_plural": "cups"
+      }
+     ]
+    },
+    {
+     "id": "i3",
+     "item": "All-purpose flour",
+     "item_plural": "All-purpose flour",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "weight",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 150,
+       "max": 150,
+       "unit": "g",
+       "unit_plural": "g"
+      },
+      {
+       "kind": "volume",
+       "min": 1.25,
+       "max": 1.25,
+       "unit": "cup",
+       "unit_plural": "cups"
+      }
+     ]
+    },
+    {
+     "id": "i4",
+     "item": "Almond flour",
+     "item_plural": "Almond flour",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "weight",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 50,
+       "max": 50,
+       "unit": "g",
+       "unit_plural": "g"
+      },
+      {
+       "kind": "volume",
+       "min": 0.5,
+       "max": 0.5,
+       "unit": "cup",
+       "unit_plural": "cups"
+      }
+     ]
+    },
+    {
+     "id": "i5",
+     "item": "Salt",
+     "item_plural": "Salt",
+     "brand": "",
+     "prep_note": "Pinch",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "volume",
+     "measures": [
+      {
+       "kind": "volume",
+       "min": 0.125,
+       "max": 0.125,
+       "unit": "tsp",
+       "unit_plural": "tsp"
+      }
+     ]
+    },
+    {
+     "id": "i6",
+     "item": "Baking powder",
+     "item_plural": "Baking powder",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "volume",
+     "measures": [
+      {
+       "kind": "volume",
+       "min": 0.5,
+       "max": 0.5,
+       "unit": "tsp",
+       "unit_plural": "tsp"
+      },
+      {
+       "kind": "weight",
+       "min": 2.5,
+       "max": 2.5,
+       "unit": "g",
+       "unit_plural": "g"
+      }
+     ]
+    },
+    {
+     "id": "i7",
+     "item": "Cardamom powder",
+     "item_plural": "Cardamom powder",
+     "brand": "",
+     "prep_note": "Pinch",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "volume",
+     "measures": [
+      {
+       "kind": "volume",
+       "min": 0.125,
+       "max": 0.125,
+       "unit": "tsp",
+       "unit_plural": "tsp"
+      }
+     ]
+    },
+    {
+     "id": "i8",
+     "item": "Pistachios",
+     "item_plural": "Pistachios",
+     "brand": "",
+     "prep_note": "Chopped",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "weight",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 60,
+       "max": 60,
+       "unit": "g",
+       "unit_plural": "g"
+      },
+      {
+       "kind": "volume",
+       "min": 0.5,
+       "max": 0.5,
+       "unit": "cup",
+       "unit_plural": "cups"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "refs": [
+  {
+   "id": "r1",
+   "kind": "ingredient",
+   "target": "i8",
+   "fraction": 0.125,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r2",
+   "kind": "equipment",
+   "target": "e2",
+   "fraction": 0,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r3",
+   "kind": "ingredient",
+   "target": "i7",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r4",
+   "kind": "ingredient",
+   "target": "i5",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r5",
+   "kind": "equipment",
+   "target": "e1",
+   "fraction": 0,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r6",
+   "kind": "ingredient",
+   "target": "i1",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r7",
+   "kind": "ingredient",
+   "target": "i2",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r8",
+   "kind": "ingredient",
+   "target": "i3",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r9",
+   "kind": "ingredient",
+   "target": "i4",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r10",
+   "kind": "ingredient",
+   "target": "i6",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r11",
+   "kind": "ingredient",
+   "target": "i8",
+   "fraction": 0.875,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r12",
+   "kind": "temperature",
+   "target": "",
+   "fraction": 0,
+   "min": 320,
+   "max": 320,
+   "unit": "F",
+   "convection": 0
+  },
+  {
+   "id": "r13",
+   "kind": "duration",
+   "target": "",
+   "fraction": 0,
+   "min": 10,
+   "max": 10,
+   "unit": "min",
+   "convection": 0
+  },
+  {
+   "id": "r14",
+   "kind": "fixed_amount",
+   "target": "",
+   "fraction": 0,
+   "min": 30,
+   "max": 30,
+   "unit": "g",
+   "convection": 0
+  },
+  {
+   "id": "r15",
+   "kind": "fixed_amount",
+   "target": "",
+   "fraction": 0,
+   "min": 4,
+   "max": 4,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r16",
+   "kind": "duration",
+   "target": "",
+   "fraction": 0,
+   "min": 11,
+   "max": 17,
+   "unit": "min",
+   "convection": 0
+  },
+  {
+   "id": "r17",
+   "kind": "equipment",
+   "target": "e3",
+   "fraction": 0,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  }
+ ],
+ "method": [
+  {
+   "text": "Set aside {r1}. Pulse those with {r3} and {r4} in the {r2} until the seeds are powdered.",
+   "substeps": []
+  },
+  {
+   "text": "Add {r6} to a bowl. Use the {r5} to whisk it until smooth and airy.",
+   "substeps": []
+  },
+  {
+   "text": "Add {r7}. Continue to mix until there are no lumps.",
+   "substeps": []
+  },
+  {
+   "text": "Into a separate bowl, sift {r8} and {r9}. Add {r10}, combine.",
+   "substeps": []
+  },
+  {
+   "text": "To the flour, add the pistachio and cardamom mix. Stir to combine.",
+   "substeps": []
+  },
+  {
+   "text": "Finely chop the remaining {r11}, set aside.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat oven to {r12}.",
+   "substeps": []
+  },
+  {
+   "text": "Add the dry ingredients to {r6} and {r7}. Mix to form a semi-soft dough.",
+   "substeps": []
+  },
+  {
+   "text": "Refrigerate for {r13}, airtight. This lets the dough rest and chilling will make it easier to work with.",
+   "substeps": []
+  },
+  {
+   "text": "Divide dough into balls that are {r14} each.",
+   "substeps": []
+  },
+  {
+   "text": "For each ball score {r15} cuts to form a plus sign. Spread the finely chopped pistachios across the top of each ball. Press them lightly into the dough.",
+   "substeps": []
+  },
+  {
+   "text": "Bake on the {r17} for {r16} until lightly golden.",
+   "substeps": []
+  }
+ ],
+ "moved_actions": [],
+ "missing": []
+}

@@ -1,0 +1,153 @@
+"""The parse checks (spec §4.4) and Review issues (spec §6), on the four sample recipes."""
+
+import copy
+from typing import Any
+
+import pytest
+from fakes import SOURCES, parsed, source
+
+from recipes_api.parse_checks import (
+    STRUCTURAL,
+    check_parse,
+    clean_pasted_text,
+    failures,
+    is_storable,
+    review_issues,
+    shape_errors,
+    unreferenced_names,
+)
+from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT
+
+
+def found(recipe: dict[str, Any], name: str = "brownie") -> dict[str, list[str]]:
+    return failures(check_parse(recipe, clean_pasted_text(source(name))))
+
+
+def brownie() -> dict[str, Any]:
+    return copy.deepcopy(parsed("brownie"))
+
+
+@pytest.mark.parametrize("name", list(SOURCES))
+def test_the_sample_recipes_pass_every_check(name: str) -> None:
+    recipe = parsed(name)
+    assert shape_errors(recipe, RECIPE_SCHEMA) == []
+    assert found(recipe, name) == {}
+
+
+def test_placeholders_must_all_be_defined_and_used() -> None:
+    recipe = brownie()
+    recipe["method"][0]["text"] = "Line the {r4} with {r99}."  # was "… with {r5}."
+    assert found(recipe) == {"undefined_placeholders": ["r99"], "unused_references": ["r5"]}
+
+
+def test_targets_must_be_valid() -> None:
+    recipe = brownie()
+    ingredient = next(r for r in recipe["refs"] if r["kind"] == "ingredient")
+    ingredient["target"] = "e1"
+    equipment = next(r for r in recipe["refs"] if r["kind"] == "equipment")
+    equipment["target"] = "i1"
+    result = found(recipe)
+    assert len(result["bad_targets"]) == 2
+    assert not is_storable(check_parse(recipe, source("brownie")))
+
+
+def test_an_ingredient_fraction_is_more_than_0_and_at_most_1() -> None:
+    recipe = brownie()
+    next(r for r in recipe["refs"] if r["kind"] == "ingredient")["fraction"] = 1.5
+    assert "bad_targets" in found(recipe)
+
+
+def test_no_stray_digits_outside_placeholders_in_steps_and_notes() -> None:
+    recipe = brownie()
+    recipe["method"][2]["substeps"][0] += " Use ½ of it."
+    recipe["groups"][0]["lines"][0]["prep_note"] = "about 80 ml"
+    result = found(recipe)
+    assert [s.split(":")[0] for s in result["stray_digits"]] == ["step 3.1", "Water prep note"]
+
+
+def test_the_headnote_keeps_its_digits_and_must_be_the_authors_text() -> None:
+    recipe = brownie()
+    recipe["headnote"] = "Brownie Recipe To Share"  # the Author's words, digits allowed
+    assert found(recipe) == {}
+    recipe["headnote"] = "A brownie recipe for sharing, tuned over 12 batches."
+    assert list(found(recipe)) == ["headnote_not_exact"]
+
+
+def test_at_most_one_volume_measure() -> None:
+    recipe = brownie()
+    recipe["groups"][0]["lines"][0]["measures"].append(
+        {"kind": "volume", "min": 5.5, "max": 5.5, "unit": "tbsp", "unit_plural": "tbsp"}
+    )
+    assert found(recipe) == {"repeated_measure_kinds": ["Water: volume"]}
+
+
+def test_volumes_are_never_ml() -> None:
+    recipe = brownie()
+    recipe["groups"][0]["lines"][0]["measures"][0]["unit"] = "ml"
+    assert "bad_measures" in found(recipe)
+
+
+def test_a_duration_replaces_its_whole_phrase_article_included() -> None:
+    recipe = brownie()
+    recipe["method"][-2]["text"] = "Bake for a {r25}, test for moist crumbs."
+    assert found(recipe) == {"article_before_duration": ["step 11: “a {r25}”"]}
+
+
+def test_the_equipment_comes_from_the_list() -> None:
+    recipe = brownie()
+    recipe["equipment"][0]["name"] = "baking dish"
+    result = found(recipe)
+    assert result["equipment_name_not_in_list"] == ["baking dish"]
+    assert "bad_base_pan" in result
+
+
+def test_added_words_for_a_proposed_base_pan_must_be_in_a_step() -> None:
+    recipe = copy.deepcopy(parsed("nankhatai"))
+    recipe["base_pan"]["added_words"] = "onto the {r17}"
+    assert list(found(recipe, "nankhatai")) == ["bad_base_pan"]
+
+
+def test_structural_failures_are_the_ones_the_tables_cant_store() -> None:
+    assert {"bad_targets", "repeated_measure_kinds", "bad_ids"} <= STRUCTURAL
+    assert "stray_digits" not in STRUCTURAL
+    assert "headnote_not_exact" not in STRUCTURAL
+
+
+def test_an_ingredient_named_without_a_reference_is_found() -> None:
+    assert unreferenced_names(parsed("brownie")) == [
+        "step 3.3: “oil”",
+        "step 3.3: “water”",
+        "step 3.5: “oil”",
+    ]
+    # The double boiler's "{r9} of water" names that fixed amount, not the Water line.
+    recipe = brownie()
+    assert not any("3.2" in x for x in unreferenced_names(recipe))
+
+
+def test_review_issues_for_the_samples() -> None:
+    must, check = review_issues(parsed("brownie"))
+    assert must == ["Missing yield", "The Base pan (square pan) has no size"]
+    assert "Ingredient named without a reference: step 3.3: “oil”" in check
+
+    must, check = review_issues(parsed("pecan-sticky-buns"))
+    assert "Peaches (Glaze) are listed but no step uses them" in must
+    assert check[0].startswith("Moved from the ingredient list to step 1: ")
+
+
+def test_an_oven_step_with_no_base_pan_must_be_fixed() -> None:
+    recipe = brownie()
+    recipe["base_pan"]["equipment_id"] = "none"
+    must, _ = review_issues(recipe)
+    assert "Step 7 uses the oven, but no Base pan is named" in must
+
+
+def test_apple_data_detector_links_are_unwrapped() -> None:
+    text = "Preheat the oven to [375F](x-apple-data-detectors://embedded-result/2377).\r\n"
+    assert clean_pasted_text(text) == "Preheat the oven to 375F."
+
+
+def test_the_prompt_asks_for_the_decided_rules() -> None:
+    assert "scaled_amount" in SYSTEM_PROMPT and "9 equal-sized buns" in SYSTEM_PROMPT
+    assert "added_words = exactly the words you added" in SYSTEM_PROMPT
+    assert "{r5} earlier" in SYSTEM_PROMPT  # the whole duration phrase, article included
+    assert "{{" not in SYSTEM_PROMPT

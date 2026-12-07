@@ -1,0 +1,509 @@
+"""A Recipe's Working copy in the normalized tables (spec §3), and its Publishing stages.
+
+- `create_from_paste` starts a new draft Recipe from the Author's text: the Recipe, an empty
+  Working copy holding the text, and its Processing stage, `waiting`.
+- `save_parsed` stores Processing's result in the Working copy (replacing anything there).
+- `load_parsed` reads it back in the same shape Processing returns (`parse_checks.ParsedRecipe`),
+  so the parse checks and the Review issues run on stored Recipes too. Ids become "g<id>",
+  "i<id>", "e<id>" from the tables; References keep their "r<N>" numbers.
+
+Stage rows move waiting → running → done or failed. Functions take a connection and run in the
+caller's transaction.
+"""
+
+import re
+import secrets
+import unicodedata
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+import psycopg
+from psycopg.rows import dict_row
+
+from recipes_api.parse_checks import ParsedRecipe, lines_of
+
+Conn = psycopg.Connection[Any]
+
+PLACEHOLDER_TITLE = "New recipe"
+WORKING_COPY = "working_copy"
+HOBBYIST = "hobbyist"
+PROCESSING = "processing"
+
+
+# ---------- creating a draft from pasted text ----------
+
+
+def create_from_paste(conn: Conn, pasted_text: str) -> int:
+    """A new draft Recipe whose Working copy holds `pasted_text`, with its Processing stage
+    waiting. Returns the Recipe's id. Its title and slug are placeholders until Processing."""
+    row = conn.execute(
+        "insert into recipes (title, slug) values (%s, %s) returning id",
+        (PLACEHOLDER_TITLE, f"new-recipe-{secrets.token_hex(4)}"),
+    ).fetchone()
+    assert row is not None
+    recipe_id: int = row[0]
+    conn.execute(
+        "insert into recipe_contents (recipe_id, role, pasted_text, title)"
+        " values (%s, 'working_copy', %s, %s)",
+        (recipe_id, pasted_text, PLACEHOLDER_TITLE),
+    )
+    conn.execute(
+        "insert into publishing_stages (recipe_id, stage) values (%s, 'processing')", (recipe_id,)
+    )
+    return recipe_id
+
+
+def pasted_text(conn: Conn, recipe_id: int) -> str:
+    row = conn.execute(
+        "select pasted_text from recipe_contents where recipe_id = %s and role = 'working_copy'",
+        (recipe_id,),
+    ).fetchone()
+    if row is None or row[0] is None:
+        raise LookupError(f"Recipe {recipe_id} has no pasted text")
+    text: str = row[0]
+    return text
+
+
+def category_names(conn: Conn) -> list[str]:
+    return [r[0] for r in conn.execute("select name from categories order by lower(name)")]
+
+
+# ---------- Publishing stages ----------
+
+
+@dataclass(frozen=True)
+class Stage:
+    stage: str
+    state: str
+    started_at: datetime | None
+    last_progress_at: datetime | None
+    finished_at: datetime | None
+    progress: str
+    error: str | None
+    failed_checks: list[str]
+
+
+def stages(conn: Conn, recipe_id: int) -> list[Stage]:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(
+            "select stage::text, state::text, started_at, last_progress_at, finished_at,"
+            " progress, error, failed_checks from publishing_stages"
+            " where recipe_id = %s order by stage",
+            (recipe_id,),
+        )
+        return [Stage(**row) for row in cur.fetchall()]
+
+
+def stage_running(conn: Conn, recipe_id: int, stage: str = PROCESSING) -> None:
+    conn.execute(
+        "update publishing_stages set state = 'running', started_at = now(),"
+        " last_progress_at = now(), finished_at = null, progress = '', error = null,"
+        " failed_checks = '{}', updated_at = now() where recipe_id = %s and stage = %s",
+        (recipe_id, stage),
+    )
+
+
+def stage_progress(conn: Conn, recipe_id: int, progress: str, stage: str = PROCESSING) -> None:
+    conn.execute(
+        "update publishing_stages set progress = %s, last_progress_at = now(), updated_at = now()"
+        " where recipe_id = %s and stage = %s and state = 'running'",
+        (progress, recipe_id, stage),
+    )
+
+
+def stage_done(
+    conn: Conn, recipe_id: int, failed_checks: list[str], stage: str = PROCESSING
+) -> None:
+    conn.execute(
+        "update publishing_stages set state = 'done', finished_at = now(), failed_checks = %s,"
+        " updated_at = now() where recipe_id = %s and stage = %s",
+        (failed_checks, recipe_id, stage),
+    )
+
+
+def stage_failed(conn: Conn, recipe_id: int, error: str, stage: str = PROCESSING) -> None:
+    conn.execute(
+        "update publishing_stages set state = 'failed', finished_at = now(), error = %s,"
+        " updated_at = now() where recipe_id = %s and stage = %s",
+        (error, recipe_id, stage),
+    )
+
+
+# ---------- saving Processing's result ----------
+
+
+def slugify(title: str) -> str:
+    """"Pão de Queijo" → "pao-de-queijo"."""
+    ascii_title = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", ascii_title.lower()).strip("-") or "recipe"
+
+
+def free_slug(conn: Conn, base: str, recipe_id: int) -> str:
+    """`base`, or `base-2`, `base-3`… when another Recipe, in any state, has it."""
+    taken = {
+        r[0]
+        for r in conn.execute(
+            "select slug from recipes where id <> %s and (slug = %s or slug like %s)",
+            (recipe_id, base, f"{base}-%"),
+        )
+    }
+    if base not in taken:
+        return base
+    n = 2
+    while f"{base}-{n}" in taken:
+        n += 1
+    return f"{base}-{n}"
+
+
+def _content_id(conn: Conn, recipe_id: int) -> int:
+    row = conn.execute(
+        "select id from recipe_contents where recipe_id = %s and role = 'working_copy'",
+        (recipe_id,),
+    ).fetchone()
+    if row is None:
+        raise LookupError(f"Recipe {recipe_id} has no Working copy")
+    content_id: int = row[0]
+    return content_id
+
+
+def _one(conn: Conn, sql: str, params: tuple[Any, ...]) -> int:
+    row = conn.execute(sql, params).fetchone()
+    assert row is not None
+    value: int = row[0]
+    return value
+
+
+def save_parsed(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> None:
+    """Store Processing's result as the Recipe's Working copy, replacing what was there. The
+    draft Recipe takes its title and a free slug from it. `recipe` must pass the structural
+    parse checks (`parse_checks.is_storable`)."""
+    content_id = _content_id(conn, recipe_id)
+    for table in ("recipe_references", "method_steps", "ingredient_groups", "recipe_equipment", "recipe_times"):
+        conn.execute(f"delete from {table} where content_id = %s", (content_id,))  # noqa: S608
+
+    title = recipe["title"].strip()
+    y = recipe["yield"]
+    has_yield = y["quantity"] > 0 and y["unit"].strip() and y["unit_plural"].strip()
+    category = recipe["category"]
+    category_row = conn.execute(
+        "select id from categories where lower(name) = lower(%s)", (category["name"].strip(),)
+    ).fetchone()
+    unlisted, notes = [], []
+    for note in recipe["missing"]:
+        if note.lower().startswith("equipment not in list"):
+            unlisted.append(note.split(":", 1)[-1].strip())
+        elif note.strip().lower() != "yield":
+            notes.append(note)
+    conn.execute(
+        "update recipe_contents set title = %s, headnote = %s, yield_quantity = %s,"
+        " yield_unit = %s, yield_unit_plural = %s, yield_kind = %s, category_id = %s,"
+        " proposed_category = %s, no_pan = %s, unlisted_equipment = %s, missing_notes = %s,"
+        " updated_at = now() where id = %s",
+        (
+            title,
+            recipe["headnote"],
+            y["quantity"] if has_yield else None,
+            y["unit"].strip() if has_yield else None,
+            y["unit_plural"].strip() if has_yield else None,
+            y["kind"] if has_yield else None,
+            category_row[0] if category_row else None,
+            None if category_row or not category["name"].strip() else category["name"].strip(),
+            recipe["base_pan"]["equipment_id"] == "none",
+            unlisted,
+            notes,
+            content_id,
+        ),
+    )
+    conn.execute(
+        "update recipes set title = %s, slug = %s where id = %s and state = 'draft'",
+        (title, free_slug(conn, slugify(title), recipe_id), recipe_id),
+    )
+
+    for t in recipe["times"]:
+        conn.execute(
+            "insert into recipe_times (content_id, kind, min_minutes, max_minutes)"
+            " values (%s, %s, %s, %s)",
+            (content_id, t["kind"], t["min_minutes"], t["max_minutes"]),
+        )
+
+    equipment_ids = {
+        name: id_ for id_, name in conn.execute("select id, lower(name) from equipment")
+    }
+    base = recipe["base_pan"]
+    equipment: dict[str, int] = {}
+    for position, item in enumerate(recipe["equipment"], 1):
+        is_base = item["id"] == base["equipment_id"]
+        equipment[item["id"]] = _one(
+            conn,
+            "insert into recipe_equipment (content_id, equipment_id, position, size, is_base_pan,"
+            " base_pan_added_words) values (%s, %s, %s, %s, %s, %s)"
+            " returning id",
+            (
+                content_id,
+                equipment_ids[item["name"].lower()],
+                position,
+                item["size"].strip(),
+                is_base,
+                base["added_words"].strip() if is_base else "",
+            ),
+        )
+
+    groups: dict[str, int] = {}
+    lines: dict[str, int] = {}
+    for g_position, group in enumerate(recipe["groups"], 1):
+        groups[group["id"]] = _one(
+            conn,
+            "insert into ingredient_groups (content_id, position, name) values (%s, %s, %s)"
+            " returning id",
+            (content_id, g_position, group["name"].strip()),
+        )
+        for l_position, line in enumerate(group["lines"], 1):
+            lines[line["id"]] = line_id = _one(
+                conn,
+                "insert into ingredient_lines (group_id, position, item, item_plural, brand,"
+                " prep_note, substitution_note, optional, liquid, no_measure_phrase)"
+                " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id",
+                (
+                    groups[group["id"]],
+                    l_position,
+                    line["item"].strip(),
+                    line["item_plural"].strip(),
+                    line["brand"].strip(),
+                    line["prep_note"].strip(),
+                    line["substitution_note"].strip(),
+                    line["optional"],
+                    line["liquid"],
+                    line["no_measure_phrase"].strip(),
+                ),
+            )
+            for m in line["measures"]:
+                conn.execute(
+                    "insert into ingredient_measures (line_id, kind, min, max, unit, unit_plural,"
+                    " is_primary) values (%s, %s, %s, %s, %s, %s, %s)",
+                    (
+                        line_id,
+                        m["kind"],
+                        m["min"],
+                        m["max"] if m["max"] > m["min"] else None,
+                        m["unit"].strip(),
+                        m["unit_plural"].strip(),
+                        m["kind"] == line["primary"],
+                    ),
+                )
+
+    moved = {int(m["step_number"]): m["source_text"] for m in recipe["moved_actions"]}
+    for position, step in enumerate(recipe["method"], 1):
+        step_id = _one(
+            conn,
+            "insert into method_steps (content_id, level, position, text,"
+            " moved_from_ingredient_list) values (%s, 'hobbyist', %s, %s, %s) returning id",
+            (content_id, position, step["text"].strip(), moved.get(position)),
+        )
+        for s_position, sub in enumerate(step["substeps"], 1):
+            conn.execute(
+                "insert into method_substeps (step_id, position, text) values (%s, %s, %s)",
+                (step_id, s_position, sub.strip()),
+            )
+
+    for ref in recipe["refs"]:
+        kind = ref["kind"]
+        has_value = kind not in ("ingredient", "group", "equipment")
+        conn.execute(
+            "insert into recipe_references (content_id, ref_number, kind, ingredient_line_id,"
+            " ingredient_group_id, recipe_equipment_id, fraction, min, max, unit, convection)"
+            " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+            (
+                content_id,
+                int(ref["id"][1:]),
+                kind,
+                lines[ref["target"]] if kind == "ingredient" else None,
+                groups[ref["target"]] if kind == "group" else None,
+                equipment[ref["target"]] if kind == "equipment" else None,
+                ref["fraction"] if kind == "ingredient" else None,
+                ref["min"] if has_value else None,
+                ref["max"] if has_value and ref["max"] > ref["min"] else None,
+                ref["unit"].strip() if has_value else "",
+                (ref["convection"] or None) if kind == "temperature" else None,
+            ),
+        )
+
+
+# ---------- reading it back ----------
+
+
+def _num(value: Decimal | None) -> float:
+    return 0.0 if value is None else float(value)
+
+
+def _rows(conn: Conn, sql: str, params: tuple[Any, ...]) -> list[dict[str, Any]]:
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(sql, params)
+        return cur.fetchall()
+
+
+def load_parsed(conn: Conn, recipe_id: int) -> ParsedRecipe | None:
+    """The Working copy in Processing's shape, or None if the Recipe has none. Equipment items
+    also carry their `type`, and the content its `pasted_text` and `unlisted_equipment`."""
+    contents = _rows(
+        conn,
+        "select c.*, cat.name as category_name from recipe_contents c"
+        " left join categories cat on cat.id = c.category_id"
+        " where c.recipe_id = %s and c.role = 'working_copy'",
+        (recipe_id,),
+    )
+    if not contents:
+        return None
+    c = contents[0]
+    cid = c["id"]
+
+    equipment = _rows(
+        conn,
+        "select re.*, e.name, e.type::text as type from recipe_equipment re"
+        " join equipment e on e.id = re.equipment_id where re.content_id = %s order by position",
+        (cid,),
+    )
+    base = next((e for e in equipment if e["is_base_pan"]), None)
+    groups = _rows(
+        conn, "select * from ingredient_groups where content_id = %s order by position", (cid,)
+    )
+    lines = _rows(
+        conn,
+        "select l.* from ingredient_lines l join ingredient_groups g on g.id = l.group_id"
+        " where g.content_id = %s order by l.position",
+        (cid,),
+    )
+    measures = _rows(
+        conn,
+        "select m.* from ingredient_measures m join ingredient_lines l on l.id = m.line_id"
+        " join ingredient_groups g on g.id = l.group_id where g.content_id = %s"
+        " order by array_position(array['weight','volume','count']::measure_kind[], m.kind)",
+        (cid,),
+    )
+    steps = _rows(
+        conn,
+        "select * from method_steps where content_id = %s and level = 'hobbyist' order by position",
+        (cid,),
+    )
+    substeps = _rows(
+        conn,
+        "select s.* from method_substeps s join method_steps m on m.id = s.step_id"
+        " where m.content_id = %s order by s.position",
+        (cid,),
+    )
+    refs = _rows(
+        conn, "select * from recipe_references where content_id = %s order by ref_number", (cid,)
+    )
+    times = _rows(
+        conn,
+        "select kind::text, min_minutes, max_minutes from recipe_times where content_id = %s"
+        " order by array_position(array['prep','bake','rest','proof','chill']::time_kind[], kind)",
+        (cid,),
+    )
+
+    def measure(m: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "kind": m["kind"],
+            "min": _num(m["min"]),
+            "max": _num(m["max"] if m["max"] is not None else m["min"]),
+            "unit": m["unit"],
+            "unit_plural": m["unit_plural"],
+            "source": m["source"],
+        }
+
+    def line(row: dict[str, Any]) -> dict[str, Any]:
+        own = [m for m in measures if m["line_id"] == row["id"]]
+        primary = next((m["kind"] for m in own if m["is_primary"]), "none")
+        return {
+            "id": f"i{row['id']}",
+            **{
+                k: row[k]
+                for k in (
+                    "item", "item_plural", "brand", "prep_note", "substitution_note",
+                    "optional", "liquid", "no_measure_phrase",
+                )  # fmt: skip
+            },
+            "primary": primary,
+            "measures": [measure(m) for m in own],
+        }
+
+    def target(ref: dict[str, Any]) -> str:
+        if ref["ingredient_line_id"] is not None:
+            return f"i{ref['ingredient_line_id']}"
+        if ref["ingredient_group_id"] is not None:
+            return f"g{ref['ingredient_group_id']}"
+        if ref["recipe_equipment_id"] is not None:
+            return f"e{ref['recipe_equipment_id']}"
+        return ""
+
+    missing = [] if c["yield_quantity"] is not None else ["yield"]
+    missing += [f"equipment not in list: {tool}" for tool in c["unlisted_equipment"]]
+    missing += c["missing_notes"]
+
+    return {
+        "title": c["title"],
+        "headnote": c["headnote"],
+        "yield": {
+            "quantity": _num(c["yield_quantity"]),
+            "unit": c["yield_unit"] or "",
+            "unit_plural": c["yield_unit_plural"] or "",
+            "kind": c["yield_kind"] or "pieces",
+        },
+        "category": {
+            "name": c["category_name"] or c["proposed_category"] or "",
+            "is_new": c["category_id"] is None and c["proposed_category"] is not None,
+        },
+        "times": [
+            {"kind": t["kind"], "min_minutes": _num(t["min_minutes"]), "max_minutes": _num(t["max_minutes"])}
+            for t in times
+        ],
+        "equipment": [
+            {"id": f"e{e['id']}", "name": e["name"], "size": e["size"], "type": e["type"]}
+            for e in equipment
+        ],
+        "base_pan": {
+            "equipment_id": f"e{base['id']}" if base else "none",
+            "added_words": base["base_pan_added_words"] if base else "",
+        },
+        "groups": [
+            {
+                "id": f"g{g['id']}",
+                "name": g["name"],
+                "lines": [line(row) for row in lines if row["group_id"] == g["id"]],
+            }
+            for g in groups
+        ],
+        "refs": [
+            {
+                "id": f"r{r['ref_number']}",
+                "kind": r["kind"],
+                "target": target(r),
+                "fraction": _num(r["fraction"]),
+                "min": _num(r["min"]),
+                "max": _num(r["max"] if r["max"] is not None else r["min"]),
+                "unit": r["unit"],
+                "convection": _num(r["convection"]),
+            }
+            for r in refs
+        ],
+        "method": [
+            {
+                "text": s["text"],
+                "substeps": [x["text"] for x in substeps if x["step_id"] == s["id"]],
+            }
+            for s in steps
+        ],
+        "moved_actions": [
+            {"source_text": s["moved_from_ingredient_list"], "step_number": s["position"]}
+            for s in steps
+            if s["moved_from_ingredient_list"] is not None
+        ],
+        "missing": missing,
+        "pasted_text": c["pasted_text"],
+    }
+
+
+def has_content(recipe: ParsedRecipe) -> bool:
+    """Whether Processing has filled the Working copy yet."""
+    return bool(recipe["method"] or lines_of(recipe))

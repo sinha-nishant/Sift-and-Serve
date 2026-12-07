@@ -23,8 +23,10 @@ from starlette.types import Scope
 
 from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
 from recipes_api.admin import admin
+from recipes_api.ai import GatewayClient
 from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
+from recipes_api.processing import Processing
 
 # The repo root, from api/src/recipes_api/main.py.
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
@@ -76,9 +78,12 @@ def create_app(
     acme_webroot: Path | None = None,
     database: Database | None = None,
     auth: AdminAuth | None = None,
+    processing: Processing | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
+    if processing is None:
+        processing = Processing(database, GatewayClient.from_env(os.environ))
     if auth is None:
         auth = AdminAuth.from_env(os.environ)
     if web_dist is None:
@@ -93,6 +98,7 @@ def create_app(
         try:
             yield
         finally:
+            processing.shutdown()
             database.close()
 
     app = FastAPI(
@@ -100,6 +106,7 @@ def create_app(
     )
     app.state.database = database
     app.state.auth = auth
+    app.state.processing = processing
 
     app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(api, prefix="/recipes/api")
