@@ -7,7 +7,7 @@ Ported from the Processing v2 prototype (`planning/prototypes/processing-v2/` on
 - a proposed Base pan gets a Reference in the first oven Step, and the words added are returned
   (`base_pan.added_words`) so Review can list them as a Check item. They also mark the pan as
   proposed: the prototype's `proposed_reason` was dropped, as one more field made the grammar
-  too large for the Gateway ("The compiled grammar is too large").
+  too large for the AI service then in use ("The compiled grammar is too large").
 
 The schema has no nullable or union fields (sentinels instead: "" and 0) and
 `additionalProperties: false` on every object, as strict structured outputs require.

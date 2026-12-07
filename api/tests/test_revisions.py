@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+import anthropic
 import httpx2
 import psycopg
 import pytest
@@ -30,10 +31,12 @@ from recipes_api.revision_prompt import (
     BEGINNER_SYSTEM,
     EXPERT_SCHEMA,
     EXPERT_SYSTEM,
+    RESEARCH_SCHEMA,
+    RESEARCH_SYSTEM,
 )
 from recipes_api.revisions import (
     UNUSABLE_RESULT,
-    GatewayResearch,
+    OpenRouterResearch,
     ResearchFailed,
     RevisionFailed,
     Revisions,
@@ -161,33 +164,91 @@ def test_expert_may_not_add_a_reference() -> None:
 # ---------- Beginner's research ----------
 
 
-def test_the_research_asks_opus_with_the_gateways_web_search() -> None:
-    requests: list[httpx2.Request] = []
+def research_message(notes: list[dict[str, str]], results: list[str], text: str | None = None) -> dict[str, Any]:
+    """OpenRouter's Messages answer with the web plugin: the search results (an empty text
+    block's citations), then the notes as JSON, with what it cost."""
+    citations = [
+        {"type": "web_search_result_location", "url": url, "title": "t", "cited_text": "c"} for url in results
+    ]
+    searched = [{"type": "text", "text": "", "citations": citations}] if results else []
+    return {
+        "id": "gen-1",
+        "type": "message",
+        "role": "assistant",
+        "model": BEGINNER_MODEL,
+        "content": [
+            *searched,
+            {"type": "text", "text": text if text is not None else json.dumps({"points": notes})},
+        ],
+        "stop_reason": "end_turn",
+        "stop_sequence": None,
+        "usage": {"input_tokens": 9000, "output_tokens": 900, "cost": 0.075},
+    }
 
-    def gateway(request: httpx2.Request) -> httpx2.Response:
+
+def research_with(
+    *replies: httpx2.Response, waits: list[float] | None = None
+) -> tuple[OpenRouterResearch, list[httpx2.Request]]:
+    queue, requests = list(replies), []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
         requests.append(request)
-        content = json.dumps({"points": NOTES})
-        return httpx2.Response(200, json={"choices": [{"message": {"content": content}}], "usage": {"prompt_tokens": 1000, "completion_tokens": 100}})
+        return queue.pop(0)
 
-    research = GatewayResearch("test-key", http=httpx2.Client(transport=httpx2.MockTransport(gateway)))
+    http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler))
+    sleep = waits.append if waits is not None else (lambda _: None)
+    return OpenRouterResearch("test-key", http_client=http, sleep=sleep), requests
+
+
+RESULTS = ["https://example.com/mix", "https://example.com/done", "https://example.com/other"]
+
+
+def test_the_research_asks_opus_with_openrouters_web_plugin() -> None:
+    research, requests = research_with(httpx2.Response(200, json=research_message(NOTES, RESULTS)))
 
     found = research.notes("Recipe: Brownies")
 
     assert found.notes == NOTES
-    assert found.cost == pytest.approx(1000 * 4e-6 + 100 * 20e-6)
-    body = json.loads(requests[0].content)
+    assert found.cost == 0.075  # OpenRouter's usage.cost
+    [request] = requests
+    assert str(request.url) == "https://openrouter.ai/api/v1/messages"
+    assert request.headers["authorization"] == "Bearer test-key"
+    body = json.loads(request.content)
     assert body["model"] == BEGINNER_MODEL
-    assert body["tools"] == [{"type": "vercel:parallel_search", "config": {"mode": "fast"}}]
-    assert body["tool_choice"] == "required"
+    # The plugin always searches (#73); Opus rejects a forced tool_choice, so no search tool.
+    assert body["plugins"] == [{"id": "web", "engine": "parallel"}]
+    assert "tools" not in body and "tool_choice" not in body
+    assert body["provider"] == {"order": ["anthropic"], "allow_fallbacks": False}
+    assert body["output_config"] == {"effort": "low", "format": {"type": "json_schema", "schema": RESEARCH_SCHEMA}}
+    assert body["thinking"] == {"type": "adaptive"}
+    assert body["system"] == RESEARCH_SYSTEM
+    assert body["messages"] == [{"role": "user", "content": "Recipe: Brownies"}]
     assert "temperature" not in body
 
 
+def test_a_note_whose_page_wasnt_among_the_search_results_is_dropped() -> None:
+    invented = {"kind": "mistake", "point": "Invented.", "url": "https://seriousmeats.example/x", "title": "X"}
+    research, _ = research_with(httpx2.Response(200, json=research_message([*NOTES, invented], RESULTS)))
+
+    assert research.notes("Recipe: Brownies").notes == NOTES
+
+
+def test_a_note_citing_its_result_page_a_little_differently_is_kept() -> None:
+    cited = [NOTES[0] | {"url": "http://EXAMPLE.com/mix/#overmixing"}, NOTES[1]]
+    research, _ = research_with(httpx2.Response(200, json=research_message(cited, RESULTS)))
+
+    assert research.notes("Recipe: Brownies").notes == cited
+
+
+def test_research_that_didnt_search_fails() -> None:
+    research, _ = research_with(httpx2.Response(200, json=research_message(NOTES, [])))
+    with pytest.raises(ResearchFailed):
+        research.notes("Recipe: Brownies")
+
+
 def test_the_research_retries_a_429_and_a_402_is_the_budget() -> None:
-    replies = [httpx2.Response(429), httpx2.Response(402)]
     waits: list[float] = []
-    research = GatewayResearch(
-        "k", http=httpx2.Client(transport=httpx2.MockTransport(lambda _: replies.pop(0))), sleep=waits.append
-    )
+    research, _ = research_with(httpx2.Response(429), httpx2.Response(402), waits=waits)
 
     with pytest.raises(AIBudgetReached):
         research.notes("Recipe: Brownies")
@@ -195,12 +256,7 @@ def test_the_research_retries_a_429_and_a_402_is_the_budget() -> None:
 
 
 def test_research_that_isnt_notes_fails() -> None:
-    research = GatewayResearch(
-        "k",
-        http=httpx2.Client(
-            transport=httpx2.MockTransport(lambda _: httpx2.Response(200, json={"choices": [{"message": {"content": "no"}}]}))
-        ),
-    )
+    research, _ = research_with(httpx2.Response(200, json=research_message(NOTES, RESULTS, text="no")))
     with pytest.raises(ResearchFailed):
         research.notes("Recipe: Brownies")
 

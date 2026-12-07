@@ -28,8 +28,8 @@ AWS Lightsail $24 instance (us-east-1, static IP, dual-stack)
     /sitemap.xml, /robots.txt, /.well-known/acme-challenge/
         │                         │                         │
         ▼                         ▼                         ▼
-Supabase (free, us-east-1)   Supabase Storage          Vercel AI Gateway
-Postgres + Auth              public photo bucket       Haiku 5.5, web search
+Supabase (free, us-east-1)   Supabase Storage          OpenRouter
+Postgres + Auth              public photo bucket       Claude on Anthropic, web search
 direct connection, IPv6      (browser loads photos     (FastAPI only; key never
                               straight from its CDN)    reaches the browser)
 ```
@@ -45,8 +45,8 @@ direct connection, IPv6      (browser loads photos     (FastAPI only; key never
 - **Database:**
   - Supabase's direct Postgres connection over IPv6, which the free plan allows. Fallback: the Supavisor session pooler over IPv4.
   - Supabase's public data API is **off**. Every read and write goes through FastAPI. Row-level security stays on as a backstop.
-- **AI:** Vercel AI Gateway only. Haiku (`anthropic/claude-haiku-5.5`) for Processing and weight lookups; Sonnet (`anthropic/claude-sonnet-5.5`) for Expert; Opus (`anthropic/claude-opus-5.5`) for Beginner, including its web search. Messages API at `https://ai-gateway.vercel.sh` via the `anthropic` SDK, plus Chat Completions for the search lookup. Zero data retention is on.
-- **Secrets:** `.env` on the server, readable only by the app's user: the Supabase keys, `AI_GATEWAY_API_KEY` and `AUTHOR_USER_ID`. No SSH: the server is reached only through AWS Systems Manager (below).
+- **AI:** OpenRouter only (decided 2026-12-07, #74). Haiku (`anthropic/claude-haiku-5.5`) for Processing and weight lookups; Sonnet (`anthropic/claude-sonnet-5.5`) for Expert; Opus (`anthropic/claude-opus-5.5`) for Beginner, including its research. Every call, the web searches included, uses OpenRouter's Anthropic-compatible Messages API (`https://openrouter.ai/api/v1/messages`) through the `anthropic` SDK with `base_url` `https://openrouter.ai/api` and the key as a bearer token: OpenRouter's own Python SDK has no Messages resource, and the app needs Messages' adaptive thinking summaries and `output_config`. Every call is pinned to Anthropic (`provider: {order: ["anthropic"], allow_fallbacks: false}`), which keeps prompt caching possible; the app sends no `cache_control` breakpoints yet, so its repeated prompts are not cached. What each call cost is OpenRouter's `usage.cost` (on a stream, in the `message_delta`), which the logs record.
+- **Secrets:** `.env` on the server, readable only by the app's user: the Supabase keys, `OPENROUTER_KEY` and `AUTHOR_USER_ID`. No SSH: the server is reached only through AWS Systems Manager (below).
 
 ## 3. Data model
 
@@ -124,13 +124,13 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - In reverse, weighed ingredients with no volume.
    - Never replaces a value the Author wrote.
    - Step 1, the bundled tables: King Arthur's weight chart and USDA FoodData Central's household measures (SR Legacy, public domain), both in the app. Haiku picks, by strict JSON, one row from the King Arthur chart and the USDA rows that share a word with the ingredient, or none. It prefers King Arthur, and takes USDA only when USDA's row is more specific for the same ingredient ("Milk, whole, 3.25% milkfat" for whole milk, where the chart has just "Milk"). It answers none when neither table lists the same ingredient. The source note names the table and the row, and a USDA row links its fdc.nal.usda.gov page.
-   - Step 2, only when neither table has it: Chat Completions with the Gateway's `vercel:parallel_search` (`mode: "fast"`), `tool_choice: "required"`, and strict JSON `{grams_per_cup, usda_entry, source_url, basis}`. The search prefers USDA FoodData Central's entry for the exact ingredient, and uses another source only when USDA has none (`usda_entry` empty). A USDA answer must link that entry's own fdc.nal.usda.gov page. Fast-mode search is free until 2027-01-31, then $0.005 per search; the model reading the results costs more, about $0.07 for one search (gochujang, #72), so a lookup that reaches the search is the expensive case.
+   - Step 2, only when neither table has it: OpenRouter's `openrouter:web_search` server tool (`engine: "parallel"`, `mode: "fast"`) with `tool_choice: {type: "any"}`, so Haiku must search, and strict JSON `{grams_per_cup, usda_entry, source_url, basis}`. An answer with no search results fails the search. The search prefers USDA FoodData Central's entry for the exact ingredient, and uses another source only when USDA has none (`usda_entry` empty). A USDA answer must link that entry's own fdc.nal.usda.gov page. Parallel's fast mode costs $0.001 per search; with the model reading the results, one lookup cost about $0.005 (gochujang, 2026-12-07), so a lookup that reaches the search is still the expensive case.
    - Step 3, if search fails: the most similar King Arthur chart row (enum of row names). This never blocks publishing.
 3. **Revisions:**
    - Beginner and Expert are two independent calls, **in parallel**.
    - Input: the Hobbyist method with placeholders, plus what each placeholder renders as. Output: `method: [{text, substeps[]}]`.
    - Rules: keep every placeholder, no digits, no new ingredients, Equipment or amounts (explain, clarify, split, merge or cut only).
-   - **Beginner** writes for someone who bakes about once a year and has never made this item. It explains techniques and why, adds doneness cues where Hobbyist's are missing or vague (things to see, feel or time: it assumes no food thermometer), and warns about common beginner mistakes (overmixing, frosting before cooling, overwhipping, softening butter, a splitting ganache). It may add new duration and size References, never ingredient, amount, Equipment or temperature ones; the check allows those two kinds at Beginner only, and Compare versions highlights each new one for the Author. It is given a web search on common mistakes for the item, and cites the pages it used. Its prompt (v2, tuned from the Author's review) also:
+   - **Beginner** writes for someone who bakes about once a year and has never made this item. It explains techniques and why, adds doneness cues where Hobbyist's are missing or vague (things to see, feel or time: it assumes no food thermometer), and warns about common beginner mistakes (overmixing, frosting before cooling, overwhipping, softening butter, a splitting ganache). It may add new duration and size References, never ingredient, amount, Equipment or temperature ones; the check allows those two kinds at Beginner only, and Compare versions highlights each new one for the Author. It is given research on common mistakes for the item, and cites the pages it used. The research call uses OpenRouter's web plugin (`plugins: [{id: "web", engine: "parallel"}]`), which always searches before Opus answers: the search tool left Opus free to skip the search, and Opus rejects a forced `tool_choice` (#73). A research answer with no search results is not used (Beginner is written without notes), and a note whose page isn't among the search results is dropped. Its prompt (v2, tuned from the Author's review) also:
      - keeps every instruction, warning and target the Author wrote, unchanged ("cool to room temperature or lukewarm" never becomes "cool completely");
      - names and explains every technique the first time it appears (double boiler, blooming, folding…), in everyday words rather than baking science ("overmixing makes it tough", not "gluten"), and never defines the obvious;
      - keeps simple steps on one line, using substeps only for several actions or a cue;
@@ -230,8 +230,8 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Retries:**
   - Timeouts, 429 and 5xx: retried twice (about 2 s, then 8 s, or `retry-after`).
   - Schema-invalid output: retried once.
-- **Gateway outage:** provider failover is relied on. If every attempt fails, the stage shows "Couldn't reach the AI service" with Retry, and the working copy keeps finished work.
-- **Budget reached:** a 402 shows "AI budget reached for this month", with a link to Gateway billing.
+- **AI service outage:** calls are pinned to Anthropic with no fallback provider. If every attempt fails, the stage shows "Couldn't reach the AI service" with Retry, and the working copy keeps finished work. Errors after a stream starts arrive as an SSE `error` event and are retried the same way.
+- **Credits used up:** a 402 from OpenRouter (or a `billing_error` mid-stream) is never retried; it shows "Out of AI credits: add credits on OpenRouter.", with a link to OpenRouter's credits page (`https://openrouter.ai/credits`).
 - **One Revision fails:** the other is kept, and only the failed one gets "Retry Beginner" or "Retry Expert".
 - **Stuck stage:** a `running` stage with no update for 60 s is marked failed and offers Retry.
 - **On startup:** FastAPI marks every `running` stage interrupted (and every `waiting` one, whose queued task was lost), offering Retry.
@@ -367,7 +367,7 @@ Everything is enforced in FastAPI:
   - journald on the server, plus the **CloudWatch agent** reading journald and shipping the app's and the deploy scripts' entries to CloudWatch Logs (`/recipes/app`, us-east-1).
   - The agent uses the Systems Manager hybrid role's temporary credentials, which the SSM Agent refreshes; no IAM user or access key. Not Docker's `awslogs` driver, which keeps expired credentials.
   - Retention: about 30 days, set at build time.
-- **AI spend:** a $10/month AI Gateway team budget. Credits were bought on 2026-12-05.
+- **AI spend:** prepaid OpenRouter credits, with the limit the Author set on OpenRouter. When they run out, calls fail with 402 (§6, Failures) until credits are added. OpenRouter's logs show each call's prompt, output and cost.
 
 ## 14. Repo, development, deploys
 
@@ -408,8 +408,8 @@ Everything is enforced in FastAPI:
 | Amazon ECR (last 10 images, about 130 MB each) | About $0.13 |
 | Systems Manager (Run Command about $0.002 per deploy, Session Manager about $0.05 per session) | Cents |
 | Supabase (free plan) | $0 |
-| AI Gateway: about $0.15–0.25 per publish (Beginner on Opus), plus about $0.002 per weight lookup from the tables and about $0.07 per one that needs the web search; about 40 publishes or Beginner rewrites a month fit | Capped by the $10 budget |
-| Gateway web search | Free until 2027-01-31, then about $0.005 per search |
+| OpenRouter: about $0.15–0.25 per publish (Beginner on Opus with its research, about $0.14 measured on 2026-12-07), plus about $0.002 per weight lookup from the tables and about $0.005 per one that needs the web search; about 40 publishes or Beginner rewrites a month fit in $10 | Prepaid credits, with the limit set on OpenRouter |
+| OpenRouter web search (Parallel) | About $0.001 per search (fast mode, the weight lookups) or $0.005 (the research's web plugin, default mode) |
 | Route 53 HTTPS health check (uptime) | About $1–2.75 |
 | CloudWatch Logs | Likely $0 (expected well under the free tier; unconfirmed) |
 | CloudWatch alarms (2), custom metric (1), SNS email | $0 within the always-free tier (else about $0.50) |
@@ -435,7 +435,7 @@ The planning record: tickets, research and prototypes. It is currently in the pr
 
 - `map.md`: the decision index.
 - `issues/`: one file per decision, with reasoning and answers.
-- `research/`: AI Gateway, Supabase, Lightsail, liquid densities, and the King Arthur weight chart (`king-arthur-weight-chart.json`, bundled for the lookups).
+- `research/`: AI gateways, Supabase, Lightsail, liquid densities, and the King Arthur weight chart (`king-arthur-weight-chart.json`, bundled for the lookups).
 - USDA FoodData Central's SR Legacy release (April 2018, CSV, public domain) from https://fdc.nal.usda.gov/download-datasets: its household portions (cup, tbsp, tsp, fl oz) are bundled as `api/src/recipes_api/usda_household_measures.json`, one row per food with its FDC id, description and grams per cup.
 - `prototypes/`:
   - `revision-prompts/`: parse and Revision prompts and schemas.

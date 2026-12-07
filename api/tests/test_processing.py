@@ -13,7 +13,7 @@ from fakes import (
     Answer,
     Clock,
     FakeAI,
-    FakeGateway,
+    FakeOpenRouter,
     FakeSearch,
     OneConnectionDatabase,
     answer_response,
@@ -140,7 +140,7 @@ def test_a_result_that_cant_be_stored_fails() -> None:
     ("error", "message"),
     [
         (AIUnavailable(), "Couldn't reach the AI service."),
-        (AIBudgetReached(), "AI budget reached for this month."),
+        (AIBudgetReached(), "Out of AI credits: add credits on OpenRouter."),
     ],
 )
 def test_an_ai_failure_fails_with_its_message(error: Exception, message: str) -> None:
@@ -167,41 +167,41 @@ def test_a_failed_retry_call_after_an_unusable_answer_fails() -> None:
     assert failed.value.message == "Couldn't reach the AI service."
 
 
-# ---------- against the fake Gateway: the real client's retries under Processing ----------
+# ---------- against the fake OpenRouter: the real client's retries under Processing ----------
 
 
-def test_schema_invalid_output_is_retried_once_through_the_gateway() -> None:
-    gateway = FakeGateway(
+def test_schema_invalid_output_is_retried_once_through_openrouter() -> None:
+    openrouter = FakeOpenRouter(
         [answer_response('{"title": "Brownies"}'), answer_response(json.dumps(parsed("brownie")))]
     )
 
-    outcome = parse_recipe(gateway.client(), source("brownie"), [], batcher())
+    outcome = parse_recipe(openrouter.client(), source("brownie"), [], batcher())
 
     assert outcome.recipe == parsed("brownie")
-    assert len(gateway.requests) == 2
-    assert "schema: $: missing headnote" in gateway.bodies()[1]["messages"][0]["content"]
+    assert len(openrouter.requests) == 2
+    assert "schema: $: missing headnote" in openrouter.bodies()[1]["messages"][0]["content"]
 
 
 def test_schema_invalid_output_twice_fails_after_one_retry() -> None:
-    gateway = FakeGateway([answer_response('{"title": "Brownies"}'), answer_response("not json")])
+    openrouter = FakeOpenRouter([answer_response('{"title": "Brownies"}'), answer_response("not json")])
 
     with pytest.raises(ProcessingFailed) as failed:
-        parse_recipe(gateway.client(), source("brownie"), [], batcher())
+        parse_recipe(openrouter.client(), source("brownie"), [], batcher())
 
     assert failed.value.message == UNUSABLE_RESULT
-    assert len(gateway.requests) == 2  # no third call
+    assert len(openrouter.requests) == 2  # no third call
 
 
 def test_a_passing_outage_is_retried_and_the_progress_says_so() -> None:
     saved: list[str] = []
-    gateway = FakeGateway(
+    openrouter = FakeOpenRouter(
         [status_response(503), httpx2.ReadTimeout("slow"), answer_response(json.dumps(parsed("brownie")))]
     )
 
-    outcome = parse_recipe(gateway.client(), source("brownie"), [], ProgressBatcher(saved.append, clock=Clock()))
+    outcome = parse_recipe(openrouter.client(), source("brownie"), [], ProgressBatcher(saved.append, clock=Clock()))
 
     assert outcome.recipe == parsed("brownie")
-    assert gateway.waits == [2.0, 8.0]
+    assert openrouter.waits == [2.0, 8.0]
     assert saved[:4] == [
         "Couldn't reach the AI service. Trying again in 2 s…",
         "Couldn't reach the AI service. Trying again…",
@@ -300,7 +300,7 @@ def test_the_pasted_text_is_cleaned_before_processing(conn: Conn) -> None:
 
 
 def test_when_every_attempt_fails_the_stage_says_so_and_retry_finishes_it(conn: Conn) -> None:
-    gateway = FakeGateway(
+    openrouter = FakeOpenRouter(
         [
             status_response(503),
             status_response(503),
@@ -309,14 +309,14 @@ def test_when_every_attempt_fails_the_stage_says_so_and_retry_finishes_it(conn: 
         ]
     )
     queued: list[Any] = []
-    processing = Processing(OneConnectionDatabase(conn), gateway.client(), submit=queued.append)
+    processing = Processing(OneConnectionDatabase(conn), openrouter.client(), submit=queued.append)
 
     recipe_id = processing.start(source("pao-de-queijo"))
     queued.pop()()
     [failed] = stages(conn, recipe_id)
 
     assert (failed.state, failed.error) == ("failed", "Couldn't reach the AI service.")
-    assert len(gateway.requests) == 3
+    assert len(openrouter.requests) == 3
     assert pasted_text(conn, recipe_id) == source("pao-de-queijo").strip()  # the work so far is kept
 
     assert processing.retry(recipe_id)

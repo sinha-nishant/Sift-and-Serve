@@ -11,7 +11,7 @@ import pytest
 from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, issue_texts, parsed, source
 from fastapi.testclient import TestClient
 
-from recipes_api.ai import GATEWAY_BILLING_URL, AIBudgetReached, AIUnavailable
+from recipes_api.ai import AIBudgetReached, AIUnavailable
 from recipes_api.auth import AdminAuth, Author, require_author
 from recipes_api.db import Database
 from recipes_api.main import create_app
@@ -274,15 +274,15 @@ def test_retry_of_an_unknown_recipe_or_stage_is_404(client: TestClient) -> None:
     assert client.post("/recipes/api/admin/recipes/1/stages/frosting/retry").status_code == 404
 
 
-def test_a_spent_budget_links_to_gateway_billing(conn: Conn, tmp_path: Path) -> None:
+def test_spent_credits_link_to_openrouter_billing(conn: Conn, tmp_path: Path) -> None:
     queued: list[Any] = []
     client = failing_client(conn, tmp_path, [Answer(error=AIBudgetReached())], queued)
     recipe_id = client.post("/recipes/api/admin/recipes", json={"text": "Brownies"}).json()["id"]
     queued.pop()()
 
     failed = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["processing"]
-    assert failed["error"] == "AI budget reached for this month."
-    assert failed["error_link"] == {"label": "Open AI Gateway billing", "url": GATEWAY_BILLING_URL}
+    assert failed["error"] == "Out of AI credits: add credits on OpenRouter."
+    assert failed["error_link"]["url"] == "https://openrouter.ai/credits"
     assert failed["can_retry"] is True
 
 

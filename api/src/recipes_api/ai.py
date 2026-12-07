@@ -1,37 +1,53 @@
-"""The AI calls, through Vercel AI Gateway's Anthropic Messages API (spec §2, §4).
+"""The AI calls, through OpenRouter's Anthropic-compatible Messages API (spec §2, §4).
 
 `AIClient` is the seam: Processing asks it for one streamed, schema-constrained answer and gets
-the thinking summary and the JSON text as they arrive. `GatewayClient` is the real one (the
-`anthropic` SDK pointed at the Gateway); tests use a fake.
+the thinking summary and the JSON text as they arrive. `OpenRouterClient` is the real one; tests
+use a fake.
 
-Every call: adaptive thinking with summarized display (so progress lines stream), low effort,
-`max_tokens` ≥ 32k, a strict `output_config.format` JSON schema, no `temperature`, and the
-caller checks `stop_reason`.
+Every AI call in the app (this streamed one, the weight search and Beginner's research) goes the
+same way: the `anthropic` SDK pointed at `https://openrouter.ai/api` (`openrouter_sdk`), so each
+request is `POST /api/v1/messages`. OpenRouter's own Python SDK has no Messages resource (only
+Chat Completions and Responses), and the app relies on Messages features: adaptive thinking with
+streamed summaries, and `output_config`. OpenRouter's extras go in the body: `provider` pins every
+call to Anthropic with no fallback (`PROVIDER`), which keeps prompt caching possible (a call's
+own tool legs are cached; caching the app's repeated prompts would need `cache_control`), and
+the search and the research add their web search. What a call cost is OpenRouter's `usage.cost` (USD; on a stream,
+in the `message_delta`).
 
-Failures (spec §6, Failures): timeouts, connection errors, 429 and 5xx (and the same errors
-arriving mid-stream) are retried twice, after about 2 s and then 8 s, or after the Gateway's
-`retry-after` when it sends one (capped at 30 s). The SDK's own retries are off, so this is the
-one retry policy; `on_retry` hears about each wait (its delay) and each new attempt (0), so the
-stage shows the wait and its last-progress time keeps moving. When every attempt fails:
-"Couldn't reach the AI service." A 402 is never retried:
-"AI budget reached for this month." Provider failover inside the Gateway is relied on.
+Every call: adaptive thinking, low effort, a strict `output_config.format` JSON schema, no
+`temperature`, and the caller checks `stop_reason`. The streamed one also has summarized
+thinking display (so progress lines stream) and `max_tokens` ≥ 32k.
 
-The key (AI_GATEWAY_API_KEY) stays on the server: it is only ever given to the SDK, never
-logged, and never sent to the browser.
+Failures (spec §6, Failures), one retry policy for every call (`with_retries`): timeouts,
+connection errors, 429 and 5xx (and the same errors arriving mid-stream as an SSE `error` event)
+are retried twice, after about 2 s and then 8 s, or after OpenRouter's `retry-after` when it
+sends one (capped at 30 s). The SDK's own retries are off; `on_retry` hears about each wait (its
+delay) and each new attempt (0), so the stage shows the wait and its last-progress time keeps
+moving. When every attempt fails: "Couldn't reach the AI service." A 402 (or a `billing_error`
+mid-stream) means the OpenRouter credits are used up: never retried, and the stage says so, with
+a link to OpenRouter's credits page.
+
+The key (OPENROUTER_KEY) stays on the server: it is only ever given to the SDK, never logged, and
+never sent to the browser.
 """
 
+import json
 import logging
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal, Protocol
+from typing import Any, Literal, Protocol, TypeVar
+from urllib.parse import urlsplit
 
 import anthropic
 
 logger = logging.getLogger("uvicorn.error")
 
-GATEWAY_BASE_URL = "https://ai-gateway.vercel.sh"
-API_KEY_ENV = "AI_GATEWAY_API_KEY"
+OPENROUTER_BASE_URL = "https://openrouter.ai/api"
+API_KEY_ENV = "OPENROUTER_KEY"
+# Every call runs on Anthropic itself, never another host of the model: prompt caching is only
+# possible there. The app sends no `cache_control` yet, so its repeated prompts aren't cached.
+PROVIDER: dict[str, Any] = {"order": ["anthropic"], "allow_fallbacks": False}
 PROCESSING_MODEL = "anthropic/claude-haiku-5.5"
 # The Revisions (spec §4.3): Opus writes Beginner (and does its web search), Sonnet Expert.
 BEGINNER_MODEL = "anthropic/claude-opus-5.5"
@@ -43,46 +59,79 @@ RETRY_DELAYS = (2.0, 8.0)
 # A longer `retry-after` is cut to this, so a stage never goes quiet for the 60 s that marks it
 # stuck.
 MAX_RETRY_AFTER = 30.0
-# Seconds without a byte from the Gateway before the attempt counts as timed out. The stream
-# sends thinking summaries every few seconds; well under the 60 s stuck-stage limit.
+# Seconds without a byte from OpenRouter before the attempt counts as timed out. The stream sends
+# thinking summaries every few seconds; well under the 60 s stuck-stage limit.
 READ_TIMEOUT = 45.0
-# Where the Author tops up or raises the Gateway's budget (the team's AI Gateway page).
-GATEWAY_BILLING_URL = "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai"
+# Where the Author adds OpenRouter credits.
+CREDITS_URL = "https://openrouter.ai/credits"
+# The name recipe_view.py imports it by.
+GATEWAY_BILLING_URL = CREDITS_URL
 UNAVAILABLE = "Couldn't reach the AI service."
-BUDGET_REACHED = "AI budget reached for this month."
-# Error types the Gateway can send in the middle of a stream that are worth another attempt.
+BUDGET_REACHED = "Out of AI credits: add credits on OpenRouter."
+# Error types OpenRouter can send in the middle of a stream that are worth another attempt
+# (Anthropic's names, which OpenRouter maps its own to).
 _RETRYABLE_STREAM_ERRORS = {"overloaded_error", "api_error", "rate_limit_error", "timeout_error"}
-# Haiku 5.5 list prices, USD per token, for the spend estimate in the logs.
-HAIKU_PRICE_IN = 0.10 / 1_000_000
-HAIKU_PRICE_OUT = 0.50 / 1_000_000
-# List prices (in, out) per token by model, from the Gateway's model pages.
-PRICES = {
-    PROCESSING_MODEL: (HAIKU_PRICE_IN, HAIKU_PRICE_OUT),
-    EXPERT_MODEL: (2.0 / 1_000_000, 10.0 / 1_000_000),
-    BEGINNER_MODEL: (4.0 / 1_000_000, 20.0 / 1_000_000),
-}
+# Running out of credits: Anthropic's name for it, and OpenRouter's own `error_type`.
+_BILLING_ERRORS = {"billing_error", "payment_required"}
+
+T = TypeVar("T")
 
 
-def estimated_cost(model: str, input_tokens: int, output_tokens: int) -> float:
-    if model not in PRICES:
-        logger.warning("No list price for %s: its spend is logged at Haiku's", model)
-    price_in, price_out = PRICES.get(model, PRICES[PROCESSING_MODEL])
-    return input_tokens * price_in + output_tokens * price_out
+def usage_cost(usage: object) -> float:
+    """OpenRouter's `usage.cost` (USD) from a usage object or dict; 0 if it sent none."""
+    cost = usage.get("cost") if isinstance(usage, Mapping) else getattr(usage, "cost", None)
+    if isinstance(cost, (int, float)) and not isinstance(cost, bool):
+        return float(cost)
+    logger.warning("OpenRouter reported no cost for a call")
+    return 0.0
+
+
+def answer_json(message: Mapping[str, Any]) -> Any:
+    """The JSON a non-streamed Messages answer ends with: its last non-empty text block, from the
+    first `{` to the last `}` (so a sentence the model wrote before the search, or around the
+    JSON, doesn't spoil it). Raises ValueError if there is none."""
+    blocks = [b for b in message.get("content") or [] if isinstance(b, dict) and b.get("type") == "text"]
+    texts = [b["text"] for b in blocks if isinstance(b.get("text"), str) and b["text"].strip()]
+    if not texts:
+        raise ValueError("no text")
+    text = texts[-1]
+    return json.loads(text[text.index("{") : text.rindex("}") + 1])
+
+
+def page_key(url: str) -> str:
+    """A page's URL for comparing citations with search results: no scheme, fragment or trailing
+    slash, the host in lower case."""
+    parts = urlsplit(url.strip())
+    path = parts.path.rstrip("/")
+    return f"{parts.netloc.lower()}{path}" + (f"?{parts.query}" if parts.query else "")
+
+
+def search_result_urls(message: Mapping[str, Any]) -> set[str]:
+    """The pages a web search on OpenRouter returned, from a Messages answer: the server tool
+    and the web plugin both hand them back as `web_search_result_location` citations on a text
+    block (Anthropic's `web_search_tool_result` blocks are read too, should they appear)."""
+    urls: set[str] = set()
+    for block in message.get("content") or []:
+        if not isinstance(block, dict):
+            continue
+        found = [*(block.get("citations") or [])]
+        if block.get("type") == "web_search_tool_result" and isinstance(block.get("content"), list):
+            found += block["content"]
+        urls |= {c["url"] for c in found if isinstance(c, dict) and isinstance(c.get("url"), str)}
+    return urls
 
 
 @dataclass(frozen=True)
 class AIResult:
-    """One finished call: the JSON text, why it stopped, and the tokens it used."""
+    """One finished call: the JSON text, why it stopped, the tokens it used, and what it cost
+    (OpenRouter's `usage.cost`, USD)."""
 
     text: str
     stop_reason: str | None
     input_tokens: int
     output_tokens: int
     model: str = PROCESSING_MODEL
-
-    @property
-    def estimated_cost(self) -> float:
-        return estimated_cost(self.model, self.input_tokens, self.output_tokens)
+    cost: float = 0.0
 
 
 class AIError(Exception):
@@ -120,7 +169,7 @@ class AIClient(Protocol):
 
 
 class _Retryable(Exception):
-    """An attempt failed in a way worth retrying; `retry_after` is the Gateway's hint, if any."""
+    """An attempt failed in a way worth retrying; `retry_after` is OpenRouter's hint, if any."""
 
     def __init__(self, retry_after: float | None = None) -> None:
         super().__init__()
@@ -128,8 +177,8 @@ class _Retryable(Exception):
 
 
 def retry_after(headers: Mapping[str, str]) -> float | None:
-    """The Gateway's `retry-after-ms` or `retry-after` (seconds), capped; None if it sent
-    neither (or an HTTP date, which isn't worth parsing here)."""
+    """OpenRouter's `retry-after-ms` or `retry-after` (seconds), capped; None if it sent neither
+    (or an HTTP date, which isn't worth parsing here)."""
     for name, scale in (("retry-after-ms", 0.001), ("retry-after", 1.0)):
         value = headers.get(name)
         if value is None:
@@ -143,20 +192,102 @@ def retry_after(headers: Mapping[str, str]) -> float | None:
     return None
 
 
-def _stream_error_type(exc: anthropic.APIStatusError) -> str | None:
+def _error_types(exc: anthropic.APIStatusError) -> set[str]:
+    """The error's Anthropic `type` and OpenRouter's canonical `error_type`, as sent."""
     body = exc.body
     if isinstance(body, dict) and isinstance(body.get("error"), dict):
-        kind = body["error"].get("type")
-        return kind if isinstance(kind, str) else None
-    return None
+        error = body["error"]
+        return {v for v in (error.get("type"), error.get("error_type")) if isinstance(v, str)}
+    return set()
 
 
 def _no_retry_listener(delay: float) -> None:
     pass
 
 
-class GatewayClient:
-    """The real client: one model (Haiku unless named) through Vercel AI Gateway."""
+def openrouter_sdk(
+    api_key: str,
+    read_timeout: float = READ_TIMEOUT,
+    http_client: anthropic.DefaultHttpxClient | None = None,
+) -> anthropic.Anthropic:
+    """The `anthropic` SDK pointed at OpenRouter: the key as a bearer token (an explicit
+    credential, so no ANTHROPIC_* variable is read), and the SDK's own retries off."""
+    return anthropic.Anthropic(
+        auth_token=api_key,
+        base_url=OPENROUTER_BASE_URL,
+        max_retries=0,
+        timeout=anthropic.Timeout(read_timeout, connect=10.0),
+        http_client=http_client,
+    )
+
+
+def create_json(client: anthropic.Anthropic, **params: Any) -> dict[str, Any]:
+    """One non-streamed Messages call, its answer as OpenRouter sent it (JSON): read raw, not as
+    the SDK's types, which don't know OpenRouter's server tools. Errors raise as the SDK raises
+    them; an answer that isn't a JSON object raises AIError."""
+    response = client.messages.with_raw_response.create(**params)
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    if not isinstance(body, dict):
+        raise AIError("The AI's answer couldn't be read.")
+    return body
+
+
+def _attempt_once(attempt: Callable[[], T], label: str) -> T:
+    """One attempt, with its failure sorted: the credits, worth retrying, or refused."""
+    try:
+        return attempt()
+    except anthropic.APIStatusError as exc:
+        kinds = _error_types(exc)
+        # Status and error type only: never the request (its headers hold the key).
+        logger.warning(
+            "%s: OpenRouter answered %s %s: %.300s", label, exc.status_code, sorted(kinds), exc.message
+        )
+        if exc.status_code == 402 or kinds & _BILLING_ERRORS:
+            raise AIBudgetReached() from None
+        if exc.status_code == 429 or exc.status_code >= 500:
+            raise _Retryable(retry_after(exc.response.headers)) from None
+        if exc.status_code < 400 and kinds & _RETRYABLE_STREAM_ERRORS:
+            # An error event in the middle of a 200 stream (e.g. overloaded).
+            raise _Retryable() from None
+        raise AIError(f"The AI service refused the request ({exc.status_code}).") from None
+    except anthropic.APIConnectionError as exc:  # includes timeouts
+        logger.warning("%s: OpenRouter unreachable: %s", label, type(exc).__name__)
+        raise _Retryable() from None
+
+
+def with_retries(
+    attempt: Callable[[], T],
+    *,
+    label: str,
+    on_retry: Callable[[float], None] = _no_retry_listener,
+    sleep: Callable[[float], None] = time.sleep,
+    retry_delays: tuple[float, ...] = RETRY_DELAYS,
+) -> T:
+    """Runs `attempt` (one SDK call) with spec §6's retries. Raises AIBudgetReached, AIUnavailable
+    when every attempt failed, or AIError when the request was refused."""
+    attempts = len(retry_delays) + 1
+    for n in range(attempts):
+        try:
+            return _attempt_once(attempt, label)
+        except _Retryable as exc:
+            if n == attempts - 1:
+                logger.warning("%s: all %d attempts failed", label, attempts)
+                raise AIUnavailable() from None
+            delay = exc.retry_after if exc.retry_after is not None else retry_delays[n]
+            logger.info("%s: attempt %d of %d failed, retrying in %.1f s", label, n + 1, attempts, delay)
+            on_retry(delay)
+            sleep(delay)
+            # Again as the next attempt starts: the stage's last-progress time moves after the
+            # wait too, and a run that was superseded meanwhile stops here.
+            on_retry(0.0)
+    raise AssertionError("unreachable")
+
+
+class OpenRouterClient:
+    """The real client: one model (Haiku unless named) through OpenRouter."""
 
     def __init__(
         self,
@@ -169,17 +300,10 @@ class GatewayClient:
         self.model = model
         self._sleep = sleep
         self._retry_delays = retry_delays
-        self._client = anthropic.Anthropic(
-            api_key=api_key,
-            base_url=GATEWAY_BASE_URL,
-            # Off: stream_json retries, with the spec's waits and the stage told about them.
-            max_retries=0,
-            timeout=anthropic.Timeout(READ_TIMEOUT, connect=10.0),
-            http_client=http_client,
-        )
+        self._client = openrouter_sdk(api_key, READ_TIMEOUT, http_client)
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str], model: str = PROCESSING_MODEL) -> "GatewayClient | None":
+    def from_env(cls, env: Mapping[str, str], model: str = PROCESSING_MODEL) -> "OpenRouterClient | None":
         key = env.get(API_KEY_ENV)
         return cls(key, model) if key else None
 
@@ -193,22 +317,13 @@ class GatewayClient:
         on_text: Callable[[str], None],
         on_retry: Callable[[float], None] = _no_retry_listener,
     ) -> AIResult:
-        attempts = len(self._retry_delays) + 1
-        for attempt in range(attempts):
-            try:
-                return self._stream_once(system, user, schema, on_thinking, on_text)
-            except _Retryable as exc:
-                if attempt == attempts - 1:
-                    logger.warning("AI Gateway: all %d attempts failed", attempts)
-                    raise AIUnavailable() from None
-                delay = exc.retry_after if exc.retry_after is not None else self._retry_delays[attempt]
-                logger.info("AI Gateway: attempt %d of %d failed, retrying in %.1f s", attempt + 1, attempts, delay)
-                on_retry(delay)
-                self._sleep(delay)
-                # Again as the next attempt starts: the stage's last-progress time moves after
-                # the wait too, and a run that was superseded meanwhile stops here.
-                on_retry(0.0)
-        raise AssertionError("unreachable")
+        return with_retries(
+            lambda: self._stream_once(system, user, schema, on_thinking, on_text),
+            label=self.model,
+            on_retry=on_retry,
+            sleep=self._sleep,
+            retry_delays=self._retry_delays,
+        )
 
     def _stream_once(
         self,
@@ -218,41 +333,28 @@ class GatewayClient:
         on_thinking: Callable[[str], None],
         on_text: Callable[[str], None],
     ) -> AIResult:
-        try:
-            with self._client.messages.stream(
-                model=self.model,
-                max_tokens=MAX_TOKENS,
-                system=system,
-                messages=[{"role": "user", "content": user}],
-                thinking={"type": "adaptive", "display": "summarized"},
-                output_config={
-                    "effort": EFFORT,
-                    "format": {"type": "json_schema", "schema": schema},
-                },
-            ) as stream:
-                for event in stream:
-                    if event.type == "content_block_delta":
-                        if event.delta.type == "thinking_delta":
-                            on_thinking(event.delta.thinking)
-                        elif event.delta.type == "text_delta":
-                            on_text(event.delta.text)
-                message = stream.get_final_message()
-        except anthropic.APIStatusError as exc:
-            # Status and error type only: never the request (its headers hold the key).
-            logger.warning(
-                "AI Gateway answered %s (%s): %.300s", exc.status_code, type(exc).__name__, exc.message
-            )
-            if exc.status_code == 402:
-                raise AIBudgetReached() from None
-            if exc.status_code == 429 or exc.status_code >= 500:
-                raise _Retryable(retry_after(exc.response.headers)) from None
-            if exc.status_code < 400 and _stream_error_type(exc) in _RETRYABLE_STREAM_ERRORS:
-                # An error event in the middle of a 200 stream (e.g. overloaded).
-                raise _Retryable() from None
-            raise AIError(f"The AI service refused the request ({exc.status_code}).") from None
-        except anthropic.APIConnectionError as exc:  # includes timeouts
-            logger.warning("AI Gateway unreachable: %s", type(exc).__name__)
-            raise _Retryable() from None
+        final_usage: object = None
+        with self._client.messages.stream(
+            model=self.model,
+            max_tokens=MAX_TOKENS,
+            system=system,
+            messages=[{"role": "user", "content": user}],
+            thinking={"type": "adaptive", "display": "summarized"},
+            output_config={
+                "effort": EFFORT,
+                "format": {"type": "json_schema", "schema": schema},
+            },
+            extra_body={"provider": PROVIDER},
+        ) as stream:
+            for event in stream:
+                if event.type == "content_block_delta":
+                    if event.delta.type == "thinking_delta":
+                        on_thinking(event.delta.thinking)
+                    elif event.delta.type == "text_delta":
+                        on_text(event.delta.text)
+                elif event.type == "message_delta":
+                    final_usage = event.usage  # OpenRouter's cost arrives here
+            message = stream.get_final_message()
 
         text = "".join(block.text for block in message.content if block.type == "text")
         return AIResult(
@@ -261,4 +363,5 @@ class GatewayClient:
             input_tokens=message.usage.input_tokens,
             output_tokens=message.usage.output_tokens,
             model=self.model,
+            cost=usage_cost(final_usage),
         )

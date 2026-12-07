@@ -10,7 +10,7 @@ export type ProcessingStage = {
   state: StageState
   progress: string
   error: string | null
-  // Shown with the error: Gateway billing when the AI budget is spent.
+  // Shown with the error: OpenRouter credits when the AI credits are used up.
   error_link: { label: string; url: string } | null
   // Every failed stage offers Retry (spec §6, Failures).
   can_retry: boolean

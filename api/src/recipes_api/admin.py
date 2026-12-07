@@ -68,7 +68,7 @@ def process_recipe(paste: Paste, request: Request) -> JSONResponse:
     try:
         recipe_id = processing.start(paste.text)
     except AINotConfigured:
-        logger.error("Processing refused: AI_GATEWAY_API_KEY isn't set")
+        logger.error("Processing refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
     except psycopg.Error as exc:
         logger.warning("Processing couldn't start: %s", type(exc).__name__)
@@ -119,7 +119,7 @@ def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
                 {"detail": "Only a stage that failed can be retried."}, 409, headers=NO_STORE
             )
     except AINotConfigured:
-        logger.error("Retry refused: AI_GATEWAY_API_KEY isn't set")
+        logger.error("Retry refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
     except psycopg.Error as exc:
         logger.warning("Retry of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
@@ -152,7 +152,7 @@ def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
             {"detail": "Processing hasn't finished, so there are no steps to rewrite yet."}, 409, headers=NO_STORE
         )
     except AINotConfigured:
-        logger.error("Revisions refused: AI_GATEWAY_API_KEY isn't set")
+        logger.error("Revisions refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
     except psycopg.Error as exc:
         logger.warning("Revisions of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
@@ -186,7 +186,7 @@ def rewrite_revision(recipe_id: int, level: str, body: RewriteRequest, request: 
             {"detail": "Processing hasn't finished, so there are no steps to rewrite yet."}, 409, headers=NO_STORE
         )
     except AINotConfigured:
-        logger.error("Rewrite refused: AI_GATEWAY_API_KEY isn't set")
+        logger.error("Rewrite refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
     except psycopg.Error as exc:
         logger.warning("Rewrite of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)

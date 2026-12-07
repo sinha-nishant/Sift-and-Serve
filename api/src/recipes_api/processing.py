@@ -75,7 +75,7 @@ class ProcessingFailed(Exception):
 
 
 class AINotConfigured(Exception):
-    """AI_GATEWAY_API_KEY isn't set on the server."""
+    """OPENROUTER_KEY isn't set on the server."""
 
 
 @dataclass
@@ -121,7 +121,7 @@ def _attempt(
         time.monotonic() - started,
         result.input_tokens,
         result.output_tokens,
-        result.estimated_cost,
+        result.cost,
         result.stop_reason,
     )
     if result.stop_reason != "end_turn":
@@ -161,7 +161,7 @@ def parse_recipe(
     best = attempts[-1] if attempts[-1].score <= first.score else first
     calls = [a.result for a in attempts]
     logger.info(
-        "Processing spent about $%.4f in %d call(s)", sum(c.estimated_cost for c in calls), len(calls)
+        "Processing spent about $%.4f in %d call(s)", sum(c.cost for c in calls), len(calls)
     )
     if best.recipe is None:
         raise ProcessingFailed(best.problem)

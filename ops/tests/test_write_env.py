@@ -62,6 +62,10 @@ class RenderTest(unittest.TestCase):
         self.assertIn("SUPABASE_URL=value-of-SUPABASE_URL", lines)
         self.assertTrue(text.endswith("\n"))
 
+    def test_the_ai_key_required_is_openrouters(self):
+        self.assertIn("OPENROUTER_KEY", write_env.REQUIRED)
+        self.assertNotIn("AI_GATEWAY_API_KEY", write_env.REQUIRED)
+
     def test_missing_or_empty_required_names_fail_by_name_only(self):
         params = {**ALL, "AUTHOR_USER_ID": ""}
         del params["SUPABASE_SECRET_KEY"]

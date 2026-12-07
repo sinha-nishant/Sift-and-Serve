@@ -3,8 +3,8 @@
 From Review, `Revisions.start` queues the Beginner and Expert Publishing stages and runs them as
 two background tasks **in parallel**, each from the Hobbyist Method with placeholders:
 
-- Beginner, on Opus: a research call with the Gateway's web search on common mistakes for the
-  item (`GatewayResearch`, Chat Completions), then the rewrite, which may add its own duration
+- Beginner, on Opus: a research call with OpenRouter's web plugin on common mistakes for the
+  item (`OpenRouterResearch`), then the rewrite, which may add its own duration
   and size References and cites the pages it used.
 - Expert, on Sonnet: the rewrite alone.
 
@@ -35,19 +35,24 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Protocol
 
-import httpx2
+import anthropic
 
 from recipes_api.ai import (
     API_KEY_ENV,
     BEGINNER_MODEL,
-    GATEWAY_BASE_URL,
-    RETRY_DELAYS,
+    EFFORT,
+    PROVIDER,
     AIBudgetReached,
     AIClient,
     AIError,
     AIResult,
-    estimated_cost,
-    retry_after,
+    answer_json,
+    create_json,
+    openrouter_sdk,
+    page_key,
+    search_result_urls,
+    usage_cost,
+    with_retries,
 )
 from recipes_api.db import Database
 from recipes_api.parse_checks import ParsedRecipe, shape_errors
@@ -142,92 +147,68 @@ def _no_retry_listener(delay: float) -> None:
     pass
 
 
-def research_answer(body: dict[str, Any]) -> ResearchResult:
-    """The notes from a Chat Completions answer (those with a page's URL; maybe none). Raises
-    ResearchFailed if the answer isn't notes at all."""
+def research_answer(message: dict[str, Any]) -> ResearchResult:
+    """The notes from a Messages answer: those whose page was one of the search results (#73),
+    maybe none. Raises ResearchFailed if no search happened or the answer isn't notes at all."""
+    cost = usage_cost(message.get("usage"))
+    logger.info("Beginner research call: about $%.4f", cost)
+    results = {page_key(url) for url in search_result_urls(message)}
+    if not results:
+        raise ResearchFailed("no search results")
     try:
-        content = body["choices"][0]["message"]["content"]
-        data = json.loads(content[content.index("{") : content.rindex("}") + 1])
-    except (KeyError, IndexError, TypeError, ValueError):
+        data = answer_json(message)
+    except ValueError:
         raise ResearchFailed("the answer isn't the notes") from None
     if shape_errors(data, RESEARCH_SCHEMA):
         raise ResearchFailed("the notes aren't the schema")
-    notes = [p for p in data["points"] if p["url"].startswith(("http://", "https://"))]
-    usage = body.get("usage") or {}
-    cost = estimated_cost(BEGINNER_MODEL, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0))
+    notes = [p for p in data["points"] if page_key(p["url"]) in results]
+    if dropped := len(data["points"]) - len(notes):
+        logger.info("Beginner research: dropped %d note(s) not from the search results", dropped)
     return ResearchResult(notes, cost)
 
 
-class GatewayResearch:
-    """The real research: Opus with the Gateway's `vercel:parallel_search` (`mode: "fast"`),
-    through Chat Completions, answering strict JSON notes. Timeouts, 429 and 5xx are retried
-    twice, as the AI client retries; a 402 is the budget, and fails the stage."""
+class OpenRouterResearch:
+    """The real research: Opus through OpenRouter with its web plugin (`engine: "parallel"`),
+    which always searches before the model answers (#73: the search tool left Opus free to skip
+    it, and Opus rejects a forced `tool_choice`). Strict JSON notes, pinned to Anthropic. Retried
+    as every AI call is (`ai.with_retries`); running out of credits fails the stage."""
 
     def __init__(
         self,
         api_key: str,
-        http: httpx2.Client | None = None,
+        http_client: anthropic.DefaultHttpxClient | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        self._key = api_key
-        self._http = http or httpx2.Client(timeout=httpx2.Timeout(RESEARCH_TIMEOUT, connect=10.0))
+        self._client = openrouter_sdk(api_key, RESEARCH_TIMEOUT, http_client)
         self._sleep = sleep
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str]) -> "GatewayResearch | None":
+    def from_env(cls, env: Mapping[str, str]) -> "OpenRouterResearch | None":
         key = env.get(API_KEY_ENV)
         return cls(key) if key else None
 
-    def _request(self, question: str) -> dict[str, Any]:
-        return {
-            "model": BEGINNER_MODEL,
-            "max_tokens": RESEARCH_MAX_TOKENS,
-            "reasoning": {"effort": "low"},
-            "messages": [
-                {"role": "system", "content": RESEARCH_SYSTEM},
-                {"role": "user", "content": question},
-            ],
-            "tools": [{"type": "vercel:parallel_search", "config": {"mode": "fast"}}],
-            "tool_choice": "required",
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {"name": "notes", "strict": True, "schema": RESEARCH_SCHEMA},
-            },
-        }
+    def _call(self, question: str) -> dict[str, Any]:
+        return create_json(
+            self._client,
+            model=BEGINNER_MODEL,
+            max_tokens=RESEARCH_MAX_TOKENS,
+            system=RESEARCH_SYSTEM,
+            messages=[{"role": "user", "content": question}],
+            thinking={"type": "adaptive"},
+            output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": RESEARCH_SCHEMA}},
+            extra_body={"provider": PROVIDER, "plugins": [{"id": "web", "engine": "parallel"}]},
+        )
 
     def notes(self, question: str, on_retry: Callable[[float], None] = _no_retry_listener) -> ResearchResult:
-        for attempt in range(len(RETRY_DELAYS) + 1):
-            try:
-                response = self._http.post(
-                    f"{GATEWAY_BASE_URL}/v1/chat/completions",
-                    json=self._request(question),
-                    headers={"authorization": f"Bearer {self._key}"},
-                )
-            except httpx2.TransportError as exc:  # includes timeouts
-                logger.warning("Beginner research unreachable: %s", type(exc).__name__)
-                wait = None
-            except httpx2.HTTPError as exc:
-                raise ResearchFailed(type(exc).__name__) from None
-            else:
-                if response.status_code == 200:
-                    try:
-                        return research_answer(response.json())
-                    except ValueError:
-                        raise ResearchFailed("the answer isn't JSON") from None
-                status, wait = response.status_code, retry_after(response.headers)
-                # Status only: never the request, whose headers hold the key.
-                logger.warning("Beginner research answered %s", status)
-                if status == 402:
-                    raise AIBudgetReached()
-                if status != 429 and status < 500:
-                    raise ResearchFailed(f"HTTP {status}")
-            if attempt == len(RETRY_DELAYS):
-                break
-            delay = wait if wait is not None else RETRY_DELAYS[attempt]
-            on_retry(delay)
-            self._sleep(delay)
-            on_retry(0.0)
-        raise ResearchFailed("unavailable")
+        try:
+            message = with_retries(
+                lambda: self._call(question), label="Beginner research", on_retry=on_retry, sleep=self._sleep
+            )
+        except AIBudgetReached:
+            raise
+        except AIError as exc:
+            raise ResearchFailed(exc.message) from None
+        return research_answer(message)
 
 
 # ---------- writing one Revision: calls, checks and the retry ----------
@@ -289,7 +270,7 @@ def _attempt(
         time.monotonic() - started,
         result.input_tokens,
         result.output_tokens,
-        result.estimated_cost,
+        result.cost,
         result.stop_reason,
     )
     if result.stop_reason != "end_turn":
@@ -352,7 +333,7 @@ def write_revision(
                 raise
             logger.warning("%s retry failed (%s); keeping the first answer", LEVEL_NAMES[level], exc.message)
     best = attempts[-1] if attempts[-1].score <= first.score else first
-    cost = sum(a.result.estimated_cost for a in attempts)
+    cost = sum(a.result.cost for a in attempts)
     if best.revision is None:
         raise RevisionFailed(best.problem)
     cited = {n["url"] for n in notes or []}

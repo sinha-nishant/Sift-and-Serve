@@ -269,11 +269,11 @@ test('Retry runs a failed stage again and the page follows it to the draft', asy
   expect(stateOf('Processing')).toHaveTextContent('Done')
 })
 
-test('a spent AI budget links to Gateway billing and still offers Retry', async () => {
-  const billing = { label: 'Open AI Gateway billing', url: 'https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai' }
-  drafts = [unprocessed(stage('failed', '', 'AI budget reached for this month.', billing))]
+test('spent AI credits link to OpenRouter and still offer Retry', async () => {
+  const billing = { label: 'Open AI Gateway billing', url: 'https://openrouter.ai/credits' }
+  drafts = [unprocessed(stage('failed', '', 'Out of AI credits: add credits on OpenRouter.', billing))]
   renderAt('/recipes/admin/recipes/7')
-  expect(await screen.findByText('AI budget reached for this month.')).toBeInTheDocument()
+  expect(await screen.findByText('Out of AI credits: add credits on OpenRouter.')).toBeInTheDocument()
   const link = screen.getByRole('link', { name: 'Open AI Gateway billing' })
   expect(link).toHaveAttribute('href', billing.url)
   expect(link).toHaveAttribute('target', '_blank')

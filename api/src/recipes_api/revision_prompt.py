@@ -3,7 +3,7 @@
 Beginner is the v3 prompt from the Beginner eval, run `v3-36af42` (the final version, spec §4.3;
 `planning/prototypes/beginner-models/` on the `prototypes` branch), copied verbatim: the system
 prompt (`BEGINNER_SYSTEM`) and the rules (`BEGINNER_RULES`). It is two calls on Opus: a research
-call with the Gateway's web search on common mistakes (`RESEARCH_SYSTEM`, Chat Completions), then
+call with OpenRouter's web plugin on common mistakes (`RESEARCH_SYSTEM`, Messages, strict JSON), then
 the rewrite (Messages, strict JSON), given the research notes and citing the pages it used.
 
 Expert starts from the Revision prototype (`revision-prompts/PROTOTYPE_revision_prompts.py`)

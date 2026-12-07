@@ -1,4 +1,4 @@
-"""Test doubles: an AI client that replays canned answers, a fake Vercel AI Gateway (HTTP) for
+"""Test doubles: an AI client that replays canned answers, a fake OpenRouter (HTTP) for
 the real client, and a Database on one connection."""
 
 import json
@@ -12,7 +12,7 @@ import anthropic
 import httpx2
 import psycopg
 
-from recipes_api.ai import AIError, AIResult, GatewayClient
+from recipes_api.ai import AIError, AIResult, OpenRouterClient
 from recipes_api.db import Database
 from recipes_api.revisions import ResearchResult
 from recipes_api.weight_lookups import Density, SearchFailed
@@ -105,9 +105,9 @@ class FakeAI:
         return AIResult(answer.text, answer.stop_reason, input_tokens=4000, output_tokens=8000)
 
 
-# ---------- a fake Vercel AI Gateway, for the real GatewayClient ----------
+# ---------- a fake OpenRouter, for the real OpenRouterClient ----------
 
-GATEWAY_KEY = "test-gateway-key"
+TEST_KEY = "test-openrouter-key"
 
 
 def sse(*events: dict[str, Any]) -> bytes:
@@ -150,7 +150,8 @@ def streamed_answer(thinking: list[str], text: list[str], stop_reason: str = "en
         {
             "type": "message_delta",
             "delta": {"stop_reason": stop_reason, "stop_sequence": None},
-            "usage": {"output_tokens": 8255},
+            # OpenRouter adds what the call cost (USD) to the final usage.
+            "usage": {"output_tokens": 8255, "cost": 0.0123},
         }
     )
     events.append({"type": "message_stop"})
@@ -193,10 +194,10 @@ def stalled_stream_response() -> httpx2.Response:
 Reply = httpx2.Response | Exception
 
 
-class FakeGateway:
-    """Vercel AI Gateway's Messages endpoint, scripted: each request gets the next reply (a
+class FakeOpenRouter:
+    """OpenRouter's Messages endpoint, scripted: each request gets the next reply (a
     response, or an exception the transport raises, like a timeout). `client()` is the real
-    GatewayClient pointed at it, whose waits between attempts go to `waits` instead of sleeping."""
+    OpenRouterClient pointed at it, whose waits between attempts go to `waits` instead of sleeping."""
 
     def __init__(self, replies: list[Reply]) -> None:
         self.replies = list(replies)
@@ -210,9 +211,9 @@ class FakeGateway:
             raise reply
         return reply
 
-    def client(self) -> GatewayClient:
+    def client(self) -> OpenRouterClient:
         http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(self))
-        return GatewayClient(GATEWAY_KEY, http_client=http, sleep=self.waits.append)
+        return OpenRouterClient(TEST_KEY, http_client=http, sleep=self.waits.append)
 
     def bodies(self) -> list[dict[str, Any]]:
         return [json.loads(r.content) for r in self.requests]

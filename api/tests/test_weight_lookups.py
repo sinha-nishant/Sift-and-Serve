@@ -7,6 +7,7 @@ import json
 from collections.abc import Callable, Iterable
 from typing import Any
 
+import anthropic
 import httpx2
 import psycopg
 import pytest
@@ -32,7 +33,7 @@ from recipes_api.weight_lookups import (
     SEARCH_SYSTEM,
     WATER_NOTE,
     Density,
-    GatewaySearch,
+    OpenRouterSearch,
     Need,
     SearchFailed,
     chart,
@@ -377,13 +378,30 @@ def test_a_chart_row_with_a_mixed_number_and_a_trailing_note() -> None:
     assert yeast is not None and round(yeast.grams_per_cup) == 149
 
 
-# ---------- the real search client, against a fake HTTP transport ----------
+# ---------- the real search client, against a fake OpenRouter (HTTP transport) ----------
 
 
-def completion(content: str, finish: str = "stop") -> dict[str, Any]:
+def completion(
+    content: str, finish: str = "end_turn", results: Iterable[str] = ("https://a.example/milk",)
+) -> dict[str, Any]:
+    """OpenRouter's Messages answer: the search call, its results (as an empty text block's
+    citations), then the JSON answer, with what it cost."""
+    citations = [
+        {"type": "web_search_result_location", "url": url, "title": "t", "cited_text": "c"} for url in results
+    ]
     return {
-        "choices": [{"index": 0, "message": {"role": "assistant", "content": content}, "finish_reason": finish}],
-        "usage": {"cost": 0.0018},
+        "id": "gen-1",
+        "type": "message",
+        "role": "assistant",
+        "model": "anthropic/claude-haiku-5.5",
+        "content": [
+            {"type": "server_tool_use", "id": "srvtoolu_1", "name": "openrouter:web_search", "input": {"query": "q"}},
+            {"type": "text", "text": "", "citations": citations},
+            {"type": "text", "text": content, "citations": []},
+        ],
+        "stop_reason": finish,
+        "stop_sequence": None,
+        "usage": {"input_tokens": 16, "output_tokens": 484, "cost": 0.0018},
     }
 
 
@@ -399,7 +417,7 @@ def answer(
     return json.dumps({"grams_per_cup": grams, "usda_entry": usda_entry, "source_url": url, "basis": basis})
 
 
-def gateway(*responses: httpx2.Response) -> tuple[GatewaySearch, list[httpx2.Request], list[float]]:
+def openrouter(*responses: httpx2.Response) -> tuple[OpenRouterSearch, list[httpx2.Request], list[float]]:
     queue = list(responses)
     requests: list[httpx2.Request] = []
     sleeps: list[float] = []
@@ -408,12 +426,12 @@ def gateway(*responses: httpx2.Response) -> tuple[GatewaySearch, list[httpx2.Req
         requests.append(request)
         return queue.pop(0)
 
-    http = httpx2.Client(transport=httpx2.MockTransport(handler))
-    return GatewaySearch("test-key", http=http, sleep=sleeps.append), requests, sleeps
+    http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler))
+    return OpenRouterSearch("test-key", http_client=http, sleep=sleeps.append), requests, sleeps
 
 
 def test_the_search_request() -> None:
-    search, requests, _ = gateway(httpx2.Response(200, json=completion(answer())))
+    search, requests, _ = openrouter(httpx2.Response(200, json=completion(answer())))
 
     density = search.grams_per_cup("Whole milk")
 
@@ -421,18 +439,21 @@ def test_the_search_request() -> None:
         244, USDA_MILK_URL, "USDA FoodData Central, Milk, whole, 3.25% milkfat: 1 cup = 244 g", 0.0018
     )
     [request] = requests
-    assert str(request.url) == "https://ai-gateway.vercel.sh/v1/chat/completions"
+    assert str(request.url) == "https://openrouter.ai/api/v1/messages"
     assert request.headers["authorization"] == "Bearer test-key"
     body = json.loads(request.content)
     assert body["model"] == "anthropic/claude-haiku-5.5"
-    assert body["tools"] == [{"type": "vercel:parallel_search", "config": {"mode": "fast"}}]
-    assert body["tool_choice"] == "required"
-    assert body["response_format"]["json_schema"]["strict"] is True
-    assert body["response_format"]["json_schema"]["schema"] == SEARCH_SCHEMA
+    assert body["tools"] == [
+        {"type": "openrouter:web_search", "parameters": {"engine": "parallel", "mode": "fast"}}
+    ]
+    assert body["tool_choice"] == {"type": "any"}  # it must search
+    assert body["output_config"] == {"effort": "low", "format": {"type": "json_schema", "schema": SEARCH_SCHEMA}}
+    assert body["thinking"] == {"type": "adaptive"}
+    assert body["provider"] == {"order": ["anthropic"], "allow_fallbacks": False}
     assert body["max_tokens"] >= 32_000
     assert "temperature" not in body
-    assert body["messages"][0] == {"role": "system", "content": SEARCH_SYSTEM}
-    assert body["messages"][1] == {"role": "user", "content": "Whole milk"}
+    assert body["system"] == SEARCH_SYSTEM
+    assert body["messages"] == [{"role": "user", "content": "Whole milk"}]
 
 
 def test_the_search_asks_for_usdas_entry_for_the_exact_ingredient_first() -> None:
@@ -447,9 +468,22 @@ def test_the_search_asks_for_usdas_entry_for_the_exact_ingredient_first() -> Non
 def test_another_source_is_shown_as_its_page_says_when_usda_has_none() -> None:
     url = "https://www.kingarthurbaking.com/learn/ingredient-weight-chart"
     basis = "King Arthur: Golden syrup, 1 cup = 213 g"
-    search, _, _ = gateway(httpx2.Response(200, json=completion(answer(213, url, "", basis))))
+    search, _, _ = openrouter(httpx2.Response(200, json=completion(answer(213, url, "", basis))))
     density = search.grams_per_cup("Golden syrup")
     assert (density.source, density.note) == (url, basis)
+
+
+def test_a_sentence_before_the_search_doesnt_spoil_the_answer() -> None:
+    body = completion(answer())
+    body["content"].insert(0, {"type": "text", "text": "I'll look up USDA's entry."})
+    search, _, _ = openrouter(httpx2.Response(200, json=body))
+    assert search.grams_per_cup("Whole milk").grams_per_cup == 244
+
+
+def test_an_answer_that_didnt_search_is_a_failed_search() -> None:
+    search, _, _ = openrouter(httpx2.Response(200, json=completion(answer(), results=())))
+    with pytest.raises(SearchFailed):
+        search.grams_per_cup("Whole milk")
 
 
 @pytest.mark.parametrize(
@@ -460,14 +494,14 @@ def test_another_source_is_shown_as_its_page_says_when_usda_has_none() -> None:
     ],
 )
 def test_a_usda_entry_may_link_either_form_of_its_page(url: str) -> None:
-    search, _, _ = gateway(httpx2.Response(200, json=completion(answer(url=url))))
+    search, _, _ = openrouter(httpx2.Response(200, json=completion(answer(url=url))))
     assert search.grams_per_cup("Whole milk").source == url
 
 
 @pytest.mark.parametrize(
     "body",
     [
-        completion(answer(), finish="length"),
+        completion(answer(), finish="max_tokens"),
         completion("not json"),
         completion(answer(grams=0)),
         completion(answer(grams=5000)),
@@ -478,17 +512,17 @@ def test_a_usda_entry_may_link_either_form_of_its_page(url: str) -> None:
         completion(answer(url="https://fdc.nal.usda.gov.example.com/food-details/171265")),
         completion(answer(url="https://a.example/x", usda_entry="", basis=" ")),
         completion(json.dumps({"grams_per_cup": 244, "source_url": "https://a.example/x", "basis": "1 cup"})),
-        {"choices": []},
+        {**completion(answer()), "content": []},
     ],
 )
 def test_an_unusable_answer_is_a_failed_search(body: dict[str, Any]) -> None:
-    search, _, _ = gateway(httpx2.Response(200, json=body))
+    search, _, _ = openrouter(httpx2.Response(200, json=body))
     with pytest.raises(SearchFailed):
         search.grams_per_cup("Whole milk")
 
 
-def test_a_busy_gateway_is_retried_twice_then_the_search_fails() -> None:
-    search, requests, sleeps = gateway(
+def test_a_busy_openrouter_is_retried_twice_then_the_search_fails() -> None:
+    search, requests, sleeps = openrouter(
         httpx2.Response(503), httpx2.Response(429, headers={"retry-after": "3"}), httpx2.Response(500)
     )
     heard: list[float] = []
@@ -501,7 +535,7 @@ def test_a_busy_gateway_is_retried_twice_then_the_search_fails() -> None:
 
 
 def test_a_negative_retry_after_is_ignored() -> None:
-    search, _, sleeps = gateway(
+    search, _, sleeps = openrouter(
         httpx2.Response(503, headers={"retry-after": "-1"}), httpx2.Response(200, json=completion(answer()))
     )
     assert search.grams_per_cup("Whole milk").grams_per_cup == 244
@@ -509,12 +543,12 @@ def test_a_negative_retry_after_is_ignored() -> None:
 
 
 def test_a_retry_that_succeeds() -> None:
-    search, _, _ = gateway(httpx2.Response(502), httpx2.Response(200, json=completion(answer())))
+    search, _, _ = openrouter(httpx2.Response(502), httpx2.Response(200, json=completion(answer())))
     assert search.grams_per_cup("Whole milk").grams_per_cup == 244
 
 
 def test_a_refused_request_is_not_retried() -> None:
-    search, requests, _ = gateway(httpx2.Response(402))
+    search, requests, _ = openrouter(httpx2.Response(402))
     with pytest.raises(SearchFailed):
         search.grams_per_cup("Whole milk")
     assert len(requests) == 1

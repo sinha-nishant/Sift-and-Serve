@@ -13,15 +13,16 @@ How (`find_density`), once per ingredient however many lines name it:
   Arthur weight chart or of USDA FoodData Central's SR Legacy household measures (the USDA rows
   sharing a word with the ingredient), or none. King Arthur is preferred; USDA only when its row
   is more specific for the same ingredient. The source note names the table and the row;
-- step 2, only when neither table lists it, `WeightSearch`: Chat Completions with the Gateway's
-  web search, strict JSON `{grams_per_cup, usda_entry, source_url, basis}`, USDA FoodData
-  Central's entry for the exact ingredient first;
+- step 2, only when neither table lists it, `WeightSearch`: Haiku with OpenRouter's web search
+  tool (it must search), strict JSON `{grams_per_cup, usda_entry, source_url, basis}`, USDA
+  FoodData Central's entry for the exact ingredient first;
 - step 3, if search fails: Haiku picks the most similar King Arthur chart row (an enum of the
   row names, the same ingredient preferred), and the chart is the source;
 - if that fails too, the line keeps what the Author wrote and Review lists it. A lookup never
   blocks publishing.
 
-`GatewaySearch` is the real search; tests use a fake. The table calls go through `ai.AIClient`.
+`OpenRouterSearch` is the real search; tests use a fake. The table calls go through
+`ai.AIClient`.
 """
 
 import json
@@ -35,17 +36,22 @@ from functools import cache
 from pathlib import Path
 from typing import Any, Literal, Protocol
 
-import httpx2
+import anthropic
 
 from recipes_api.ai import (
     API_KEY_ENV,
-    GATEWAY_BASE_URL,
+    EFFORT,
     PROCESSING_MODEL,
+    PROVIDER,
     READ_TIMEOUT,
-    RETRY_DELAYS,
     AIClient,
     AIError,
-    retry_after,
+    answer_json,
+    create_json,
+    openrouter_sdk,
+    search_result_urls,
+    usage_cost,
+    with_retries,
 )
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, lines_of
 
@@ -217,22 +223,23 @@ SEARCH_SCHEMA: dict[str, Any] = {
 USDA_ENTRY_URL = re.compile(r"https?://fdc\.nal\.usda\.gov/\S*food-details/\d+")
 SEARCH_MAX_TOKENS = 32_000
 # The whole stage: once past this, the remaining lines are left for the Author (Review lists
-# them), so a slow Gateway can't hold a background worker for long.
+# them), so slow AI calls can't hold a background worker for long.
 STAGE_BUDGET_SECONDS = 300.0
+# OpenRouter's web search server tool on Parallel's fast mode; `tool_choice: any` makes Haiku
+# search before it answers.
+SEARCH_TOOL = {"type": "openrouter:web_search", "parameters": {"engine": "parallel", "mode": "fast"}}
 
 
-def search_answer(body: dict[str, Any]) -> Density:
-    """The search call's answer, checked. A USDA FoodData Central answer must link USDA's own
-    entry page, and its note names USDA and the entry. Raises SearchFailed."""
+def search_answer(message: dict[str, Any]) -> Density:
+    """The search call's answer (a Messages answer), checked. A USDA FoodData Central answer
+    must link USDA's own entry page, and its note names USDA and the entry. Raises SearchFailed."""
+    logger.info("Weight search call: about $%.4f", usage_cost(message.get("usage")))
+    if message.get("stop_reason") != "end_turn":
+        raise SearchFailed(f"stop_reason {message.get('stop_reason')}")
+    if not search_result_urls(message):
+        raise SearchFailed("no search results")
     try:
-        choice = body["choices"][0]
-        finish, content = choice["finish_reason"], choice["message"]["content"]
-    except (KeyError, IndexError, TypeError):
-        raise SearchFailed("no answer") from None
-    if finish != "stop":
-        raise SearchFailed(f"finish_reason {finish}")
-    try:
-        data = json.loads(content)
+        data = answer_json(message)
         grams, url = float(data["grams_per_cup"]), str(data["source_url"]).strip()
         entry, basis = " ".join(str(data["usda_entry"]).split()), " ".join(str(data["basis"]).split())
     except (TypeError, ValueError, KeyError):
@@ -247,82 +254,48 @@ def search_answer(body: dict[str, Any]) -> Density:
     if entry and not USDA_ENTRY_URL.match(url):
         raise SearchFailed("a USDA entry without its FoodData Central page")
     note = f"{USDA_NAME}, {entry}: {basis}" if entry else basis
-    usage = body.get("usage") or {}
-    cost = usage.get("cost") if isinstance(usage, dict) else None
-    return Density(grams, url, note, float(cost or 0))
+    return Density(grams, url, note, usage_cost(message.get("usage")))
 
 
-class GatewaySearch:
-    """The real search: Haiku with the Gateway's `vercel:parallel_search`, through Chat
-    Completions. Timeouts, 429 and 5xx are retried twice, as the AI client retries (2 s, then
-    8 s, or the Gateway's capped `retry-after`); each attempt times out well inside the 60 s
-    that marks a stage stuck."""
+class OpenRouterSearch:
+    """The real search: Haiku through OpenRouter with its web search tool, strict JSON, pinned
+    to Anthropic. Retried as every AI call is (`ai.with_retries`: 2 s, then 8 s, or OpenRouter's
+    capped `retry-after`); each attempt times out well inside the 60 s that marks a stage stuck.
+    Any failure, running out of credits included, is a failed search (the chart is next)."""
 
     def __init__(
         self,
         api_key: str,
-        http: httpx2.Client | None = None,
+        http_client: anthropic.DefaultHttpxClient | None = None,
         sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        self._key = api_key
-        self._http = http or httpx2.Client(timeout=httpx2.Timeout(READ_TIMEOUT, connect=10.0))
+        self._client = openrouter_sdk(api_key, READ_TIMEOUT, http_client)
         self._sleep = sleep
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str]) -> "GatewaySearch | None":
+    def from_env(cls, env: Mapping[str, str]) -> "OpenRouterSearch | None":
         key = env.get(API_KEY_ENV)
         return cls(key) if key else None
 
-    def _request(self, item: str) -> dict[str, Any]:
-        return {
-            "model": PROCESSING_MODEL,
-            "max_tokens": SEARCH_MAX_TOKENS,
-            "reasoning": {"effort": "low"},
-            "messages": [
-                {"role": "system", "content": SEARCH_SYSTEM},
-                {"role": "user", "content": item},
-            ],
-            "tools": [{"type": "vercel:parallel_search", "config": {"mode": "fast"}}],
-            "tool_choice": "required",
-            "response_format": {
-                "type": "json_schema",
-                "json_schema": {"name": "weight_per_cup", "strict": True, "schema": SEARCH_SCHEMA},
-            },
-        }
+    def _call(self, item: str) -> dict[str, Any]:
+        return create_json(
+            self._client,
+            model=PROCESSING_MODEL,
+            max_tokens=SEARCH_MAX_TOKENS,
+            system=SEARCH_SYSTEM,
+            messages=[{"role": "user", "content": item}],
+            thinking={"type": "adaptive"},
+            tool_choice={"type": "any"},
+            output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": SEARCH_SCHEMA}},
+            extra_body={"provider": PROVIDER, "tools": [SEARCH_TOOL]},
+        )
 
-    def grams_per_cup(
-        self, item: str, on_retry: Callable[[float], None] = _no_retry_listener
-    ) -> Density:
-        for attempt in range(len(RETRY_DELAYS) + 1):
-            try:
-                response = self._http.post(
-                    f"{GATEWAY_BASE_URL}/v1/chat/completions",
-                    json=self._request(item),
-                    headers={"authorization": f"Bearer {self._key}"},
-                )
-            except httpx2.TransportError as exc:  # includes timeouts
-                logger.warning("Weight search unreachable: %s", type(exc).__name__)
-                wait = None
-            except httpx2.HTTPError as exc:
-                raise SearchFailed(type(exc).__name__) from None
-            else:
-                if response.status_code == 200:
-                    try:
-                        return search_answer(response.json())
-                    except ValueError:
-                        raise SearchFailed("the answer isn't JSON") from None
-                status, wait = response.status_code, retry_after(response.headers)
-                # Status only: never the request, whose headers hold the key.
-                logger.warning("Weight search answered %s", status)
-                if status != 429 and status < 500:
-                    raise SearchFailed(f"HTTP {status}")
-            if attempt == len(RETRY_DELAYS):
-                break
-            delay = wait if wait is not None else RETRY_DELAYS[attempt]
-            on_retry(delay)
-            self._sleep(delay)
-            on_retry(0.0)
-        raise SearchFailed("unavailable")
+    def grams_per_cup(self, item: str, on_retry: Callable[[float], None] = _no_retry_listener) -> Density:
+        try:
+            message = with_retries(lambda: self._call(item), label="Weight search", on_retry=on_retry, sleep=self._sleep)
+        except AIError as exc:
+            raise SearchFailed(exc.message) from None
+        return search_answer(message)
 
 
 # ---------- the King Arthur chart fallback ----------
@@ -420,7 +393,7 @@ def chart_density(
         logger.warning("Chart lookup for %r gave no chart row", item)
         return None
     note = f"King Arthur weight chart, closest row: {row.name}, {row.volume} = {row.grams} g"
-    return Density(row.grams_per_cup, KING_ARTHUR_CHART_URL, note, result.estimated_cost)
+    return Density(row.grams_per_cup, KING_ARTHUR_CHART_URL, note, result.cost)
 
 
 # ---------- step 1: the bundled King Arthur chart and USDA household measures ----------
@@ -554,7 +527,7 @@ def table_density(
     except AIError as exc:
         logger.warning("Table lookup for %r failed: %s", item, exc.message)
         return None, 0.0
-    cost = result.estimated_cost
+    cost = result.cost
     if result.stop_reason != "end_turn":
         logger.warning("Table lookup for %r stopped: %s", item, result.stop_reason)
         return None, cost

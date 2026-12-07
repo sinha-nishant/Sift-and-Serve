@@ -27,7 +27,7 @@ REQUIRED = (
     "SUPABASE_DIRECT_DB_URL",
     "SUPABASE_SESSION_POOLER_DB_URL",
     "AUTHOR_USER_ID",
-    "AI_GATEWAY_API_KEY",
+    "OPENROUTER_KEY",
 )
 ENV_NAME = re.compile(r"^[A-Z_][A-Z0-9_]*$")
 
