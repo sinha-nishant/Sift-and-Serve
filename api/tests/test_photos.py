@@ -425,11 +425,24 @@ def test_the_photo_goes_live_with_the_publish_and_a_reader_sees_it(
     assert client.get(f"/recipes/api/admin/recipes/{recipe_id}/photo").json() == {"photo": page["photo"]}
 
 
+def test_the_home_page_card_shows_the_600_px_photo(conn: Conn, client: TestClient) -> None:
+    recipe_id = draft(conn)
+    client.put(f"/recipes/api/admin/recipes/{recipe_id}/photo", content=photo())
+    _, small = working_copy_names(conn, recipe_id)
+    slug = client.post(f"/recipes/api/admin/recipes/{recipe_id}/publish").json()["recipe"]["slug"]
+
+    cards = {c["slug"]: c for c in client.get("/recipes/api/recipes").json()["recipes"]}
+
+    assert cards[slug]["photo"] == f"https://cdn.test/photos/{small}"
+
+
 def test_a_recipe_without_a_photo_has_none(conn: Conn, client: TestClient) -> None:
     recipe_id = draft(conn)
     slug = client.post(f"/recipes/api/admin/recipes/{recipe_id}/publish").json()["recipe"]["slug"]
 
     assert client.get(f"/recipes/api/recipes/{slug}").json()["photo"] is None
+    cards = {c["slug"]: c for c in client.get("/recipes/api/recipes").json()["recipes"]}
+    assert cards[slug]["photo"] is None
 
 
 def test_the_admin_area_shows_storage_used(client: TestClient) -> None:

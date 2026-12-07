@@ -5,7 +5,7 @@ import { BASE_PATH } from '../basePath'
 export type RecipeCard = {
   slug: string
   title: string
-  // The card photo's URL; null until the Author adds one (#52).
+  // The 600 px photo's URL (from Supabase's CDN); null for a Recipe without a photo.
   photo: string | null
   makes: string
   time: string

@@ -16,6 +16,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from recipes_api.db import Database
+from recipes_api.photos import PhotoStore
 from recipes_api.recipe_view import _range, fraction_text
 from recipes_api.working_copy import Conn
 
@@ -60,7 +61,7 @@ def published_cards(conn: Conn) -> list[dict[str, Any]]:
     """Every published Recipe's card, newest first."""
     rows = conn.execute(
         "select c.id, r.slug, c.title, s.yield_min, s.yield_max, c.yield_unit, c.yield_unit_plural,"
-        " cat.name"
+        " cat.name, c.photo_small"
         " from recipes r"
         " join recipe_contents c on c.recipe_id = r.id and c.role = 'live'"
         " left join recipe_scales s on s.content_id = c.id and s.factor = 1"
@@ -79,13 +80,13 @@ def published_cards(conn: Conn) -> list[dict[str, Any]]:
         {
             "slug": slug,
             "title": title,
-            # The photo arrives with #52.
-            "photo": None,
+            # The 600 px file's name, or None; the route makes it a URL (photos.py).
+            "photo": photo,
             "makes": _makes(lo, hi, unit, plural),
             "time": times_text(times.get(content_id, [])),
             "category": category,
         }
-        for content_id, slug, title, lo, hi, unit, plural, category in rows
+        for content_id, slug, title, lo, hi, unit, plural, category, photo in rows
     ]
 
 
@@ -101,4 +102,8 @@ def published_recipes(request: Request) -> JSONResponse:
         return JSONResponse(
             {"detail": "Can't reach the database. Try again shortly."}, 503, headers={"Cache-Control": "no-store"}
         )
+    # The browser loads card photos straight from Supabase's CDN (spec §9).
+    store: PhotoStore = request.app.state.photo_store
+    for card in cards:
+        card["photo"] = store.public_url(card["photo"]) if card["photo"] else None
     return JSONResponse({"recipes": cards}, headers={"Cache-Control": "no-store"})
