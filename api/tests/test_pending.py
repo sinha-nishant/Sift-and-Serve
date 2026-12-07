@@ -4,6 +4,7 @@ Revisions first and saves a Milestone when the Recipe changed; "Discard" drops t
 recipes-dev's database in a rolled-back transaction, the Author's check overridden, fake AI."""
 
 import itertools
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +29,7 @@ from recipes_api.processing import Processing
 from recipes_api.publish import (
     PublishRefused,
     _canonical,
+    _list_id,
     publish,
     revision_problems,
     snapshot,
@@ -435,6 +437,34 @@ def test_a_new_photo_is_a_pending_change_until_published(conn: Conn) -> None:
     assert live_photo(conn, recipe_id) == {"large": "new-1600.webp", "small": "new-600.webp"}
     photos = [m[2]["photo"]["large"] for m in milestones(conn, recipe_id)]
     assert photos == ["old-1600.webp", "new-1600.webp"]  # each Milestone keeps its own photo
+
+
+class NameTakenMeanwhile:
+    """The connection, except that just after Publish looks a list name up (and doesn't find
+    it), a rename or another Publish takes that name, in another case."""
+
+    def __init__(self, conn: Conn, table: str, taken: str) -> None:
+        self.conn, self.table, self.taken, self.done = conn, table, taken, False
+
+    def execute(self, sql: str, params: Any = None) -> Any:
+        result = self.conn.execute(sql, params)
+        if not self.done and sql.startswith(f"select id from {self.table} where lower(name)"):
+            self.done = True
+            self.conn.execute(f"insert into {self.table} (name) values (%s)", (self.taken,))
+            return self.conn.execute("select 1 where false")
+        return result
+
+
+def test_publish_takes_a_list_name_another_change_added_meanwhile(conn: Conn) -> None:
+    name = f"Race category {uuid.uuid4().hex[:8]}"
+    racing: Any = NameTakenMeanwhile(conn, "categories", name.upper())
+
+    category_id = _list_id(racing, "categories", name, {})
+
+    row = conn.execute("select name from categories where id = %s", (category_id,)).fetchone()
+    assert row is not None and row[0] == name.upper()  # no clash, no second Category
+    count = conn.execute("select count(*) from categories where lower(name) = lower(%s)", (name,)).fetchone()
+    assert count is not None and count[0] == 1
 
 
 def test_changes_discarded_while_rewriting_leave_nothing_to_attend_to(conn: Conn) -> None:

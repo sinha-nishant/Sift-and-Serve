@@ -127,23 +127,27 @@ def blockers(
 
 def _list_id(conn: Conn, table: str, name: str, extra: dict[str, Any]) -> int:
     """The id of `name` on the Category or Equipment list (case doesn't matter), adding it if
-    it isn't there."""
-    found = conn.execute(
-        f"select id from {table} where lower(name) = lower(%s)",  # noqa: S608 (our own name)
-        (name,),
-    ).fetchone()
-    if found is not None:
-        existing: int = found[0]
-        return existing
+    it isn't there. Safe against a rename or another Publish taking the name in between: the
+    insert yields to the unique name (`lower(name)`), and the name is looked up again."""
     columns = ", ".join(["name", *extra])
     marks = ", ".join(["%s"] * (1 + len(extra)))
-    row = conn.execute(
-        f"insert into {table} ({columns}) values ({marks}) returning id",  # noqa: S608
-        (name, *extra.values()),
-    ).fetchone()
-    assert row is not None
-    added: int = row[0]
-    return added
+    while True:
+        found = conn.execute(
+            f"select id from {table} where lower(name) = lower(%s)",  # noqa: S608 (our own name)
+            (name,),
+        ).fetchone()
+        if found is not None:
+            existing: int = found[0]
+            return existing
+        row = conn.execute(
+            f"insert into {table} ({columns}) values ({marks})"  # noqa: S608
+            " on conflict ((lower(name))) do nothing returning id",
+            (name, *extra.values()),
+        ).fetchone()
+        if row is not None:
+            added: int = row[0]
+            return added
+        # Taken meanwhile: the next look finds it (unless renamed away again, then try again).
 
 
 def _add_proposed_items(conn: Conn, content_id: int) -> None:
