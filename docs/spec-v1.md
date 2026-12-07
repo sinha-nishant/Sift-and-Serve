@@ -332,7 +332,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 FastAPI serves `index.html` for recipe paths with these filled in:
 - **Title:** for example "Pão de Queijo · Recipes · Nishant Sinha".
 - **Description:** the headnote, or the first line when there's no headnote.
-- **Open Graph and Twitter tags:** the 1600 px photo, or a fixed site image.
+- **Open Graph and Twitter tags:** the 1600 px photo when the Recipe has one; otherwise no image tag (no fixed site image for now, deferred).
 - **schema.org `Recipe` JSON-LD**, from the Hobbyist version.
 - **Canonical URL:** `https://www.sinhanishant.com/recipes/<slug>`.
 
