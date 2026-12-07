@@ -1,8 +1,9 @@
-"""Processing's progress text, saved as one batch every 5 s (spec §6, Running and progress).
+"""Processing's progress text, saved once every 5 s (spec §6, Running and progress).
 
-While Haiku thinks, its summarized thinking lines are collected and saved together, one combined
-batch per interval. Once the JSON starts arriving, the progress shows counts in schema order:
-ingredients, links (References), steps. The browser checks every 5 s and shows the latest batch.
+While Haiku thinks, its summarized thinking is collected, and each interval saves only the
+latest finished sentence, cut to about MAX_CHARS at a word boundary. Once the JSON starts
+arriving, the progress shows counts in schema order: ingredients, links (References), steps.
+The browser checks every 5 s and shows the latest save.
 
 `ProgressBatcher` is fed the stream's deltas and calls `save(text)` at most once per interval
 (and once more on `flush()` at the end). A save happens even when no new thinking arrived, so
@@ -18,6 +19,8 @@ from collections.abc import Callable
 from recipes_api.ai import UNAVAILABLE
 
 INTERVAL_SECONDS = 5.0
+# The longest thinking sentence shown, "…" included.
+MAX_CHARS = 120
 
 _INGREDIENT = re.compile(r'"item_plural"')
 _REFERENCE = re.compile(r'"convection"')
@@ -93,13 +96,30 @@ class ProgressBatcher:
             pending = "".join(self._pending)
             # Mid-call, a batch ends at the last finished sentence; the rest waits for the next.
             cut = len(pending) if whole else _last_sentence_end(pending)
-            if batch := " ".join(pending[:cut].split()):
-                self.text = batch
+            if sentence := latest_sentence(pending[:cut]):
+                self.text = sentence
             self._pending = [pending[cut:]] if pending[cut:] else []
         self._last_save = self._clock()
         self._save(self.text)
 
 
+_SENTENCE_END = re.compile(r"[.!?…](?=\s|$)|\n")
+
+
 def _last_sentence_end(text: str) -> int:
-    ends = [m.end() for m in re.finditer(r"[.!?…](?=\s|$)|\n", text)]
+    ends = [m.end() for m in _SENTENCE_END.finditer(text)]
     return ends[-1] if ends else 0
+
+
+def latest_sentence(text: str) -> str:
+    """The last non-blank sentence of `text`, whitespace collapsed, and cut at a word boundary
+    with "…" when it is longer than MAX_CHARS."""
+    starts = [0, *(m.end() for m in _SENTENCE_END.finditer(text))]
+    sentences = (" ".join(text[a:b].split()) for a, b in zip(starts, [*starts[1:], len(text)]))
+    sentence = next((s for s in reversed(list(sentences)) if s), "")
+    if len(sentence) <= MAX_CHARS:
+        return sentence
+    head = sentence[: MAX_CHARS - 1]
+    if sentence[MAX_CHARS - 1] != " " and " " in head:
+        head = head.rsplit(" ", 1)[0]
+    return head.rstrip(" ,;:") + "…"

@@ -219,9 +219,9 @@ def test_progress_shows_thinking_then_counts_in_schema_order() -> None:
 
     parse_recipe(ai, source("pao-de-queijo"), [], ProgressBatcher(saved.append, clock=clock))
 
-    # One save per 5 s: the thinking batches, then counts as the JSON arrives.
-    assert saved[0] == "Thought number 1. Thought number 2. Thought number 3. Thought number 4. Thought number 5."
-    assert saved[1] == "Thought number 6. Thought number 7. Thought number 8. Thought number 9. Thought number 10."
+    # One save per 5 s: the latest thinking sentence, then counts as the JSON arrives.
+    assert saved[0] == "Thought number 5."
+    assert saved[1] == "Thought number 10."
     counts = [s for s in saved if s.startswith("Ingredients")]
     assert counts, saved
     assert counts[-1] == "Ingredients: 11 · Links: 18 · Steps: 8"
@@ -250,7 +250,7 @@ def test_the_background_task_goes_waiting_running_done_and_stores_the_draft(conn
     assert waiting.state == "waiting"
     assert {state for state, _ in seen} == {"running"}
     progress = list(dict.fromkeys(p for _, p in seen if p))
-    assert progress[0] == "Reading the recipe. Listing the ingredients."
+    assert progress[0] == "Listing the ingredients."
     assert progress[-1].startswith("Ingredients: 11 · Links:")
     assert done.state == "done" and done.error is None
     assert done.progress == "Ingredients: 11 · Links: 18 · Steps: 8"

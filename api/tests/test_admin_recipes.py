@@ -2,6 +2,7 @@
 recipes-dev's database in a rolled-back transaction, a fake AI, the Author's check overridden
 (test_auth.py covers the check itself)."""
 
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,8 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
     assert waiting["recipe"]["state"] == "draft"
     assert waiting["processing"]["state"] == "waiting"
     assert waiting["processing"]["estimate_seconds"] == 60
+    # The page's clock ticks from the run's start; a waiting stage hasn't started.
+    assert waiting["processing"]["started_at"] is None
     assert waiting["working_copy"] is None
     assert waiting["weight_lookups"] is None  # queued once Processing is done
 
@@ -64,6 +67,8 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
 
     assert done["processing"]["state"] == "done"
     assert done["processing"]["progress"] == "Ingredients: 11 · Links: 18 · Steps: 8"
+    started_at = datetime.fromisoformat(done["processing"]["started_at"])
+    assert started_at.tzinfo is not None
     assert done["recipe"]["title"] == "Pão de Queijo"
     assert done["recipe"]["slug"].startswith("pao-de-queijo")
     draft = done["working_copy"]

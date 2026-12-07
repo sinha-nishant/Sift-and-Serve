@@ -408,6 +408,9 @@ def stage_view(stage: Stage | None, now: datetime, estimate_seconds: int) -> dic
         "error_link": error_link(stage),
         # Every failed stage offers Retry (spec §6, Failures).
         "can_retry": stage.state == "failed",
+        # The run's start, so the page's clock ticks from it (with elapsed_seconds as the
+        # server's own count, which keeps a skewed browser clock out of it).
+        "started_at": None if stage.started_at is None else stage.started_at.isoformat(),
         "elapsed_seconds": _seconds(stage.started_at, stage.finished_at or now),
         "estimate_seconds": estimate_seconds,
     }

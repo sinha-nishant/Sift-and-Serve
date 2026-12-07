@@ -151,3 +151,14 @@ def test_the_prompt_asks_for_the_decided_rules() -> None:
     assert "added_words = exactly the words you added" in SYSTEM_PROMPT
     assert "{r5} earlier" in SYSTEM_PROMPT  # the whole duration phrase, article included
     assert "{{" not in SYSTEM_PROMPT
+    # A prep word for an action a Step performs is dropped; otherwise it stays (spec §4).
+    assert "a Step that grates the cheeses" in SYSTEM_PROMPT
+    assert "Never drop Author text." not in SYSTEM_PROMPT  # it now has that one exception
+
+
+def test_the_sample_parse_drops_a_prep_word_only_when_a_step_does_it() -> None:
+    # Pão de Queijo's Step 2 grates the cheeses; no Step minces the garlic.
+    lines = {line["item"]: line for g in parsed("pao-de-queijo")["groups"] for line in g["lines"]}
+    assert lines["Parmesan cheese"]["prep_note"] == ""
+    assert lines["Low-moisture mozzarella cheese"]["prep_note"] == ""
+    assert lines["Garlic"]["prep_note"].startswith("minced")

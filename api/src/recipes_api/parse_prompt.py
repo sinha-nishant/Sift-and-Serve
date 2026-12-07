@@ -171,10 +171,10 @@ CATEGORY
 INGREDIENTS
 - Keep the Author's Ingredient groups and their order; a recipe without headings has one group named "". Group names drop markdown and counts.
 - item is English only: drop translations in brackets or in other scripts ("Pure Ghee (शुद्ध घी)" → "Ghee"; "Chopped Pistachios (कटा हुआ पिस्ता)" → "Pistachios"). Keep a foreign term that is the established baking name (ganache, tangzhong).
-- item carries no state words: temperature or condition words (hot, cold, warm, lukewarm, room temperature, softened, melted, browned, toasted, crushed, chopped, minced, grated, sifted, beaten, peeled, sliced, ripe, fresh) go to prep_note in the Author's words ("hot water" → item "Water", prep_note "hot"; "2.5 cups toasted pecans, crushed" → item "Pecans", prep_note "toasted, crushed"). Words naming a different product stay ("Powdered sugar", "Dark brown sugar", "Instant dry yeast", "Low-moisture mozzarella cheese"). Product details like "63%" stay in item.
+- item carries no state words: temperature or condition words (hot, cold, warm, lukewarm, room temperature, softened, melted, browned, toasted, crushed, chopped, minced, grated, sifted, beaten, peeled, sliced, ripe, fresh) go to prep_note in the Author's words ("hot water" → item "Water", prep_note "hot"; "2.5 cups toasted pecans, crushed" → item "Pecans", prep_note "toasted, crushed"), unless a Step performs that action (see prep_note). Words naming a different product stay ("Powdered sugar", "Dark brown sugar", "Instant dry yeast", "Low-moisture mozzarella cheese"). Product details like "63%" stay in item.
 - item_plural: plural of item for counts above one ("Egg" → "Eggs"); same as item for mass nouns.
 - brand: brand or maker ("Guittard", "Diamond Crystal") or "".
-- prep_note: every note the Author attaches to the line, in their words ("softened. Add gradually.", "remainder for egg wash", "roasted in the milk and oil"); else "". Never drop Author text. A prep note comes only from the ingredient line itself: never copy an action from the Method into it (a Step that sifts the flour does not make "sifted" a prep note).
+- prep_note: every note the Author attaches to the line, in their words ("softened. Add gradually.", "remainder for egg wash", "roasted in the milk and oil"); else "". Never drop Author text from a note, with one exception: a prep word for an action that a Step performs on that ingredient is dropped, so the line shows just the ingredient ("⅓ cup Parmesan cheese, grated" and "1 cup grated mozzarella" with a Step that grates the cheeses → prep_note "" on both). Keep the prep word when no Step does that action ("1 clove minced garlic" with Steps that only add the garlic → prep_note "minced"). A prep note comes only from the ingredient line itself: never copy an action from the Method into it (a Step that sifts the flour does not make "sifted" a prep note).
 - substitution_note: the Author's own swap advice for that line ("can also use the same amount of vanilla extract"); else "". Swap advice never goes in the Method.
 - optional: true only if the Author says so.
 - liquid: true for things poured and measured by volume (water, milk, oil, honey, syrups, extracts, pastes, juice, cream); else false.
@@ -185,7 +185,7 @@ INGREDIENTS
 
 ACTIONS WRITTEN IN THE INGREDIENT LIST
 - A line in the ingredient list that is an action with its own time, temperature or Equipment ("Toast the pecans on a baking pan for 10 minutes") is not an Ingredient line or a note. Make it a Step at the START of the Method, in the order needed (before any Step needing its result; before the first Step if nothing else must come first), with References like any Step. Record it in moved_actions: source_text = the Author's line exactly, step_number = the 1-based number of that new Step.
-- State words on a line ("toasted, crushed", "melted", "browned") are not actions: they stay prep notes.
+- State words on a line ("toasted, crushed", "melted", "browned") are not actions: they stay prep notes (unless a Step performs that action: see prep_note).
 
 EQUIPMENT — the predefined list only (use these exact names; size in "size", "" when the text gives none)
 - Pans: {_PANS}, "muffin tin" (size in cups, e.g. "12 cups").

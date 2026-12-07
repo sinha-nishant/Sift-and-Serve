@@ -89,7 +89,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
 - **Working copy:** one per Recipe that holds what isn't live: the whole content of a draft Recipe, or the pending changes of a published or unpublished one. Each Publishing stage has a state row:
   - `waiting | running | done | failed`
   - started and last-progress times
-  - the latest progress text batch
+  - the latest progress text
 - **Milestones:** `recipe_milestones` saves a full copy of the Recipe at each Publish that changed it (unpublishing and republishing alone saves none), with a number and date. That covers all levels, scales, overrides, Equipment, the photo reference and the Category, stored by id, so a renamed Category shows its new name and a restore never undoes a rename.
 - **No deletes.** Recipes are only unpublished or archived. Removal, if ever needed, is a manual database job.
 
@@ -189,9 +189,9 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 **Running and progress:**
 - A publish runs as **one background task in FastAPI**, so it keeps going when the tab closes.
-- FastAPI streams the parse and saves Haiku's summarized progress lines to the Publishing stage row as **one combined batch every 5 s**.
+- FastAPI streams the parse and, **every 5 s**, saves the latest finished sentence of Haiku's summarized thinking (at most about 120 characters, cut at a word) to the Publishing stage row.
 - Once the JSON starts arriving, the progress shows counts in schema order: ingredients, links, steps.
-- The browser checks the working copy **every 5 s** and shows each stage's state: waiting, running with an estimate, done, or needs attention.
+- The browser checks the working copy **every 5 s** and shows each stage's state: waiting, running with an estimate, done, or needs attention. While a stage waits or runs it shows a spinner (not animated under reduced motion), and its seconds clock ticks every second on the client from the stage's start time.
 - **One working copy, many devices:** the last save wins. If the 5 s check sees it was changed on another device, it shows "Changed on another device — reload". No merging.
 
 **Review: what the Author can edit:**
