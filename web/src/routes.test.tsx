@@ -23,23 +23,6 @@ test('the app lives under /recipes', () => {
   expect(BASE_PATH).toBe('/recipes')
 })
 
-test('/recipes shows the API health response', async () => {
-  const fetch = stubFetch(Promise.resolve(Response.json({ status: 'ok' })))
-
-  renderAt('/recipes')
-
-  expect(await screen.findByText('API health: ok')).toBeInTheDocument()
-  expect(fetch).toHaveBeenCalledWith('/recipes/api/health', expect.anything())
-})
-
-test('/recipes says so when the API is unreachable', async () => {
-  stubFetch(Promise.resolve(new Response('Bad Gateway', { status: 502 })))
-
-  renderAt('/recipes')
-
-  expect(await screen.findByText('API health: unreachable (HTTP 502)')).toBeInTheDocument()
-})
-
 test('an unknown /recipes path shows a not-found page linking home', async () => {
   stubFetch(new Promise(() => {}))
 
@@ -50,7 +33,7 @@ test('an unknown /recipes path shows a not-found page linking home', async () =>
 })
 
 test.each(['/recipes', '/recipes/no/such/page'])('%s never links to the Admin area', async (path) => {
-  stubFetch(Promise.resolve(Response.json({ status: 'ok' })))
+  stubFetch(Promise.resolve(Response.json({ recipes: [] })))
 
   renderAt(path)
 

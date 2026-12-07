@@ -1,0 +1,121 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, expect, test, vi } from 'vitest'
+import { BASE_PATH } from '../basePath'
+import { routes } from '../routes'
+import type { RecipeCard } from './home'
+
+// Newest first, as FastAPI sends them.
+const CARDS: RecipeCard[] = [
+  {
+    slug: 'pao-de-queijo',
+    title: 'Pão de Queijo',
+    photo: null,
+    makes: '30 pieces',
+    time: 'About 4 hr (1 hr 15 min active)',
+    category: 'Breads',
+  },
+  {
+    slug: 'brownies',
+    title: 'Fudgy Brownies',
+    photo: '/photos/brownies-600.webp',
+    makes: '16 brownies',
+    time: 'About 1 hr',
+    category: 'Bars & brownies',
+  },
+  {
+    slug: 'focaccia',
+    title: 'Rosemary Focaccia',
+    photo: null,
+    makes: '12 pieces',
+    time: '',
+    category: 'Breads',
+  },
+]
+
+function renderHome(body: unknown, status = 200) {
+  const fetch = vi.fn(() => Promise.resolve(Response.json(body, { status })))
+  vi.stubGlobal('fetch', fetch)
+  const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes'] })
+  render(<RouterProvider router={router} />)
+  return fetch
+}
+
+const titles = () =>
+  within(screen.getByRole('list', { name: 'Recipes' }))
+    .getAllByRole('heading')
+    .map((h) => h.textContent)
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+test('the home page shows a card for each published Recipe, newest first', async () => {
+  const fetch = renderHome({ recipes: CARDS })
+
+  expect(await screen.findByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
+  expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes', expect.anything())
+  expect(titles()).toEqual(['Pão de Queijo', 'Fudgy Brownies', 'Rosemary Focaccia'])
+  const card = screen.getByRole('link', { name: /Pão de Queijo/ })
+  expect(card).toHaveAttribute('href', '/recipes/pao-de-queijo')
+  expect(within(card).getByText('Makes 30 pieces')).toBeInTheDocument()
+  expect(within(card).getByText('About 4 hr (1 hr 15 min active)')).toBeInTheDocument()
+})
+
+test('a card with a photo shows it; one without shows a coloured block with its title', async () => {
+  renderHome({ recipes: CARDS })
+
+  const withPhoto = await screen.findByRole('link', { name: /Fudgy Brownies/ })
+  expect(within(withPhoto).getByRole('presentation')).toHaveAttribute('src', '/photos/brownies-600.webp')
+  const without = screen.getByRole('link', { name: /Pão de Queijo/ })
+  expect(within(without).queryByRole('presentation')).toBeNull()
+  expect(within(without).getAllByText('Pão de Queijo')).toHaveLength(2)
+})
+
+test('A–Z sorts by title, ignoring accents, and Newest goes back', async () => {
+  renderHome({ recipes: CARDS })
+  await screen.findByRole('heading', { name: 'Pão de Queijo' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'A–Z' }))
+  expect(titles()).toEqual(['Fudgy Brownies', 'Pão de Queijo', 'Rosemary Focaccia'])
+  expect(screen.getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Newest' }))
+  expect(titles()).toEqual(['Pão de Queijo', 'Fudgy Brownies', 'Rosemary Focaccia'])
+})
+
+test('Category chips filter the grid; only Categories with a Recipe get one', async () => {
+  renderHome({ recipes: CARDS })
+  await screen.findByRole('heading', { name: 'Pão de Queijo' })
+
+  const chips = within(screen.getByRole('group', { name: 'Categories' })).getAllByRole('button')
+  expect(chips.map((c) => c.textContent)).toEqual(['All 3', 'Bars & brownies 1', 'Breads 2'])
+
+  fireEvent.click(screen.getByRole('button', { name: /^Breads/ }))
+  expect(titles()).toEqual(['Pão de Queijo', 'Rosemary Focaccia'])
+  expect(screen.getByRole('button', { name: /^Breads/ })).toHaveAttribute('aria-pressed', 'true')
+
+  fireEvent.click(screen.getByRole('button', { name: /^All/ }))
+  expect(titles()).toHaveLength(3)
+})
+
+test('there is no search', async () => {
+  renderHome({ recipes: CARDS })
+  await screen.findByRole('heading', { name: 'Pão de Queijo' })
+
+  expect(screen.queryByRole('searchbox')).toBeNull()
+  expect(screen.queryByRole('textbox')).toBeNull()
+})
+
+test('with nothing published, the page says so', async () => {
+  renderHome({ recipes: [] })
+
+  expect(await screen.findByText('No recipes yet')).toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Categories' })).toBeNull()
+})
+
+test('when the list can’t be loaded, the page says so', async () => {
+  renderHome({ detail: 'down' }, 503)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Recipes couldn’t be loaded')
+})

@@ -32,6 +32,7 @@ from recipes_api.admin import admin
 from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, OpenRouterClient
 from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
+from recipes_api.home import home
 from recipes_api.processing import Processing
 from recipes_api.rate_limit import Limits, ReaderLimit
 from recipes_api.reader import reader_recipe
@@ -166,6 +167,7 @@ def create_app(
     app.add_middleware(ReaderLimit, limit=limits.reader)
 
     app.include_router(admin, prefix="/recipes/api/admin")
+    app.include_router(home, prefix="/recipes/api")
     app.include_router(api, prefix="/recipes/api")
     app.include_router(acme_challenge_router(acme_webroot))
 
