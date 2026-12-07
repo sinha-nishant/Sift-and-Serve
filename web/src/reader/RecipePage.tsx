@@ -129,14 +129,16 @@ type RecipeProps = {
 function Recipe({ recipe, choices, busy, switchFailed, choose }: RecipeProps) {
   return (
     <article aria-busy={busy} className="mx-auto max-w-2xl px-5 pb-24">
-      {/* The photo arrives with #52; until then, its area. */}
-      <div
-        role="img"
-        aria-label="Recipe photo"
-        className="-mx-5 grid aspect-[4/3] place-items-center bg-[radial-gradient(circle_at_30%_30%,#6b4a3c,#2b1a15)] text-sm text-flour/70 sm:mx-0 sm:mt-6 sm:rounded-2xl"
-      >
-        {recipe.photo ? null : 'Photo coming soon'}
-      </div>
+      {/* The 1600 px photo, straight from Supabase's CDN (spec §9), whole: never cropped. A
+          Recipe without one starts at its title. */}
+      {recipe.photo && (
+        <img
+          src={recipe.photo.large}
+          alt={recipe.title}
+          fetchPriority="high"
+          className="-mx-5 block max-h-[75vh] w-[calc(100%+2.5rem)] max-w-none bg-[#2b1a15] object-contain sm:mx-0 sm:mt-6 sm:w-full sm:rounded-2xl"
+        />
+      )}
 
       <header className="pt-6">
         <h1 className="font-display text-4xl leading-tight sm:text-5xl">{recipe.title}</h1>

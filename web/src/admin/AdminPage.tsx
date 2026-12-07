@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router'
+import { StorageUsed } from './StorageUsed'
 import { AdminFrame, buttonClass, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
 
@@ -32,6 +33,7 @@ export function AdminPage() {
               New recipe
             </Link>
           </p>
+          <StorageUsed supabase={author.supabase} />
           {signOutButton}
         </>
       )}

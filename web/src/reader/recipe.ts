@@ -41,7 +41,8 @@ export type ReaderRecipe = {
   title: string
   // Empty at Expert, where the Headnote is hidden.
   headnote: string
-  photo: string | null
+  // The 1600 px file for this page and the 600 px one for cards, as URLs; null without a photo.
+  photo: { large: string; small: string } | null
   makes: string
   pan: string | null
   equipment: string[]

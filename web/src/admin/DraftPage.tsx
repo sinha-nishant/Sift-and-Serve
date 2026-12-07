@@ -23,6 +23,7 @@ import {
   type StageClock,
 } from './drafts'
 import { CompareVersions } from './CompareVersions'
+import { PhotoStep } from './PhotoStep'
 import { ScalesStep } from './ScalesStep'
 import { PublishedStep, PublishStep, ReviewView } from './Review'
 import { errorMessage } from './signIn'
@@ -319,6 +320,12 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
       )}
       {draft.scales && (
         <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={show} />
+      )}
+      {draft.working_copy && draft.recipe.state === 'draft' && isFinished(draft) && (
+        <PhotoStep supabase={supabase} id={id} title={draft.recipe.title} editable />
+      )}
+      {draft.recipe.state === 'published' && (
+        <PhotoStep supabase={supabase} id={id} title={draft.recipe.title} editable={false} />
       )}
       {draft.recipe.state === 'published' && <PublishedStep slug={draft.recipe.slug} />}
       {draft.working_copy && draft.recipe.state === 'draft' && isFinished(draft) && (

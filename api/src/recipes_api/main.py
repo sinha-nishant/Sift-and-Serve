@@ -33,6 +33,8 @@ from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, OpenRouterClient
 from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
 from recipes_api.home import home
+from recipes_api.photo_api import photo_admin
+from recipes_api.photos import PhotoStore, SupabaseStorage, photo_urls
 from recipes_api.processing import Processing
 from recipes_api.rate_limit import Limits, ReaderLimit
 from recipes_api.reader import reader_recipe
@@ -93,6 +95,9 @@ def published_recipe(
         return JSONResponse({"detail": "Can't reach the database. Try again shortly."}, 503, headers={"Cache-Control": NO_STORE})
     if page is None:
         return JSONResponse({"detail": "No such recipe."}, 404, headers={"Cache-Control": NO_STORE})
+    # The browser loads the photo straight from Supabase's CDN (spec §9).
+    store: PhotoStore = request.app.state.photo_store
+    page["photo"] = photo_urls(store, page["photo"])
     return JSONResponse(page, headers={"Cache-Control": NO_STORE})
 
 
@@ -119,6 +124,7 @@ def create_app(
     site_dist: Path | None = None,
     revisions: Revisions | None = None,
     limits: Limits | None = None,
+    photo_store: PhotoStore | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -137,6 +143,8 @@ def create_app(
         auth = AdminAuth.from_env(os.environ)
     if limits is None:
         limits = Limits.default()
+    if photo_store is None:
+        photo_store = SupabaseStorage.from_env(os.environ)
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:
@@ -165,7 +173,10 @@ def create_app(
     app.state.limits = limits
     # Spec §12: the Reader API is limited per IP (rate_limit.py); Publishing in its route.
     app.add_middleware(ReaderLimit, limit=limits.reader)
+    app.state.photo_store = photo_store
 
+    # Before `admin`, whose catch-all answers unknown admin paths.
+    app.include_router(photo_admin, prefix="/recipes/api/admin")
     app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(home, prefix="/recipes/api")
     app.include_router(api, prefix="/recipes/api")

@@ -22,6 +22,7 @@ from typing import Any
 from psycopg.types.json import Jsonb
 
 from recipes_api.parse_checks import ParsedRecipe, review_issues
+from recipes_api.photos import live_photo
 from recipes_api.revision_checks import check_revision, failures
 from recipes_api.revision_store import LEVELS, Revision, hobbyist_hash, load_revisions
 from recipes_api.scales import load_overrides, load_scales, recompute_scales
@@ -169,8 +170,9 @@ def snapshot(conn: Conn, recipe_id: int) -> dict[str, Any]:
         },
         "scales": _plain({f: asdict(s) for f, s in load_scales(conn, recipe_id, LIVE).items()}),
         "overrides": _plain({f: asdict(o) for f, o in load_overrides(conn, recipe_id, LIVE).items()}),
-        # Photos are their own slice (#52); a Recipe can be published without one.
-        "photo": None,
+        # Both file names, or None: a Recipe can be published without a photo. Replaced photos'
+        # files are never deleted, so a Milestone's photo can always be shown again.
+        "photo": live_photo(conn, recipe_id),
     }
 
 

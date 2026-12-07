@@ -118,13 +118,28 @@ test('a Reader opens a published recipe at /recipes/<slug>', async () => {
   expect(screen.getByText('Dense and dark.')).toBeInTheDocument()
   expect(screen.getByText('16 brownies')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Jump to method' })).toHaveAttribute('href', '#method')
-  expect(screen.getByRole('img', { name: 'Recipe photo' })).toBeInTheDocument()
+  // No photo: the page starts at its title.
+  expect(screen.queryByRole('img')).not.toBeInTheDocument()
 
   const equipment = screen.getByRole('list', { name: 'Equipment' })
   expect(within(equipment).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
     '8×8 square pan',
     'parchment paper',
   ])
+})
+
+test('the recipe page shows the 1600 px photo, whole, from Supabase', async () => {
+  const photo = {
+    large: 'https://ref.supabase.co/storage/v1/object/public/photos/a-1600.webp',
+    small: 'https://ref.supabase.co/storage/v1/object/public/photos/a-600.webp',
+  }
+  stubFetch(Response.json({ ...BROWNIES, photo }))
+
+  renderAt('/recipes/brownies')
+
+  const img = await screen.findByRole('img', { name: 'Fudgy Brownies' })
+  expect(img).toHaveAttribute('src', photo.large)
+  expect(img).toHaveClass('object-contain')
 })
 
 test('ingredients are grouped, and a looked-up value links to its Source', async () => {

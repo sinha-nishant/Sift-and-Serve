@@ -23,6 +23,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe
+from recipes_api.photos import live_photo
 from recipes_api.recipe_view import (
     SCALE_LABELS,
     _as_measure,
@@ -390,7 +391,13 @@ def reader_recipe(
         if revision is None:
             return None
     page = recipe_page(recipe, scales[factor], slug, level=level, revision=revision, grams=grams)
-    return {**page, "scales": scale_choices(scales), "levels": written_levels(conn, recipe_id)}
+    return {
+        **page,
+        # The live photo's file names (`large`, `small`) or None; the route makes them URLs.
+        "photo": live_photo(conn, recipe_id),
+        "scales": scale_choices(scales),
+        "levels": written_levels(conn, recipe_id),
+    }
 
 
 def written_levels(conn: Conn, recipe_id: int) -> list[str]:
