@@ -215,14 +215,20 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - a Base pan without a size (unless the Recipe is marked No pan);
   - a step that puts anything in the oven while no Base pan is named;
   - an ingredient listed but never used in a step: "Peaches are listed but no step uses them", with "Remove from list" and "Edit steps". A line only partly used (leftover butter) is fine and not flagged.
+  - a parse check that would put a Recipe live that can't be rendered or scaled: bad ids, blank text, undefined placeholders, bad reference targets or values, repeated or bad measures, bad times, and a bad Base pan (one that isn't a pan, or isn't in the Recipe's Equipment).
+- No check is hidden: every failing parse check (§4.4) is in one of the three tiers.
 - **Check:**
   - equipment not on the list (with "Add to list")
   - an action moved from the ingredient list into the steps
   - words Processing added to a Step for a proposed Base pan
   - looked-up weights
   - an ingredient named without a reference: in the editor, plain words matching an ingredient's name are underlined with a one-click "Link". Never a Must fix, and never a reason to retry Processing.
-  - a check still failing after the retry
-- **FYI:** a Revision made stale by Hobbyist edits.
+  - a new item for the Equipment list proposed in Review (it joins the list at Publish)
+  - words Processing added for a proposed Base pan that are no longer in any Step
+  - every other parse check still failing (unused references, an article before a duration, stray digits, a non-standard pan size, a moved action's bad step, item names not clean, Markdown emphasis), and a Revision check still failing after the retry
+- **FYI:**
+  - a Revision made stale by Hobbyist edits
+  - a headnote that isn't word for word from the pasted recipe (the Author may write their own).
 
 **Scales step:** the computed ½× and 2× with per-scale overrides for pan, bake time and oven temperature.
 

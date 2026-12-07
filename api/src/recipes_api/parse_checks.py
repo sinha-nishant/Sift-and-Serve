@@ -5,12 +5,12 @@ the same shape read back from the Working copy (`working_copy.load_parsed`). Ids
 ("g1", "i3", "e2"); References are "rN", and texts hold `{rN}` placeholders.
 
 - `check_parse` is the gate after each Processing attempt. A failure is retried once with the
-  errors fed back; what still fails is a Check item. The `STRUCTURAL` ones also mean the result
-  can't be stored, so the stage fails.
+  errors fed back; what still fails is an Issues panel item in its `CHECK_TIERS` tier. The
+  `STRUCTURAL` ones also mean the result can't be stored, so the stage fails.
 - `unreferenced_names` (an ingredient named in a Step without a Reference) is a heuristic: a
   Check item only, never a retry and never a Must fix.
-- `review_issues` lists the Issues panel's Must fix and Check items for Review, each with where
-  it can be fixed.
+- `review_issues` lists the Issues panel's items for Review, each with where it can be fixed:
+  the ones from the Working copy itself, and every failing parse check. No check is hidden.
 """
 
 import re
@@ -66,6 +66,31 @@ STRUCTURAL = frozenset(
         "bad_times",
     }
 )
+
+Tier = Literal["must_fix", "check", "fyi"]
+
+# The Issues panel tier of each parse check (spec §6): Must fix where Publish would put a Recipe
+# live that can't be rendered or scaled, FYI for the Author's own headnote, Check for the rest.
+CHECK_TIERS: dict[str, Tier] = {
+    "bad_ids": "must_fix",
+    "blank_text": "must_fix",
+    "undefined_placeholders": "must_fix",
+    "unused_references": "check",
+    "bad_targets": "must_fix",
+    "bad_ref_values": "must_fix",
+    "article_before_duration": "check",
+    "stray_digits": "check",
+    "repeated_measure_kinds": "must_fix",
+    "bad_measures": "must_fix",
+    "headnote_not_exact": "fyi",
+    "equipment_name_not_in_list": "check",
+    "pan_size_not_standard": "check",
+    "bad_base_pan": "must_fix",
+    "moved_action_bad_step": "check",
+    "bad_times": "must_fix",
+    "item_names_not_clean": "check",
+    "markdown_emphasis": "check",
+}
 
 _DATA_DETECTOR_LINK = re.compile(r"\[([^\]]+)\]\(x-apple-data-detectors://[^)]*\)")
 
@@ -218,7 +243,9 @@ def check_parse(recipe: ParsedRecipe, source: str) -> dict[str, list[str]]:
     headnote = recipe["headnote"].strip()
     headnote_bad = [headnote[:120]] if headnote and headnote not in source else []
 
-    not_listed = [item["name"] for item in recipe["equipment"] if item["name"] not in EQUIPMENT_NAMES]
+    # A Working copy's Equipment says whether it is on the list (which grows at each Publish)
+    # and its type; a Processing result is checked against the list Processing was given.
+    not_listed = [item["name"] for item in recipe["equipment"] if not _listed(item)]
     bad_sizes = [
         f"{item['name']} {item['size']!r}"
         for item in recipe["equipment"]
@@ -231,7 +258,7 @@ def check_parse(recipe: ParsedRecipe, source: str) -> dict[str, list[str]]:
         pan = equipment.get(base["equipment_id"])
         if pan is None:
             bad_base.append(f"{base['equipment_id']} isn't in the Equipment list")
-        elif pan["name"] not in PAN_SIZES and pan["name"] != "muffin tin":
+        elif not _is_pan(pan):
             bad_base.append(f"{pan['name']} isn't a pan")
     elif base["added_words"]:
         bad_base.append("a proposal without a pan")
@@ -283,6 +310,21 @@ def check_parse(recipe: ParsedRecipe, source: str) -> dict[str, list[str]]:
         "item_names_not_clean": unclean,
         "markdown_emphasis": emphasis,
     }
+
+
+def _listed(item: dict[str, Any]) -> bool:
+    return not item["new"] if "new" in item else item["name"] in EQUIPMENT_NAMES
+
+
+def _is_pan(item: dict[str, Any]) -> bool:
+    if "type" in item:
+        return item["type"] in ("shaped_pan", "counted")
+    return item["name"] in PAN_SIZES or item["name"] == "muffin tin"
+
+
+def live_checks(recipe: ParsedRecipe) -> dict[str, list[str]]:
+    """The parse checks failing on a Working copy as it is now (against its `pasted_text`)."""
+    return failures(check_parse(recipe, recipe.get("pasted_text") or ""))
 
 
 def failures(checks: dict[str, list[str]]) -> dict[str, list[str]]:
@@ -376,9 +418,6 @@ def _first_uses(recipe: ParsedRecipe) -> dict[str, tuple[int, int]]:
     return first
 
 
-Tier = Literal["must_fix", "check", "fyi"]
-
-
 @dataclass(frozen=True)
 class Issue:
     """One item in Review's Issues panel (spec §6). Must fix blocks Publish; Check asks the
@@ -416,8 +455,48 @@ def line_target(recipe: ParsedRecipe, text: str) -> dict[str, Any] | None:
     return None
 
 
-def review_issues(recipe: ParsedRecipe) -> list[Issue]:
-    """The Issues panel's items that come from the Working copy itself, Must fix first."""
+def check_issues(recipe: ParsedRecipe, checks: dict[str, list[str]]) -> list[Issue]:
+    """Failing parse checks as Issues panel items in their `CHECK_TIERS` tier ("Stray digits:
+    step 3: Bake 20 minutes"), each linked to what its finding names first (a line, a note's
+    line, a Step, an Equipment item), else to the Steps."""
+
+    def target(name: str, found: str) -> dict[str, Any]:
+        if name == "headnote_not_exact" or found == "title":
+            return {"field": "basics"}
+        if name == "bad_base_pan":
+            return {"field": "base_pan"}
+        if name == "undefined_placeholders":
+            used = next((where for where, text in all_texts(recipe) if f"{{{found}}}" in text), "")
+            return step_target(used) or line_target(recipe, used) or {"field": "steps"}
+        if m :=re.fullmatch(r"line (i\d+) item", found):
+            return {"field": "line", "id": m[1]}
+        for e in recipe["equipment"]:
+            if found == e["name"] or found.startswith(f"{e['name']} "):
+                return {"field": "equipment", "id": e["id"]}
+        head = found.split(":", 1)[0]
+        return line_target(recipe, head) or step_target(head) or {"field": "steps"}
+
+    def issue(name: str, found: str) -> Issue:
+        tier = CHECK_TIERS.get(name, "check")
+        if name == "headnote_not_exact":
+            text = "The headnote isn't word for word from the pasted recipe"
+        elif name == "equipment_name_not_in_list":
+            text = f"New item for the Equipment list: {found} (it joins the list at Publish)"
+        elif name == "bad_base_pan":
+            text = f"Base pan: {found}"
+            # Words that left the Steps break nothing; the pan itself is what Scaling uses.
+            if found.startswith("the added words"):
+                tier = "check"
+        else:
+            text = f"{name.replace('_', ' ').capitalize()}: {found}"
+        return Issue(tier, text, target(name, found))
+
+    return [issue(name, found) for name, items in checks.items() for found in items]
+
+
+def review_issues(recipe: ParsedRecipe, checks: dict[str, list[str]] | None = None) -> list[Issue]:
+    """Every Issues panel item that comes from the Working copy itself, Must fix first: what
+    Review knows of it, then its failing parse checks (`checks`, else `live_checks`)."""
     refs = refs_by_id(recipe)
     equipment = {item["id"]: item for item in recipe["equipment"]}
     must: list[Issue] = []
@@ -471,10 +550,11 @@ def review_issues(recipe: ParsedRecipe) -> list[Issue]:
         text = f"Moved from the ingredient list to step {moved['step_number']:g}: “{moved['source_text']}”"
         check.append(Issue("check", text, {"field": "step", "number": int(moved["step_number"])}))
     added = recipe["base_pan"]["added_words"]
-    if pan is not None and added:
+    step = next((where for where, step_text in step_texts(recipe) if added and added in step_text), "")
+    # Words no longer in any Step are the bad_base_pan parse check's item instead.
+    if pan is not None and step:
         size = f" {pan['size']}" if pan["size"] else ""
         text = f"No pan was named, so Processing proposed the {pan['name']}{size} and added “{added}” to a Step"
-        step = next((where for where, step_text in step_texts(recipe) if added in step_text), "")
         check.append(Issue("check", text, step_target(step) or {"field": "base_pan"}))
     for found in unreferenced_names(recipe):
         where = found.split(":", 1)[0]
@@ -483,4 +563,5 @@ def review_issues(recipe: ParsedRecipe) -> list[Issue]:
     if recipe["category"]["is_new"]:
         text = f"New Category proposed: {recipe['category']['name']}"
         check.append(Issue("check", text, {"field": "category"}))
-    return must + check
+    failing = check_issues(recipe, live_checks(recipe) if checks is None else checks)
+    return [x for tier in ("must_fix", "check", "fyi") for x in [*must, *check, *failing] if x.tier == tier]

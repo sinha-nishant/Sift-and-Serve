@@ -7,6 +7,7 @@ import pytest
 from fakes import SOURCES, parsed, source
 
 from recipes_api.parse_checks import (
+    CHECK_TIERS,
     STRUCTURAL,
     check_parse,
     clean_pasted_text,
@@ -183,6 +184,73 @@ def test_an_oven_step_with_no_base_pan_must_be_fixed() -> None:
     [oven] = [x for x in review_issues(recipe) if "oven" in x.text]
     assert (oven.tier, oven.text) == ("must_fix", "Step 7 uses the oven, but no Base pan is named")
     assert oven.target == {"field": "base_pan"}
+
+
+# ---------- every parse check reaches the Issues panel (#75) ----------
+
+
+def test_every_parse_check_has_an_issues_panel_tier() -> None:
+    # No check is hidden: a new one must say which tier it shows in.
+    assert set(CHECK_TIERS) == set(check_parse(parsed("brownie"), ""))
+    assert CHECK_TIERS["headnote_not_exact"] == "fyi"
+    assert CHECK_TIERS["equipment_name_not_in_list"] == "check"
+    assert CHECK_TIERS["bad_base_pan"] == "must_fix"
+    assert CHECK_TIERS["stray_digits"] == "check"
+
+
+def working_copy() -> dict[str, Any]:
+    """The Brownie as Review reads it back: Equipment carries its type and whether it is new."""
+    recipe = brownie()
+    recipe["pasted_text"] = clean_pasted_text(source("brownie"))
+    types = {"square pan": "shaped_pan", "parchment paper": "other"}
+    for item in recipe["equipment"]:
+        item.update(type=types.get(item["name"], "other"), new=False)
+    return recipe
+
+
+def test_a_working_copy_checks_equipment_against_the_list_it_was_read_from() -> None:
+    recipe = working_copy()
+    # A pan the Author added to the list at an earlier Publish is listed, and is a pan.
+    recipe["equipment"][0]["name"] = "tart pan"
+    recipe["equipment"][0]["size"] = "10 inch"
+    assert found(recipe) == {}
+    # One proposed in Review joins the list only at Publish.
+    recipe["equipment"][1].update(name="bench scraper", new=True)
+    assert found(recipe) == {"equipment_name_not_in_list": ["bench scraper"]}
+
+
+def test_the_hidden_checks_show_in_their_tiers() -> None:
+    recipe = working_copy()
+    recipe["headnote"] = "Fudgy, and better the next day."
+    recipe["equipment"][1].update(name="bench scraper", new=True)
+    pan = recipe["equipment"][0]
+    pan["type"] = "other"  # the Base pan is no longer a pan
+    by_text = {x.text: x for x in review_issues(recipe)}
+
+    headnote = by_text["The headnote isn't word for word from the pasted recipe"]
+    assert (headnote.tier, headnote.target) == ("fyi", {"field": "basics"})
+    scraper = by_text["New item for the Equipment list: bench scraper (it joins the list at Publish)"]
+    assert (scraper.tier, scraper.target) == ("check", {"field": "equipment", "id": recipe["equipment"][1]["id"]})
+    base = by_text["Base pan: square pan isn't a pan"]
+    assert (base.tier, base.target) == ("must_fix", {"field": "base_pan"})
+
+
+def test_added_words_missing_from_the_steps_are_only_a_check() -> None:
+    recipe = copy.deepcopy(parsed("nankhatai"))
+    recipe["base_pan"]["added_words"] = "onto the {r17}"
+    issues = review_issues(recipe, found(recipe, "nankhatai"))
+    [words] = [x for x in issues if x.text.startswith("Base pan: the added words")]
+    assert (words.tier, words.target) == ("check", {"field": "base_pan"})
+    # Not also "… added “onto the {r17}” to a Step", which is no longer so.
+    assert not any(x.text.startswith("No pan was named") for x in issues)
+    assert not any(x.text.startswith("Base pan") for x in issues if x.tier == "must_fix")
+
+
+def test_a_failing_structural_check_blocks_publish() -> None:
+    recipe = working_copy()
+    recipe["method"][0]["text"] += " Then {r99}."
+    [undefined] = [x for x in review_issues(recipe) if x.text == "Undefined placeholders: r99"]
+    assert (undefined.tier, undefined.target) == ("must_fix", {"field": "step", "number": 1})
 
 
 def test_apple_data_detector_links_are_unwrapped() -> None:

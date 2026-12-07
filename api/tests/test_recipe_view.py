@@ -104,7 +104,13 @@ def test_a_failing_check_links_to_the_line_or_step_it_names() -> None:
             "pan_size_not_standard": ["square pan '7x7'"],
         },
     )
-    targets = {x["text"]: x["target"] for x in view["issues"]["check"]}
+    targets = {x["text"]: x["target"] for tier in view["issues"].values() for x in tier}
+    # A finding that leaves the Recipe unrenderable blocks Publish; the rest ask for a look.
+    assert issue_texts(view["issues"]["must_fix"])[-3:] == [
+        f"Bad measures: {egg['item']}: 0–0 g",
+        f"Blank text: line {egg['id']} item",
+        "Blank text: title",
+    ]
     egg_line = {"field": "line", "id": egg["id"]}
     assert targets[f"Bad measures: {egg['item']}: 0–0 g"] == egg_line
     assert targets["Unused references: r5"] == {"field": "steps"}

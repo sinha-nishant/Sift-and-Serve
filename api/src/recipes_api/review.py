@@ -4,10 +4,10 @@ Working copy, one small edit at a time.
 Each edit changes the normalized tables in place, so ids and References survive it. After it,
 the whole Working copy is read back and the parse checks that keep a Recipe renderable rerun:
 an edit that would leave a `{rN}` with no Reference, a blank Step or a bad Reference is refused
-(`ReviewError`) and the caller rolls it back. Everything else the checks find is shown as a
-Check item (`live_checks`). A saved edit moves the Working copy's `updated_at`, its `version`:
-the last save wins, and the draft page's 5 s check compares versions to say "Changed on
-another device — reload".
+(`ReviewError`) and the caller rolls it back. Everything the checks find is shown in the Issues
+panel, each in its tier (`parse_checks.live_checks`, `CHECK_TIERS`). A saved edit moves the
+Working copy's `updated_at`, its `version`: the last save wins, and the draft page's 5 s check
+compares versions to say "Changed on another device — reload".
 
 A new Category or a new Equipment item stays on the Working copy (`proposed_category`,
 `recipe_equipment.proposed_name`) and joins its list only at Publish.
@@ -19,7 +19,7 @@ Ingredient line, "g<id>" for a group, "r<N>" for a Reference; Steps go by their 
 import re
 from typing import Any
 
-from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, check_parse, failures
+from recipes_api.parse_checks import PLACEHOLDER, check_parse
 from recipes_api.recipes import get_recipe
 from recipes_api.scales import recompute_scales
 from recipes_api.working_copy import RESERVED_SLUGS, Conn, _one, free_slug, load_parsed
@@ -35,9 +35,6 @@ LEVEL_NAMES = {"hobbyist": "Hobbyist", "beginner": "Beginner", "expert": "Expert
 
 # Parse checks that an edit may not break: the Recipe couldn't be rendered or stored.
 BLOCKING = ("undefined_placeholders", "blank_text", "bad_targets", "bad_ref_values", "bad_ids")
-# Parse checks Review doesn't show: the Author's own headnote need not match the paste, and the
-# Equipment controls only offer the list (plus proposed items, which the checks don't know).
-NOT_SHOWN = frozenset({"headnote_not_exact", "equipment_name_not_in_list", "bad_base_pan"})
 
 
 class ReviewError(Exception):
@@ -66,12 +63,6 @@ def content_row(conn: Conn, recipe_id: int, *, lock: bool = False) -> tuple[int,
         (recipe_id,),
     ).fetchone()
     return None if row is None else (row[0], row[1].isoformat())
-
-
-def live_checks(recipe: ParsedRecipe) -> dict[str, list[str]]:
-    """The parse checks on the Working copy as it is now, as Review shows them."""
-    found = failures(check_parse(recipe, recipe.get("pasted_text") or ""))
-    return {name: items for name, items in found.items() if name not in NOT_SHOWN}
 
 
 def category_list(conn: Conn) -> list[dict[str, Any]]:

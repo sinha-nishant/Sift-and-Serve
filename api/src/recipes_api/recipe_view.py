@@ -16,11 +16,10 @@ from recipes_api.parse_checks import (
     PLACEHOLDER,
     Issue,
     ParsedRecipe,
-    line_target,
     lines_of,
+    live_checks,
     refs_by_id,
     review_issues,
-    step_target,
 )
 from recipes_api.parse_prompt import PAN_SIZES
 from recipes_api.recipes import get_recipe
@@ -29,7 +28,6 @@ from recipes_api.review import (
     content_row,
     equipment_list,
     linked_from,
-    live_checks,
 )
 from recipes_api.revision_checks import check_revision, failures
 from recipes_api.revision_store import LEVELS, Revision, hobbyist_hash, load_notes, load_revisions
@@ -231,29 +229,6 @@ def lookup_issues(recipe: ParsedRecipe, lookups_state: str | None) -> list[Issue
     return items
 
 
-def check_items(recipe: ParsedRecipe, checks: dict[str, list[str]]) -> list[Issue]:
-    """Failing parse checks as Check items ("Stray digits: step 3: Bake 20 minutes"), each
-    linked to what its finding names first (a line, a note's line, a Step, an Equipment item),
-    else to the Steps."""
-
-    def target(name: str, found: str) -> dict[str, Any]:
-        if name == "headnote_not_exact" or found == "title":
-            return {"field": "basics"}
-        if m := re.fullmatch(r"line (i\d+) item", found):
-            return {"field": "line", "id": m[1]}
-        for e in recipe["equipment"]:
-            if found == e["name"] or found.startswith(f"{e['name']} "):
-                return {"field": "equipment", "id": e["id"]}
-        head = found.split(":", 1)[0]
-        return line_target(recipe, head) or step_target(head) or {"field": "steps"}
-
-    return [
-        Issue("check", f"{name.replace('_', ' ').capitalize()}: {found}", target(name, found))
-        for name, items in checks.items()
-        for found in items
-    ]
-
-
 # The Issues panel's tiers, in the order it shows them (spec §6).
 TIERS = ("must_fix", "check", "fyi")
 
@@ -266,14 +241,13 @@ def working_copy_view(
     extra: Iterable[Issue] = (),
 ) -> dict[str, Any]:
     """The Working copy for Review. `checks` are the parse checks failing now
-    (`review.live_checks`), `linked` where each Equipment item is linked (`review.linked_from`),
-    `lookups_state` the weight lookups' stage state, and `extra` any other Issues panel items
+    (`parse_checks.live_checks`), each shown in its tier, `linked` where each Equipment item is
+    linked (`review.linked_from`), `lookups_state` the weight lookups' stage state, and `extra` any other Issues panel items
     (the Revisions' failing checks and stale marks).
     Ids ("e12", "i5", "g3", "r4") are what Review's edits name."""
     labels = reference_labels(recipe)
     issues = [
-        *review_issues(recipe),
-        *check_items(recipe, checks),
+        *review_issues(recipe, checks),
         *lookup_issues(recipe, lookups_state),
         *extra,
     ]

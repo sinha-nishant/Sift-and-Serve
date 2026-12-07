@@ -86,8 +86,9 @@ def test_the_basics_are_editable_and_the_yield_clears_its_must_fix(client: TestC
     assert draft["yield"] == "16 brownies"
     assert draft["yield_value"] == {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}
     assert "Missing yield" not in issue_texts(draft["issues"]["must_fix"])
-    # The Author's headnote need not match the paste.
-    assert not any("Headnote" in x for x in issue_texts(draft["issues"]["check"]))
+    # The Author's headnote need not match the paste: it is only an FYI.
+    assert issue_texts(draft["issues"]["fyi"]) == ["The headnote isn't word for word from the pasted recipe"]
+    assert not any("headnote" in x for tier in ("must_fix", "check") for x in issue_texts(draft["issues"][tier]))
     assert after["version"] != before["version"]
 
 
@@ -204,6 +205,9 @@ def test_a_new_item_for_the_list_stays_on_the_working_copy(conn: Conn, client: T
     item = equipment(added, name)
     assert (item["new"], item["type"], item["size"]) == (True, "shaped_pan", "10 inch")
     assert not conn.execute("select 1 from equipment where name = %s", (name,)).fetchone()
+    [proposed] = [x for x in added["working_copy"]["issues"]["check"] if name in x["text"]]
+    assert proposed["text"] == f"New item for the Equipment list: {name} (it joins the list at Publish)"
+    assert proposed["target"] == {"field": "equipment", "id": item["id"]}
 
     tool = edit(client, recipe_id, {"op": "add_equipment", "new": {"name": f"test bench scraper {recipe_id}", "type": "other"}})
     assert equipment(tool, f"test bench scraper {recipe_id}")["type"] == "other"
