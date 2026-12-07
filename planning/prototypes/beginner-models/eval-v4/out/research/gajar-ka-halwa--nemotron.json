@@ -1,0 +1,61 @@
+{
+ "notes": [
+  {
+   "point": "Use red (not orange) carrots and grate them coarsely on the large holes of a box grater; fine grating or a food processor turns the halwa into a mushy paste instead of giving it the desired strand‑like texture.",
+   "url": "https://recipe52.com/gajar-ka-halwa-recipe-khoya-pakistani",
+   "title": "Gajar Ka Halwa - Recipe52.com",
+   "kind": "mistake"
+  },
+  {
+   "point": "Before adding milk, melt the ghee and swirl it to coat the entire bottom and sides of the heavy‑bottomed pot; this fat layer prevents the milk solids from scorching during the long simmer.",
+   "url": "https://www.foodnetwork.com/recipes/food-network-kitchen/gajar-ka-halwa-9423066",
+   "title": "Gajar Ka Halwa Recipe | Food Network Kitchen | Food Network",
+   "kind": "technique"
+  },
+  {
+   "point": "Stir the milk almost constantly once it comes to a boil and keep scraping the sides; if you walk away, a skin forms and the milk catches and burns on the bottom.",
+   "url": "https://www.bbc.co.uk/food/recipes/gajjar_ka_halwa_85295",
+   "title": "Gajar ka halwa (carrot halwa) recipe - BBC Food",
+   "kind": "mistake"
+  },
+  {
+   "point": "Don’t add sugar until the milk has already reduced to a thick, oatmeal‑like consistency; adding it too early draws more water out of the carrots and prolongs cooking, increasing the risk of burning.",
+   "url": "https://recipe52.com/gajar-ka-halwa-recipe-khoya-pakistani",
+   "title": "Gajar Ka Halwa - Recipe52.com",
+   "kind": "mistake"
+  },
+  {
+   "point": "The halwa is done when the mixture becomes very thick, the ghee visibly separates and oozes out along the sides of the pan, and the mass pulls away cleanly when you stir it — this visual “ghee separation” is the traditional doneness cue.",
+   "url": "https://recipe52.com/gajar-ka-halwa-recipe-khoya-pakistani",
+   "title": "Gajar Ka Halwa - Recipe52.com",
+   "kind": "doneness_cue"
+  },
+  {
+   "point": "After adding the sugar, cook on low heat and stir steadily for 10–12 minutes until the halwa thickens again; taste and add a little more sugar only at this stage because carrot sweetness varies.",
+   "url": "https://www.foodnetwork.com/recipes/food-network-kitchen/gajar-ka-halwa-9423066",
+   "title": "Gajar Ka Halwa Recipe | Food Network Kitchen | Food Network",
+   "kind": "doneness_cue"
+  },
+  {
+   "point": "Toast the nuts in a separate spoonful of ghee until golden and fragrant, then set them aside; stirring them in at the very end keeps them crunchy instead of soggy.",
+   "url": "https://www.foodnetwork.com/recipes/food-network-kitchen/gajar-ka-halwa-9423066",
+   "title": "Gajar Ka Halwa Recipe | Food Network Kitchen | Food Network",
+   "kind": "technique"
+  },
+  {
+   "point": "If the halwa looks dry or stiff after cooling, reheat a portion with an extra teaspoon of ghee in a small skillet until it sizzles and turns slightly caramelised — this “bhunno” step restores the ideal glossy, spoonable texture.",
+   "url": "https://www.foodnetwork.com/recipes/food-network-kitchen/gajar-ka-halwa-9423066",
+   "title": "Gajar Ka Halwa Recipe | Food Network Kitchen | Food Network",
+   "kind": "technique"
+  },
+  {
+   "point": "Crush whole cardamom pods yourself (or use freshly ground powder) rather than old pre‑ground powder; the volatile oils fade quickly and fresh spice makes a noticeable aroma difference.",
+   "url": "https://cooking.nytimes.com/recipes/1019679-gajar-halwa-carrot-and-cardamom-pudding",
+   "title": "Gajar Halwa (Carrot and Cardamom Pudding) Recipe",
+   "kind": "technique"
+  }
+ ],
+ "notes_raw": 9,
+ "cost": 0.0113138,
+ "seconds": 8
+}

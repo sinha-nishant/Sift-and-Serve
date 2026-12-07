@@ -1,0 +1,36 @@
+{
+ "order": "nemotron-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Stir on low heat until fully combined” is the author's stopping point. “Continue stirring until … the ghee separates at the edges” changes it. The explanation “This fat layer prevents the milk solids from scorching” also leaves out the author's reason for using ghee for nuttiness.",
+    "No additions: “Coat the bottom and sides” extends the bottom-only instruction. “Scraping the sides,” waiting for ghee separation, and “If using whole pistachios, crush them lightly” add tasks the author did not give.",
+    "Style: “Wash and peel the red carrots” repeats the heading. More confusingly, “Pour in the whole milk once the pot is fully coated” is followed in the next step by “pour in the whole milk” again."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: Despite retaining “Once everything has combined, turn off the heat,” the preceding instruction says to keep cooking for “roughly 10–15 min” until the halwa “pulls away from the pot sides as one moist mass.” That replaces the author's stopping point with a different test.",
+    "No additions: “Grate around the pale, woody core and leave it out” discards part of the carrot. “Leave the lid off the whole time,” “Scrape the thick milk bits from the sides back in,” and “move it to a clean pan” introduce new directions, including a burnt-pan fix.",
+    "Style: The sentences are mostly plain, but step 6 is padded with competing finish instructions: “until the liquid is soaked up,” “pulls away from the pot sides,” and “stop while it still looks a little soft.”"
+   ],
+   "overall": 3
+  },
+  "better": "B",
+  "why": "B gives a beginner a useful visual distinction between a boil (“bubbles breaking all over the surface”) and a simmer (“small, lazy bubbles”), warns that milk can foam up, and tells the reader to pour the milk only once. It also keeps the author's explanation for the ghee. Neither rewrite is publishable as is: both tell the reader to keep cooking after the author says to stop."
+ },
+ "cost": 0.045274
+}

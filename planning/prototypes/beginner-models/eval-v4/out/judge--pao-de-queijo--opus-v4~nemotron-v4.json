@@ -1,0 +1,39 @@
+{
+ "order": "opus-v4~nemotron-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“No parchment? Grease the pan with a little oil” makes the author's parchment lining optional.",
+    "“Whisk the eggs” doesn't tell a beginner to beat them until the whites and yolks are blended. The explanation of scalding also describes the boil and pour, but not what the boiling liquid does to the starch.",
+    "“Use the coarsest side,” wait until the bowl is “just warm,” and “lightly oil your hands, or dip the scoop in water” prescribe procedures or fixes the author didn't give."
+   ],
+   "overall": 4
+  },
+  "B": {
+   "keeps": false,
+   "techniques": false,
+   "cues": false,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Grate the low-moisture mozzarella cheese and parmesan cheese” drops “to the amounts mentioned above.” “Grate the cheese yourself” also contradicts “Skip if already grated.”",
+    "“Whisk together ... until evenly distributed” omits setting the dry mix aside. “Stir the rest of the beaten egg” omits the author's instruction to stir briskly, and “Use the 1 tbsp scoop” turns an option into a requirement.",
+    "The scalding explanation is useful, but “Whisk the eggs” doesn't explain the motion or what the beaten eggs should look like.",
+    "“Deeply golden on the bottom” and “feel light when lifted” add doneness tests. The first could keep a beginner baking past the author's lightly golden target; the second gives no useful comparison.",
+    "“Over medium heat,” “heat the milk, oil, and garlic in the microwave,” “let the hot dough rest,” and “wet your hands” add procedures. The microwave exception is for melting, not boiling. “Hold a mound” adds a dough target, and “reheat leftovers in a hot oven or toaster oven” adds a step after serving.",
+    "Repeated “text:” and “substeps: []” interrupt the directions. Repeating “a deep golden underside” adds clutter as well as reinforcing the wrong target."
+   ],
+   "overall": 2
+  },
+  "better": "A",
+  "why": "A tells a beginner what a full boil looks like, when to stop stirring the starch, and how to judge the bake by time, pale-gold color, puffing, and a crisp top. It preserves the brisk egg stirring and optional scoop. Its main edit is to remove unrequested procedures; B also needs corrections to the baking target and presentation."
+ },
+ "cost": 0.045314
+}

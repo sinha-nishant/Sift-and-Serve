@@ -1,0 +1,36 @@
+{
+ "order": "nemotron-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Cover the dough” is weaker than “airtight.” The explanation about preventing spread also drops the author's point that the 10-minute rest makes the dough easier to handle.",
+    "“Pinch off pieces that feel roughly the same size” gives no reference for 30 g. Even pieces could all be much larger than the target.",
+    "“The edges are barely golden but the centers are still pale and soft” gives a visible cue, but narrows the author's “lightly golden” target to the edges.",
+    "“Add a very small amount of extra ghee” is an unrequested fix that changes the dough. “On medium speed ... for about a minute,” “Scrape the bowl sides once,” and “Leave a little space between balls” also add instructions.",
+    "The first step states the 7.5 g pistachio measure three times, and “Use powdered sugar (powdered sugar) only” is needlessly repetitive."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a step the author did not specify. “Don't open the oven door early” and “Handle them gently” also add handling instructions."
+   ],
+   "overall": 4
+  },
+  "better": "B",
+  "why": "B keeps the airtight rest and its purpose, the 30 g portions, and the lightly golden finish. “Start checking at the shorter time” tells a beginner when to look, and the colour cue tells them when to stop. Its extra instructions are minor compared with A's suggestion to change the dough by adding ghee."
+ },
+ "cost": 0.042264
+}

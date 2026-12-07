@@ -1,0 +1,157 @@
+{
+ "arm": "nemotron-v4",
+ "recipe": "nankhatai",
+ "notes": [
+  {
+   "point": "Use soft, semi-solid ghee (not melted) – melted fat makes cookies spread thin and greasy.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)",
+   "kind": "mistake"
+  },
+  {
+   "point": "Cream ghee and powdered sugar until light and fluffy; this aerates the dough for a tender, melt-in-the-mouth texture.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)",
+   "kind": "technique"
+  },
+  {
+   "point": "Use powdered (icing) sugar, not granulated – coarse sugar won’t dissolve and leaves a gritty texture.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)",
+   "kind": "mistake"
+  },
+  {
+   "point": "Don’t knead the dough – just mix until it comes together. Overworking develops gluten and makes cookies tough instead of crumbly.",
+   "url": "https://www.indianhealthyrecipes.com/nankhatai-recipe",
+   "title": "Nankhatai Recipe (Indian Cookies) - Swasthi's Recipes",
+   "kind": "technique"
+  },
+  {
+   "point": "Chill the dough at least 10 minutes (20–30 minutes is better). Cold ghee solidifies so the cookies hold their shape and don’t spread flat.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)",
+   "kind": "mistake"
+  },
+  {
+   "point": "If the dough feels dry or crumbly, add ghee 1 teaspoon at a time until it binds smoothly.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)",
+   "kind": "mistake"
+  },
+  {
+   "point": "Score a plus sign (or criss-cross) on each ball before baking – the cuts let the cookie expand evenly and create the classic cracked top.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)",
+   "kind": "technique"
+  },
+  {
+   "point": "Bake at 320 °F (160 °C) for 11–17 minutes until the edges are barely golden but the centers are still pale and soft – they firm up as they cool.",
+   "url": "https://www.indianhealthyrecipes.com/nankhatai-recipe",
+   "title": "Nankhatai Recipe (Indian Cookies) - Swasthi's Recipes",
+   "kind": "doneness_cue"
+  },
+  {
+   "point": "Cool cookies on the tray 10 minutes before moving to a rack – they are fragile when hot and will continue to set on the hot pan.",
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)",
+   "kind": "doneness_cue"
+  }
+ ],
+ "write_seconds": 41,
+ "cost": 0.031293600000000005,
+ "failed_checks": [
+  "long_sentences"
+ ],
+ "method": [
+  {
+   "text": "Set aside {r1}. Pulse those with {r3} and {r4} in the {r2} until the mixture is finely powdered.",
+   "substeps": [
+    "Measure {r1} and place them in a small bowl.",
+    "Put {r1}, {r3}, and {r4} into the {r2}. Pulse in short bursts until the nuts and spices are a fine powder. Pulsing means turning the machine on and off quickly so you don’t over-process."
+   ]
+  },
+  {
+   "text": "Add {r6} to a mixing bowl. Use the {r5} to beat it until smooth, light, and airy.",
+   "substeps": [
+    "Make sure the {r6} is soft and semi-solid, not melted. Melted fat will make the cookies spread thin and greasy.",
+    "Beat the {r6} on medium speed with the {r5} for about a minute until it looks fluffy and pale. This is called creaming: it traps air so the cookies turn out tender and melt-in-the-mouth."
+   ]
+  },
+  {
+   "text": "Add {r7}. Continue to mix until there are no lumps and the mixture is creamy.",
+   "substeps": [
+    "Use powdered sugar ({r7}) only; granulated sugar won’t dissolve and leaves a gritty texture.",
+    "Mix on low speed just until the sugar disappears. Scrape the bowl sides once."
+   ]
+  },
+  {
+   "text": "In a separate bowl, sift {r8} and {r9}. Add {r10} and whisk to combine.",
+   "substeps": [
+    "Sifting means passing dry ingredients through a fine sieve to aerate them and break up clumps. If you don’t have a sieve, whisk the flours and {r10} together vigorously in the bowl.",
+    "Whisk until the baking powder is evenly distributed."
+   ]
+  },
+  {
+   "text": "Add the pistachio-cardamom powder from the food processor to the flour mixture. Stir to combine.",
+   "substeps": [
+    "Use a spoon or spatula to mix until the green flecks are evenly scattered."
+   ]
+  },
+  {
+   "text": "Finely chop the remaining {r11}. Set aside.",
+   "substeps": [
+    "Use a sharp knife to chop the nuts into tiny pieces, about the size of rice grains. This topping will stick better when pressed on later."
+   ]
+  },
+  {
+   "text": "Preheat the oven to {r12}.",
+   "substeps": [
+    "Turn the oven on now so it reaches the target heat before the cookies go in. Don’t open the door until the oven signals it’s ready."
+   ]
+  },
+  {
+   "text": "Add the dry flour mixture to the bowl with the creamed {r6} and {r7}. Mix until a semi-soft dough forms.",
+   "substeps": [
+    "Mix on low speed or by hand just until the flour disappears. Stop as soon as the dough comes together — overmixing develops gluten and makes cookies tough instead of crumbly.",
+    "If the dough feels dry and won’t hold together, you can add a very small amount of extra ghee, but only a tiny bit at a time."
+   ]
+  },
+  {
+   "text": "Cover the dough and refrigerate for {r13}.",
+   "substeps": [
+    "Press plastic wrap or a lid directly on the dough surface so it doesn’t dry out. Chilling firms the ghee so the cookies keep their shape and don’t spread flat."
+   ]
+  },
+  {
+   "text": "Divide the dough into balls that weigh {r14} each.",
+   "substeps": [
+    "A kitchen scale gives the most even cookies. If you don’t have one, pinch off pieces that feel roughly the same size and roll them between your palms."
+   ]
+  },
+  {
+   "text": "Score {r15} cuts on each ball to form a plus sign. Sprinkle the chopped pistachios over the tops and press them lightly into the dough.",
+   "substeps": [
+    "Scoring means making shallow cuts with a knife or the tip of a skewer. The cuts let the cookie expand evenly and create the classic cracked top.",
+    "Press the chopped {r11} gently so they adhere but don’t flatten the ball."
+   ]
+  },
+  {
+   "text": "Place the balls on the {r17} and bake for {r16}.",
+   "substeps": [
+    "Leave a little space between balls; they will puff slightly.",
+    "Bake until the edges are barely golden but the centers are still pale and soft. They will firm up as they cool. Do not wait for the tops to brown — that means they’re overbaked."
+   ]
+  }
+ ],
+ "new_refs": {},
+ "sources": [
+  {
+   "url": "https://www.tashasartisanfoods.com/blog/nankhatai",
+   "title": "Nankhatai Recipe (Eggless Indian Biscuits with Cardamom)"
+  },
+  {
+   "url": "https://www.indianhealthyrecipes.com/nankhatai-recipe",
+   "title": "Nankhatai Recipe (Indian Cookies) - Swasthi's Recipes"
+  }
+ ]
+}

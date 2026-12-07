@@ -1,0 +1,37 @@
+{
+ "order": "opus-v4~nemotron-v4",
+ "grade": {
+  "A": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Scrape the sides and bottom of the bowl with a spatula now and then” adds a step the Author did not specify.",
+    "The sentences are plain, but some repeat the instructions. “Score each ball and top it with pistachios” is immediately restated in the bullets below."
+   ],
+   "overall": 4
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Cover the dough” does not specify an airtight seal. “Chilling firms the ghee so the cookies keep their shape” replaces the Author’s explanation that the dough rests and becomes easier to handle.",
+    "“Pinch off pieces that feel roughly the same size” gives an alternative that can miss the 30 g target. Equal portions need not weigh 30 g.",
+    "“The edges are barely golden but the centers are still pale” is a clear visual cue, but it narrows the Author’s “lightly golden” target to the edges.",
+    "“Add a very small amount of extra ghee” is an unprovided fix that changes the dough. “On medium speed ... for about a minute,” “Scrape the bowl sides once,” and “Leave a little space between balls” also introduce directions the Author did not give.",
+    "Step 1 repeats “7.5 g (0.06 cup)” three times, and “Use powdered sugar (powdered sugar) only” repeats the ingredient name without clarifying it."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A explains pulsing, creaming, sifting, and scoring while keeping the Author’s airtight rest, 30 g portions, and lightly golden finish. Its cue to stop mixing when the dough holds together helps a beginner judge the texture without changing the recipe, unlike B’s suggestion to add more ghee."
+ },
+ "cost": 0.043504
+}

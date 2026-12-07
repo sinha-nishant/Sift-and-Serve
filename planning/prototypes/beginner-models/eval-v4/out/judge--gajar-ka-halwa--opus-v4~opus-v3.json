@@ -1,0 +1,35 @@
+{
+ "order": "opus-v4~opus-v3",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "The author says to turn off the heat “once that has combined.” “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” changes that stopping point. “Grate around the pale, woody core and leave it out” also changes which part of the carrot goes in.",
+    "“Leave the lid off the whole time,” “scrape the thick milk bits from the sides back in” and “move it to a clean pan” are new directions, not explanations of the author's steps.",
+    "The sentences are plain, but step 6 is padded: “pulls away from the pot sides,” “stop while it still looks a little soft,” “if it turns dry” and “if it smells or tastes burnt” give a beginner several successive stopping or rescue instructions."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Keep stirring until it thickens again, about 10–15 min” replaces the author's instruction to stop once combined. “With ghee shining at the edges” gives the beginner another unrequested target to wait for.",
+    "“Skip its pale, woody core” changes the carrot preparation. “Leave the lid off the whole time” and “scrape any thick milk bits from the sides back in” add directions the author did not give."
+   ],
+   "overall": 3
+  },
+  "better": "B",
+  "why": "B keeps the useful golden-nut, gentle-simmer and oatmeal-thickness cues without A's burnt-pan rescue or its string of stopping instructions. A explains the milk boil better, but B is easier to follow overall. Neither is publishable as is: the most important edit is to restore “once combined” as the point to turn off the heat."
+ },
+ "cost": 0.041134
+}

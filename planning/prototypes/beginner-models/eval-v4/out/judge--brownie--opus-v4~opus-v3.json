@@ -1,0 +1,38 @@
+{
+ "order": "opus-v4~opus-v3",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “No paper? Grease the pan well” makes the parchment instruction optional. “No cooling rack? Set the pan on a heat-safe surface” does the same to rack cooling. “Overmixing makes brownies tough” preserves the flour-streak stopping point but drops the Author’s stated aim: minimizing gluten formation.",
+    "No additions: “a little oil or butter” adds a greasing ingredient. “Lift them out by the paper,” “A metal pan is best,” “not a mixer,” and “If you plan to frost them, wait until they’ve cooled” introduce directions the Author did not give.",
+    "Style: The sentences are friendly, but “No paper?”, “A metal pan is best,” and “No cooling rack?” pad the method with decisions a beginner need not make.",
+    "“Feel the outside of the bowl” while it is over heat is an unreliable and potentially unsafe test. The smooth mixture and pooling-oil warning are more useful cues."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Grease the pan well with a little oil or butter instead” and “Set the pan on a heat-safe surface” turn the parchment and rack instructions into options. “Overmixing makes brownies tough” keeps the practical warning but omits the Author’s explicit gluten-formation target.",
+    "No additions: Besides the grease and rack substitutions, “Stir gently by hand with a spoon or spatula,” “Lift them out by the paper sling,” and “If you are frosting them, wait until they’ve cooled” introduce directions. “Without making the brownies taste of coffee” promises a flavour result the Author did not specify.",
+    "Style: “If not adding frosting, slice and serve” comes before “Lift them out by the paper sling, then cut.” This repeats the cutting instruction and puts lifting after the reader has already been told to slice.",
+    "“The outside of the bowl should feel warm, not too hot to hold” is not a safe or reliable ganache temperature test over simmering water."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "Both explain blooming and sifting and translate “test for moist crumbs” into a concrete centre-toothpick check. B gives the clearer double-boiler explanation, including that the bowl must not touch the water. A has the slight edge overall: it explicitly identifies the wet ingredients before the beginner needs them, and its final instruction puts lifting, slicing and serving in order. Neither is publishable as is under the no-additions rule."
+ },
+ "cost": 0.060204
+}

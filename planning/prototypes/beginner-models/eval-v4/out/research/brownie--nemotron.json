@@ -1,0 +1,55 @@
+{
+ "notes": [
+  {
+   "point": "Melt the dark chocolate and coconut oil gently over a bain-marie (bowl over simmering water, not touching) and remove from heat as soon as melted — residual heat finishes the job. If you see oil pooling on top, the chocolate has overheated and separated; immediately remove from heat.",
+   "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+   "title": "How to make brownies - BBC Food",
+   "kind": "technique"
+  },
+  {
+   "point": "Bloom the espresso powder in hot water before adding to the warm ganache, then whisk in Dutch-process cocoa powder — this intensifies chocolate flavor without coffee taste.",
+   "url": "https://www.goodlifeeats.com/fudgy-espresso-brownies/",
+   "title": "Fudgy Espresso Brownies | Good Life Eats®",
+   "kind": "technique"
+  },
+  {
+   "point": "Cool the ganache to room temperature (lukewarm at most) before mixing in eggs, date syrup, and vanilla — hot ganache will curdle the eggs and create a grainy batter.",
+   "url": "https://sallysbakingaddiction.com/9x13-inch-pan-brownie-recipe/",
+   "title": "9x13-Inch Pan Brownie Recipe - Sally's Baking Addiction",
+   "kind": "mistake"
+  },
+  {
+   "point": "Whisk granulated sugar and eggs together until pale and thick (ribbon stage) before adding to the ganache — this dissolves sugar and builds the shiny, crackly top.",
+   "url": "https://sallysbakingaddiction.com/9x13-inch-pan-brownie-recipe/",
+   "title": "9x13-Inch Pan Brownie Recipe - Sally's Baking Addiction",
+   "kind": "technique"
+  },
+  {
+   "point": "Sift flour, cocoa, and salt into the batter, then fold with a spatula just until a few faint streaks of flour remain — overmixing develops gluten and makes brownies tough.",
+   "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+   "title": "How to make brownies - BBC Food",
+   "kind": "mistake"
+  },
+  {
+   "point": "Line the square pan with parchment paper leaving overhangs — brownies stick without it, and the overhang lets you lift them out cleanly for cutting.",
+   "url": "https://sallysbakingaddiction.com/9x13-inch-pan-brownie-recipe/",
+   "title": "9x13-Inch Pan Brownie Recipe - Sally's Baking Addiction",
+   "kind": "mistake"
+  },
+  {
+   "point": "Bake at 375°F (190°C) / 360°F (180°C) convection for 27–30 minutes. Start checking at 25 minutes: insert a toothpick in the center — it should come out with moist crumbs clinging, not wet batter and not clean. A slight wobble in the center is okay; brownies set as they cool.",
+   "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+   "title": "How to make brownies - BBC Food",
+   "kind": "doneness_cue"
+  },
+  {
+   "point": "Cool completely in the pan on a wire rack before lifting out and slicing — warm brownies fall apart and continue to set as they cool.",
+   "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+   "title": "How to make brownies - BBC Food",
+   "kind": "doneness_cue"
+  }
+ ],
+ "notes_raw": 8,
+ "cost": 0.013196,
+ "seconds": 8
+}

@@ -1,0 +1,159 @@
+{
+ "arm": "opus-v4",
+ "recipe": "nankhatai",
+ "notes": [
+  {
+   "kind": "mistake",
+   "point": "Use ghee that is soft but still set: cloudy, spoonable and a little grainy, like butter left out for an hour. Never use it melted. Melted ghee can't hold air when you beat it, so the cookies bake flat and dense. Ghee straight from the fridge breaks into lumps and won't get fluffy. If yours is runny, chill it for about 30 minutes first.",
+   "url": "https://authenticurban.com/blog/cooking-recipes/nankhatai-recipe-bakery-style-ghee",
+   "title": "Nankhatai Recipe: Bakery Style with Ghee, Oven or Kadhai"
+  },
+  {
+   "kind": "technique",
+   "point": "Creaming means beating the ghee and powdered sugar with the hand mixer for about 4 to 5 minutes, scraping the sides and bottom of the bowl now and then with a spatula. It's ready when the mix looks pale, light and fluffy and a spoon mark holds its shape.",
+   "url": "https://aromaticessence.co/nankhatai-recipe",
+   "title": "Nankhatai Recipe - Aromatic Essence"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't knead or overmix once the flour goes in. Just gather it until it holds together when pressed. Kneading builds gluten, and that makes the cookies dense and hard instead of light and crumbly.",
+   "url": "https://aromaticessence.co/nankhatai-recipe",
+   "title": "Nankhatai Recipe - Aromatic Essence"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "To check the dough, roll a small piece into a ball and flatten it slightly. Smooth edges mean it's ready. If the edges crack and it's crumbly, work in a teaspoon of soft ghee. If it looks shiny, wet or greasy, chill it a little longer.",
+   "url": "https://aromaticessence.co/nankhatai-recipe",
+   "title": "Nankhatai Recipe - Aromatic Essence"
+  },
+  {
+   "kind": "technique",
+   "point": "Chilling firms up the ghee, so it melts slowly in the oven and the cookies don't spread. If your kitchen is warm and the dough turns soft and sticky, chill it for another 15 to 20 minutes.",
+   "url": "https://www.spiceupthecurry.com/nankhatai-recipe",
+   "title": "Nankhatai Recipe (Indian Cookies) - Spice Up The Curry"
+  },
+  {
+   "kind": "technique",
+   "point": "Shape each ball with a flat bottom and a rounded dome top about 2 cm tall, and don't press it flat. Space the balls 5 to 6 cm apart on the lined pan so they hold a nice tall shape.",
+   "url": "https://www.cookrepublic.com/naankhatai-indian-ghee-cardamom-shortbread",
+   "title": "Naankhatai (Indian Ghee Cardamom Shortbread) - Cook Republic"
+  },
+  {
+   "kind": "doneness_cue",
+   "point": "They're done when cracks show on top and the bottoms are golden, while the tops still look fairly pale. Don't wait for them to darken. They keep cooking on the hot pan and go 1 to 2 shades darker.",
+   "url": "https://aromaticessence.co/nankhatai-recipe",
+   "title": "Nankhatai Recipe - Aromatic Essence"
+  },
+  {
+   "kind": "mistake",
+   "point": "To avoid overbaking, take them out while they still feel soft, because they firm up as they cool. Baking until they feel firm in the oven gives hard, rusk-like cookies.",
+   "url": "https://authenticurban.com/blog/cooking-recipes/nankhatai-recipe-bakery-style-ghee",
+   "title": "Nankhatai Recipe: Bakery Style with Ghee, Oven or Kadhai"
+  },
+  {
+   "kind": "mistake",
+   "point": "Don't touch the cookies straight out of the oven, or they'll crumble. Leave them on the pan for 10 minutes, then move them to a rack with a spatula and let them cool completely.",
+   "url": "https://www.spiceupthecurry.com/nankhatai-recipe",
+   "title": "Nankhatai Recipe (Indian Cookies) - Spice Up The Curry"
+  },
+  {
+   "kind": "mistake",
+   "point": "Let the oven heat fully before the cookies go in, which takes at least 10 to 12 minutes. Once they've baked about 12 minutes, watch them closely.",
+   "url": "https://www.jcookingodyssey.com/nankhatai",
+   "title": "Perfect Nankhatai | J Cooking Odyssey"
+  }
+ ],
+ "write_seconds": 15,
+ "cost": 0.047381,
+ "failed_checks": [],
+ "method": [
+  {
+   "text": "Set aside the {r1}. Pulse those with the {r3} and {r4} in the {r2} until the seeds are powdered.",
+   "substeps": [
+    "Pulsing means pressing the button in short bursts, then letting go. It grinds evenly without turning nuts into paste.",
+    "Stop when it looks like fine, sandy powder."
+   ]
+  },
+  {
+   "text": "Add the {r6} to a bowl. Use the {r5} to whisk it until smooth and airy.",
+   "substeps": [
+    "The {r6} should be soft but still set: cloudy and spoonable, never melted or runny. Melted ghee can't hold air.",
+    "This beating is called creaming. It whips air in so the cookies come out light.",
+    "Scrape the sides and bottom of the bowl with a spatula now and then.",
+    "It's ready when it looks pale, light and fluffy."
+   ]
+  },
+  {
+   "text": "Add the {r7}. Continue to mix until there are no lumps.",
+   "substeps": []
+  },
+  {
+   "text": "Into a separate bowl, sift the {r8} and {r9}. Add the {r10} and combine.",
+   "substeps": [
+    "Measure flour by spooning it into the cup, then level it with the back of a knife. Scooping from the bag packs in too much.",
+    "Sifting means shaking the flour through a fine sieve to break up lumps. No sieve? Whisk the flours in the bowl, or break up lumps with a fork.",
+    "Level the {r10} spoon with the back of a knife."
+   ]
+  },
+  {
+   "text": "To the flour, add the pistachio and cardamom mix. Stir to combine.",
+   "substeps": []
+  },
+  {
+   "text": "Finely chop the remaining {r11} and set them aside.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat the oven to {r12}.",
+   "substeps": [
+    "Let it heat fully before the cookies go in. A cold oven bakes them unevenly."
+   ]
+  },
+  {
+   "text": "Add the dry ingredients to the {r6} and {r7}. Mix to form a semi-soft dough.",
+   "substeps": [
+    "Mix gently, just until it holds together when pressed.",
+    "Don't knead or overmix. That makes the cookies dense and hard instead of crumbly."
+   ]
+  },
+  {
+   "text": "Refrigerate the dough for {r13}, covered airtight. This lets the dough rest, and chilling makes it easier to work with.",
+   "substeps": []
+  },
+  {
+   "text": "Divide the dough into balls of {r14} each.",
+   "substeps": [
+    "Use a kitchen scale for even sizes, so they bake evenly."
+   ]
+  },
+  {
+   "text": "Score each ball and top it with pistachios.",
+   "substeps": [
+    "Scoring means making shallow cuts on top with a knife.",
+    "Make {r15} cuts on each ball to form a plus sign.",
+    "Spread the finely chopped pistachios across the top of each ball.",
+    "Press them lightly into the dough so they stick."
+   ]
+  },
+  {
+   "text": "Bake on the {r17} for {r16}, until lightly golden.",
+   "substeps": [
+    "Don't open the oven door early. It lets the heat out.",
+    "Start checking at the shorter time.",
+    "Look for golden bottoms and a light golden colour. Don't wait for them to turn dark brown; overbaking makes them hard.",
+    "They'll still feel soft when they come out. Handle them gently, because warm cookies crumble easily."
+   ]
+  }
+ ],
+ "new_refs": {},
+ "sources": [
+  {
+   "url": "https://authenticurban.com/blog/cooking-recipes/nankhatai-recipe-bakery-style-ghee",
+   "title": "Nankhatai Recipe: Bakery Style with Ghee, Oven or Kadhai"
+  },
+  {
+   "url": "https://aromaticessence.co/nankhatai-recipe",
+   "title": "Nankhatai Recipe - Aromatic Essence"
+  }
+ ]
+}

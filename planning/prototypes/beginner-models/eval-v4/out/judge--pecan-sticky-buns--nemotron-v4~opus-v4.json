@@ -1,0 +1,39 @@
+{
+ "order": "nemotron-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": false,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Shape the dough into a smooth ball” loses “gently,” and “lightly grease a bowl” drops the pan spray. “Cut … using a serrated knife” drops “sharp.”",
+    "“Cover and let rise for 45–60 minutes until doubled” omits the plastic wrap or damp towel and room temperature, and changes “or until” to “until.” “Let rest for 5–7 minutes” also drops room temperature and the purpose of letting the glaze set.",
+    "“Golden brown and the caramel bubbles at the edges” gives a usable doneness cue, but drops the fragrance and moves the bubbling from the bottom to the edges. “Coat the tops” loses the author's final “glisten” cue.",
+    "“Punch down” doesn't explain that gentle pressure releases the gas. “Invert the pan onto a tray” doesn't tell a first-timer to hold the tray and pan together for the flip or warn about the hot caramel.",
+    "“Mix on low speed,” “sticks to the bottom,” and “roll the dough tightly” prescribe a speed, a dough target, and a rolling tension the author didn't specify. Rolling tightly can also leave the layers too little room to expand. “Run a thin knife around the edges” turns conditional loosening into a prescribed step.",
+    "“Whisk milk, water, and all-purpose flour in a saucepan until thick and gelatinous” is immediately repeated almost verbatim. A beginner could read it as a second instruction."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Gently stretch a small piece” and “if it tears, mix a bit longer” add a windowpane test and a mixing fix beyond the author's smooth-dough and clear-bowl cues. “If the dough keeps springing back, keep rolling slowly and firmly” is another unrequested fix.",
+    "“A gentle poke should spring back slowly” and “push a toothpick into the centre bun” add tests rather than simply explaining what the baker should see or smell. “Scrape any left in the pan onto the buns” adds a finishing step.",
+    "Some additions are helpful but the method is padded. “This is called blooming the instant dry yeast. The foam shows the instant dry yeast is alive and active” repeats the full ingredient name, and “A properly hot oven matters, so don't skip this” repeats a point the preheat instruction already makes."
+   ],
+   "overall": 4
+  },
+  "better": "B",
+  "why": "B keeps the author's targets and makes the tricky actions easier to carry out: the whisk leaves trails in the paste, gentle pressure deflates the dough, and the serving tray goes on top of the hot pan before the flip. Its main editing need is subtraction: remove the extra tests and fixes. A is shorter, but it drops details and introduces new targets a beginner might mistakenly try to meet."
+ },
+ "cost": 0.066974
+}

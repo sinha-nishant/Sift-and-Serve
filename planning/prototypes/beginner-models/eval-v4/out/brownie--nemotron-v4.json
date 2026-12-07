@@ -1,0 +1,138 @@
+{
+ "arm": "nemotron-v4",
+ "recipe": "brownie",
+ "notes": [
+  {
+   "point": "Melt the dark chocolate and coconut oil gently over a bain-marie (bowl over simmering water, not touching) and remove from heat as soon as melted — residual heat finishes the job. If you see oil pooling on top, the chocolate has overheated and separated; immediately remove from heat.",
+   "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+   "title": "How to make brownies - BBC Food",
+   "kind": "technique"
+  },
+  {
+   "point": "Bloom the espresso powder in hot water before adding to the warm ganache, then whisk in Dutch-process cocoa powder — this intensifies chocolate flavor without coffee taste.",
+   "url": "https://www.goodlifeeats.com/fudgy-espresso-brownies/",
+   "title": "Fudgy Espresso Brownies | Good Life Eats®",
+   "kind": "technique"
+  },
+  {
+   "point": "Cool the ganache to room temperature (lukewarm at most) before mixing in eggs, date syrup, and vanilla — hot ganache will curdle the eggs and create a grainy batter.",
+   "url": "https://sallysbakingaddiction.com/9x13-inch-pan-brownie-recipe/",
+   "title": "9x13-Inch Pan Brownie Recipe - Sally's Baking Addiction",
+   "kind": "mistake"
+  },
+  {
+   "point": "Whisk granulated sugar and eggs together until pale and thick (ribbon stage) before adding to the ganache — this dissolves sugar and builds the shiny, crackly top.",
+   "url": "https://sallysbakingaddiction.com/9x13-inch-pan-brownie-recipe/",
+   "title": "9x13-Inch Pan Brownie Recipe - Sally's Baking Addiction",
+   "kind": "technique"
+  },
+  {
+   "point": "Sift flour, cocoa, and salt into the batter, then fold with a spatula just until a few faint streaks of flour remain — overmixing develops gluten and makes brownies tough.",
+   "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+   "title": "How to make brownies - BBC Food",
+   "kind": "mistake"
+  },
+  {
+   "point": "Line the square pan with parchment paper leaving overhangs — brownies stick without it, and the overhang lets you lift them out cleanly for cutting.",
+   "url": "https://sallysbakingaddiction.com/9x13-inch-pan-brownie-recipe/",
+   "title": "9x13-Inch Pan Brownie Recipe - Sally's Baking Addiction",
+   "kind": "mistake"
+  },
+  {
+   "point": "Bake at 375°F (190°C) / 360°F (180°C) convection for 27–30 minutes. Start checking at 25 minutes: insert a toothpick in the center — it should come out with moist crumbs clinging, not wet batter and not clean. A slight wobble in the center is okay; brownies set as they cool.",
+   "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+   "title": "How to make brownies - BBC Food",
+   "kind": "doneness_cue"
+  },
+  {
+   "point": "Cool completely in the pan on a wire rack before lifting out and slicing — warm brownies fall apart and continue to set as they cool.",
+   "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+   "title": "How to make brownies - BBC Food",
+   "kind": "doneness_cue"
+  }
+ ],
+ "write_seconds": 19,
+ "cost": 0.0133704,
+ "failed_checks": [],
+ "method": [
+  {
+   "text": "Line the {r4} with {r5}. If you lack parchment, grease the pan with oil or butter.",
+   "substeps": []
+  },
+  {
+   "text": "Heat {r2} until hot. In a small bowl, stir in {r3} to bloom the espresso.",
+   "substeps": []
+  },
+  {
+   "text": "Make the {r6}.",
+   "substeps": [
+    "Set a heat‑proof bowl over a pot of simmering water (double boiler). The bowl must not touch the water.",
+    "Add {r9} of water to the pot.",
+    "Add {r7} and {r8} to the bowl. Stir gently until fully melted and smooth.",
+    "Remove the bowl from heat as soon as melted. If using a glass bowl, take it off {r10} earlier; glass retains more heat.",
+    "If oil pools on top, the chocolate has overheated. Immediately remove from heat.",
+    "If you have a {r12}, aim for {r11}; if it goes higher, briefly remove the bowl and lower the heat.",
+    "Tip: you can melt in the microwave — heat in short bursts, stirring each time, stop while a few bits remain."
+   ]
+  },
+  {
+   "text": "While the {r6} is warm, stir in the {r13} and {r14}. This blooms the cocoa and espresso, deepening flavor.",
+   "substeps": []
+  },
+  {
+   "text": "In another bowl, combine the {r15}. Sift the {r17} through the {r16} to avoid lumps. Tip: spoon flour into the cup and level with a knife.",
+   "substeps": []
+  },
+  {
+   "text": "Fold the {r18} into the {r15}.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat the oven to {r19}. Make sure the oven is fully heated before baking.",
+   "substeps": []
+  },
+  {
+   "text": "In a separate bowl, whisk {r20} and {r21} just until combined. Then stir in {r22} and {r23}. Do not overbeat; overbeating adds air and makes brownies cakey.",
+   "substeps": []
+  },
+  {
+   "text": "Check the {r6} — it must be room temperature or lukewarm. If hot, it will curdle the {r21}. Gradually mix the {r24} into the {r6}.",
+   "substeps": []
+  },
+  {
+   "text": "Add the {r15} to the wet mixture. Fold with a spatula until only faint streaks of {r17} remain. Stop mixing here; overmixing makes brownies tough.",
+   "substeps": []
+  },
+  {
+   "text": "Bake for {r25}. Start checking at {r27}. Insert a toothpick in the center — it should come out with moist crumbs, not wet batter. A slight wobble in the center is fine.",
+   "substeps": []
+  },
+  {
+   "text": "Cool the brownies on the {r26} until room temperature or lukewarm. Do not slice while warm; they will fall apart.",
+   "substeps": []
+  }
+ ],
+ "new_refs": {
+  "r27": {
+   "id": "r27",
+   "kind": "duration",
+   "unit": "min",
+   "min": 25,
+   "max": 25
+  }
+ },
+ "sources": [
+  {
+   "url": "https://www.bbc.co.uk/food/recipes/how_to_make_brownies_14648",
+   "title": "How to make brownies - BBC Food"
+  },
+  {
+   "url": "https://www.goodlifeeats.com/fudgy-espresso-brownies/",
+   "title": "Fudgy Espresso Brownies | Good Life Eats®"
+  },
+  {
+   "url": "https://sallysbakingaddiction.com/9x13-inch-pan-brownie-recipe/",
+   "title": "9x13-Inch Pan Brownie Recipe - Sally's Baking Addiction"
+  }
+ ]
+}

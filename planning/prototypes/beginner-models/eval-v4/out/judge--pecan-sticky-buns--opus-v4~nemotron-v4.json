@@ -1,0 +1,40 @@
+{
+ "order": "opus-v4~nemotron-v4",
+ "grade": {
+  "A": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Gently stretch a small piece” and “If it tears, mix a bit longer” add a test and a fix beyond the author’s mixing target. “If the dough keeps springing back, keep rolling slowly and firmly” is another unrequested fix.",
+    "“A gentle poke should spring back slowly,” “push a toothpick into the centre bun,” and “Scrape any left in the pan onto the buns” add actions. The original already gives visible rise and baking targets.",
+    "“A properly hot oven matters, so don't skip this” pads an already clear preheating instruction. “In the square pan, add the sticky caramel glaze at the bottom of the pan” repeats itself."
+   ],
+   "overall": 4
+  },
+  "B": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": false,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Shape the dough into a smooth ball” drops “gently,” and “Lightly grease a bowl” drops the pan spray. “Using a serrated knife” omits “sharp.”",
+    "“Cover and let rise for 45–60 minutes until doubled” omits the choice of plastic wrap or a damp towel, the room-temperature condition, and the author’s “or until” wording.",
+    "“Golden brown and the caramel bubbles at the edges” drops the fragrance cue and changes the bubbling location from the bottom. “Let rest for 5–7 minutes” drops room-temperature cooling and setting. “Coat the tops” omits the final glistening target.",
+    "“Punch down” and “Invert the pan onto a tray” name actions without explaining them. A first-timer needs to know to press the gas out and to put the tray over the pan before flipping.",
+    "“Roll the dough tightly” encourages compression rather than warning against it. “One swift motion” gives no warning about hot caramel during the flip.",
+    "“Mix on low speed” specifies a first-stage speed the author did not give. “But sticks to the bottom” adds a dough target that could make a beginner doubt dough that already clears the sides. “Spread nuts in a single layer” is also a new instruction.",
+    "“Whisk milk, water, and all-purpose flour in a saucepan until thick and gelatinous” is immediately repeated as “Whisk together the tangzhong ... in a medium saucepan until it thickens into a gelatinous paste.”"
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A preserves the author’s details and turns unfamiliar instructions into usable cues: the whisk leaves trails in the paste, the risen dough stands about twice as tall, and the tray goes over the pan before the flip. Its main edit is subtraction: cut the extra tests and fixes. B still gives usable timing and color cues, but needs missing instructions restored and misleading targets removed."
+ },
+ "cost": 0.066094
+}

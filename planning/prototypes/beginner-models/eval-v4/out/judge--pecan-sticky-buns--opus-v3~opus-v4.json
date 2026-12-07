@@ -1,0 +1,38 @@
+{
+ "order": "opus-v3~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": true,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Techniques: “Fit the stand mixer with the dough hook. Mix the dough for 6 minutes” tells the beginner what to do, but never names this as kneading or explains that the hook works the dough to make it elastic.",
+    "No additions: “Let them cool before using,” “Check it with the windowpane test,” and “If it tears, mix a bit longer” add a cooling step, a test and a mixing adjustment. “Let it relax for 5 min” adds a second rest beyond the author's covered 10-minute rest.",
+    "No additions: “A gentle poke should spring back slowly,” “Push a toothpick into the centre bun,” and “Scrape any left in the pan onto the buns” add actions beyond the author's rise, bake and serving instructions.",
+    "Style: Most sentences are plain, but “A fully hot oven matters, so don't skip this” adds little to the preheat instruction. “This is called blooming the instant dry yeast. The foam shows the instant dry yeast is alive and active” repeats the full ingredient name unnecessarily."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": true,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Techniques: “Using the stand mixer with dough hook, mix dough for 6 minutes” describes the action without naming or explaining kneading. “Gently stretch a small piece” explains how to do the added windowpane test without naming it.",
+    "No additions: “Gently stretch a small piece” and “If it tears, mix a bit longer” add a test and a mixing adjustment. “If the dough keeps springing back, keep rolling slowly and firmly” also prescribes a fix the author didn't give.",
+    "No additions: “A gentle poke should spring back slowly,” “push a toothpick into the centre bun,” and “Scrape any left in the pan onto the buns” add tests and a finishing step.",
+    "Style: “A properly hot oven matters, so don't skip this” is padding. “Add the sticky caramel glaze at the bottom of the pan” followed by “on top of the glaze at the bottom of your square pan” repeats a location the reader already knows."
+   ],
+   "overall": 3
+  },
+  "better": "B",
+  "why": "B narrowly wins for a beginner. “A shade darker” helps the baker judge the nuts before they burn, “the whisk leaves trails” makes the paste endpoint easy to see, and “about twice as tall and look puffy” makes the first rise easier to judge. B also avoids A's added pecan-cooling step and five-minute rest. Both retain the author's instructions and targets, but neither is publishable as is under the no-additions rule."
+ },
+ "cost": 0.073694
+}

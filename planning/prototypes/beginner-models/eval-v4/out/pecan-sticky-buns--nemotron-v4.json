@@ -1,0 +1,191 @@
+{
+ "arm": "nemotron-v4",
+ "recipe": "pecan-sticky-buns",
+ "notes": [
+  {
+   "point": "Proof instant yeast in warm milk (110–115 °F) for 5–10 minutes until foamy to confirm activity before mixing dough.",
+   "url": "https://www.tablefortwoblog.com/sticky-buns",
+   "title": "Pecan Sticky Buns | Table for Two® by Julie Chiou",
+   "kind": "mistake"
+  },
+  {
+   "point": "Add softened butter gradually, 1 tablespoon at a time, letting each incorporate fully — enriches dough without breaking emulsion.",
+   "url": "https://www.tablefortwoblog.com/sticky-buns",
+   "title": "Pecan Sticky Buns | Table for Two® by Julie Chiou",
+   "kind": "technique"
+  },
+  {
+   "point": "Knead 5–6 minutes until dough is smooth, elastic, clears bowl sides but sticks to bottom — develops gluten for structure.",
+   "url": "https://www.americastestkitchen.com/recipes/1634-sticky-buns-with-pecans",
+   "title": "Sticky Buns with Pecans | America's Test Kitchen",
+   "kind": "technique"
+  },
+  {
+   "point": "First rise: cover and rest in warm, draft-free spot until doubled (1–2½ hours); under-proofed dough yields dense buns.",
+   "url": "https://houseofnasheats.com/pecan-sticky-buns-recipe",
+   "title": "Pecan Sticky Buns Recipe - House of Nash Eats",
+   "kind": "mistake"
+  },
+  {
+   "point": "Roll dough to a 12×16–18×12 inch, ¼-inch rectangle; if it springs back, rest 5 minutes to relax gluten before filling.",
+   "url": "https://www.floatingkitchen.net/pecan-sticky-buns",
+   "title": "Pecan Sticky Buns - The Floating Kitchen",
+   "kind": "technique"
+  },
+  {
+   "point": "Brush rolled dough with warm (not hot) melted butter, then sprinkle cinnamon-sugar leaving a ¼-inch border — hot butter kills yeast; border seals the log.",
+   "url": "https://www.americastestkitchen.com/recipes/1634-sticky-buns-with-pecans",
+   "title": "Sticky Buns with Pecans | America's Test Kitchen",
+   "kind": "mistake"
+  },
+  {
+   "point": "Roll log tightly from the long edge, pinch seam to seal, and cut with a serrated knife or floss into 9–12 even pieces — sawing motion avoids compressing layers.",
+   "url": "https://houseofnasheats.com/pecan-sticky-buns-recipe",
+   "title": "Pecan Sticky Buns Recipe - House of Nash Eats",
+   "kind": "technique"
+  },
+  {
+   "point": "Make caramel glaze by melting butter, brown sugar, honey/corn syrup, and cream; stir constantly and simmer until golden to prevent splitting.",
+   "url": "https://www.tablefortwoblog.com/sticky-buns",
+   "title": "Pecan Sticky Buns | Table for Two® by Julie Chiou",
+   "kind": "mistake"
+  },
+  {
+   "point": "Toast pecans 5–15 minutes until fragrant and browned — raw nuts lack flavor and crunch.",
+   "url": "https://www.americastestkitchen.com/recipes/1634-sticky-buns-with-pecans",
+   "title": "Sticky Buns with Pecans | America's Test Kitchen",
+   "kind": "mistake"
+  },
+  {
+   "point": "Second rise: cover buns in pan until puffy and doubled (30–90 minutes); skipped or shortened rise makes tight, dry buns.",
+   "url": "http://www.almanac.com/recipe/pecan-sticky-buns",
+   "title": "Pecan Sticky Buns | Almanac.com",
+   "kind": "mistake"
+  },
+  {
+   "point": "Bake at 350 °F until golden brown and caramel bubbles (25–35 minutes); tent foil if tops darken too fast — visual cues replace thermometer.",
+   "url": "https://www.floatingkitchen.net/pecan-sticky-buns",
+   "title": "Pecan Sticky Buns - The Floating Kitchen",
+   "kind": "doneness_cue"
+  },
+  {
+   "point": "Cool exactly 5–10 minutes, then invert in one swift motion onto a tray — longer cooling lets caramel harden and buns stick.",
+   "url": "https://www.floatingkitchen.net/pecan-sticky-buns",
+   "title": "Pecan Sticky Buns - The Floating Kitchen",
+   "kind": "mistake"
+  }
+ ],
+ "write_seconds": 73,
+ "cost": 0.055299,
+ "failed_checks": [],
+ "method": [
+  {
+   "text": "Toast pecans",
+   "substeps": [
+    "Toast the {r1} on a {r2} for {r3}.",
+    "Spread nuts in a single layer for even toasting.",
+    "Watch for a nutty fragrance and light golden color."
+   ]
+  },
+  {
+   "text": "Preheat oven",
+   "substeps": [
+    "Preheat oven to {r4}.",
+    "Allow oven to fully preheat before baking."
+   ]
+  },
+  {
+   "text": "Make tangzhong",
+   "substeps": [
+    "Tangzhong is a cooked flour paste: whisk {r6}, {r7}, and {r8} in a saucepan until thick and gelatinous.",
+    "Whisk together the {r5} ({r6}, {r7}, {r8}) in a medium saucepan until it thickens into a gelatinous paste.",
+    "Stir constantly to avoid lumps."
+   ]
+  },
+  {
+   "text": "Yeast activation and dough",
+   "substeps": [
+    "Bloom the yeast: combine {r9} with warm {r10} and let stand for {r11} until foamy. This shows the yeast is alive.",
+    "In the {r15} bowl, add {r12}, {r13}, and {r14}. Whisk to blend dry ingredients.",
+    "Add the bloomed yeast mixture, {r16}, and the tangzhong paste.",
+    "Add the {r17}.",
+    "Attach the dough hook to the {r15}. Mix on low speed for {r18} while adding {r19} {r20} at a time. Let each addition absorb before adding more.",
+    "Continue mixing on medium-low for {r21} until the dough is smooth, elastic, and clears the bowl sides but sticks to the bottom.",
+    "If the dough feels too dry, add up to {r22} of {r16} a little at a time.",
+    "Shape the dough into a smooth ball.",
+    "Lightly grease a bowl, place the dough inside, cover with plastic wrap or a damp towel, and let rise for {r23} until doubled in size."
+   ]
+  },
+  {
+   "text": "Make glaze",
+   "substeps": [
+    "Caramel glaze: melt {r24}, {r25}, and {r26} together in a small pot over medium heat. Stir until fully combined.",
+    "Stir constantly to prevent the glaze from separating.",
+    "Remove from heat and let cool."
+   ]
+  },
+  {
+   "text": "Shape dough",
+   "substeps": [
+    "Punch down the risen dough and lightly flour the work surface.",
+    "Cover and rest for {r27}.",
+    "Roll the dough with the {r28} into a {r29} long, {r30} thick rectangle.",
+    "Keep the {r31} separate from the {r32} and {r33} for now.",
+    "Brush the dough with warm {r34}. The butter must be warm, not hot, or it will kill the yeast."
+   ]
+  },
+  {
+   "text": "Make cinnamon sugar",
+   "substeps": [
+    "Combine {r32}, {r33}, and {r35} in a bowl.",
+    "Sprinkle the mixture evenly over the buttered dough, leaving a {r30} border plain."
+   ]
+  },
+  {
+   "text": "Roll, cut, and assemble",
+   "substeps": [
+    "Roll the dough tightly from the long edge into a log. Trim {r36} from the ends if desired.",
+    "Cut the log into {r37} wide pieces using a serrated knife. Use a gentle sawing motion to avoid compressing the layers.",
+    "You should get {r38} buns.",
+    "Pour the caramel glaze into the {r39}.",
+    "Scatter the {r40} over the glaze.",
+    "Place the buns in rows of {r41}, spacing them about {r42} apart.",
+    "Cover and let rise for {r43} until doubled in size."
+   ]
+  },
+  {
+   "text": "Bake",
+   "substeps": [
+    "Uncover the buns and preheat the oven to {r4} if needed.",
+    "Bake on the middle rack at {r4} for {r44}.",
+    "Buns are done when they are golden brown and the caramel bubbles at the edges.",
+    "Remove from oven and let rest for {r45}.",
+    "Run a thin knife around the edges to loosen any stuck buns.",
+    "Invert the pan onto a tray in one swift motion. The caramel and nuts will coat the tops."
+   ]
+  }
+ ],
+ "new_refs": {},
+ "sources": [
+  {
+   "url": "https://www.tablefortwoblog.com/sticky-buns",
+   "title": "Pecan Sticky Buns | Table for Two® by Julie Chiou"
+  },
+  {
+   "url": "https://www.americastestkitchen.com/recipes/1634-sticky-buns-with-pecans",
+   "title": "Sticky Buns with Pecans | America's Test Kitchen"
+  },
+  {
+   "url": "https://houseofnasheats.com/pecan-sticky-buns-recipe",
+   "title": "Pecan Sticky Buns Recipe - House of Nash Eats"
+  },
+  {
+   "url": "https://www.floatingkitchen.net/pecan-sticky-buns",
+   "title": "Pecan Sticky Buns - The Floating Kitchen"
+  },
+  {
+   "url": "http://www.almanac.com/recipe/pecan-sticky-buns",
+   "title": "Pecan Sticky Buns | Almanac.com"
+  }
+ ]
+}

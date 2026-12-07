@@ -1,0 +1,38 @@
+{
+ "order": "opus-v3~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Overmixing makes brownies tough” gives the consequence but drops the Author’s explicit target: “minimize gluten formation.” The faint-flour-streak stopping point itself is preserved.",
+    "“No paper? Grease the pan well with a little oil or butter instead” changes a required instruction into an option and introduces an unrequested substitute. “Lift them out by the paper sling” also adds a step before slicing.",
+    "“The outside of the bowl should feel warm, not too hot to hold” is not a reliable or safe test of the melting chocolate. The bowl can be hotter than its contents; the smooth mixture and first sign of pooling oil are better cues.",
+    "The sentences are mostly plain, but the method is padded. After “If not adding frosting, slice and serve,” it returns to “Don’t slice them while hot,” “Lift them out by the paper sling, then cut,” and a separate frosting instruction."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Overmixing makes brownies tough” retains the warning but omits the Author’s stated goal of minimizing gluten formation.",
+    "“No paper? Grease the pan well with a little oil or butter instead” softens the lining instruction and adds a substitute. “A metal pan is best” adds a pan preference, and “not a mixer” imposes a restriction the Author didn’t give.",
+    "“Feel the outside of the bowl” invites a beginner to touch a bowl heated over steam and does not reliably indicate the chocolate’s temperature.",
+    "The prose is plain, but some advice is padded or poorly placed: “check early when baking” interrupts the lining step, and “Start checking at the early end of the time” repeats it in the baking step."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A has a small practical edge for someone who has never used a double boiler: “The bowl must not touch the water” explains how to position it, whereas B’s “sitting on a pot of hot water” leaves that unclear. A also ties the first bake check to the earliest stated time rather than opening with a vague “check early.” Both give a useful centre-toothpick test, but neither is ready to publish without trimming the additions and removing the hot-bowl touch test."
+ },
+ "cost": 0.058164
+}

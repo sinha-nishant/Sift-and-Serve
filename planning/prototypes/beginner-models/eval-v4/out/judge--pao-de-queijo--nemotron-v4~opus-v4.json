@@ -1,0 +1,40 @@
+{
+ "order": "nemotron-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": false,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Grate the cheese yourself” conflicts with “Skip if already grated,” and the instruction to grate to the listed amounts is missing. The dry-mixing step also drops “Set aside.”",
+    "“Stir the rest of the beaten egg” drops the author's “briskly.” “Use the 1 tbsp scoop” makes an optional tool mandatory.",
+    "“Whisk the eggs” gives no motion or endpoint for a first-time baker. “Bring to a boil” likewise gives no visual sign of boiling, despite the useful explanation of scalding.",
+    "“Deeply golden on the bottom” and “feel light when lifted” replace a usable stopping point—lightly golden, puffed and crisp on top—with extra tests that could lead to overbaking.",
+    "“Heat the milk, oil, and garlic in the microwave” adds an appliance alternative for boiling, not melting. “Let the hot dough rest,” “Wet your hands with water” and “Reheat leftovers in a hot oven or toaster oven” also add instructions.",
+    "The repeated “text:” and “substeps: []” labels make the method hard to follow. “Look for a crisp top surface and a deep golden underside” repeats the preceding sentence."
+   ],
+   "overall": 2
+  },
+  "B": {
+   "keeps": true,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Whisk the eggs in a small bowl” names the technique but doesn't tell a beginner to beat them until the whites and yolks are blended.",
+    "“Use the coarsest side” adds a grating specification. “Don't add egg while the dough is hot” makes cooling to “just warm” a new condition for proceeding.",
+    "“No parchment? Grease the pan with a little oil” substitutes a different pan preparation. “Lightly oil your hands, or dip the scoop in water” adds handling fixes. Unlike “No brush? Dab it on with the back of a spoon,” these are not simply ways to manage without a small tool.",
+    "“Don't open the oven door early” adds a baking restriction the author did not give."
+   ],
+   "overall": 4
+  },
+  "better": "B",
+  "why": "B keeps the brisk egg mixing, optional scoop and original baking target. Its rolling-bubble cue helps a beginner recognize the boil, and the time range, pale-gold color and crisp top give a practical stopping point. A risks sending the baker past that point to get a deeply browned underside. B is easier to follow, though its unrequested cooling and pan-handling instructions still need editing."
+ },
+ "cost": 0.046514
+}

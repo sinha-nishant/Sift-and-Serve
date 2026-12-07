@@ -1,0 +1,38 @@
+{
+ "order": "opus-v4~nemotron-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: The Author turns off the heat once the sugar and spices are combined. “Keep stirring until the liquid is soaked up and it thickens again, roughly 10–15 min” replaces that stopping point with a second reduction.",
+    "No additions: “Grate around the pale, woody core and leave it out,” “leave the lid off the whole time,” and “scrape the thick milk bits from the sides back in” are new instructions. “Move it to a clean pan” is a new fix.",
+    "Style: The individual sentences are plain, but step 6 is padded. “It’s ready when,” “stop while,” and “take it off the heat straight away” give the beginner several competing stopping instructions."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": false,
+   "mistakes": false,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "Keeps: “Coat the bottom and sides” changes the bottom-only instruction, and the explanation omits the remaining ghee’s role in adding nuttiness. “Continue stirring until ... the ghee separates at the edges” changes the Author’s endpoint from combined to cooked down further.",
+    "Cues: “When the milk reaches a full boil” does not tell a first-timer what to look for, although the next line does describe a simmer. Ghee separation is visible, but it is not a cue for the Author’s target of fully combined sugar and spices.",
+    "Mistakes: “Do not walk away” does not explain that boiling milk can foam up quickly. During the thickening stage, “scraping the sides” fails to direct attention to the bottom, where the mixture can stick and burn.",
+    "No additions: Coating the sides, scraping the sides, and waiting for ghee separation are new tasks. “If using whole pistachios, crush them lightly” also introduces an alternative to the specified ground garnish.",
+    "Style: “Wash and peel the red carrots” immediately repeats the preceding sentence. More confusingly, “Pour in the whole milk” in step 3 is followed by “pour in the whole milk” again in step 4."
+   ],
+   "overall": 2
+  },
+  "better": "A",
+  "why": "A gives a beginner a usable contrast between bubbles breaking all over the surface at a boil and small, slow bubbles at a simmer. Its spatula-track cue also clarifies the Author’s most important decision: when the carrots and milk are thick enough to add the sugar. Both rewrites change when to turn off the heat, but B also repeats the milk addition and asks the cook to wait for ghee separation."
+ },
+ "cost": 0.051074
+}

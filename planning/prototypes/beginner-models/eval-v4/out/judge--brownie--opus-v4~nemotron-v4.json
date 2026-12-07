@@ -1,0 +1,42 @@
+{
+ "order": "opus-v4~nemotron-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Overmixing makes brownies tough” keeps the flour-streak stopping point but drops the author's stated aim: “minimize gluten formation.”",
+    "“Grease the pan well with a little oil or butter instead” replaces the parchment instruction. “A metal pan is best” and “so check early” introduce pan-selection and timing advice the author did not give.",
+    "“Feel the outside of the bowl” during melting is an unreliable way to judge the chocolate's temperature, particularly with a heat-retaining glass bowl. The visible melting and oil-pooling cues are more useful.",
+    "“Use a spoon or spatula, not a mixer,” “Keep the oven door shut,” and “No cooling rack? Set the pan on a heat-safe surface” add restrictions or alternatives. The parchment sling and frosting directions also go beyond the method.",
+    "The sentences are plain and friendly, but the detours into pan choice, lifting and frosting pad the method. “Only slightly warm or barely warm” repeats the same cue."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Set a heat-proof bowl over a pot of simmering water” omits the separate, large bowl that sits securely without being held. It also comes before “Add 1–2 cups of water to the pot,” reversing the setup order.",
+    "“Take it off 1–2 minutes earlier” omits continuing to stir the glass bowl's contents until melted and incorporated. “The chocolate has overheated” drops the explanation that the pooled oil is released cocoa butter.",
+    "“Bloom the espresso” and “blooms the cocoa and espresso” misidentify the technique. The warm ganache blooms the cocoa; the espresso enhances the dark chocolate.",
+    "“Sift the all-purpose flour through the sieve” makes the author's optional sifting mandatory. “If hot, it will curdle the eggs” changes a risk to a certainty and drops the grainy-batter warning. The two-bowl checkpoint is missing.",
+    "“Add the dry ingredients to the wet mixture” drops gradual incorporation. “Fold with a spatula” introduces folding without explaining the motion, and “overmixing makes brownies tough” omits the gluten-formation rationale.",
+    "“Grease the pan with oil or butter,” “Start checking at 25 min,” and “A slight wobble in the center is fine” introduce a substitute and new baking guidance. The moist-crumb versus wet-batter test is already a clear doneness cue.",
+    "“Do not slice while warm” conflicts with the author's permission to slice when lukewarm. It also replaces “If not adding frosting, slice and serve” rather than preserving it."
+   ],
+   "overall": 2
+  },
+  "better": "A",
+  "why": "A better guides a first-time baker through the decisions that matter: how to seat the bowl securely, how to finish melting off heat in glass, what blooming means, and when to stop adding and mixing the flour. Its main editing need is subtraction. B is more concise and has a useful toothpick test, but its setup order, unexplained folding instruction and changed slicing rule could lead a beginner away from the author's method."
+ },
+ "cost": 0.058964
+}

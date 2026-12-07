@@ -1,0 +1,43 @@
+{
+ "order": "nemotron-v4~opus-v4",
+ "grade": {
+  "A": {
+   "keeps": false,
+   "techniques": false,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": true,
+   "problems": [
+    "“Set a heat-proof bowl over a pot of simmering water” comes before “Add 1–2 cups of water to the pot.” It also drops the large bowl that sits securely without being held.",
+    "“Take it off 1–2 minutes earlier” omits the instruction to keep stirring off the heat until the chocolate is fully melted. “The chocolate has overheated” drops the cocoa-butter explanation.",
+    "“Bloom the espresso” misnames the technique. The author dissolves the espresso in water, then blooms the cocoa in the warm ganache; the espresso enhances the chocolate.",
+    "“Sift the all-purpose flour through the sieve” makes an optional tool mandatory. “Fold with a spatula” names a technique without explaining the motion.",
+    "“It will curdle the eggs” changes a risk into a certainty and drops the grainy-batter warning. The two-bowl checkpoint is missing.",
+    "“Add the dry ingredients” loses “gradually.” The faint-streak stopping cue is preserved, but the explanation about minimizing gluten formation is not.",
+    "“Grease the pan with oil or butter,” “Start checking at 25 min” and “A slight wobble in the center is fine” introduce an unauthorized substitute, time and doneness cue. The wobble could distract from the otherwise clear moist-crumb test.",
+    "“Do not slice while warm” conflicts with the author's permission to slice at lukewarm and replaces “If not adding frosting, slice and serve.”"
+   ],
+   "overall": 2
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Overmixing makes brownies tough” preserves the practical warning but drops the author's specific reason for stopping at faint flour streaks: minimizing gluten formation.",
+    "“Grease the pan well with a little oil or butter instead” changes the parchment instruction. “Leave some paper hanging over two opposite sides like a sling” and “A metal pan is best” add pan setup and selection advice.",
+    "“Feel the outside of the bowl” during melting adds an unreliable temperature check: the bowl can be hotter than the chocolate. The smooth-melt and pooling-oil cues are more useful.",
+    "“Use a spoon or spatula, not a mixer,” “Pour into the pan and spread the batter evenly,” “Keep the oven door shut,” and “No cooling rack? Set the pan on a heat-safe surface” add directions or alternatives the author did not give.",
+    "The sentences are plain, but the method is padded: “No thermometer? Feel the outside of the bowl” is revisited in step 9, and “If you plan to frost them, wait until they've cooled” adds a frosting aside after the cooling instruction."
+   ],
+   "overall": 3
+  },
+  "better": "B",
+  "why": "B is more reliable at the points where a beginner needs guidance: it explains blooming and sifting, keeps the off-heat stirring instruction for glass, adds the dry ingredients gradually, and ties doneness to moist crumbs rather than a wobble. It also preserves the lukewarm slicing option. Its main editing need is to trim unrequested advice; A needs several instructions restored or corrected."
+ },
+ "cost": 0.058804
+}

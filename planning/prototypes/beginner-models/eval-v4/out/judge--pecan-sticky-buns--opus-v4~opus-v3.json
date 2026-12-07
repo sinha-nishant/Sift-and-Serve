@@ -1,0 +1,37 @@
+{
+ "order": "opus-v4~opus-v3",
+ "grade": {
+  "A": {
+   "keeps": true,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“Gently stretch a small piece” adds a dough test, and “If it tears, mix a bit longer” adds a fix beyond the author's smooth-dough, clean-bowl target.",
+    "“If the dough keeps springing back, keep rolling slowly and firmly” adds troubleshooting the author didn't give. “A gentle poke,” “push a toothpick into the centre bun,” and “Scrape any left in the pan onto the buns” also add actions.",
+    "The sentences are mostly plain, but “A properly hot oven matters, so don't skip this” repeats the preheating instruction without helping the baker judge readiness. The extra tests also pad the method."
+   ],
+   "overall": 3
+  },
+  "B": {
+   "keeps": false,
+   "techniques": true,
+   "cues": true,
+   "mistakes": true,
+   "no_additions": false,
+   "style": false,
+   "problems": [
+    "“If the dough still looks too dry, add a tiny amount of water” changes the author's optional “you can add” into an instruction. “They're done when … caramel bubbling at the bottom and edges” makes bubbling at the edges a target too; the author specifies only the bottom.",
+    "“Let them cool before using” adds a pecan-cooling instruction. “This only takes a couple of minutes” supplies a tangzhong timing the author didn't give, and “let it relax for 5 min” adds a second, timed rest.",
+    "“Check it with the windowpane test” and “If it tears, mix a bit longer” add a test and fix. “A gentle poke,” “Push a toothpick into the centre bun,” and “Scrape any left in the pan onto the buns” add further actions.",
+    "“A fully hot oven matters, so don't skip this” is padding after the preheating instruction. The multiple extra checks make the method less concise despite the short sentences."
+   ],
+   "overall": 3
+  },
+  "better": "A",
+  "why": "A gives the beginner a direct first-rise cue—“about twice as tall”—and says to put the serving tray upside down before flipping. It also preserves the optional water adjustment and the author's bake target. Both rewrites would benefit from dropping the extra tests, but A introduces fewer new requirements."
+ },
+ "cost": 0.068854
+}
