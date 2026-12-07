@@ -18,6 +18,7 @@ from recipes_api.db import Database
 from recipes_api.parse_checks import review_issues
 from recipes_api.processing import AINotConfigured, Processing
 from recipes_api.publish import PublishRefused, publish
+from recipes_api.rate_limit import count_publishing_run, publishing_refused
 from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
 from recipes_api.review import ReviewError, apply_edit
@@ -323,13 +324,16 @@ def publish_recipe(recipe_id: int, request: Request) -> JSONResponse:
     """Photo & publish (spec §6): make a reviewed draft live. Refused (409, with `reasons`)
     while a Must fix remains or a Revision isn't written, is being written, fails its checks
     or is stale. Answers with the Recipe as `GET /recipes/<id>` shows it, plus where Readers
-    find it."""
+    find it. Past 10 runs an hour, refused (429) before it runs (spec §12)."""
+    if (refused := publishing_refused(request)) is not None:
+        return refused
     database: Database = request.app.state.database
     try:
         with database.connection() as conn:
             try:
                 with conn.transaction():
                     published = publish(conn, recipe_id)
+                count_publishing_run(request)
             except PublishRefused as exc:
                 return JSONResponse(
                     {"detail": exc.detail, "reasons": exc.reasons}, exc.status, headers=NO_STORE

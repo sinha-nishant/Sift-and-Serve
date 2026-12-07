@@ -2,7 +2,8 @@
 
 The routing table lives in `create_app`, in this order:
 
-    /recipes/api/...     -> API (JSON); /recipes/api/admin/... needs the Author (auth.py)
+    /recipes/api/...     -> API (JSON); /recipes/api/admin/... needs the Author (auth.py);
+                            the rest, the Reader API, is limited per IP (rate_limit.py)
     /recipes/assets/...  -> React build, hashed files, cached 1 year
     /recipes/...         -> React index.html, never cached
 
@@ -32,6 +33,7 @@ from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, OpenRouterClient
 from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
 from recipes_api.processing import Processing
+from recipes_api.rate_limit import Limits, ReaderLimit
 from recipes_api.reader import reader_recipe
 from recipes_api.revisions import OpenRouterResearch, Revisions
 from recipes_api.site import mount_site, site_dist_from_env
@@ -115,6 +117,7 @@ def create_app(
     processing: Processing | None = None,
     site_dist: Path | None = None,
     revisions: Revisions | None = None,
+    limits: Limits | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -131,6 +134,8 @@ def create_app(
         )
     if auth is None:
         auth = AdminAuth.from_env(os.environ)
+    if limits is None:
+        limits = Limits.default()
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:
@@ -156,6 +161,9 @@ def create_app(
     app.state.auth = auth
     app.state.processing = processing
     app.state.revisions = revisions
+    app.state.limits = limits
+    # Spec §12: the Reader API is limited per IP (rate_limit.py); Publishing in its route.
+    app.add_middleware(ReaderLimit, limit=limits.reader)
 
     app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(api, prefix="/recipes/api")
