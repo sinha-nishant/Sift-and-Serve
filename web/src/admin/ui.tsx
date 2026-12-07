@@ -2,9 +2,17 @@ import type { ReactNode } from 'react'
 import { Noindex } from './Noindex'
 
 // The Admin area's plain page frame. Never linked from Reader pages.
-export function AdminFrame({ title, children }: { title: string; children: ReactNode }) {
+export function AdminFrame({
+  title,
+  wide = false,
+  children,
+}: {
+  title: string
+  wide?: boolean
+  children: ReactNode
+}) {
   return (
-    <main className="mx-auto max-w-sm p-6">
+    <main className={`mx-auto p-6 ${wide ? 'max-w-3xl' : 'max-w-sm'}`}>
       <Noindex />
       <title>{`${title} · Recipes Admin`}</title>
       <h1 className="text-2xl font-semibold">{title}</h1>

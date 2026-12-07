@@ -1,0 +1,63 @@
+import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router'
+import { processRecipe } from './drafts'
+import { errorMessage } from './signIn'
+import { AdminFrame, buttonClass, ErrorText } from './ui'
+import { useAuthor } from './useAuthor'
+
+// `/recipes/admin/new` (spec §6): the Paste step. "Process my recipe" starts Processing on the
+// server and opens the new draft's own page, which follows its progress. The AI processes; the
+// Author reviews.
+export function NewRecipePage() {
+  const navigate = useNavigate()
+  const author = useAuthor()
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    if (author.kind !== 'signed-in') return
+    setBusy(true)
+    setError('')
+    try {
+      const id = await processRecipe(author.supabase, text)
+      navigate(`/admin/recipes/${id}`)
+    } catch (err) {
+      setError(errorMessage(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <AdminFrame title="New recipe" wide>
+      {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
+      {author.kind === 'refused' && <ErrorText error={author.detail} />}
+      {author.kind === 'error' && <ErrorText error={author.message} />}
+      {author.kind === 'signed-in' && (
+        <form className="space-y-4" onSubmit={(event) => void submit(event)}>
+          <label className="block">
+            Paste the recipe as you'd write it: ingredients, steps, notes, all of it.
+            <textarea
+              className="mt-2 block w-full rounded border border-stone-300 p-3 font-mono text-sm"
+              name="recipe"
+              rows={18}
+              required
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+            />
+          </label>
+          <div className="flex items-center gap-3">
+            <button className={buttonClass} type="submit" disabled={busy || !text.trim()}>
+              Process my recipe
+            </button>
+            <span className="text-sm text-stone-600">
+              Takes about a minute. You can leave this page: the draft is saved as it goes.
+            </span>
+          </div>
+          <ErrorText error={error} />
+        </form>
+      )}
+    </AdminFrame>
+  )
+}
