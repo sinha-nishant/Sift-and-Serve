@@ -7,7 +7,7 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import Answer, FakeAI, OneConnectionDatabase, parsed, source
+from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, parsed, source
 from fastapi.testclient import TestClient
 
 from recipes_api.ai import GATEWAY_BILLING_URL, AIBudgetReached, AIUnavailable
@@ -40,7 +40,8 @@ def queued() -> list[Any]:
 def client(conn: Conn, tmp_path: Path, queued: list[Any]) -> TestClient:
     database = OneConnectionDatabase(conn)
     ai = FakeAI([Answer.of(parsed("pao-de-queijo"))])
-    return app_client(tmp_path, database, Processing(database, ai, submit=queued.append))
+    search = FakeSearch({"whole milk": 244, "olive oil": 216})
+    return app_client(tmp_path, database, Processing(database, ai, search, submit=queued.append))
 
 
 def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
@@ -56,6 +57,7 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
     assert waiting["processing"]["state"] == "waiting"
     assert waiting["processing"]["estimate_seconds"] == 60
     assert waiting["working_copy"] is None
+    assert waiting["weight_lookups"] is None  # queued once Processing is done
 
     queued.pop()()  # the background task
     done = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()
@@ -74,6 +76,7 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
         "prep_note": "",
         "substitution_note": "",
         "optional": False,
+        "looked_up": [],
     }
     assert draft["method"][0]["text"] == "Preheat oven to {r2}."
     assert draft["references"]["r2"] == {"kind": "temperature", "label": "400°F (200°C)"}
@@ -82,6 +85,13 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
         {"kind": "bake", "text": "15–18 minutes"},
     ]
     assert "Missing yield" in draft["issues"]["must_fix"]
+    # Then the weight lookups: the milk and oil get grams, with their sources.
+    assert done["weight_lookups"]["state"] == "done"
+    milk = draft["groups"][0]["lines"][6]
+    assert milk["amount"] == "⅞ cup (214 g)"
+    assert milk["looked_up"] == [
+        {"text": "214 g", "source": "https://example.com/whole-milk", "note": "Whole milk: per cup"}
+    ]
 
 
 def processed(client: TestClient, queued: list[Any]) -> int:

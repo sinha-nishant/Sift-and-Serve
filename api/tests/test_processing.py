@@ -14,6 +14,7 @@ from fakes import (
     Clock,
     FakeAI,
     FakeGateway,
+    FakeSearch,
     OneConnectionDatabase,
     answer_response,
     parsed,
@@ -236,14 +237,15 @@ def test_the_background_task_goes_waiting_running_done_and_stores_the_draft(conn
     ai = FakeAI([Answer.of(parsed("pao-de-queijo"))], clock=clock, seconds_per_delta=3)
     database = OneConnectionDatabase(conn)
     queued: list[Any] = []
-    processing = Processing(database, ai, submit=queued.append, clock=clock)
+    search = FakeSearch({"whole milk": 244, "olive oil": 216})
+    processing = Processing(database, ai, search, submit=queued.append, clock=clock)
 
     recipe_id = processing.start(source("pao-de-queijo"))
-    [waiting] = stages(conn, recipe_id)
+    waiting = stages(conn, recipe_id)[0]
     seen: list[tuple[str, str]] = []
     ai.on_delta = lambda: seen.append((stages(conn, recipe_id)[0].state, stages(conn, recipe_id)[0].progress))
     queued.pop()()  # the background task runs
-    [done] = stages(conn, recipe_id)
+    done = stages(conn, recipe_id)[0]
 
     assert waiting.state == "waiting"
     assert {state for state, _ in seen} == {"running"}
@@ -263,7 +265,7 @@ def test_a_failure_ends_the_stage_failed_with_its_message(conn: Conn) -> None:
 
     recipe_id = processing.start("Brownies")
 
-    [stage] = stages(conn, recipe_id)
+    stage = stages(conn, recipe_id)[0]
     assert (stage.state, stage.error) == ("failed", "Couldn't reach the AI service.")
 
 
@@ -274,7 +276,7 @@ def test_an_unexpected_error_ends_the_stage_failed(conn: Conn) -> None:
 
     recipe_id = processing.start("Brownies")
 
-    [stage] = stages(conn, recipe_id)
+    stage = stages(conn, recipe_id)[0]
     assert (stage.state, stage.error) == ("failed", "Something went wrong while processing your recipe.")
 
 
@@ -320,7 +322,7 @@ def test_when_every_attempt_fails_the_stage_says_so_and_retry_finishes_it(conn: 
     assert processing.retry(recipe_id)
     assert stages(conn, recipe_id)[0].state == "waiting"
     queued.pop()()
-    [done] = stages(conn, recipe_id)
+    done = stages(conn, recipe_id)[0]
 
     assert (done.state, done.error) == ("done", None)
     stored = load_parsed(conn, recipe_id)

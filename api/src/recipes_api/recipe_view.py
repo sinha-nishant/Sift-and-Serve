@@ -12,15 +12,26 @@ from fractions import Fraction
 from typing import Any
 
 from recipes_api.ai import BUDGET_REACHED, GATEWAY_BILLING_URL
-from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, review_issues
+from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, lines_of, review_issues
 from recipes_api.parse_prompt import PAN_SIZES
 from recipes_api.recipes import get_recipe
 from recipes_api.scales import load_overrides, load_scales, recompute_scales
 from recipes_api.scaling import Amount, Overrides, Pan, Scale, oven_refs
-from recipes_api.working_copy import PROCESSING, Conn, Stage, has_content, load_parsed, stages
+from recipes_api.weight_lookups import needed_lookups
+from recipes_api.working_copy import (
+    PROCESSING,
+    WEIGHT_LOOKUPS,
+    Conn,
+    Stage,
+    has_content,
+    load_parsed,
+    stages,
+)
 
 # Processing takes about 40–80 s (spec §4.1); the page shows this as its estimate.
 PROCESSING_ESTIMATE_SECONDS = 60
+# A weight lookup takes about 5–10 s, and a recipe needs a few.
+WEIGHT_LOOKUPS_ESTIMATE_SECONDS = 20
 
 _NICE = {
     Fraction(1, 8): "⅛",
@@ -161,9 +172,37 @@ def yield_text(y: dict[str, Any]) -> str:
     return f"{fraction_text(y['quantity'])} {unit}"
 
 
-def working_copy_view(recipe: ParsedRecipe, failed_checks: list[str]) -> dict[str, Any]:
+def looked_up(line: dict[str, Any]) -> list[dict[str, Any]]:
+    """The line's measures the Author didn't write, with where each came from."""
+    return [
+        {"text": measure_text(m), "source": m.get("source"), "note": m["source_note"]}
+        for m in line["measures"]
+        if m.get("source_note")
+    ]
+
+
+def lookup_issues(recipe: ParsedRecipe, lookups_state: str | None) -> list[str]:
+    """Check items: each looked-up value, and, once the lookups have finished (or stopped),
+    each line still without one."""
+    items = [
+        f"Looked up: {line['item']} {value['text']} ({value['note']})"
+        for line in lines_of(recipe)
+        for value in looked_up(line)
+    ]
+    missing = [need for need in needed_lookups(recipe) if not need.is_water]
+    if lookups_state == "done":
+        items += [f"No {n.find} found for {n.item}; add it if you know it" for n in missing]
+    elif lookups_state == "failed":
+        items += [f"The lookups stopped before {n.item} got a {n.find}" for n in missing]
+    return items
+
+
+def working_copy_view(
+    recipe: ParsedRecipe, failed_checks: list[str], lookups_state: str | None = None
+) -> dict[str, Any]:
     labels = reference_labels(recipe)
     must_fix, check = review_issues(recipe, failed_checks)
+    check += lookup_issues(recipe, lookups_state)
     base = recipe["base_pan"]
     return {
         "title": recipe["title"],
@@ -196,6 +235,7 @@ def working_copy_view(recipe: ParsedRecipe, failed_checks: list[str]) -> dict[st
                         "prep_note": line["prep_note"],
                         "substitution_note": line["substitution_note"],
                         "optional": line["optional"],
+                        "looked_up": looked_up(line),
                     }
                     for line in g["lines"]
                 ],
@@ -358,14 +398,32 @@ def error_link(stage: Stage) -> dict[str, str] | None:
     return None
 
 
+def stage_view(stage: Stage | None, now: datetime, estimate_seconds: int) -> dict[str, Any] | None:
+    if stage is None:
+        return None
+    return {
+        "state": stage.state,
+        "progress": stage.progress,
+        "error": stage.error,
+        "error_link": error_link(stage),
+        # Every failed stage offers Retry (spec §6, Failures).
+        "can_retry": stage.state == "failed",
+        "elapsed_seconds": _seconds(stage.started_at, stage.finished_at or now),
+        "estimate_seconds": estimate_seconds,
+    }
+
+
 def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
-    """A Recipe as the Admin area's draft page shows it: the Recipe, its Processing stage, and
-    the Working copy once Processing has filled it. None if there is no such Recipe."""
+    """A Recipe as the Admin area's draft page shows it: the Recipe, its Processing and weight
+    lookups stages, and the Working copy once Processing has filled it (the lookups add to it
+    afterwards). None if there is no such Recipe."""
     recipe = get_recipe(conn, recipe_id)
     if recipe is None:
         return None
     now = conn.execute("select now()").fetchone()[0]  # type: ignore[index]
-    stage = next((s for s in stages(conn, recipe_id) if s.stage == PROCESSING), None)
+    by_name = {s.stage: s for s in stages(conn, recipe_id)}
+    stage = by_name.get(PROCESSING)
+    lookups = by_name.get(WEIGHT_LOOKUPS)
     processed = stage is not None and stage.state == "done"
     parsed = load_parsed(conn, recipe_id) if processed else None
     return {
@@ -375,21 +433,11 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
             "slug": recipe.slug,
             "state": recipe.state.value,
         },
-        "processing": None
-        if stage is None
-        else {
-            "state": stage.state,
-            "progress": stage.progress,
-            "error": stage.error,
-            "error_link": error_link(stage),
-            # Every failed stage offers Retry (spec §6, Failures).
-            "can_retry": stage.state == "failed",
-            "elapsed_seconds": _seconds(stage.started_at, stage.finished_at or now),
-            "estimate_seconds": PROCESSING_ESTIMATE_SECONDS,
-        },
+        "processing": stage_view(stage, now, PROCESSING_ESTIMATE_SECONDS),
+        "weight_lookups": stage_view(lookups, now, WEIGHT_LOOKUPS_ESTIMATE_SECONDS),
         "working_copy": None
         if parsed is None or stage is None
-        else working_copy_view(parsed, stage.failed_checks),
+        else working_copy_view(parsed, stage.failed_checks, lookups.state if lookups else None),
         "scales": None
         if parsed is None or not has_content(parsed)
         else scales_view(conn, recipe_id, parsed),

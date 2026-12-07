@@ -31,6 +31,7 @@ PLACEHOLDER_TITLE = "New recipe"
 WORKING_COPY = "working_copy"
 HOBBYIST = "hobbyist"
 PROCESSING = "processing"
+WEIGHT_LOOKUPS = "weight_lookups"
 
 
 # ---------- creating a draft from pasted text ----------
@@ -123,6 +124,17 @@ def stage_running(conn: Conn, recipe_id: int, stage: str = PROCESSING) -> dateti
         raise Superseded()
     started_at: datetime = row[0]
     return started_at
+
+
+def stage_queue(conn: Conn, recipe_id: int, stage: str) -> None:
+    """Put a stage at waiting, adding its row if it has none: the weight lookups, each time
+    Processing finishes (a retried Processing queues them again)."""
+    conn.execute(
+        "insert into publishing_stages (recipe_id, stage) values (%s, %s)"
+        " on conflict (recipe_id, stage) do update set state = 'waiting', error = null,"
+        " finished_at = null, progress = '', failed_checks = '{}', updated_at = now()",
+        (recipe_id, stage),
+    )
 
 
 def _this_run(cursor: psycopg.Cursor[Any]) -> None:
@@ -424,6 +436,33 @@ def save_parsed(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> None:
         )
 
 
+# ---------- looked-up weights and volumes ----------
+
+
+def add_looked_up_measure(
+    conn: Conn, line_id: str, measure: dict[str, Any], source: str | None, note: str
+) -> bool:
+    """Add a looked-up measure to a stored line ("i<id>", as `load_parsed` names it), never the
+    primary one. A measure of that kind already on the line, which the Author wrote or edited,
+    is kept: nothing is replaced. Returns whether it was added."""
+    added = conn.execute(
+        "insert into ingredient_measures (line_id, kind, min, max, unit, unit_plural, is_primary,"
+        " source, source_note) values (%s, %s, %s, %s, %s, %s, false, %s, %s)"
+        " on conflict (line_id, kind) do nothing returning id",
+        (
+            int(line_id.removeprefix("i")),
+            measure["kind"],
+            measure["min"],
+            measure["max"] if measure["max"] > measure["min"] else None,
+            measure["unit"],
+            measure["unit_plural"],
+            source,
+            note,
+        ),
+    ).fetchone()
+    return added is not None
+
+
 # ---------- reading it back ----------
 
 
@@ -504,6 +543,7 @@ def load_parsed(conn: Conn, recipe_id: int) -> ParsedRecipe | None:
             "unit": m["unit"],
             "unit_plural": m["unit_plural"],
             "source": m["source"],
+            "source_note": m["source_note"],
         }
 
     def line(row: dict[str, Any]) -> dict[str, Any]:

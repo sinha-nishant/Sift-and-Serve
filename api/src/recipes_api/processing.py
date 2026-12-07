@@ -4,7 +4,9 @@
 and hands `run` to a background thread: one task in FastAPI that keeps going when the tab
 closes. `run` moves the stage to `running`, streams the call, saves the progress batches to the
 stage row every 5 s, runs the parse checks (retrying once with the failures fed back), stores
-the result in the normalized tables, and ends the stage `done` or `failed`.
+the result in the normalized tables, and ends the stage `done` or `failed`. Then, in the same
+task, the weight lookups stage (`weight_lookups.py`) adds missing weights and volumes; its
+failure never undoes Processing's result.
 
 Failures (spec §6): the AI client retries passing failures itself; what is left fails the stage
 with a message for the Author, and `retry` puts a failed stage back to waiting and runs it again
@@ -39,17 +41,22 @@ from recipes_api.parse_checks import (
 from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT, retry_message, user_message
 from recipes_api.progress import ProgressBatcher
 from recipes_api.scales import recompute_scales
+from recipes_api.weight_lookups import WeightSearch, lookup_weights
 from recipes_api.working_copy import (
     PROCESSING,
     Superseded,
+    WEIGHT_LOOKUPS,
+    add_looked_up_measure,
     category_names,
     create_from_paste,
     interrupt_unfinished_stages,
+    load_parsed,
     pasted_text,
     save_parsed,
     stage_done,
     stage_failed,
     stage_progress,
+    stage_queue,
     stage_retry,
     stage_running,
 )
@@ -58,6 +65,7 @@ logger = logging.getLogger("uvicorn.error")
 
 UNEXPECTED_ERROR = "Something went wrong while processing your recipe."
 UNUSABLE_RESULT = "Processing didn't produce a recipe the app can store."
+LOOKUPS_FAILED = "The weight lookups stopped. Your processed recipe is kept."
 
 
 class ProcessingFailed(Exception):
@@ -175,11 +183,13 @@ class Processing:
         self,
         database: Database,
         ai: AIClient | None,
+        search: WeightSearch | None = None,
         submit: Callable[[Callable[[], None]], object] | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         self._database = database
         self._ai = ai
+        self._search = search
         self._executor: ThreadPoolExecutor | None = None
         if submit is None:
             self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="processing")
@@ -226,7 +236,8 @@ class Processing:
             logger.info("Marked %d unfinished Publishing stage(s) interrupted", count)
 
     def run(self, recipe_id: int) -> None:
-        """The background task. Never raises: every way it ends is recorded on the stage."""
+        """The background task. Never raises: every way it ends is recorded on the stage. Once
+        Processing is done, the weight lookups run (`run_lookups`)."""
         run: datetime | None = None
         try:
             # Its own transaction, so a failure reading the paste fails a stage that is running
@@ -241,9 +252,68 @@ class Processing:
             logger.info("Processing Recipe %s stopped: the stage was marked failed or retried", recipe_id)
         except ProcessingFailed as exc:
             self._fail(recipe_id, run, exc.message)
+            return
         except Exception:
             logger.exception("Processing Recipe %s failed", recipe_id)
             self._fail(recipe_id, run, UNEXPECTED_ERROR)
+            return
+        self.run_lookups(recipe_id)
+
+    def retry_lookups(self, recipe_id: int) -> bool:
+        """Retry a failed weight lookups stage in the background. False if it isn't failed.
+        Raises AINotConfigured."""
+        if self._ai is None:
+            raise AINotConfigured()
+        with self._database.connection() as conn:
+            if not stage_retry(conn, recipe_id, WEIGHT_LOOKUPS):
+                return False
+        self._submit(lambda: self.run_lookups(recipe_id))
+        return True
+
+    def run_lookups(self, recipe_id: int) -> None:
+        """The weight lookups stage, queued when Processing finished. Never raises; a failure
+        ends only this stage `failed`, and the Working copy keeps Processing's result and every
+        amount already found."""
+        run: datetime | None = None
+        try:
+            with self._database.connection() as conn:
+                run = stage_running(conn, recipe_id, WEIGHT_LOOKUPS)
+            self._look_up(recipe_id, run)
+        except Superseded:
+            logger.info("Weight lookups for Recipe %s stopped: the stage was marked failed or retried", recipe_id)
+        except Exception:
+            logger.exception("Weight lookups for Recipe %s failed", recipe_id)
+            self._fail(recipe_id, run, LOOKUPS_FAILED, WEIGHT_LOOKUPS)
+
+    def _look_up(self, recipe_id: int, run: datetime) -> None:
+        assert self._ai is not None
+        with self._database.connection() as conn:
+            recipe = load_parsed(conn, recipe_id)
+        if recipe is None:
+            raise LookupError(f"Recipe {recipe_id} has no Working copy")
+        added = 0
+        for f in lookup_weights(
+            recipe,
+            self._search,
+            self._ai,
+            lambda text: self._save_progress(recipe_id, run, text, WEIGHT_LOOKUPS),
+            self._clock,
+        ):
+            # Saved one by one, so a later failure keeps what was already found.
+            with self._database.connection() as conn:
+                added += add_looked_up_measure(conn, f.line_id, f.measure, f.source, f.note)
+        with self._database.connection() as conn:
+            summary = f"Added {added} looked-up amount{'' if added == 1 else 's'}"
+            stage_progress(conn, recipe_id, run, summary, WEIGHT_LOOKUPS)
+            stage_done(conn, recipe_id, run, [], WEIGHT_LOOKUPS)
+            if added:
+                # The scales store every measure scaled, so the new ones need theirs.
+                try:
+                    with conn.transaction():
+                        recompute_scales(conn, recipe_id)
+                except Exception:
+                    logger.exception("Scales of Recipe %s not recomputed", recipe_id)
+        logger.info("Weight lookups for Recipe %s done: %d added", recipe_id, added)
 
     def _process(self, recipe_id: int, run: datetime, source: str, categories: list[str]) -> None:
         assert self._ai is not None
@@ -260,21 +330,26 @@ class Processing:
                     recompute_scales(conn, recipe_id)
             except Exception:
                 logger.exception("Scales of Recipe %s not computed", recipe_id)
+            stage_queue(conn, recipe_id, WEIGHT_LOOKUPS)
         logger.info("Processing Recipe %s done", recipe_id)
 
-    def _save_progress(self, recipe_id: int, run: datetime, text: str) -> None:
+    def _save_progress(
+        self, recipe_id: int, run: datetime, text: str, stage: str = PROCESSING
+    ) -> None:
         try:
             with self._database.connection() as conn:
-                stage_progress(conn, recipe_id, run, text)
+                stage_progress(conn, recipe_id, run, text, stage)
         except psycopg.Error as exc:
             # A missed batch isn't worth stopping the call for; the next one tries again.
             logger.warning("Couldn't save progress: %s", type(exc).__name__)
 
-    def _fail(self, recipe_id: int, run: datetime | None, message: str) -> None:
+    def _fail(
+        self, recipe_id: int, run: datetime | None, message: str, stage: str = PROCESSING
+    ) -> None:
         try:
             with self._database.connection() as conn:
-                stage_failed(conn, recipe_id, run, message)
+                stage_failed(conn, recipe_id, run, message, stage)
         except Superseded:
-            logger.info("Processing Recipe %s: the stage had already moved on", recipe_id)
+            logger.info("Recipe %s: its %s stage had already moved on", recipe_id, stage)
         except psycopg.Error:
-            logger.exception("Couldn't mark Processing of Recipe %s failed", recipe_id)
+            logger.exception("Couldn't mark the %s stage of Recipe %s failed", stage, recipe_id)

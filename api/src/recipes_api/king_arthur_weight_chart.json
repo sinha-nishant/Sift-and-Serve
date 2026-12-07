@@ -1,0 +1,1958 @@
+[
+ {
+  "item": "'00' Pizza Flour",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "116"
+ },
+ {
+  "item": "Agave syrup",
+  "volume": "1/4 cup",
+  "ounces": "3",
+  "grams": "84"
+ },
+ {
+  "item": "All-Purpose Baking Mix",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "All-Purpose Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Almond butter",
+  "volume": "1/4 cup",
+  "ounces": "2 1/3",
+  "grams": "68"
+ },
+ {
+  "item": "Almond Flour",
+  "volume": "1 cup",
+  "ounces": "3 3/8",
+  "grams": "96"
+ },
+ {
+  "item": "Almond meal",
+  "volume": "1 cup",
+  "ounces": "3",
+  "grams": "84"
+ },
+ {
+  "item": "Almond paste (packed)",
+  "volume": "1 cup",
+  "ounces": "9 1/8",
+  "grams": "259"
+ },
+ {
+  "item": "Almonds (sliced)",
+  "volume": "1/2 cup",
+  "ounces": "1 1/2",
+  "grams": "43"
+ },
+ {
+  "item": "Almonds (slivered)",
+  "volume": "1/2 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Almonds, whole (unblanched)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Amaranth flour",
+  "volume": "1 cup",
+  "ounces": "3 5/8",
+  "grams": "103"
+ },
+ {
+  "item": "Apple juice concentrate",
+  "volume": "1/4 cup",
+  "ounces": "2 1/2",
+  "grams": "70"
+ },
+ {
+  "item": "Apples (dried, diced)",
+  "volume": "1 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Apples (peeled, sliced)",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Applesauce",
+  "volume": "1 cup",
+  "ounces": "9",
+  "grams": "255"
+ },
+ {
+  "item": "Apricots (dried, diced)",
+  "volume": "1/2 cup",
+  "ounces": "2 1/4",
+  "grams": "64"
+ },
+ {
+  "item": "Artisan Bread Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Artisan Bread Topping",
+  "volume": "1/4 cup",
+  "ounces": "1 1/2",
+  "grams": "43"
+ },
+ {
+  "item": "Baker's Cinnamon Filling",
+  "volume": "1 cup",
+  "ounces": "5 3/8",
+  "grams": "152"
+ },
+ {
+  "item": "Baker's Fruit Blend",
+  "volume": "1 cup",
+  "ounces": "4 1/2",
+  "grams": "128"
+ },
+ {
+  "item": "Baker's Reserve Bread Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Baker's Special Sugar (superfine sugar, castor sugar)",
+  "volume": "1 cup",
+  "ounces": "6 3/4",
+  "grams": "190"
+ },
+ {
+  "item": "Baking powder",
+  "volume": "1 teaspoon",
+  "ounces": "1/8",
+  "grams": "4"
+ },
+ {
+  "item": "Baking soda",
+  "volume": "1/2 teaspoon",
+  "ounces": "1/10",
+  "grams": "3"
+ },
+ {
+  "item": "Baking Sugar Alternative",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "Bananas (mashed)",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Barley (cooked)",
+  "volume": "1 cup",
+  "ounces": "7 5/8",
+  "grams": "215"
+ },
+ {
+  "item": "Barley (pearled)",
+  "volume": "1 cup",
+  "ounces": "7 1/2",
+  "grams": "213"
+ },
+ {
+  "item": "Barley flakes",
+  "volume": "1/2 cup",
+  "ounces": "1 5/8",
+  "grams": "46"
+ },
+ {
+  "item": "Barley flour",
+  "volume": "1 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Barley malt syrup",
+  "volume": "2 tablespoons",
+  "ounces": "1 1/2",
+  "grams": "42"
+ },
+ {
+  "item": "Basil pesto",
+  "volume": "2 tablespoons",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "Bell peppers (fresh)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Berries (frozen)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Better Cheddar Cheese Powder",
+  "volume": "1/2 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Blueberries (dried)",
+  "volume": "1 cup",
+  "ounces": "5 1/2",
+  "grams": "156"
+ },
+ {
+  "item": "Blueberries (fresh or frozen)",
+  "volume": "1 cup",
+  "ounces": "5 to 6",
+  "grams": "140 to 170"
+ },
+ {
+  "item": "Blueberry juice",
+  "volume": "1 cup",
+  "ounces": "8 1/2",
+  "grams": "241"
+ },
+ {
+  "item": "Boiled cider",
+  "volume": "1/4 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Bran cereal",
+  "volume": "1 cup",
+  "ounces": "2 1/8",
+  "grams": "60"
+ },
+ {
+  "item": "Bread Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Breadcrumbs (dried)",
+  "volume": "1/4 cup",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "Breadcrumbs (fresh)",
+  "volume": "1/4 cup",
+  "ounces": "3/4",
+  "grams": "21"
+ },
+ {
+  "item": "Breadcrumbs (Japanese Panko)",
+  "volume": "1 cup",
+  "ounces": "1 3/4",
+  "grams": "50"
+ },
+ {
+  "item": "Brown rice (cooked)",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "Brown rice flour",
+  "volume": "1 cup",
+  "ounces": "4 1/2",
+  "grams": "128"
+ },
+ {
+  "item": "Brown sugar (dark or light, packed)",
+  "volume": "1 cup",
+  "ounces": "7 1/2",
+  "grams": "213"
+ },
+ {
+  "item": "Buckwheat (whole)",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "Buckwheat Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Bulgur",
+  "volume": "1 cup",
+  "ounces": "5 3/8",
+  "grams": "152"
+ },
+ {
+  "item": "Butter",
+  "volume": "8 tablespoons (1/2",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Buttermilk",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Buttermilk Biscuit Flour Blend",
+  "volume": "1 cup",
+  "ounces": "3 7/8",
+  "grams": "110"
+ },
+ {
+  "item": "Buttermilk powder",
+  "volume": "2 tablespoons",
+  "ounces": "2/3",
+  "grams": "18"
+ },
+ {
+  "item": "Cacao nibs",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Cake Enhancer",
+  "volume": "2 tablespoons",
+  "ounces": "1/2",
+  "grams": "14"
+ },
+ {
+  "item": "Candied Lemon Peel",
+  "volume": "1/4 cup",
+  "ounces": "1 1/3",
+  "grams": "37"
+ },
+ {
+  "item": "Candied Orange Peel",
+  "volume": "1/4 cup",
+  "ounces": "7/8",
+  "grams": "25"
+ },
+ {
+  "item": "Caramel (14-16 individual pieces, 1\" squares)",
+  "volume": "1/2 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Caramel bits (chopped Heath or toffee)",
+  "volume": "1 cup",
+  "ounces": "5 1/2",
+  "grams": "156"
+ },
+ {
+  "item": "Caraway seeds",
+  "volume": "2 tablespoons",
+  "ounces": "5/8",
+  "grams": "18"
+ },
+ {
+  "item": "Carrots (cooked and puréed)",
+  "volume": "1/2 cup",
+  "ounces": "4 1/2",
+  "grams": "128"
+ },
+ {
+  "item": "Carrots (diced)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Carrots (grated)",
+  "volume": "1 cup",
+  "ounces": "3 1/2",
+  "grams": "99"
+ },
+ {
+  "item": "Cashews (chopped)",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Cashews (whole)",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Celery (diced)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Cheese (Feta)",
+  "volume": "1/2 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Cheese (grated cheddar, jack, mozzarella, or Swiss)",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Cheese (grated Parmesan)",
+  "volume": "1/2 cup",
+  "ounces": "1 3/4",
+  "grams": "50"
+ },
+ {
+  "item": "Cheese (Ricotta)",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Cherries (candied)",
+  "volume": "1/4 cup",
+  "ounces": "1 3/4",
+  "grams": "50"
+ },
+ {
+  "item": "Cherries (dried)",
+  "volume": "1/2 cup",
+  "ounces": "2 1/2",
+  "grams": "71"
+ },
+ {
+  "item": "Cherries (fresh, pitted, chopped)",
+  "volume": "1/2 cup",
+  "ounces": "2 7/8",
+  "grams": "80"
+ },
+ {
+  "item": "Cherries (frozen)",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Cherry Concentrate",
+  "volume": "2 tablespoons",
+  "ounces": "1 1/2",
+  "grams": "42"
+ },
+ {
+  "item": "Chia seeds",
+  "volume": "1/4 cup",
+  "ounces": "1 1/3",
+  "grams": "37"
+ },
+ {
+  "item": "Chickpea flour",
+  "volume": "1 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Chives (fresh)",
+  "volume": "1/2 cup",
+  "ounces": "3/4",
+  "grams": "21"
+ },
+ {
+  "item": "Chocolate (chopped)",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "Chocolate Chips",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "Chocolate Chunks",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "Chocolate Mousse Mix",
+  "volume": "1/4 cup",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "Cinnamon Sweet Bits",
+  "volume": "1/4 cup",
+  "ounces": "1 1/4",
+  "grams": "35"
+ },
+ {
+  "item": "Cinnamon-Sugar",
+  "volume": "1/4 cup",
+  "ounces": "1 3/4",
+  "grams": "50"
+ },
+ {
+  "item": "Climate Blend Flour",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "115"
+ },
+ {
+  "item": "Cocoa (unsweetened)",
+  "volume": "1/2 cup",
+  "ounces": "1 1/2",
+  "grams": "42"
+ },
+ {
+  "item": "Coconut (sweetened, shredded)",
+  "volume": "1 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Coconut (toasted)",
+  "volume": "1 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Coconut (unsweetened, desiccated)",
+  "volume": "1 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Coconut (unsweetened, large flakes)",
+  "volume": "1 cup",
+  "ounces": "2 1/8",
+  "grams": "60"
+ },
+ {
+  "item": "Coconut (unsweetened, shredded)",
+  "volume": "1 cup",
+  "ounces": "1 7/8",
+  "grams": "53"
+ },
+ {
+  "item": "Coconut cream (unsweetened)",
+  "volume": "1 cup",
+  "ounces": "10",
+  "grams": "284"
+ },
+ {
+  "item": "Coconut Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/2",
+  "grams": "128"
+ },
+ {
+  "item": "Coconut milk (evaporated)",
+  "volume": "1 cup",
+  "ounces": "8 1/2",
+  "grams": "242"
+ },
+ {
+  "item": "Coconut Milk Powder",
+  "volume": "1/2 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Coconut milk; canned, well shaken",
+  "volume": "1 cup",
+  "ounces": "8 1/2",
+  "grams": "241"
+ },
+ {
+  "item": "Coconut oil",
+  "volume": "1/2 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Coconut sugar",
+  "volume": "1/2 cup",
+  "ounces": "2 3/4",
+  "grams": "77"
+ },
+ {
+  "item": "Confectioners' sugar (unsifted)",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Cookie butter",
+  "volume": "1/4 cup",
+  "ounces": "2 1/2",
+  "grams": "72"
+ },
+ {
+  "item": "Cookie crumbs",
+  "volume": "1 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Corn (fresh or frozen)",
+  "volume": "1/4 cup",
+  "ounces": "1 1/3",
+  "grams": "38"
+ },
+ {
+  "item": "Corn (popped)",
+  "volume": "4 cups",
+  "ounces": "3/4",
+  "grams": "21"
+ },
+ {
+  "item": "Corn syrup",
+  "volume": "1 cup",
+  "ounces": "11",
+  "grams": "312"
+ },
+ {
+  "item": "Cornmeal (whole)",
+  "volume": "1 cup",
+  "ounces": "4 7/8",
+  "grams": "138"
+ },
+ {
+  "item": "Cornmeal (yellow, Quaker)",
+  "volume": "1 cup",
+  "ounces": "5 1/2",
+  "grams": "156"
+ },
+ {
+  "item": "Cornstarch",
+  "volume": "1/4 cup",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "Cottage cheese",
+  "volume": "1/2 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Cracked wheat",
+  "volume": "1 cup",
+  "ounces": "5 1/4",
+  "grams": "149"
+ },
+ {
+  "item": "Cranberries (dried)",
+  "volume": "1/2 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Cranberries (fresh or frozen)",
+  "volume": "1 cup",
+  "ounces": "3 1/2",
+  "grams": "99"
+ },
+ {
+  "item": "Cream (heavy cream, light cream, or half & half)",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Cream cheese",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Cream of coconut",
+  "volume": "1/2 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Crème fraiche",
+  "volume": "1/2 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Currants",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Dates (chopped)",
+  "volume": "1 cup",
+  "ounces": "5 1/4",
+  "grams": "149"
+ },
+ {
+  "item": "Demerara sugar",
+  "volume": "1 cup",
+  "ounces": "7 3/4",
+  "grams": "220"
+ },
+ {
+  "item": "Dried Blueberry Powder",
+  "volume": "1/4 cup",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "Dried milk (Baker's Special Dry Milk)",
+  "volume": "1/4 cup",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "Dried nonfat milk (powdered)",
+  "volume": "1/4 cup",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "Dried potato flakes (instant mashed potatoes)",
+  "volume": "1/2 cup",
+  "ounces": "1 1/2",
+  "grams": "43"
+ },
+ {
+  "item": "Dried whole milk (powdered)",
+  "volume": "1/2 cup",
+  "ounces": "1 3/4",
+  "grams": "50"
+ },
+ {
+  "item": "Durum Flour",
+  "volume": "1 cup",
+  "ounces": "4 3/8",
+  "grams": "124"
+ },
+ {
+  "item": "Easy Roll Dough Improver",
+  "volume": "2 tablespoons",
+  "ounces": "5/8",
+  "grams": "18"
+ },
+ {
+  "item": "Egg (fresh)",
+  "volume": "1 large",
+  "ounces": "1 3/4",
+  "grams": "50"
+ },
+ {
+  "item": "Egg white (fresh)",
+  "volume": "1 large",
+  "ounces": "1 to 1 1/4",
+  "grams": "30 to 35"
+ },
+ {
+  "item": "Egg whites (dried)",
+  "volume": "2 tablespoons",
+  "ounces": "3/8",
+  "grams": "11"
+ },
+ {
+  "item": "Egg yolk (fresh)",
+  "volume": "1 large",
+  "ounces": "1/2",
+  "grams": "14"
+ },
+ {
+  "item": "Espresso Powder",
+  "volume": "1 tablespoon",
+  "ounces": "1/4",
+  "grams": "7"
+ },
+ {
+  "item": "Everything Bagel Topping",
+  "volume": "1/4 cup",
+  "ounces": "1 1/4",
+  "grams": "35"
+ },
+ {
+  "item": "Figs (dried, chopped)",
+  "volume": "1 cup",
+  "ounces": "5 1/4",
+  "grams": "149"
+ },
+ {
+  "item": "First Clear Flour",
+  "volume": "1 cup",
+  "ounces": "3 3/4",
+  "grams": "106"
+ },
+ {
+  "item": "Flax meal",
+  "volume": "1/2 cup",
+  "ounces": "1 3/4",
+  "grams": "50"
+ },
+ {
+  "item": "Flaxseed",
+  "volume": "1/4 cup",
+  "ounces": "1 1/4",
+  "grams": "35"
+ },
+ {
+  "item": "Formaggio Italiano Cheese and Herb Blend",
+  "volume": "1/4 cup",
+  "ounces": "1",
+  "grams": "30"
+ },
+ {
+  "item": "French-Style Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Fruitcake Fruit Blend",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Garlic (cloves, in skin for roasting)",
+  "volume": "1 large head",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Garlic (minced)",
+  "volume": "2 tablespoons",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "Garlic (peeled and sliced)",
+  "volume": "1 cup",
+  "ounces": "5 1/4",
+  "grams": "149"
+ },
+ {
+  "item": "Ghee",
+  "volume": "1/4 cup",
+  "ounces": "1 1/2",
+  "grams": "44"
+ },
+ {
+  "item": "Ginger (fresh, sliced)",
+  "volume": "1/4 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Gluten-Free All-Purpose Baking Mix",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Gluten-Free All-Purpose Flour",
+  "volume": "1 cup",
+  "ounces": "5 1/2",
+  "grams": "156"
+ },
+ {
+  "item": "Gluten-Free Bread Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Gluten-Free Measure for Measure Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Gluten-Free Pizza Flour",
+  "volume": "1 cup",
+  "ounces": "3 1/2",
+  "grams": "100"
+ },
+ {
+  "item": "Flour)",
+  "volume": "1 cup",
+  "ounces": "6 to 6 1/2",
+  "grams": "170 to 185"
+ },
+ {
+  "item": "for Measure Flour)",
+  "volume": "1 cup",
+  "ounces": "8 to 8 1/2",
+  "grams": "227 to 241"
+ },
+ {
+  "item": "Glutinous rice flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Golden Wheat Flour",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Graham cracker crumbs (store-bought or crushed from whole)",
+  "volume": "1 cup (6 to 7",
+  "ounces": "3 1/2",
+  "grams": "100"
+ },
+ {
+  "item": "Granola",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Grape Nuts",
+  "volume": "1/2 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Guava paste",
+  "volume": "1/4 cup",
+  "ounces": "3 1/2",
+  "grams": "100"
+ },
+ {
+  "item": "Harvest Grains Blend",
+  "volume": "1/2 cup",
+  "ounces": "2 5/8",
+  "grams": "74"
+ },
+ {
+  "item": "Hazelnut flour",
+  "volume": "1 cup",
+  "ounces": "3 1/8",
+  "grams": "89"
+ },
+ {
+  "item": "Hazelnut Praline Paste",
+  "volume": "1/2 cup",
+  "ounces": "5 1/2",
+  "grams": "156"
+ },
+ {
+  "item": "Hazelnut spread",
+  "volume": "1/2 cup",
+  "ounces": "5 5/8",
+  "grams": "160"
+ },
+ {
+  "item": "Hazelnuts (whole)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Hi-Maize Natural Fiber",
+  "volume": "1/4 cup",
+  "ounces": "1 1/8",
+  "grams": "32"
+ },
+ {
+  "item": "High-Gluten Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Honey",
+  "volume": "1 tablespoon",
+  "ounces": "3/4",
+  "grams": "21"
+ },
+ {
+  "item": "Instant Clearjel",
+  "volume": "1 tablespoon",
+  "ounces": "3/8",
+  "grams": "11"
+ },
+ {
+  "item": "Irish-Style Flour",
+  "volume": "1 cup",
+  "ounces": "3 7/8",
+  "grams": "110"
+ },
+ {
+  "item": "Italian Herb Seasoning",
+  "volume": "2 tablespoons",
+  "ounces": "1/2",
+  "grams": "14"
+ },
+ {
+  "item": "Italian-Style Flour",
+  "volume": "1 cup",
+  "ounces": "3 3/4",
+  "grams": "106"
+ },
+ {
+  "item": "Jam or preserves",
+  "volume": "1/4 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Jammy Bits",
+  "volume": "1 cup",
+  "ounces": "6 1/2",
+  "grams": "184"
+ },
+ {
+  "item": "Keto Wheat Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Keto Wheat Pizza Crust Mix",
+  "volume": "1 cup",
+  "ounces": "3 7/8",
+  "grams": "110"
+ },
+ {
+  "item": "Key Lime Juice",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Lard",
+  "volume": "1/2 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Leeks (diced)",
+  "volume": "1 cup",
+  "ounces": "3 1/4",
+  "grams": "92"
+ },
+ {
+  "item": "Lemon Crumbles",
+  "volume": "1 cup",
+  "ounces": "6 1/3",
+  "grams": "180"
+ },
+ {
+  "item": "Lemon Curd",
+  "volume": "1/2 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Lemon juice",
+  "volume": "1 tablespoon",
+  "ounces": "1/2",
+  "grams": "14"
+ },
+ {
+  "item": "Lemon Juice Powder",
+  "volume": "2 tablespoons",
+  "ounces": "5/8",
+  "grams": "18"
+ },
+ {
+  "item": "Lime Juice Powder",
+  "volume": "2 tablespoons",
+  "ounces": "5/8",
+  "grams": "18"
+ },
+ {
+  "item": "Macadamia nuts (whole)",
+  "volume": "1 cup",
+  "ounces": "5 1/4",
+  "grams": "149"
+ },
+ {
+  "item": "Malt syrup",
+  "volume": "2 tablespoons",
+  "ounces": "1 1/2",
+  "grams": "43"
+ },
+ {
+  "item": "Malted Milk Powder",
+  "volume": "1/4 cup",
+  "ounces": "1 1/4",
+  "grams": "35"
+ },
+ {
+  "item": "Malted Wheat Flakes",
+  "volume": "1/2 cup",
+  "ounces": "2 1/4",
+  "grams": "64"
+ },
+ {
+  "item": "Maple Cinnamon French Toast Sugar",
+  "volume": "1/4 cup",
+  "ounces": "1 2/3",
+  "grams": "48"
+ },
+ {
+  "item": "Maple Cream",
+  "volume": "2 tablespoons",
+  "ounces": "1 1/2",
+  "grams": "42"
+ },
+ {
+  "item": "Maple sugar",
+  "volume": "1/2 cup",
+  "ounces": "2 3/4",
+  "grams": "78"
+ },
+ {
+  "item": "Maple syrup",
+  "volume": "1/2 cup",
+  "ounces": "5 1/2",
+  "grams": "156"
+ },
+ {
+  "item": "Marshmallow Fluff®",
+  "volume": "1 cup",
+  "ounces": "4 1/2",
+  "grams": "128"
+ },
+ {
+  "item": "Marshmallow spread, homemade",
+  "volume": "1 cup",
+  "ounces": "2 1/2",
+  "grams": "72"
+ },
+ {
+  "item": "Marshmallow spread, store-bought",
+  "volume": "1 cup",
+  "ounces": "4 1/3",
+  "grams": "123"
+ },
+ {
+  "item": "Marshmallows (mini)",
+  "volume": "1 cup",
+  "ounces": "1 1/2",
+  "grams": "43"
+ },
+ {
+  "item": "Marzipan",
+  "volume": "1 cup",
+  "ounces": "10 1/8",
+  "grams": "290"
+ },
+ {
+  "item": "Masa Harina",
+  "volume": "1 cup",
+  "ounces": "3 1/4",
+  "grams": "93"
+ },
+ {
+  "item": "Mascarpone cheese",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Mashed potatoes",
+  "volume": "1 cup",
+  "ounces": "7 1/2",
+  "grams": "213"
+ },
+ {
+  "item": "Mashed sweet potatoes",
+  "volume": "1 cup",
+  "ounces": "8 1/2",
+  "grams": "240"
+ },
+ {
+  "item": "Matcha powder",
+  "volume": "2 tablespoons",
+  "ounces": "3/8",
+  "grams": "12"
+ },
+ {
+  "item": "Mayonnaise",
+  "volume": "1/2 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Medium Rye Flour",
+  "volume": "1 cup",
+  "ounces": "3 3/4",
+  "grams": "106"
+ },
+ {
+  "item": "Meringue powder",
+  "volume": "1/4 cup",
+  "ounces": "1 1/2",
+  "grams": "43"
+ },
+ {
+  "item": "Milk (evaporated)",
+  "volume": "1/2 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Milk (fresh)",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Millet (whole)",
+  "volume": "1/2 cup",
+  "ounces": "3 5/8",
+  "grams": "103"
+ },
+ {
+  "item": "Mini chocolate chips",
+  "volume": "1 cup",
+  "ounces": "6 1/4",
+  "grams": "177"
+ },
+ {
+  "item": "Mini Diced Ginger",
+  "volume": "1/2 cup",
+  "ounces": "2 1/2",
+  "grams": "73"
+ },
+ {
+  "item": "Molasses",
+  "volume": "1/4 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Mushrooms (sliced)",
+  "volume": "1 cup",
+  "ounces": "2 3/4",
+  "grams": "78"
+ },
+ {
+  "item": "Non-Diastatic Malt Powder",
+  "volume": "2 tablespoons",
+  "ounces": "5/8",
+  "grams": "18"
+ },
+ {
+  "item": "Nutella",
+  "volume": "1/2 cup",
+  "ounces": "5 1/4",
+  "grams": "149"
+ },
+ {
+  "item": "Oat bran",
+  "volume": "1/2 cup",
+  "ounces": "1 7/8",
+  "grams": "53"
+ },
+ {
+  "item": "Oat Flour",
+  "volume": "1 cup",
+  "ounces": "3 1/4",
+  "grams": "92"
+ },
+ {
+  "item": "Oats (King Arthur Rolled)",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Oats (old-fashioned or quick-cooking)",
+  "volume": "1 cup",
+  "ounces": "3 1/8",
+  "grams": "89"
+ },
+ {
+  "item": "Oats (prepared)",
+  "volume": "1 cup",
+  "ounces": "5 1/8",
+  "grams": "147"
+ },
+ {
+  "item": "Olive oil",
+  "volume": "1/4 cup",
+  "ounces": "1 3/4",
+  "grams": "50"
+ },
+ {
+  "item": "Olives (sliced)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Onions (fresh, diced)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Paleo Baking Flour",
+  "volume": "1 cup",
+  "ounces": "3 5/8",
+  "grams": "104"
+ },
+ {
+  "item": "Palm shortening",
+  "volume": "1/4 cup",
+  "ounces": "1 1/2",
+  "grams": "45"
+ },
+ {
+  "item": "Passion fruit purée",
+  "volume": "1/3 cup",
+  "ounces": "2 1/8",
+  "grams": "60"
+ },
+ {
+  "item": "Pasta Flour Blend",
+  "volume": "1 cup",
+  "ounces": "5 1/8",
+  "grams": "145"
+ },
+ {
+  "item": "Pastry Flour",
+  "volume": "1 cup",
+  "ounces": "3 3/4",
+  "grams": "106"
+ },
+ {
+  "item": "Pastry Flour Blend",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Peaches (peeled and diced)",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "Peanut butter",
+  "volume": "1/2 cup",
+  "ounces": "4 3/4",
+  "grams": "135"
+ },
+ {
+  "item": "Peanuts (whole, shelled)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Pears (peeled and diced)",
+  "volume": "1 cup",
+  "ounces": "5 3/4",
+  "grams": "163"
+ },
+ {
+  "item": "Pecan Meal",
+  "volume": "1 cup",
+  "ounces": "2 3/4",
+  "grams": "80"
+ },
+ {
+  "item": "Pecans (diced)",
+  "volume": "1/2 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Pecans (whole)",
+  "volume": "1 cup",
+  "ounces": "3 3/4",
+  "grams": "105"
+ },
+ {
+  "item": "Pie Filling Enhancer",
+  "volume": "1/4 cup",
+  "ounces": "1 5/8",
+  "grams": "46"
+ },
+ {
+  "item": "Pine nuts",
+  "volume": "1/2 cup",
+  "ounces": "2 1/2",
+  "grams": "71"
+ },
+ {
+  "item": "Pineapple (crushed, drained)",
+  "volume": "1 cup",
+  "ounces": "9",
+  "grams": "256"
+ },
+ {
+  "item": "Pineapple (dried)",
+  "volume": "1/2 cup",
+  "ounces": "2 1/2",
+  "grams": "71"
+ },
+ {
+  "item": "Pineapple (fresh or canned, diced)",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "Pistachio nuts (shelled)",
+  "volume": "1/2 cup",
+  "ounces": "2 1/8",
+  "grams": "60"
+ },
+ {
+  "item": "Pistachio Paste",
+  "volume": "1/4 cup",
+  "ounces": "2 3/4",
+  "grams": "78"
+ },
+ {
+  "item": "Pizza Dough Flavor",
+  "volume": "2 tablespoons",
+  "ounces": "4/10",
+  "grams": "12"
+ },
+ {
+  "item": "Pizza Flour Blend",
+  "volume": "1 cup",
+  "ounces": "4 3/8",
+  "grams": "124"
+ },
+ {
+  "item": "Pizza sauce",
+  "volume": "1/4 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Pizza Seasoning",
+  "volume": "2 tablespoons",
+  "ounces": "1/3",
+  "grams": "10"
+ },
+ {
+  "item": "Polenta (coarse ground cornmeal)",
+  "volume": "1 cup",
+  "ounces": "5 3/4",
+  "grams": "163"
+ },
+ {
+  "item": "Poppy seeds",
+  "volume": "2 tablespoons",
+  "ounces": "5/8",
+  "grams": "18"
+ },
+ {
+  "item": "Potato Flour",
+  "volume": "1/4 cup",
+  "ounces": "1 5/8",
+  "grams": "46"
+ },
+ {
+  "item": "Potato starch",
+  "volume": "1 cup",
+  "ounces": "5 3/8",
+  "grams": "152"
+ },
+ {
+  "item": "Pumpernickel Flour",
+  "volume": "1 cup",
+  "ounces": "3 3/4",
+  "grams": "106"
+ },
+ {
+  "item": "Pumpkin purée",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Pumpkin seeds",
+  "volume": "1/4 cup",
+  "ounces": "1 3/8",
+  "grams": "40"
+ },
+ {
+  "item": "Queso fresco",
+  "volume": "1/2 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Quinoa (cooked)",
+  "volume": "1 cup",
+  "ounces": "6 1/2",
+  "grams": "184"
+ },
+ {
+  "item": "Quinoa (whole)",
+  "volume": "1 cup",
+  "ounces": "6 1/4",
+  "grams": "177"
+ },
+ {
+  "item": "Quinoa flour",
+  "volume": "1 cup",
+  "ounces": "3 7/8",
+  "grams": "110"
+ },
+ {
+  "item": "Raisins (loose)",
+  "volume": "1 cup",
+  "ounces": "5 1/4",
+  "grams": "149"
+ },
+ {
+  "item": "Raisins (packed)",
+  "volume": "1/2 cup",
+  "ounces": "3",
+  "grams": "85"
+ },
+ {
+  "item": "Raspberries (fresh)",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Rhubarb (sliced, 1/2\" slices)",
+  "volume": "1 cup",
+  "ounces": "4 1/4 to 5",
+  "grams": "120 to 140"
+ },
+ {
+  "item": "Rice (long grain, dry)",
+  "volume": "1/2 cup",
+  "ounces": "3 1/2",
+  "grams": "99"
+ },
+ {
+  "item": "Rice flour (white)",
+  "volume": "1 cup",
+  "ounces": "5",
+  "grams": "142"
+ },
+ {
+  "item": "Rice Krispies",
+  "volume": "1 cup",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "Rye Bread Improver",
+  "volume": "2 tablespoons",
+  "ounces": "1/2",
+  "grams": "14"
+ },
+ {
+  "item": "Rye Chops",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Rye flakes",
+  "volume": "1 cup",
+  "ounces": "4 3/8",
+  "grams": "124"
+ },
+ {
+  "item": "Rye Flour Blend",
+  "volume": "1 cup",
+  "ounces": "3 3/4",
+  "grams": "106"
+ },
+ {
+  "item": "Salt (Kosher, Diamond Crystal)",
+  "volume": "1 tablespoon",
+  "ounces": "1/4",
+  "grams": "8"
+ },
+ {
+  "item": "Salt (Kosher, Morton's)",
+  "volume": "1 tablespoon",
+  "ounces": "1/2",
+  "grams": "16"
+ },
+ {
+  "item": "Salt (table)",
+  "volume": "1 tablespoon",
+  "ounces": "2/3",
+  "grams": "18"
+ },
+ {
+  "item": "Scallions (sliced)",
+  "volume": "1 cup",
+  "ounces": "2 1/4",
+  "grams": "64"
+ },
+ {
+  "item": "Self-Rising Flour",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Semolina Flour",
+  "volume": "1 cup",
+  "ounces": "5 3/4",
+  "grams": "163"
+ },
+ {
+  "item": "Sesame seeds",
+  "volume": "1/2 cup",
+  "ounces": "2 1/2",
+  "grams": "71"
+ },
+ {
+  "item": "Shallots (peeled and sliced)",
+  "volume": "1 cup",
+  "ounces": "5 1/2",
+  "grams": "156"
+ },
+ {
+  "item": "Six-Grain Blend",
+  "volume": "1 cup",
+  "ounces": "4 1/2",
+  "grams": "128"
+ },
+ {
+  "item": "Snow White Non-Melting Topping Sugar",
+  "volume": "1/2 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Sorghum flour",
+  "volume": "1 cup",
+  "ounces": "4 7/8",
+  "grams": "138"
+ },
+ {
+  "item": "Sour cream",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Sourdough starter",
+  "volume": "1 cup",
+  "ounces": "8 to 8 1/2",
+  "grams": "227 to 241"
+ },
+ {
+  "item": "Soy flour",
+  "volume": "1/4 cup",
+  "ounces": "1 1/4",
+  "grams": "35"
+ },
+ {
+  "item": "Sparkling Sugar",
+  "volume": "1/4 cup",
+  "ounces": "2",
+  "grams": "57"
+ },
+ {
+  "item": "Spelt Flour",
+  "volume": "1 cup",
+  "ounces": "3 1/2",
+  "grams": "99"
+ },
+ {
+  "item": "Sprouted Wheat Flour",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Steel cut oats",
+  "volume": "1/2 cup",
+  "ounces": "2 1/2",
+  "grams": "70"
+ },
+ {
+  "item": "Sticky Bun Sugar",
+  "volume": "1 cup",
+  "ounces": "3 1/2",
+  "grams": "99"
+ },
+ {
+  "item": "Strawberries (fresh sliced)",
+  "volume": "1 cup",
+  "ounces": "5 7/8",
+  "grams": "167"
+ },
+ {
+  "item": "Sugar (granulated white)",
+  "volume": "1 cup",
+  "ounces": "7",
+  "grams": "198"
+ },
+ {
+  "item": "Sugar substitute (Splenda)",
+  "volume": "1 cup",
+  "ounces": "7/8",
+  "grams": "25"
+ },
+ {
+  "item": "Sundried tomatoes (dry pack)",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "Sunflower seeds",
+  "volume": "1/4 cup",
+  "ounces": "1 1/4",
+  "grams": "35"
+ },
+ {
+  "item": "Super 10 Blend",
+  "volume": "1 cup",
+  "ounces": "3 3/4",
+  "grams": "106"
+ },
+ {
+  "item": "Swedish Pearl Sugar",
+  "volume": "1/4 cup",
+  "ounces": "1 3/4",
+  "grams": "49"
+ },
+ {
+  "item": "Sweetened condensed coconut milk",
+  "volume": "1 cup",
+  "ounces": "10 1/8",
+  "grams": "288"
+ },
+ {
+  "item": "Sweetened condensed milk",
+  "volume": "1/4 cup",
+  "ounces": "2 3/4",
+  "grams": "78"
+ },
+ {
+  "item": "Tahini paste",
+  "volume": "1/2 cup",
+  "ounces": "4 1/2",
+  "grams": "128"
+ },
+ {
+  "item": "Tapioca (quick cooking)",
+  "volume": "2 tablespoons",
+  "ounces": "3/4",
+  "grams": "21"
+ },
+ {
+  "item": "Tapioca starch or flour",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Teff flour",
+  "volume": "1 cup",
+  "ounces": "4 3/4",
+  "grams": "135"
+ },
+ {
+  "item": "The Works Bread Topping",
+  "volume": "1/4 cup",
+  "ounces": "1 1/4",
+  "grams": "35"
+ },
+ {
+  "item": "Toasted Almond Flour",
+  "volume": "1 cup",
+  "ounces": "3 3/8",
+  "grams": "96"
+ },
+ {
+  "item": "Toffee chunks",
+  "volume": "1 cup",
+  "ounces": "5 1/2",
+  "grams": "156"
+ },
+ {
+  "item": "Tomato paste",
+  "volume": "2 tablespoons",
+  "ounces": "1",
+  "grams": "29"
+ },
+ {
+  "item": "Tropical Fruit Blend",
+  "volume": "1 cup",
+  "ounces": "4 1/2 to 5",
+  "grams": "128 to 142"
+ },
+ {
+  "item": "Turbinado sugar (raw)",
+  "volume": "1 cup",
+  "ounces": "6 3/8",
+  "grams": "180"
+ },
+ {
+  "item": "Unbleached Cake Flour",
+  "volume": "1 cup",
+  "ounces": "4 1/4",
+  "grams": "120"
+ },
+ {
+  "item": "Vanilla Extract",
+  "volume": "1 tablespoon",
+  "ounces": "1/2",
+  "grams": "14"
+ },
+ {
+  "item": "Vegetable oil",
+  "volume": "1 cup",
+  "ounces": "7",
+  "grams": "198"
+ },
+ {
+  "item": "Vegetable shortening",
+  "volume": "1/4 cup",
+  "ounces": "1 5/8",
+  "grams": "46"
+ },
+ {
+  "item": "Vital Wheat Gluten",
+  "volume": "2 tablespoons",
+  "ounces": "5/8",
+  "grams": "18"
+ },
+ {
+  "item": "Walnuts (chopped)",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Walnuts (whole)",
+  "volume": "1/2 cup",
+  "ounces": "2 1/4",
+  "grams": "64"
+ },
+ {
+  "item": "Water",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Wheat berries (red)",
+  "volume": "1 cup",
+  "ounces": "6 1/2",
+  "grams": "184"
+ },
+ {
+  "item": "Wheat bran",
+  "volume": "1/2 cup",
+  "ounces": "1 1/8",
+  "grams": "32"
+ },
+ {
+  "item": "Wheat germ",
+  "volume": "1/4 cup",
+  "ounces": "1",
+  "grams": "28"
+ },
+ {
+  "item": "White Chocolate Chips",
+  "volume": "1 cup",
+  "ounces": "6",
+  "grams": "170"
+ },
+ {
+  "item": "White Rye Flour",
+  "volume": "1 cup",
+  "ounces": "3 3/4",
+  "grams": "106"
+ },
+ {
+  "item": "Whole Grain Flour Blend",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Whole Wheat Flour (Premium 100%)",
+  "volume": "1 cup",
+  "ounces": "4",
+  "grams": "113"
+ },
+ {
+  "item": "Whole Wheat Pastry Flour / Graham Flour",
+  "volume": "1 cup",
+  "ounces": "3 3/8",
+  "grams": "96"
+ },
+ {
+  "item": "Yeast (instant)",
+  "volume": "2 teaspoons",
+  "ounces": "1/5",
+  "grams": "6"
+ },
+ {
+  "item": "Yeast (instant)",
+  "volume": "2 1/4 teaspoons",
+  "ounces": "1/4",
+  "grams": "7"
+ },
+ {
+  "item": "Yeast (instant)",
+  "volume": "1 tablespoon",
+  "ounces": "1/3",
+  "grams": "9"
+ },
+ {
+  "item": "Yogurt",
+  "volume": "1 cup",
+  "ounces": "8",
+  "grams": "227"
+ },
+ {
+  "item": "Yuletide Cheer Fruit Blend",
+  "volume": "1 cup",
+  "ounces": "4 1/2",
+  "grams": "130"
+ },
+ {
+  "item": "Zucchini (shredded)",
+  "volume": "1 cup",
+  "ounces": "4 1/4 to 5 1/4",
+  "grams": "121 to 150"
+ }
+]

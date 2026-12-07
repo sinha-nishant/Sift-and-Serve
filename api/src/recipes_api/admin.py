@@ -19,7 +19,13 @@ from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
 from recipes_api.scales import OverrideInput, UnknownPan, load_overrides, set_overrides
 from recipes_api.scaling import Pan
-from recipes_api.working_copy import PROCESSING, fail_stuck_stages, has_content, load_parsed
+from recipes_api.working_copy import (
+    PROCESSING,
+    WEIGHT_LOOKUPS,
+    fail_stuck_stages,
+    has_content,
+    load_parsed,
+)
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -85,10 +91,10 @@ def recipe(recipe_id: int, request: Request) -> JSONResponse:
 def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
     """Retry a failed Publishing stage (spec §6, Failures): it goes back to waiting and runs
     again in the background, keeping the Working copy. Answers 202 at once; the page checks
-    `GET /recipes/<id>` again. Only Processing exists so far; the Revisions slice adds
+    `GET /recipes/<id>` again. Processing and the weight lookups so far; the Revisions slice adds
     "beginner" and "expert" here."""
     processing: Processing = request.app.state.processing
-    runners = {PROCESSING: processing.retry}
+    runners = {PROCESSING: processing.retry, WEIGHT_LOOKUPS: processing.retry_lookups}
     if stage not in runners:
         return JSONResponse({"detail": "No such stage."}, 404, headers=NO_STORE)
     try:

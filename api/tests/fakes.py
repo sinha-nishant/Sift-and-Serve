@@ -14,6 +14,7 @@ import psycopg
 
 from recipes_api.ai import AIError, AIResult, GatewayClient
 from recipes_api.db import Database
+from recipes_api.weight_lookups import Density, SearchFailed
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SOURCES = {
@@ -209,6 +210,28 @@ class FakeGateway:
 
     def bodies(self) -> list[dict[str, Any]]:
         return [json.loads(r.content) for r in self.requests]
+
+
+class FakeSearch:
+    """The weight search: grams per cup by item (lowercase), with a made-up source page. An item
+    it doesn't know fails, as a failed search does; `fail_all` fails every search."""
+
+    def __init__(self, grams: dict[str, float] | None = None, fail_all: bool = False) -> None:
+        self.grams = grams or {}
+        self.fail_all = fail_all
+        self.items: list[str] = []
+
+    def grams_per_cup(self, item: str, on_retry: Callable[[float], None] = lambda _: None) -> Density:
+        self.items.append(item)
+        if self.fail_all or item.lower() not in self.grams:
+            raise SearchFailed("no result")
+        slug = item.lower().replace(" ", "-")
+        return Density(self.grams[item.lower()], f"https://example.com/{slug}", f"{item}: per cup")
+
+
+def chart_answer(row: str) -> Answer:
+    """The chart fallback's answer: the chart row it picked."""
+    return Answer(text=json.dumps({"match": row, "why": "closest"}), thinking=[])
 
 
 class OneConnectionDatabase(Database):

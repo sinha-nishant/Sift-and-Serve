@@ -62,6 +62,7 @@ def without_ids(recipe: ParsedRecipe) -> ParsedRecipe:
     for line in [line for g in r["groups"] for line in g["lines"]]:
         for m in line["measures"]:
             m.pop("source", None)
+            m.pop("source_note", None)
         line["measures"].sort(key=lambda m: ["weight", "volume", "count"].index(m["kind"]))
     r["base_pan"]["equipment_id"] = names.get(r["base_pan"]["equipment_id"], "none")
     r["refs"].sort(key=lambda ref: int(ref["id"][1:]))
@@ -92,7 +93,7 @@ def test_a_new_paste_is_a_draft_with_a_waiting_processing_stage(conn: Conn) -> N
     recipe = get_recipe(conn, recipe_id)
     assert recipe is not None and recipe.state is RecipeState.DRAFT
     assert pasted_text(conn, recipe_id) == "Brownies\n\n100 g butter"
-    [stage] = stages(conn, recipe_id)
+    stage = stages(conn, recipe_id)[0]
     assert (stage.stage, stage.state, stage.progress, stage.error) == (
         "processing",
         "waiting",
@@ -127,7 +128,7 @@ def test_a_failed_stage_keeps_its_message_and_refuses_late_progress(conn: Conn) 
     with pytest.raises(Superseded):
         stage_progress(conn, recipe_id, run, "late")
 
-    [stage] = stages(conn, recipe_id)
+    stage = stages(conn, recipe_id)[0]
     assert (stage.state, stage.error, stage.progress) == (
         "failed",
         "Couldn't reach the AI service.",

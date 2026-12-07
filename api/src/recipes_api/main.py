@@ -30,6 +30,7 @@ from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
 from recipes_api.processing import Processing
 from recipes_api.site import mount_site, site_dist_from_env
+from recipes_api.weight_lookups import GatewaySearch
 
 # The repo root, from api/src/recipes_api/main.py.
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
@@ -87,7 +88,9 @@ def create_app(
     if database is None:
         database = Database.from_env(os.environ)
     if processing is None:
-        processing = Processing(database, GatewayClient.from_env(os.environ))
+        processing = Processing(
+            database, GatewayClient.from_env(os.environ), GatewaySearch.from_env(os.environ)
+        )
     if auth is None:
         auth = AdminAuth.from_env(os.environ)
     if web_dist is None:
