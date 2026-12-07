@@ -74,7 +74,8 @@ function RecipeAt({ slug }: { slug: string }) {
   useEffect(() => {
     if (!title) return
     const before = document.title
-    document.title = `${title} · Recipes`
+    // As the server fills it in for link previews and search engines (spec §11).
+    document.title = `${title} · Recipes · Nishant Sinha`
     return () => {
       document.title = before
     }

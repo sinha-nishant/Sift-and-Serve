@@ -5,13 +5,14 @@ The routing table lives in `create_app`, in this order:
     /recipes/api/...     -> API (JSON); /recipes/api/admin/... needs the Author (auth.py);
                             the rest, the Reader API, is limited per IP (rate_limit.py)
     /recipes/assets/...  -> React build, hashed files, cached 1 year
-    /recipes/...         -> React index.html, never cached
+    /recipes/...         -> React index.html, never cached; a Recipe's page gets its title,
+                            sharing tags and JSON-LD filled in, and an unknown or unpublished
+                            slug is a 404 (share.py, spec §11)
 
+    /sitemap.xml, /robots.txt -> share.py (spec §11)
     /.well-known/acme-challenge/... -> certbot's webroot (also on port 80, see redirect.py)
 
     /                    -> the personal site, site/dist (site.py); mounted last
-
-Later slices add `/sitemap.xml` and `/robots.txt` here too.
 """
 
 import logging
@@ -23,7 +24,7 @@ from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
@@ -40,6 +41,14 @@ from recipes_api.processing import Processing
 from recipes_api.rate_limit import Limits, ReaderLimit
 from recipes_api.reader import reader_recipe
 from recipes_api.revisions import OpenRouterResearch, Revisions
+from recipes_api.share import (
+    not_found_html,
+    recipe_html,
+    robots_txt,
+    share_recipe,
+    sitemap_entries,
+    sitemap_xml,
+)
 from recipes_api.site import mount_site, site_dist_from_env
 from recipes_api.weight_lookups import OpenRouterSearch
 
@@ -215,7 +224,42 @@ def create_app(
         if is_admin_page(path):
             # The Admin area is never indexed (spec §10); the page also has a robots meta tag.
             headers["X-Robots-Tag"] = "noindex"
-        return FileResponse(index_html, headers=headers)
+        if path == "" or is_admin_page(path):
+            return FileResponse(index_html, headers=headers)
+        # A Recipe's page, read on every request, so its tags change on the next request after
+        # a Publish (spec §2, §11). Anything else under /recipes is not found.
+        page = index_html.read_text(encoding="utf-8")
+        slug = path.removesuffix("/")
+        if "/" in slug:
+            return HTMLResponse(not_found_html(page), 404, headers=headers)
+        try:
+            with database.connection() as conn:
+                recipe = share_recipe(conn, slug)
+        except psycopg.Error as exc:
+            logger.warning("Recipe %r unreadable for its page: %s", slug, type(exc).__name__)
+            # The web app still loads, and says the recipe couldn't be loaded.
+            return HTMLResponse(page, 503, headers={**headers, "Retry-After": "30"})
+        if recipe is None:
+            return HTMLResponse(not_found_html(page), 404, headers=headers)
+        photo = photo_urls(photo_store, recipe["photo"])
+        large = photo["large"] if photo else None
+        return HTMLResponse(recipe_html(page, recipe, large), headers=headers)
+
+    @app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
+    def sitemap() -> Response:
+        try:
+            with database.connection() as conn:
+                entries = sitemap_entries(conn)
+        except psycopg.Error as exc:
+            logger.warning("Sitemap unreadable: %s", type(exc).__name__)
+            return PlainTextResponse(
+                "Can't reach the database. Try again shortly.", 503, headers={"Cache-Control": NO_STORE}
+            )
+        return Response(sitemap_xml(entries), media_type="application/xml", headers={"Cache-Control": NO_STORE})
+
+    @app.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
+    def robots() -> Response:
+        return PlainTextResponse(robots_txt(), headers={"Cache-Control": "no-cache"})
 
     mount_site(app, site_dist if site_dist is not None else site_dist_from_env())
     return app

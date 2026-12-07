@@ -207,8 +207,11 @@ def test_a_forwarded_header_does_not_change_who_is_counted(web_dist: Path, clock
 )
 def test_static_files_and_pages_are_not_counted(web_dist: Path, clock: Clock, path: str) -> None:
     client = app_client(web_dist, clock)
+    first = client.get(path).status_code
+    # A Recipe's page reads the database (share.py), which this app lacks: 503, never 429.
+    assert first == (503 if path == "/recipes/brownies" else 200)
     for _ in range(100):
-        assert client.get(path).status_code == 200
+        assert client.get(path).status_code == first
     assert client.get(READER).status_code != 429
 
 

@@ -117,6 +117,9 @@ test('a Reader opens a published recipe at /recipes/<slug>', async () => {
   expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
   expect(screen.getByText('Dense and dark.')).toBeInTheDocument()
   expect(screen.getByText('16 brownies')).toBeInTheDocument()
+  // The title the server gives the page (spec §11), kept when the web app opens it.
+  // Set in an effect, which can run just after the heading appears.
+  await waitFor(() => expect(document.title).toBe('Fudgy Brownies · Recipes · Nishant Sinha'))
   expect(screen.getByRole('link', { name: 'Jump to method' })).toHaveAttribute('href', '#method')
   // No photo: the page starts at its title.
   expect(screen.queryByRole('img')).not.toBeInTheDocument()

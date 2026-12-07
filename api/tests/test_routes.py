@@ -52,7 +52,7 @@ def test_unknown_api_path_is_a_json_404_not_the_web_app(client: TestClient, meth
 
 
 @pytest.mark.parametrize(
-    "path", ["/recipes", "/recipes/", "/recipes/brownies", "/recipes/admin/login"]
+    "path", ["/recipes", "/recipes/", "/recipes/admin/login"]
 )
 def test_web_app_paths_return_index_html_uncached(client: TestClient, path: str) -> None:
     response = client.get(path)
@@ -63,13 +63,15 @@ def test_web_app_paths_return_index_html_uncached(client: TestClient, path: str)
     assert response.headers["cache-control"] == "no-store"
 
 
-@pytest.mark.parametrize("path", ["/recipes", "/recipes/brownies", "/recipes/api/health"])
+@pytest.mark.parametrize(
+    "path", ["/recipes", "/recipes/admin", "/recipes/brownies/more", "/recipes/api/health", "/robots.txt"]
+)
 def test_head_requests_work_like_get(client: TestClient, path: str) -> None:
     # `curl -I` and uptime monitors send HEAD.
     get = client.get(path)
     response = client.head(path)
 
-    assert response.status_code == 200
+    assert response.status_code == get.status_code
     assert response.headers["content-type"] == get.headers["content-type"]
     assert response.content == b""
 
@@ -126,3 +128,21 @@ def test_admin_pages_are_noindex(client: TestClient, path: str) -> None:
 @pytest.mark.parametrize("path", ["/recipes", "/recipes/brownies", "/recipes/administer-cake"])
 def test_reader_pages_are_indexable(client: TestClient, path: str) -> None:
     assert "x-robots-tag" not in client.get(path).headers
+
+
+@pytest.mark.parametrize("path", ["/recipes/brownies/more", "/recipes/a/b/"])
+def test_a_path_below_a_slug_is_the_friendly_404(client: TestClient, path: str) -> None:
+    response = client.get(path)
+
+    assert response.status_code == 404
+    assert response.headers["cache-control"] == "no-store"
+    assert '<a href="/recipes">' in response.text
+
+
+def test_a_recipe_page_without_the_database_is_a_503_that_still_loads_the_web_app(client: TestClient) -> None:
+    # ReachableDatabase has no connection to give, like a database that is down.
+    response = client.get("/recipes/brownies")
+
+    assert response.status_code == 503
+    assert response.text == INDEX_HTML
+    assert response.headers["cache-control"] == "no-store"

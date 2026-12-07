@@ -116,10 +116,15 @@ def test_site_cannot_escape_its_folder(client: TestClient) -> None:
     assert client.get("/assets/..%2F..%2Fweb%2Findex.html").status_code == 404
 
 
-@pytest.mark.parametrize("path", ["/robots.txt", "/sitemap.xml"])
-def test_robots_and_sitemap_never_come_from_the_site_build(client: TestClient, path: str) -> None:
-    # They belong to the app (spec §2, §11), which doesn't serve them yet.
-    assert client.get(path).status_code == 404
+def test_robots_and_sitemap_never_come_from_the_site_build(client: TestClient) -> None:
+    # They belong to the app (spec §2, §11); share.py and test_share.py.
+    robots = client.get("/robots.txt")
+    assert robots.status_code == 200
+    assert "Disallow: /recipes/admin/" in robots.text
+    # No database here, so the app's sitemap is a 503, not the site's file.
+    sitemap = client.get("/sitemap.xml")
+    assert sitemap.status_code == 503
+    assert "<urlset/>" not in sitemap.text
 
 
 @pytest.mark.parametrize(
@@ -127,7 +132,7 @@ def test_robots_and_sitemap_never_come_from_the_site_build(client: TestClient, p
     [
         ("/recipes", INDEX_HTML),
         ("/recipes/", INDEX_HTML),
-        ("/recipes/brownies", INDEX_HTML),
+        ("/recipes/admin", INDEX_HTML),
         ("/.well-known/acme-challenge/tok-en_1", "tok-en_1.thumbprint"),
     ],
 )
