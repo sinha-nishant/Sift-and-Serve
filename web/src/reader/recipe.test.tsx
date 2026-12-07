@@ -202,6 +202,19 @@ test('the page says so when the recipe cannot be loaded', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('This recipe couldn’t be loaded')
 })
 
+test('past the rate limit the page shows the server’s message and that it’s temporary', async () => {
+  stubFetch(
+    Response.json({ detail: 'Too many requests. Wait a minute and try again.' }, { status: 429, headers: { 'Retry-After': '30' } }),
+  )
+
+  renderAt('/recipes/brownies')
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Too many requests. Wait a minute and try again.')
+  expect(alert).toHaveTextContent('The limit is temporary.')
+  expect(alert).not.toHaveTextContent('429')
+})
+
 // ---------- Reader choices (#51) ----------
 
 // The server's page for each choice, by query string: every number comes from there.
@@ -377,4 +390,19 @@ test('Keep screen on is not offered where the browser cannot do it', async () =>
   renderAt('/recipes/brownies')
   await screen.findByRole('heading', { level: 1 })
   expect(screen.queryByRole('button', { name: 'Keep screen on' })).toBeNull()
+})
+
+test('a choice refused by the rate limit keeps the page and shows the server’s message', async () => {
+  const fetch = serve({ '': {} })
+  renderAt('/recipes/brownies')
+  const level = await screen.findByRole('radiogroup', { name: 'Expertise level' })
+  fetch.mockImplementation(() =>
+    Promise.resolve(Response.json({ detail: 'Too many requests. Wait a minute and try again.' }, { status: 429 })),
+  )
+
+  fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Too many requests. Wait a minute and try again. The limit is temporary.')
+  expect(screen.getByRole('heading', { level: 1, name: 'Fudgy Brownies' })).toBeInTheDocument()
 })

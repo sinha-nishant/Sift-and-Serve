@@ -1,9 +1,10 @@
 """Request limits (spec §12, Abuse protection), counted in memory.
 
 - **Reader API:** 60 requests a minute per IP, with 429 beyond. Counted for every path under
-  `/recipes/api/` except the Admin API, so a Reader route added later is limited without
-  wiring. Static files, the web app's pages and the personal site aren't counted (nor photos,
-  which come from Supabase's CDN).
+  `/recipes/api/` except the Admin API and the health check, so a Reader route added later is
+  limited without wiring. The health check is left out so the Route 53 checkers and
+  ops/deploy.sh, which probe it, never see a 429. Static files, the web app's pages and the
+  personal site aren't counted (nor photos, which come from Supabase's CDN).
 - **Publishing:** 10 runs an hour for the whole app (there is one Author), refused with a
   plain message. A run is a publish that happened: one refused for a Must fix, a missing
   Recipe or a database error isn't counted.
@@ -44,6 +45,7 @@ IPV6_PREFIX = 64
 
 READER_API = "/recipes/api/"
 ADMIN_API = "/recipes/api/admin/"
+HEALTH = "/recipes/api/health"
 
 READER_REFUSED = "Too many requests. Wait a minute and try again."
 
@@ -136,7 +138,7 @@ def client_key(host: str | None) -> str:
 
 
 def is_reader_api(path: str) -> bool:
-    return path.startswith(READER_API) and not path.startswith(ADMIN_API)
+    return path.startswith(READER_API) and not path.startswith(ADMIN_API) and path != HEALTH
 
 
 def _refused(detail: str, verdict: Verdict) -> JSONResponse:

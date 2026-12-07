@@ -119,3 +119,21 @@ test('when the list can’t be loaded, the page says so', async () => {
 
   expect(await screen.findByRole('alert')).toHaveTextContent('Recipes couldn’t be loaded')
 })
+
+test('past the rate limit the home page shows the server’s message and that it’s temporary', async () => {
+  renderHome({ detail: 'Too many requests. Wait a minute and try again.' }, 429)
+
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Too many requests. Wait a minute and try again. The limit is temporary.')
+  expect(alert).not.toHaveTextContent('429')
+})
+
+test('a 429 without the server’s message still says to wait', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('Too Many Requests', { status: 429 }))))
+  const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes'] })
+  render(<RouterProvider router={router} />)
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'Too many requests. Wait a minute and try again. The limit is temporary.',
+  )
+})

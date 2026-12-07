@@ -136,6 +136,10 @@ def web_dist(tmp_path: Path) -> Path:
     return tmp_path
 
 
+# A Reader API route that answers without the database (503 here: sign-in isn't configured).
+READER = "/recipes/api/auth-config"
+
+
 def app_client(
     web_dist: Path, clock: Clock, host: str = "203.0.113.7", database: Database | None = None
 ) -> TestClient:
@@ -157,7 +161,7 @@ def test_more_than_60_reader_api_requests_a_minute_from_one_ip_get_429(web_dist:
     client = app_client(web_dist, clock)
     for n in range(60):
         clock.now = n * 0.5
-        assert client.get("/recipes/api/health").status_code == 200
+        assert client.get(READER).status_code != 429
 
     clock.now = 30
     refused = client.get("/recipes/api/recipes/brownies")
@@ -167,34 +171,34 @@ def test_more_than_60_reader_api_requests_a_minute_from_one_ip_get_429(web_dist:
     assert refused.headers["retry-after"] == "30"
     assert refused.headers["cache-control"] == "no-store"
     clock.now = 60
-    assert client.get("/recipes/api/health").status_code == 200
+    assert client.get(READER).status_code != 429
 
 
 def test_each_ip_has_its_own_minute(web_dist: Path, clock: Clock) -> None:
     first = app_client(web_dist, clock, "203.0.113.7")
     for _ in range(60):
-        first.get("/recipes/api/health")
-    assert first.get("/recipes/api/health").status_code == 429
+        first.get(READER)
+    assert first.get(READER).status_code == 429
     # A client built on the same app, from another address.
     other = TestClient(first.app, client=("198.51.100.1", 50000))
-    assert other.get("/recipes/api/health").status_code == 200
+    assert other.get(READER).status_code != 429
 
 
 def test_ipv6_clients_in_one_64_share_a_minute(web_dist: Path, clock: Clock) -> None:
     first = app_client(web_dist, clock, "2001:db8:1:2::1")
     for _ in range(60):
-        first.get("/recipes/api/health")
+        first.get(READER)
     same_64 = TestClient(first.app, client=("2001:db8:1:2::ffff", 50000))
-    assert same_64.get("/recipes/api/health").status_code == 429
+    assert same_64.get(READER).status_code == 429
     next_64 = TestClient(first.app, client=("2001:db8:1:3::1", 50000))
-    assert next_64.get("/recipes/api/health").status_code == 200
+    assert next_64.get(READER).status_code != 429
 
 
 def test_a_forwarded_header_does_not_change_who_is_counted(web_dist: Path, clock: Clock) -> None:
     client = app_client(web_dist, clock)
     for n in range(60):
-        client.get("/recipes/api/health", headers={"X-Forwarded-For": f"198.51.100.{n}"})
-    assert client.get("/recipes/api/health", headers={"X-Forwarded-For": "192.0.2.1"}).status_code == 429
+        client.get(READER, headers={"X-Forwarded-For": f"198.51.100.{n}"})
+    assert client.get(READER, headers={"X-Forwarded-For": "192.0.2.1"}).status_code == 429
 
 
 @pytest.mark.parametrize(
@@ -205,6 +209,19 @@ def test_static_files_and_pages_are_not_counted(web_dist: Path, clock: Clock, pa
     client = app_client(web_dist, clock)
     for _ in range(100):
         assert client.get(path).status_code == 200
+    assert client.get(READER).status_code != 429
+
+
+def test_the_health_check_is_not_counted(web_dist: Path, clock: Clock) -> None:
+    # Route 53's checkers and ops/deploy.sh probe it; monitoring must never see a 429.
+    client = app_client(web_dist, clock)
+    for _ in range(100):
+        assert client.get("/recipes/api/health").status_code == 200
+        assert client.head("/recipes/api/health").status_code == 200
+    assert client.get(READER).status_code != 429
+    for _ in range(60):
+        client.get(READER)
+    assert client.get(READER).status_code == 429
     assert client.get("/recipes/api/health").status_code == 200
 
 
@@ -212,7 +229,7 @@ def test_the_admin_api_is_not_counted_as_the_reader_api(web_dist: Path, clock: C
     client = app_client(web_dist, clock)
     for _ in range(100):
         assert client.get("/recipes/api/admin/me").status_code == 200
-    assert client.get("/recipes/api/health").status_code == 200
+    assert client.get(READER).status_code != 429
 
 
 def test_streamed_responses_pass_through_the_limit(web_dist: Path, clock: Clock) -> None:

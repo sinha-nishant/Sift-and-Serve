@@ -1,4 +1,5 @@
 import { BASE_PATH } from '../basePath'
+import { responseError } from './limited'
 
 // The home page's cards as FastAPI serves them (api/src/recipes_api/home.py), newest first:
 // the Yield and times are already worded there (spec §3).
@@ -14,7 +15,7 @@ export type RecipeCard = {
 
 export async function fetchRecipeCards(signal?: AbortSignal): Promise<RecipeCard[]> {
   const response = await fetch(`${BASE_PATH}/api/recipes`, { signal })
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  if (!response.ok) throw await responseError(response)
   return ((await response.json()) as { recipes: RecipeCard[] }).recipes
 }
 

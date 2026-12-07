@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { limitedMessage } from './limited'
 import {
   DEFAULT_CHOICES,
   choicesQuery,
@@ -18,7 +19,8 @@ import {
 // Method with the Expertise Level control and step cards. Every number comes formatted from
 // the server for the Reader's choices; the page only lays it out.
 
-type Loaded = { kind: 'found'; recipe: ReaderRecipe } | { kind: 'missing' } | { kind: 'failed' }
+// A failure past the rate limit carries the server's message (limited.ts).
+type Loaded = { kind: 'found'; recipe: ReaderRecipe } | { kind: 'missing' } | { kind: 'failed'; limited?: string }
 
 export function RecipePage() {
   const { slug = '' } = useParams()
@@ -45,9 +47,9 @@ function RecipeAt({ slug }: { slug: string }) {
         keep(result)
         setLastKey(key)
       })
-      .catch(() => {
+      .catch((error: unknown) => {
         if (controller.signal.aborted) return
-        keep({ kind: 'failed' })
+        keep({ kind: 'failed', limited: limitedMessage(error) })
         if (key === '') setLastKey(key)
       })
     return () => controller.abort()
@@ -84,7 +86,7 @@ function RecipeAt({ slug }: { slug: string }) {
       {shown === undefined && <p className="mx-auto max-w-2xl px-5 py-10 text-crumb">Loading…</p>}
       {shown?.kind === 'failed' && (
         <p role="alert" className="mx-auto max-w-2xl px-5 py-10">
-          This recipe couldn’t be loaded. Please try again in a moment.
+          {shown.limited ?? 'This recipe couldn’t be loaded. Please try again in a moment.'}
         </p>
       )}
       {shown?.kind === 'found' && (
@@ -93,6 +95,7 @@ function RecipeAt({ slug }: { slug: string }) {
           choices={showing}
           busy={wanted === undefined}
           switchFailed={switchFailed}
+          switchLimited={switchFailed ? wanted.limited : undefined}
           choose={choose}
         />
       )}
@@ -123,10 +126,12 @@ type RecipeProps = {
   choices: Choices
   busy: boolean
   switchFailed: boolean
+  // The rate limit's message when that is why the switch failed.
+  switchLimited?: string
   choose: (next: Partial<Choices>) => void
 }
 
-function Recipe({ recipe, choices, busy, switchFailed, choose }: RecipeProps) {
+function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: RecipeProps) {
   return (
     <article aria-busy={busy} className="mx-auto max-w-2xl px-5 pb-24">
       {/* The 1600 px photo, straight from Supabase's CDN (spec §9), whole: never cropped. A
@@ -170,7 +175,7 @@ function Recipe({ recipe, choices, busy, switchFailed, choose }: RecipeProps) {
 
       {switchFailed && (
         <p role="alert" className="mt-6 rounded-xl bg-berry-soft px-4 py-3 text-sm text-berry">
-          That version couldn’t be loaded. Try again in a moment.
+          {switchLimited ?? 'That version couldn’t be loaded. Try again in a moment.'}
         </p>
       )}
 

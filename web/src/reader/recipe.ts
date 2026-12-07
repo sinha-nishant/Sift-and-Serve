@@ -1,4 +1,5 @@
 import { BASE_PATH } from '../basePath'
+import { responseError } from './limited'
 
 // A published Recipe as FastAPI serves it (api/src/recipes_api/reader.py): every number is
 // already formatted there, so the page only lays it out (spec §3).
@@ -84,6 +85,6 @@ export async function fetchRecipe(
   const url = `${BASE_PATH}/api/recipes/${encodeURIComponent(slug)}${choicesQuery(choices)}`
   const response = await fetch(url, { signal })
   if (response.status === 404) return { kind: 'missing' }
-  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  if (!response.ok) throw await responseError(response)
   return { kind: 'found', recipe: (await response.json()) as ReaderRecipe }
 }

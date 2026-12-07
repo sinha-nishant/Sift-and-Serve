@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { limitedMessage } from './limited'
 import { categoryChips, fetchRecipeCards, shownCards, type RecipeCard, type Sort } from './home'
 
 // The Reader's home page, /recipes (spec §8 Home page, layout A; prototype
@@ -7,7 +8,7 @@ import { categoryChips, fetchRecipeCards, shownCards, type RecipeCard, type Sort
 // Category chips. No search or tags. The Category and order live in the address, so Back from
 // a recipe returns to the same view.
 
-type State = { kind: 'loading' } | { kind: 'found'; cards: RecipeCard[] } | { kind: 'failed' }
+type State = { kind: 'loading' } | { kind: 'found'; cards: RecipeCard[] } | { kind: 'failed'; limited?: string }
 
 export function HomePage() {
   const [state, setState] = useState<State>({ kind: 'loading' })
@@ -16,8 +17,8 @@ export function HomePage() {
     const controller = new AbortController()
     fetchRecipeCards(controller.signal)
       .then((cards) => setState({ kind: 'found', cards }))
-      .catch(() => {
-        if (!controller.signal.aborted) setState({ kind: 'failed' })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setState({ kind: 'failed', limited: limitedMessage(error) })
       })
     return () => controller.abort()
   }, [])
@@ -32,7 +33,7 @@ export function HomePage() {
         {state.kind === 'loading' && <p className="mt-8 text-crumb">Loading…</p>}
         {state.kind === 'failed' && (
           <p role="alert" className="mt-8">
-            Recipes couldn’t be loaded. Refresh the page to try again.
+            {state.limited ?? 'Recipes couldn’t be loaded. Refresh the page to try again.'}
           </p>
         )}
         {state.kind === 'found' && <Browse cards={state.cards} />}
