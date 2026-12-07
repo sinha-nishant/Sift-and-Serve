@@ -435,7 +435,8 @@ The planning record: tickets, research and prototypes. It is currently in the pr
 
 - `map.md`: the decision index.
 - `issues/`: one file per decision, with reasoning and answers.
-- `research/`: AI Gateway, Supabase, Lightsail, liquid densities, and the King Arthur weight chart (`king-arthur-weight-chart.json`, needed by the lookup fallback).
+- `research/`: AI Gateway, Supabase, Lightsail, liquid densities, and the King Arthur weight chart (`king-arthur-weight-chart.json`, bundled for the lookups).
+- USDA FoodData Central's SR Legacy release (April 2018, CSV, public domain) from https://fdc.nal.usda.gov/download-datasets: its household portions (cup, tbsp, tsp, fl oz) are bundled as `api/src/recipes_api/usda_household_measures.json`, one row per food with its FDC id, description and grams per cup.
 - `prototypes/`:
   - `revision-prompts/`: parse and Revision prompts and schemas.
   - `parse-streaming/`: progress timing.

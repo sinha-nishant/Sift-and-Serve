@@ -10,7 +10,7 @@ from typing import Any
 import httpx2
 import psycopg
 import pytest
-from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, chart_answer, parsed, source
+from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, chart_answer, parsed, source, table_answer
 
 from recipes_api import processing as processing_module
 from recipes_api.ai import AIUnavailable
@@ -44,6 +44,12 @@ def lines(recipe: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def found_by_line(found: Iterable[Any]) -> dict[str, Any]:
     return {f.line_id: f for f in found}
+
+
+def not_in_the_tables(recipe: dict[str, Any]) -> FakeAI:
+    """An AI client whose bundled-tables pick is "none" for every ingredient, once each."""
+    names = {n.query.lower() for n in needed_lookups(recipe) if not n.is_water}
+    return FakeAI([table_answer() for _ in names])
 
 
 # ---------- which lines ----------
@@ -133,7 +139,7 @@ def test_a_volume_from_grams() -> None:
 
 def test_a_liquid_gets_grams_with_its_source_and_water_needs_no_search() -> None:
     search = FakeSearch({"whole milk": 244, "olive oil": 216})
-    ai = FakeAI([])
+    ai = FakeAI([table_answer("none"), table_answer("none")])
 
     found = found_by_line(lookup_weights(parsed("pao-de-queijo"), search, ai))
 
@@ -141,14 +147,15 @@ def test_a_liquid_gets_grams_with_its_source_and_water_needs_no_search() -> None
     assert found["i7"].source == "https://example.com/whole-milk"
     assert found["i8"].measure["min"] == 54.0  # ¼ cup × 216 g
     assert search.items == ["Whole milk", "Olive oil"]
-    assert ai.calls == []
+    # One call each to the bundled tables first, none for water.
+    assert [c.user.split("\n")[0] for c in ai.calls] == ["Whole milk", "Olive oil"]
 
 
 def test_water_is_arithmetic_with_no_call() -> None:
     recipe = parsed("brownie")
     search = FakeSearch({n.query.lower(): 200 for n in needed_lookups(recipe)})
 
-    found = found_by_line(lookup_weights(recipe, search, FakeAI([])))
+    found = found_by_line(lookup_weights(recipe, search, not_in_the_tables(recipe)))
 
     water = found["i1"]  # ⅓ cup
     assert water.measure["min"] == 78.0  # 0.33 × 236.6
@@ -158,7 +165,7 @@ def test_water_is_arithmetic_with_no_call() -> None:
 
 def test_each_ingredient_is_looked_up_once() -> None:
     search = FakeSearch({n.query.lower(): 213 for n in needed_lookups(parsed("pecan-sticky-buns"))})
-    found = found_by_line(lookup_weights(parsed("pecan-sticky-buns"), search, FakeAI([])))
+    found = found_by_line(lookup_weights(parsed("pecan-sticky-buns"), search, not_in_the_tables(parsed("pecan-sticky-buns"))))
     assert sorted(search.items) == sorted(set(search.items))
     # The two water lines are arithmetic; the weighed sugar gets a volume.
     assert found["i21"].measure["min"] == 30.0  # 2 tbsp of water
@@ -169,12 +176,12 @@ def test_each_ingredient_is_looked_up_once() -> None:
 
 def test_progress_names_each_lookup() -> None:
     saved: list[str] = []
-    list(lookup_weights(parsed("pao-de-queijo"), FakeSearch({"whole milk": 244, "olive oil": 216}), FakeAI([]), saved.append))
+    list(lookup_weights(parsed("pao-de-queijo"), FakeSearch({"whole milk": 244, "olive oil": 216}), not_in_the_tables(parsed("pao-de-queijo")), saved.append))
     assert saved == ["Looking up Whole milk (1 of 2)", "Looking up Olive oil (2 of 2)"]
 
 
 def test_when_search_fails_the_most_similar_chart_row_is_used_with_the_chart_as_source() -> None:
-    ai = FakeAI([chart_answer("Milk (fresh)"), chart_answer("Olive oil")])
+    ai = FakeAI([table_answer(), chart_answer("Milk (fresh)"), table_answer(), chart_answer("Olive oil")])
 
     found = found_by_line(lookup_weights(parsed("pao-de-queijo"), FakeSearch(fail_all=True), ai))
 
@@ -183,14 +190,14 @@ def test_when_search_fails_the_most_similar_chart_row_is_used_with_the_chart_as_
     assert found["i7"].note == "King Arthur weight chart, closest row: Milk (fresh), 1 cup = 227 g"
     assert found["i8"].measure["min"] == 50.0  # ¼ cup = 50 g on the chart
     # The call names the ingredient, asks for the same one first, and offers only chart rows.
-    assert ai.calls[0].user == "Whole milk"
-    assert "If the chart lists the same ingredient" in ai.calls[0].system
-    assert ai.calls[0].schema == chart_schema()
-    assert "Milk (fresh)" in ai.calls[0].schema["properties"]["match"]["enum"]
+    assert ai.calls[1].user == "Whole milk"
+    assert "If the chart lists the same ingredient" in ai.calls[1].system
+    assert ai.calls[1].schema == chart_schema()
+    assert "Milk (fresh)" in ai.calls[1].schema["properties"]["match"]["enum"]
 
 
 def test_when_search_and_the_chart_both_fail_the_line_is_left_and_nothing_raises() -> None:
-    ai = FakeAI([Answer(error=AIUnavailable()), Answer(text="{}", thinking=[])])
+    ai = FakeAI([table_answer(), Answer(error=AIUnavailable()), table_answer(), Answer(text="{}", thinking=[])])
     assert list(lookup_weights(parsed("pao-de-queijo"), FakeSearch(fail_all=True), ai)) == []
 
 
@@ -199,7 +206,7 @@ def test_a_broken_search_falls_back_to_the_chart() -> None:
         def grams_per_cup(self, item: str, on_retry: Callable[[float], None] = lambda _: None) -> Density:
             raise RuntimeError("bug")
 
-    ai = FakeAI([chart_answer("Milk (fresh)"), chart_answer("Olive oil")])
+    ai = FakeAI([table_answer(), chart_answer("Milk (fresh)"), table_answer(), chart_answer("Olive oil")])
     found = list(lookup_weights(parsed("pao-de-queijo"), BrokenSearch(), ai))
     assert {f.source for f in found} == {KING_ARTHUR_CHART_URL}
 
@@ -213,15 +220,129 @@ def test_lines_past_the_time_budget_are_left_for_the_author() -> None:
             return super().grams_per_cup(item)
 
     search = SlowSearch({"whole milk": 244, "olive oil": 216})
-    found = list(lookup_weights(parsed("pao-de-queijo"), search, FakeAI([]), clock=lambda: now[0]))
+    found = list(lookup_weights(parsed("pao-de-queijo"), search, FakeAI([table_answer()]), clock=lambda: now[0]))
     assert [f.line_id for f in found] == ["i7"]
     assert search.items == ["Whole milk"]
 
 
 def test_without_a_search_client_the_chart_is_used() -> None:
-    ai = FakeAI([chart_answer("Milk (fresh)"), chart_answer("Olive oil")])
+    ai = FakeAI([table_answer(), chart_answer("Milk (fresh)"), table_answer(), chart_answer("Olive oil")])
     found = lookup_weights(parsed("pao-de-queijo"), None, ai)
     assert {f.source for f in found} == {KING_ARTHUR_CHART_URL}
+
+
+# ---------- step 1: the bundled tables ----------
+
+USDA_WHOLE_MILK = "USDA 171265: Milk, whole, 3.25% milkfat, with added vitamin D (1 cup = 244 g)"
+
+
+def test_a_usda_row_more_specific_than_the_chart_gives_the_weight_with_its_fdc_page() -> None:
+    ai = FakeAI([table_answer(USDA_WHOLE_MILK), table_answer("King Arthur: Olive oil")])
+    search = FakeSearch({"whole milk": 999, "olive oil": 999})
+
+    found = found_by_line(lookup_weights(parsed("pao-de-queijo"), search, ai))
+
+    assert found["i7"].measure["min"] == 214.0  # 0.875 cup × 244 g
+    assert found["i7"].source == "https://fdc.nal.usda.gov/food-details/171265/nutrients"
+    assert found["i7"].note == (
+        "USDA FoodData Central (SR Legacy), Milk, whole, 3.25% milkfat, with added vitamin D: 1 cup = 244 g"
+    )
+    assert found["i8"].measure["min"] == 50.0  # ¼ cup = 50 g on the chart
+    assert found["i8"].source == KING_ARTHUR_CHART_URL
+    assert found["i8"].note == "King Arthur weight chart, Olive oil: 1/4 cup = 50 g"
+    # Neither needed a search.
+    assert search.items == []
+
+
+def test_the_pick_offers_the_chart_the_usda_rows_sharing_a_word_and_none() -> None:
+    ai = FakeAI([table_answer(USDA_WHOLE_MILK), table_answer("none")])
+    list(lookup_weights(parsed("pao-de-queijo"), FakeSearch({"olive oil": 216}), ai))
+
+    milk = ai.calls[0]
+    assert milk.user.startswith("Whole milk")
+    choices = milk.schema["properties"]["match"]["enum"]
+    assert "King Arthur: Milk (fresh)" in choices
+    assert "King Arthur: All-Purpose Flour" in choices
+    assert USDA_WHOLE_MILK in choices
+    assert choices[-1] == "none"
+    usda = [c for c in choices if c.startswith("USDA ")]
+    assert 0 < len(usda) <= 40
+    # Only rows sharing a word with the ingredient: no butter, no flour.
+    assert not [c for c in usda if "Butter" in c or "flour" in c]
+    # The USDA rows are listed by name in the message too, as the chart's are.
+    assert USDA_WHOLE_MILK in milk.user and "King Arthur: Milk (fresh)" in milk.user
+    # The rule: King Arthur first; USDA only when more specific; none when neither lists it.
+    assert milk.schema["required"] == ["why", "match"]
+    assert "Prefer King Arthur" in milk.system
+    assert "more specific" in milk.system
+    assert '"none"' in milk.system
+
+
+def test_the_closest_usda_rows_come_first() -> None:
+    ai = FakeAI([table_answer("none"), table_answer("none")])
+    list(lookup_weights(parsed("pao-de-queijo"), FakeSearch({"whole milk": 244, "olive oil": 216}), ai))
+
+    usda = [c for c in ai.calls[0].schema["properties"]["match"]["enum"] if c.startswith("USDA ")]
+    # Rows naming both words before rows naming only "milk"; plurals match ("Oils, olive").
+    assert all("whole" in c.lower() for c in usda[:3])
+    assert any("Oil, olive" in c for c in ai.calls[1].schema["properties"]["match"]["enum"])
+
+
+def test_when_neither_table_lists_it_the_search_finds_it() -> None:
+    ai = FakeAI([table_answer("none"), table_answer("King Arthur: Olive oil")])
+    search = FakeSearch({"whole milk": 244})
+
+    found = found_by_line(lookup_weights(parsed("pao-de-queijo"), search, ai))
+
+    assert found["i7"].source == "https://example.com/whole-milk"
+    assert search.items == ["Whole milk"]
+
+
+def recipe_with(item: str, brand: str = "") -> dict[str, Any]:
+    """Pão de queijo with its milk line renamed, and the olive oil weighed so it needs nothing."""
+    recipe = parsed("pao-de-queijo")
+    lines(recipe)["i7"].update(item=item, brand=brand)
+    oil = lines(recipe)["i8"]
+    oil["measures"].append({"kind": "weight", "min": 54, "max": 54, "unit": "g", "unit_plural": "g"})
+    return recipe
+
+
+def test_an_ingredient_sharing_no_word_with_either_table_goes_straight_to_the_search() -> None:
+    ai = FakeAI([])
+    search = FakeSearch({"gochujang": 280})
+    found = found_by_line(lookup_weights(recipe_with("Gochujang"), search, ai))
+    assert found["i7"].source == "https://example.com/gochujang"
+    assert ai.calls == []
+
+
+def test_usda_rows_are_found_by_the_item_in_either_number_with_their_portion() -> None:
+    ai = FakeAI([table_answer()])
+    list(lookup_weights(recipe_with("Raspberry", brand="Red Mill"), FakeSearch(), ai))
+    choices = ai.calls[0].schema["properties"]["match"]["enum"]
+    usda = [c for c in choices if c.startswith("USDA ")]
+    # "Raspberries, raw" matches "Raspberry", and shows the portion its weight comes from.
+    assert "USDA 167755: Raspberries, raw (1 cup = 123 g)" in choices
+    assert "USDA 168209: Raspberries, frozen, red, unsweetened (1 cup, unthawed = 140 g)" in choices
+    # The brand doesn't bring in rows that share only its words ("Red", "Mill").
+    assert usda and all("raspberr" in c.lower() for c in usda)
+    # The model still sees the whole line.
+    assert ai.calls[0].user.startswith("Raspberry (Red Mill)")
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        Answer(error=AIUnavailable()),
+        Answer(text="{}", thinking=[]),
+        table_answer("King Arthur: Not a row"),
+        table_answer(USDA_WHOLE_MILK.replace("171265", "1")),
+    ],
+)
+def test_an_unusable_pick_goes_on_to_the_search(first: Answer) -> None:
+    ai = FakeAI([first, table_answer("King Arthur: Olive oil")])
+    search = FakeSearch({"whole milk": 244})
+    found = found_by_line(lookup_weights(parsed("pao-de-queijo"), search, ai))
+    assert found["i7"].source == "https://example.com/whole-milk"
 
 
 # ---------- the chart ----------
@@ -459,7 +580,7 @@ def test_a_value_the_author_wrote_is_never_replaced(conn: Conn) -> None:
 
 
 def test_processing_then_the_lookups_run_and_the_author_values_stay(conn: Conn) -> None:
-    ai = FakeAI([Answer.of(parsed("pao-de-queijo"))])
+    ai = FakeAI([Answer.of(parsed("pao-de-queijo")), table_answer(), table_answer()])
     search = FakeSearch({"whole milk": 244, "olive oil": 216})
     queued: list[Any] = []
     processing = Processing(OneConnectionDatabase(conn), ai, search, submit=queued.append)
@@ -511,7 +632,7 @@ def test_a_failed_lookups_stage_keeps_the_processing_result_and_what_it_found(
         return add_looked_up_measure(conn, line_id, *args)
 
     monkeypatch.setattr(processing_module, "add_looked_up_measure", add_then_break)
-    ai = FakeAI([Answer.of(parsed("pao-de-queijo"))])
+    ai = FakeAI([Answer.of(parsed("pao-de-queijo")), *[table_answer() for _ in range(4)]])  # two runs of the lookups
     search = FakeSearch({"whole milk": 244, "olive oil": 216})
     processing = Processing(OneConnectionDatabase(conn), ai, search, submit=lambda task: task())
 
@@ -566,7 +687,8 @@ def test_the_retry_route_retries_the_lookups(conn: Conn, tmp_path: Any) -> None:
 
 
 def test_a_retried_processing_queues_the_lookups_again(conn: Conn) -> None:
-    ai = FakeAI([Answer.of(parsed("pao-de-queijo")), Answer.of(parsed("pao-de-queijo"))])
+    lookups = [table_answer(), table_answer()]
+    ai = FakeAI([Answer.of(parsed("pao-de-queijo")), *lookups, Answer.of(parsed("pao-de-queijo")), *lookups])
     search = FakeSearch({"whole milk": 244, "olive oil": 216})
     processing = Processing(OneConnectionDatabase(conn), ai, search, submit=lambda task: task())
     recipe_id = processing.start(source("pao-de-queijo"))

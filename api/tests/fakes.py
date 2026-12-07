@@ -234,6 +234,11 @@ def chart_answer(row: str) -> Answer:
     return Answer(text=json.dumps({"match": row, "why": "closest"}), thinking=[])
 
 
+def table_answer(row: str = "none") -> Answer:
+    """The bundled tables' answer (step 1): the row it picked, or "none"."""
+    return Answer(text=json.dumps({"why": "same ingredient", "match": row}), thinking=[])
+
+
 class OneConnectionDatabase(Database):
     """Every `connection()` is a savepoint on the test's connection, which is rolled back at the
     end of the test. Use from one thread only."""

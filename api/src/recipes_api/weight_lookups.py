@@ -9,16 +9,19 @@ Which lines (`needed_lookups`):
 
 How (`find_density`), once per ingredient however many lines name it:
 - water is arithmetic (1 ml weighs 1 g), with no call;
-- step 1, `WeightSearch`: Chat Completions with the Gateway's web search, strict JSON
-  `{grams_per_cup, usda_entry, source_url, basis}`. It asks for USDA FoodData Central's entry
-  for the exact ingredient first (linked on fdc.nal.usda.gov), another source only when USDA
-  has none;
-- step 2, if search fails: Haiku picks the most similar King Arthur weight chart row (an enum of
-  the row names, the same ingredient preferred), and the chart is the source;
+- step 1, the bundled tables (`table_density`): Haiku picks, by strict JSON, one row of the King
+  Arthur weight chart or of USDA FoodData Central's SR Legacy household measures (the USDA rows
+  sharing a word with the ingredient), or none. King Arthur is preferred; USDA only when its row
+  is more specific for the same ingredient. The source note names the table and the row;
+- step 2, only when neither table lists it, `WeightSearch`: Chat Completions with the Gateway's
+  web search, strict JSON `{grams_per_cup, usda_entry, source_url, basis}`, USDA FoodData
+  Central's entry for the exact ingredient first;
+- step 3, if search fails: Haiku picks the most similar King Arthur chart row (an enum of the
+  row names, the same ingredient preferred), and the chart is the source;
 - if that fails too, the line keeps what the Author wrote and Review lists it. A lookup never
   blocks publishing.
 
-`GatewaySearch` is the real search; tests use a fake. The chart call goes through `ai.AIClient`.
+`GatewaySearch` is the real search; tests use a fake. The table calls go through `ai.AIClient`.
 """
 
 import json
@@ -26,7 +29,7 @@ import logging
 import re
 import time
 from collections.abc import Callable, Iterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from functools import cache
 from pathlib import Path
@@ -417,6 +420,158 @@ def chart_density(
     return Density(row.grams_per_cup, KING_ARTHUR_CHART_URL, note, result.estimated_cost)
 
 
+# ---------- step 1: the bundled King Arthur chart and USDA household measures ----------
+
+
+@dataclass(frozen=True)
+class UsdaRow:
+    fdc_id: int
+    description: str
+    grams_per_cup: float
+    # The portion as USDA lists it ("1 cup = 244 g").
+    basis: str
+
+    @property
+    def url(self) -> str:
+        return f"https://fdc.nal.usda.gov/food-details/{self.fdc_id}/nutrients"
+
+    @property
+    def choice(self) -> str:
+        return f"USDA {self.fdc_id}: {self.description} ({self.basis})"
+
+
+USDA_FILE = Path(__file__).with_name("usda_household_measures.json")
+USDA_TABLE_NAME = "USDA FoodData Central (SR Legacy)"
+KING_ARTHUR_CHOICE = "King Arthur: "
+NO_ROW = "none"
+MAX_USDA_CANDIDATES = 40
+# Words that say nothing about which food it is.
+_NOT_FOOD_WORDS = frozenset(
+    "and with without the for from into plus added fresh raw room temperature warm warmed cold"
+    " hot melted softened divided about cup cups tbsp tsp".split()
+)
+
+
+@cache
+def usda() -> dict[int, UsdaRow]:
+    foods = json.loads(USDA_FILE.read_text())["foods"]
+    return {f["fdc_id"]: UsdaRow(f["fdc_id"], f["description"], f["grams_per_cup"], f["basis"]) for f in foods}
+
+
+def _singular(word: str) -> str:
+    if len(word) <= 3 or not word.endswith("s") or word.endswith("ss"):
+        return word
+    if word.endswith("ies"):
+        return word[:-3] + "y"  # raspberries
+    if word.endswith("oes"):
+        return word[:-2]  # tomatoes
+    return word[:-1]
+
+
+def food_words(text: str) -> set[str]:
+    """The words that name a food, singular ("Oils, olive" → {"oil", "olive"})."""
+    words = {_singular(w) for w in re.findall(r"[a-z]+", text.lower()) if len(w) >= 3}
+    return words - _NOT_FOOD_WORDS
+
+
+@cache
+def _chart_words() -> frozenset[str]:
+    return frozenset(w for name in chart() for w in food_words(name))
+
+
+@cache
+def _usda_words() -> list[tuple[UsdaRow, frozenset[str]]]:
+    return [(row, frozenset(food_words(row.description))) for row in usda().values()]
+
+
+def usda_candidates(item: str) -> list[UsdaRow]:
+    """The USDA rows sharing a word with `item`, most shared words first, then the shortest
+    (the plainest) description; at most MAX_USDA_CANDIDATES."""
+    wanted = food_words(item)
+    scored = [(len(wanted & words), row) for row, words in _usda_words() if wanted & words]
+    scored.sort(key=lambda s: (-s[0], len(s[1].description), s[1].fdc_id))
+    return [row for _, row in scored[:MAX_USDA_CANDIDATES]]
+
+
+TABLES_SYSTEM = (
+    "Pick the row that gives the weight per cup of the given baking ingredient, from two tables:"
+    " King Arthur Baking's ingredient weight chart, and the USDA FoodData Central rows listed with"
+    " the ingredient, each with the portion its weight comes from. A row must be the same"
+    " ingredient (in any wording), not a similar one, in the same form: skip a row whose portion"
+    " is another form (whole, not sliced; packed, not loose)."
+    " Prefer King Arthur. Pick the USDA row only when it is more specific for the same ingredient"
+    ' than the King Arthur row (for whole milk, "Milk, whole, 3.25% milkfat" rather than King'
+    ' Arthur\'s "Milk"), or when King Arthur doesn\'t list it. More specific means USDA names a'
+    " variety that the ingredient names and King Arthur's row leaves open, such as fat content;"
+    " salt, brand and enrichment don't make a row more specific (for unsalted butter,"
+    ' King Arthur\'s "Butter"). Answer "none" when neither table lists the same ingredient.'
+)
+
+
+def _table_choices(candidates: list[UsdaRow]) -> list[str]:
+    return [KING_ARTHUR_CHOICE + name for name in chart()] + [r.choice for r in candidates] + [NO_ROW]
+
+
+def tables_message(item: str, candidates: list[UsdaRow]) -> str:
+    king_arthur = "\n".join(KING_ARTHUR_CHOICE + name for name in chart())
+    listed = "\n".join(r.choice for r in candidates) or "(none share a word with it)"
+    return f"{item}\n\nKing Arthur weight chart rows:\n{king_arthur}\n\nUSDA FoodData Central rows:\n{listed}"
+
+
+def tables_schema(candidates: list[UsdaRow]) -> dict[str, Any]:
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["why", "match"],
+        "properties": {"why": {"type": "string"}, "match": {"type": "string", "enum": _table_choices(candidates)}},
+    }
+
+
+def table_density(
+    ai: AIClient, need: Need, on_retry: Callable[[float], None] = _no_retry_listener
+) -> tuple[Density | None, float]:
+    """The bundled tables' row for the ingredient, and what the call cost. None when neither
+    table lists it, or when the call fails or its answer can't be used (the search is next either
+    way). USDA rows are found by the item's own words, not its brand or prep note; an item that
+    shares no word with either table makes no call."""
+    item = need.query
+    candidates = usda_candidates(need.item)
+    if not candidates and not food_words(need.item) & _chart_words():
+        return None, 0.0
+    try:
+        result = ai.stream_json(
+            system=TABLES_SYSTEM,
+            user=tables_message(item, candidates),
+            schema=tables_schema(candidates),
+            on_thinking=lambda _: None,
+            on_text=lambda _: None,
+            on_retry=on_retry,
+        )
+    except AIError as exc:
+        logger.warning("Table lookup for %r failed: %s", item, exc.message)
+        return None, 0.0
+    cost = result.estimated_cost
+    if result.stop_reason != "end_turn":
+        logger.warning("Table lookup for %r stopped: %s", item, result.stop_reason)
+        return None, cost
+    try:
+        match = str(json.loads(result.text)["match"])
+    except (ValueError, KeyError, TypeError):
+        logger.warning("Table lookup for %r gave no row", item)
+        return None, cost
+    if match.startswith(KING_ARTHUR_CHOICE) and match[len(KING_ARTHUR_CHOICE) :] in chart():
+        row = chart()[match[len(KING_ARTHUR_CHOICE) :]]
+        note = f"King Arthur weight chart, {row.name}: {row.volume} = {row.grams} g"
+        return Density(row.grams_per_cup, KING_ARTHUR_CHART_URL, note, cost), cost
+    usda_row = next((r for r in candidates if r.choice == match), None)
+    if usda_row is not None:
+        note = f"{USDA_TABLE_NAME}, {usda_row.description}: {usda_row.basis}"
+        return Density(usda_row.grams_per_cup, usda_row.url, note, cost), cost
+    if match != NO_ROW:
+        logger.warning("Table lookup for %r gave a row that isn't offered", item)
+    return None, cost
+
+
 def find_density(
     need: Need,
     search: WeightSearch | None,
@@ -427,15 +582,24 @@ def find_density(
     ingredient leaves only its lines as the Author wrote them."""
     if need.is_water:
         return Density(CUP_ML, None, WATER_NOTE)
+    spent = 0.0
+    try:
+        found, spent = table_density(ai, need, on_retry)
+        if found is not None:
+            return found
+    except Exception:
+        logger.exception("Table lookup for %r broke", need.query)
     if search is not None:
         try:
-            return search.grams_per_cup(need.query, on_retry)
+            found = search.grams_per_cup(need.query, on_retry)
+            return replace(found, cost=found.cost + spent)
         except SearchFailed as exc:
             logger.info("Weight search for %r failed (%s); using the chart", need.query, exc)
         except Exception:
             logger.exception("Weight search for %r broke; using the chart", need.query)
     try:
-        return chart_density(ai, need.query, on_retry)
+        found = chart_density(ai, need.query, on_retry)
+        return None if found is None else replace(found, cost=found.cost + spent)
     except Exception:
         logger.exception("Chart lookup for %r broke", need.query)
         return None
