@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
+import { BASE_PATH } from '../basePath'
 import {
   EditRefused,
   splitReferences,
@@ -227,7 +229,19 @@ const ACTION_LABELS: Record<IssueAction, string> = {
 
 // Publish (spec §6): disabled while any Must fix remains, saying which. The Photo & publish
 // step passes `onPublish` once publishing exists.
-export function PublishStep({ mustFix, onPublish }: { mustFix: Issue[]; onPublish?: () => void }) {
+// The server checks again at Publish (Must fix items, and both Revisions written, current and
+// passing their checks); what it refuses for is listed under the button.
+export function PublishStep({
+  mustFix,
+  onPublish,
+  publishing = false,
+  refusal,
+}: {
+  mustFix: Issue[]
+  onPublish: () => void
+  publishing?: boolean
+  refusal?: { message: string; reasons: string[] }
+}) {
   const blocked = mustFix.length > 0
   const count = `${mustFix.length} Must fix ${mustFix.length === 1 ? 'item' : 'items'}`
   return (
@@ -235,18 +249,44 @@ export function PublishStep({ mustFix, onPublish }: { mustFix: Issue[]; onPublis
       <button
         type="button"
         className={buttonClass}
-        disabled={blocked || !onPublish}
+        disabled={blocked || publishing}
         aria-describedby="publish-why"
         onClick={onPublish}
       >
-        Publish
+        {publishing ? 'Publishing…' : 'Publish'}
       </button>
       <p id="publish-why" className={blocked ? 'text-red-700' : 'text-stone-600'}>
         {blocked
           ? `Fix ${count} before publishing: ${mustFix.map((x) => x.text).join('; ')}.`
-          : onPublish
-            ? 'Nothing blocks Publish.'
-            : 'Nothing blocks Publish. Publishing opens with the Photo & publish step.'}
+          : 'Nothing blocks Publish.'}
+      </p>
+      {refusal && (
+        <div role="alert" className="text-red-700">
+          <p>{refusal.message}</p>
+          {refusal.reasons.length > 0 && (
+            <ul className="mt-1 list-disc pl-5">
+              {refusal.reasons.map((reason) => (
+                <li key={reason}>{reason}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+// After Publish: the Recipe is live at `/recipes/<slug>`, and its slug is locked.
+export function PublishedStep({ slug }: { slug: string }) {
+  return (
+    <section aria-label="Published" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+      <p className="font-semibold">Published.</p>
+      <p>
+        Readers can open it at{' '}
+        <Link to={`/${slug}`} className="underline">
+          {`${BASE_PATH}/${slug}`}
+        </Link>
+        .
       </p>
     </section>
   )

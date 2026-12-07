@@ -24,7 +24,7 @@ from recipes_api.scaling import (
     Scale,
     scale_recipe,
 )
-from recipes_api.working_copy import Conn, _content_id, _rows, has_content, load_parsed
+from recipes_api.working_copy import WORKING_COPY, Conn, _content_id, _rows, has_content, load_parsed
 
 OVERRIDABLE_FACTORS = (0.5, 2.0)
 
@@ -276,9 +276,10 @@ def _amount(r: dict[str, Any]) -> Amount:
     )
 
 
-def load_scales(conn: Conn, recipe_id: int) -> dict[float, Scale]:
-    """The stored scales by factor (empty until they are computed)."""
-    content_id = _content_id(conn, recipe_id)
+def load_scales(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> dict[float, Scale]:
+    """The stored scales by factor (empty until they are computed), of the Working copy or,
+    with `role` LIVE, of the live content."""
+    content_id = _content_id(conn, recipe_id, role)
     scales = _rows(conn, "select * from recipe_scales where content_id = %s", (content_id,))
     measures = _rows(
         conn,
@@ -373,6 +374,6 @@ def _yield_units(conn: Conn, content_id: int) -> tuple[str, str]:
     return row[0], row[1]
 
 
-def load_overrides(conn: Conn, recipe_id: int) -> dict[float, Overrides]:
+def load_overrides(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> dict[float, Overrides]:
     """The Author's overrides by factor (½× and 2× only)."""
-    return _overrides(conn, _content_id(conn, recipe_id))
+    return _overrides(conn, _content_id(conn, recipe_id, role))

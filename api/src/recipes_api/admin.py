@@ -15,7 +15,9 @@ from pydantic import BaseModel, Field, model_validator
 
 from recipes_api.auth import AuthorDep, require_author
 from recipes_api.db import Database
+from recipes_api.parse_checks import review_issues
 from recipes_api.processing import AINotConfigured, Processing
+from recipes_api.publish import PublishRefused, publish
 from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
 from recipes_api.review import ReviewError, apply_edit
@@ -136,6 +138,11 @@ def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
         with request.app.state.database.connection() as conn:
             if get_recipe(conn, recipe_id) is None:
                 return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+            parsed = load_parsed(conn, recipe_id)
+            if parsed is not None and any(i.tier == "must_fix" for i in review_issues(parsed)):
+                return JSONResponse(
+                    {"detail": "Fix the items marked “Must fix” first."}, 409, headers=NO_STORE
+                )
         if not revisions.start(recipe_id):
             return JSONResponse(
                 {"detail": "The Beginner and Expert versions are already being written."}, 409, headers=NO_STORE
@@ -308,6 +315,30 @@ def edit_recipe(recipe_id: int, edit: dict[str, Any], request: Request) -> JSONR
         return _database_unavailable()
     if view is None:
         return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+    return JSONResponse(view, headers=NO_STORE)
+
+
+@admin.post("/recipes/{recipe_id}/publish")
+def publish_recipe(recipe_id: int, request: Request) -> JSONResponse:
+    """Photo & publish (spec §6): make a reviewed draft live. Refused (409, with `reasons`)
+    while a Must fix remains or a Revision isn't written, is being written, fails its checks
+    or is stale. Answers with the Recipe as `GET /recipes/<id>` shows it, plus where Readers
+    find it."""
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            try:
+                with conn.transaction():
+                    published = publish(conn, recipe_id)
+            except PublishRefused as exc:
+                return JSONResponse(
+                    {"detail": exc.detail, "reasons": exc.reasons}, exc.status, headers=NO_STORE
+                )
+            view = admin_recipe(conn, recipe_id)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s not published: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    logger.info("Recipe %s published as %s, Milestone %s", recipe_id, published.slug, published.milestone)
     return JSONResponse(view, headers=NO_STORE)
 
 

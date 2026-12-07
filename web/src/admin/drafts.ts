@@ -191,7 +191,15 @@ export type Revision = {
 }
 
 export type Draft = {
-  recipe: { id: number; title: string; slug: string; state: string; slug_editable: boolean }
+  recipe: {
+    id: number
+    title: string
+    slug: string
+    state: string
+    slug_editable: boolean
+    // Set at the first Publish and never again (an ISO time); null for a draft never published.
+    first_published_at?: string | null
+  }
   // The Working copy's last save; the 5 s check compares it to spot another device's save.
   version: string | null
   processing: ProcessingStage | null
@@ -324,6 +332,30 @@ export async function changeRevisionNote(
         },
   )
   if (!response.ok) throw new Error(await detail(response))
+  return (await response.json()) as Draft
+}
+
+// Publish: FastAPI makes the Working copy live and saves a Milestone, answering with the
+// Recipe's new view. A refusal (409) also lists each thing still blocking it.
+export class PublishError extends Error {
+  readonly reasons: string[]
+  constructor(message: string, reasons: string[]) {
+    super(message)
+    this.name = 'PublishError'
+    this.reasons = reasons
+  }
+}
+
+export async function publishRecipe(supabase: SupabaseClient, id: string): Promise<Draft> {
+  const response = await adminFetch(supabase, `/recipes/${encodeURIComponent(id)}/publish`, {
+    method: 'POST',
+  })
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { detail?: unknown; reasons?: unknown }
+    const message = typeof body.detail === 'string' ? body.detail : `HTTP ${response.status}`
+    const reasons = Array.isArray(body.reasons) ? body.reasons.filter((r) => typeof r === 'string') : []
+    throw new PublishError(message, reasons)
+  }
   return (await response.json()) as Draft
 }
 

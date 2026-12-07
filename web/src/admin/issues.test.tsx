@@ -30,6 +30,7 @@ vi.mock('./drafts', async (importOriginal) => ({
 let served: Draft
 let edits: Record<string, unknown>[]
 let answer: (edit: Record<string, unknown>) => Response
+let publishAnswer: () => Response
 
 function saved(change: (draft: Draft) => void = () => {}): Response {
   const next = structuredClone(served)
@@ -48,6 +49,9 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     edits.push(edit)
     return Promise.resolve(answer(edit))
   }
+  if (url === `${BASE_PATH}/api/admin/recipes/7/publish` && init?.method === 'POST') {
+    return Promise.resolve(publishAnswer())
+  }
   if (url === `${BASE_PATH}/api/admin/recipes/7`) return Promise.resolve(Response.json(served))
   return Promise.resolve(Response.json({ detail: 'Not Found' }, { status: 404 }))
 })
@@ -57,6 +61,7 @@ beforeEach(() => {
   served = processedDraft()
   edits = []
   answer = () => saved()
+  publishAnswer = () => Response.json({ detail: 'Not Found' }, { status: 404 })
   vi.stubGlobal('fetch', fetchMock)
 })
 
@@ -74,7 +79,7 @@ async function openDraft() {
 }
 
 const section = (name: string) => within(screen.getByRole('region', { name }))
-const NOTHING_BLOCKS = 'Nothing blocks Publish. Publishing opens with the Photo & publish step.'
+const NOTHING_BLOCKS = 'Nothing blocks Publish.'
 
 test('the panel lists Must fix, Check and FYI, and a Must fix disables Publish and says why', async () => {
   served.working_copy!.issues.fyi = [
@@ -178,4 +183,45 @@ test('"Add to list" opens the new item form with the equipment named', async () 
   await waitFor(() =>
     expect(edits).toEqual([{ op: 'add_equipment', new: { name: 'stand mixer', type: 'other', size: '' } }]),
   )
+})
+
+test('Publish makes the draft live and links to the Reader page', async () => {
+  served.working_copy!.issues = { must_fix: [], check: [], fyi: [] }
+  publishAnswer = () => {
+    const live = structuredClone(served)
+    live.recipe = { ...live.recipe, state: 'published', slug_editable: false, first_published_at: '2026-12-07T06:00:00Z' }
+    live.working_copy = null
+    served = live
+    return Response.json(live)
+  }
+  await openDraft()
+
+  fireEvent.click(section('Publish').getByRole('button', { name: 'Publish' }))
+
+  const published = within(await screen.findByRole('region', { name: 'Published' }))
+  expect(published.getByRole('link')).toHaveAttribute('href', `/recipes/${served.recipe.slug}`)
+  expect(screen.queryByRole('region', { name: 'Publish' })).not.toBeInTheDocument()
+})
+
+test('a refused Publish lists what still blocks it', async () => {
+  served.working_copy!.issues = { must_fix: [], check: [], fyi: [] }
+  publishAnswer = () =>
+    Response.json(
+      {
+        detail: 'Fix these before publishing.',
+        reasons: ["The Beginner version hasn't been written", 'The Expert version is still being written'],
+      },
+      { status: 409 },
+    )
+  await openDraft()
+
+  fireEvent.click(section('Publish').getByRole('button', { name: 'Publish' }))
+
+  const alert = await section('Publish').findByRole('alert')
+  expect(alert).toHaveTextContent('Fix these before publishing.')
+  expect(within(alert).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    "The Beginner version hasn't been written",
+    'The Expert version is still being written',
+  ])
+  expect(section('Publish').getByRole('button', { name: 'Publish' })).toBeEnabled()
 })

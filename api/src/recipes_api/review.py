@@ -22,7 +22,7 @@ from typing import Any
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, check_parse, failures
 from recipes_api.recipes import get_recipe
 from recipes_api.scales import recompute_scales
-from recipes_api.working_copy import Conn, _one, free_slug, load_parsed
+from recipes_api.working_copy import RESERVED_SLUGS, Conn, _one, free_slug, load_parsed
 
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 YIELD_KINDS = ("pieces", "servings", "amount", "whole_items")
@@ -57,10 +57,12 @@ def _invalid(detail: str) -> ReviewError:
 # ---------- reading what Review needs besides the Working copy ----------
 
 
-def content_row(conn: Conn, recipe_id: int) -> tuple[int, str] | None:
-    """The Working copy's id and its version (`updated_at`), or None if it has none."""
+def content_row(conn: Conn, recipe_id: int, *, lock: bool = False) -> tuple[int, str] | None:
+    """The Working copy's id and its version (`updated_at`), or None if it has none. `lock`
+    holds the row until the transaction ends, so an edit and a Publish take turns."""
     row = conn.execute(
-        "select id, updated_at from recipe_contents where recipe_id = %s and role = 'working_copy'",
+        "select id, updated_at from recipe_contents where recipe_id = %s and role = 'working_copy'"
+        + (" for update" if lock else ""),
         (recipe_id,),
     ).fetchone()
     return None if row is None else (row[0], row[1].isoformat())
@@ -239,6 +241,9 @@ def _basics(conn: Conn, recipe_id: int, content_id: int, edit: dict[str, Any]) -
             raise ReviewError(409, "The slug is permanent once the Recipe has been published.")
         if not isinstance(slug, str) or not SLUG.fullmatch(slug):
             raise _invalid("A slug is lowercase letters and digits joined by single hyphens.")
+        if slug in RESERVED_SLUGS:
+            suggestion = free_slug(conn, slug, recipe_id)
+            raise ReviewError(409, f"“{slug}” is kept for the site.", suggestion=suggestion)
         taken = conn.execute(
             "select 1 from recipes where slug = %s and id <> %s", (slug, recipe_id)
         ).fetchone()
@@ -575,7 +580,7 @@ OPERATIONS = {
 def apply_edit(conn: Conn, recipe_id: int, edit: dict[str, Any]) -> None:
     """Make one Review edit to the Recipe's Working copy and move its version on. Raises
     ReviewError, leaving the caller to roll back, if the edit can't be made."""
-    content = content_row(conn, recipe_id)
+    content = content_row(conn, recipe_id, lock=True)
     if content is None:
         raise ReviewError(404, "No such recipe.")
     content_id = content[0]

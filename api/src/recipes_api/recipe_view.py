@@ -638,6 +638,9 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
             "state": recipe.state.value,
             # Permanent from the first Publish (spec §3).
             "slug_editable": recipe.first_published_at is None,
+            "first_published_at": None
+            if recipe.first_published_at is None
+            else recipe.first_published_at.isoformat(),
         },
         # The Working copy's last save: the page's 5 s check compares it (spec §6).
         "version": None if content is None else content[1],

@@ -13,11 +13,13 @@ The routing table lives in `create_app`, in this order:
 Later slices add `/sitemap.xml` and `/robots.txt` here too.
 """
 
+import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import psycopg
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
@@ -29,12 +31,15 @@ from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, GatewayClient
 from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
 from recipes_api.processing import Processing
+from recipes_api.reader import reader_recipe
 from recipes_api.revisions import GatewayResearch, Revisions
 from recipes_api.site import mount_site, site_dist_from_env
 from recipes_api.weight_lookups import GatewaySearch
 
 # The repo root, from api/src/recipes_api/main.py.
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
+
+logger = logging.getLogger("uvicorn.error")
 
 IMMUTABLE = "public, max-age=31536000, immutable"
 NO_STORE = "no-store"
@@ -62,6 +67,22 @@ def auth_config(request: Request) -> JSONResponse:
         {"supabaseUrl": auth.supabase_url, "supabasePublishableKey": auth.publishable_key},
         headers={"Cache-Control": NO_STORE},
     )
+
+
+@api.get("/recipes/{slug}")
+def published_recipe(slug: str, request: Request) -> JSONResponse:
+    """A published Recipe's page at 1× Hobbyist (spec §8), from its live content. A draft, an
+    unpublished or archived Recipe and an unknown slug are all simply not found."""
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            page = reader_recipe(conn, slug)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %r unreadable: %s", slug, type(exc).__name__)
+        return JSONResponse({"detail": "Can't reach the database. Try again shortly."}, 503, headers={"Cache-Control": NO_STORE})
+    if page is None:
+        return JSONResponse({"detail": "No such recipe."}, 404, headers={"Cache-Control": NO_STORE})
+    return JSONResponse(page, headers={"Cache-Control": NO_STORE})
 
 
 def is_admin_page(path: str) -> bool:

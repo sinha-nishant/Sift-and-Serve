@@ -29,6 +29,8 @@ Conn = psycopg.Connection[Any]
 
 PLACEHOLDER_TITLE = "New recipe"
 WORKING_COPY = "working_copy"
+# What Readers see: a Publish makes the Working copy the live content (publish.py).
+LIVE = "live"
 HOBBYIST = "hobbyist"
 PROCESSING = "processing"
 WEIGHT_LOOKUPS = "weight_lookups"
@@ -246,9 +248,15 @@ def slugify(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", ascii_title.lower()).strip("-") or "recipe"
 
 
+# Paths under /recipes that aren't Recipes: the Admin area, FastAPI and the built assets. A
+# Recipe at one of them could never be opened.
+RESERVED_SLUGS = frozenset({"admin", "api", "assets"})
+
+
 def free_slug(conn: Conn, base: str, recipe_id: int) -> str:
-    """`base`, or `base-2`, `base-3`… when another Recipe, in any state, has it."""
-    taken = {
+    """`base`, or `base-2`, `base-3`… when another Recipe, in any state, has it (or the site
+    keeps it)."""
+    taken = RESERVED_SLUGS | {
         r[0]
         for r in conn.execute(
             "select slug from recipes where id <> %s and (slug = %s or slug like %s)",
@@ -263,13 +271,14 @@ def free_slug(conn: Conn, base: str, recipe_id: int) -> str:
     return f"{base}-{n}"
 
 
-def _content_id(conn: Conn, recipe_id: int) -> int:
+def _content_id(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> int:
+    """The id of the Recipe's content row in `role`: its Working copy, or its live content."""
     row = conn.execute(
-        "select id from recipe_contents where recipe_id = %s and role = 'working_copy'",
-        (recipe_id,),
+        "select id from recipe_contents where recipe_id = %s and role = %s",
+        (recipe_id, role),
     ).fetchone()
     if row is None:
-        raise LookupError(f"Recipe {recipe_id} has no Working copy")
+        raise LookupError(f"Recipe {recipe_id} has no {role} content")
     content_id: int = row[0]
     return content_id
 
@@ -477,16 +486,17 @@ def _rows(conn: Conn, sql: str, params: tuple[Any, ...]) -> list[dict[str, Any]]
         return cur.fetchall()
 
 
-def load_parsed(conn: Conn, recipe_id: int) -> ParsedRecipe | None:
-    """The Working copy in Processing's shape, or None if the Recipe has none. Equipment items
+def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> ParsedRecipe | None:
+    """The Working copy in Processing's shape, or None if the Recipe has none (with `role`
+    LIVE, the live content instead, the same way). Equipment items
     also carry their `type` and whether they are `new` (proposed for the list during Review),
     and the content its `pasted_text`."""
     contents = _rows(
         conn,
         "select c.*, cat.name as category_name from recipe_contents c"
         " left join categories cat on cat.id = c.category_id"
-        " where c.recipe_id = %s and c.role = 'working_copy'",
-        (recipe_id,),
+        " where c.recipe_id = %s and c.role = %s",
+        (recipe_id, role),
     )
     if not contents:
         return None

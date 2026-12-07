@@ -319,7 +319,26 @@ def _whole_count(lo: float, hi: float) -> tuple[float, float | None]:
     return _one_or_range(max(1, low), max(1, high))
 
 
+def _tidy(x: float) -> bool:
+    """Whether a number reads cleanly as the Author wrote it: a whole number plus eighths or
+    thirds ("⅞", "1⅓"), or grams to one decimal."""
+    return any(_on_grid(x, step) for step in (1 / 8, 1 / 3))
+
+
+def _as_written(m: dict[str, Any]) -> Amount | None:
+    """At 1×, the Author's own measure, when it is tidy (spec §5: 1× is the Recipe as written;
+    only an untidy value such as 0.46 cup is rounded like a scaled one)."""
+    lo, hi = m["min"], m["max"]
+    tidy = _on_grid(lo, 0.1) and _on_grid(hi, 0.1) if m["kind"] == "weight" else _tidy(lo) and _tidy(hi)
+    if not tidy:
+        return None
+    plural = VOLUME_PLURAL[m["unit"]] if m["kind"] == "volume" else m["unit_plural"]
+    return Amount(*_one_or_range(lo, hi), m["unit"], plural)
+
+
 def _scale_measure(m: dict[str, Any], multiplier: float, weighed: bool) -> Amount:
+    if multiplier == 1 and (written := _as_written(m)) is not None:
+        return written
     lo, hi = m["min"] * multiplier, m["max"] * multiplier
     if m["kind"] == "weight":
         return Amount(*_one_or_range(round_grams(lo), round_grams(hi)), "g", "g")

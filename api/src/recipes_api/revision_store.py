@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from recipes_api.revision_checks import NEW_PLACEHOLDER, NEW_REF_KINDS
-from recipes_api.working_copy import Conn, _content_id, _one, _rows
+from recipes_api.working_copy import WORKING_COPY, Conn, _content_id, _one, _rows
 
 LEVELS = ("beginner", "expert")
 UNITS = {"duration": "min", "size": "inch"}
@@ -164,18 +164,19 @@ def save_revision(conn: Conn, recipe_id: int, level: str, revision: Revision) ->
     return method
 
 
-def load_revisions(conn: Conn, recipe_id: int) -> dict[str, Revision]:
-    """The Working copy's written Revisions, by level (none until each is first written)."""
+def load_revisions(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> dict[str, Revision]:
+    """The Working copy's written Revisions, by level (none until each is first written); with
+    `role` LIVE, the live content's."""
     rows = _rows(
         conn,
         "select r.level::text, r.hobbyist_hash from method_revisions r"
         " join recipe_contents c on c.id = r.content_id"
-        " where c.recipe_id = %s and c.role = 'working_copy'",
-        (recipe_id,),
+        " where c.recipe_id = %s and c.role = %s",
+        (recipe_id, role),
     )
     if not rows:
         return {}
-    content_id = _content_id(conn, recipe_id)
+    content_id = _content_id(conn, recipe_id, role)
     steps = _rows(
         conn,
         "select id, level::text, text from method_steps where content_id = %s and level <> 'hobbyist'"

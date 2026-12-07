@@ -43,13 +43,13 @@ test('/recipes says so when the API is unreachable', async () => {
 test('an unknown /recipes path shows a not-found page linking home', async () => {
   stubFetch(new Promise(() => {}))
 
-  renderAt('/recipes/no-such-page')
+  renderAt('/recipes/no/such/page')
 
   expect(await screen.findByText('Page not found')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Recipes home' })).toHaveAttribute('href', '/recipes')
 })
 
-test.each(['/recipes', '/recipes/no-such-page'])('%s never links to the Admin area', async (path) => {
+test.each(['/recipes', '/recipes/no/such/page'])('%s never links to the Admin area', async (path) => {
   stubFetch(Promise.resolve(Response.json({ status: 'ok' })))
 
   renderAt(path)

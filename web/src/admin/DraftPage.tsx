@@ -8,6 +8,8 @@ import {
   isFinished,
   nextClock,
   POLL_MS,
+  PublishError,
+  publishRecipe,
   retryStage,
   rewriteRevision,
   revisionsChanged,
@@ -22,7 +24,7 @@ import {
 } from './drafts'
 import { CompareVersions } from './CompareVersions'
 import { ScalesStep } from './ScalesStep'
-import { PublishStep, ReviewView } from './Review'
+import { PublishedStep, PublishStep, ReviewView } from './Review'
 import { errorMessage } from './signIn'
 import { AdminFrame, buttonClass, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
@@ -121,14 +123,16 @@ function useDraft(supabase: SupabaseClient, id: string) {
     }
   }, [supabase, id, generation, round, show])
 
-  const save = useCallback(
-    async (edit: Edit): Promise<Draft> => {
+  // A change the server answers with the new draft (a Review edit, Publish): a check that
+  // overlaps it is ignored, since this answer is newer.
+  const change = useCallback(
+    async (request: () => Promise<Draft>): Promise<Draft> => {
       saves.current += 1
       pending.current += 1
       const mine = saves.current
       latestSave.current = mine
       try {
-        const next = await saveEdit(supabase, id, edit)
+        const next = await request()
         // Saves can overlap (each section saves on its own): only the newest one's answer is
         // shown, so an older answer arriving late doesn't replace it.
         if (mine === latestSave.current) show(next)
@@ -138,7 +142,12 @@ function useDraft(supabase: SupabaseClient, id: string) {
         saves.current += 1
       }
     },
-    [supabase, id, show],
+    [show],
+  )
+
+  const save = useCallback(
+    (edit: Edit): Promise<Draft> => change(() => saveEdit(supabase, id, edit)),
+    [supabase, id, change],
   )
 
   // Edit a Revision note (text) or remove it (null). Counted as a save, so a check that
@@ -177,6 +186,7 @@ function useDraft(supabase: SupabaseClient, id: string) {
     show,
     stale,
     save,
+    change,
     changeNote,
     reload,
     checkAgain,
@@ -193,6 +203,7 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
     show,
     stale,
     save,
+    change,
     changeNote,
     reload,
     checkAgain,
@@ -201,6 +212,20 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   const [retrying, setRetrying] = useState('')
   const [writing, setWriting] = useState(false)
   const [writeError, setWriteError] = useState('')
+  const [publishing, setPublishing] = useState(false)
+  const [refusal, setRefusal] = useState<{ message: string; reasons: string[] }>()
+
+  async function publish() {
+    setPublishing(true)
+    setRefusal(undefined)
+    try {
+      await change(() => publishRecipe(supabase, id))
+    } catch (err) {
+      setRefusal({ message: errorMessage(err), reasons: err instanceof PublishError ? err.reasons : [] })
+    } finally {
+      setPublishing(false)
+    }
+  }
 
   async function write() {
     setWriting(true)
@@ -295,7 +320,15 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
       {draft.scales && (
         <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={show} />
       )}
-      {draft.working_copy && <PublishStep mustFix={draft.working_copy.issues.must_fix} />}
+      {draft.recipe.state === 'published' && <PublishedStep slug={draft.recipe.slug} />}
+      {draft.working_copy && draft.recipe.state === 'draft' && isFinished(draft) && (
+        <PublishStep
+          mustFix={draft.working_copy.issues.must_fix}
+          onPublish={() => void publish()}
+          publishing={publishing}
+          refusal={refusal}
+        />
+      )}
     </div>
   )
 }

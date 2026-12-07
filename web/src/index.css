@@ -1,1 +1,13 @@
 @import 'tailwindcss';
+
+/* The Reader page's palette (prototype Variant D). */
+@theme {
+  --color-flour: #fafaf7;
+  --color-cocoa: #3a2620;
+  --color-crumb: #7a6a63;
+  --color-pistachio: #6f8a4a;
+  --color-pistachio-soft: #e6edd9;
+  --color-butter: #f7e7a8;
+  --color-line: #e7e3df;
+  --font-display: 'Young Serif', Georgia, 'Times New Roman', serif;
+}

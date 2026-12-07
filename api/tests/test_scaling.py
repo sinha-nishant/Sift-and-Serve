@@ -341,6 +341,19 @@ def test_one_times_keeps_the_authors_amounts() -> None:
     assert one.measures["i3"]["count"] == Amount(3, None, "large", "large")
 
 
+def test_one_times_keeps_an_authors_fraction_and_rounds_only_an_untidy_value() -> None:
+    milk = line("i1", "milk", measure("volume", 0.875, unit="cup", plural="cups"))
+    yeast = line("i2", "yeast", measure("weight", 18), measure("volume", 5, unit="tsp"), primary="weight")
+    syrup = line("i3", "syrup", measure("volume", 0.5625, unit="cup", plural="cups"))
+    cheese = line("i4", "cheese", measure("weight", 127.5), primary="weight")
+    one = scale_recipe(recipe(milk, yeast, syrup, cheese), 1)
+    assert one.measures["i1"]["volume"] == Amount(0.875, None, "cup", "cups")
+    # Kept as written (no ¼ tbsp step), still with no grams under ¼ cup.
+    assert one.measures["i2"] == {"volume": Amount(5, None, "tsp", "tsp")}
+    assert one.measures["i3"]["volume"] == Amount(0.5, None, "cup", "cups")
+    assert one.measures["i4"]["weight"] == Amount(127.5, None, "g", "g")
+
+
 def test_a_range_scales_both_ends() -> None:
     milk = line("i1", "milk", measure("volume", 1, 1.5, unit="cup", plural="cups"))
     assert scale_recipe(recipe(milk), 2).measures["i1"]["volume"] == Amount(2, 3, "cup", "cups")

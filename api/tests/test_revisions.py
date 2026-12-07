@@ -213,6 +213,9 @@ def recipe_id(conn: Conn) -> int:
     recipe_id = create_from_paste(conn, "Brownies, pasted")
     recipe = parsed("brownie")
     recipe["category"] = {"name": f"Test category {recipe_id}", "is_new": True}
+    # No Must fix items: the server refuses to write Revisions while one remains.
+    recipe["equipment"][0]["size"] = "8x8"
+    recipe["yield"] = {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}
     run = stage_running(conn, recipe_id)
     save_parsed(conn, recipe_id, recipe)
     stage_done(conn, recipe_id, run, [])

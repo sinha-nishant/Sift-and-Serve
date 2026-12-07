@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router'
 import { Home } from './Home'
 import { NotFound } from './NotFound'
+import { RecipePage } from './reader/RecipePage'
 
 // Paths are relative to the router basename, BASE_PATH ('/recipes').
 // Admin pages load on demand, so Reader pages never download supabase-js.
@@ -28,5 +29,7 @@ export const routes: RouteObject[] = [
       Component: (await import('./admin/ResetPasswordPage')).ResetPasswordPage,
     }),
   },
+  // A published Recipe; a draft or unknown slug shows its own not-found page.
+  { path: '/:slug', element: <RecipePage /> },
   { path: '*', element: <NotFound /> },
 ]
