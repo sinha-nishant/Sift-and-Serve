@@ -233,8 +233,8 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Budget reached:** a 402 shows "AI budget reached for this month", with a link to Gateway billing.
 - **One Revision fails:** the other is kept, and only the failed one gets "Retry Beginner" or "Retry Expert".
 - **Stuck stage:** a `running` stage with no update for 60 s is marked failed and offers Retry.
-- **On startup:** FastAPI marks every `running` stage interrupted.
-- **Restarts wait:** deploys and certificate-renewal restarts wait up to about 3 min for running stages.
+- **On startup:** FastAPI marks every `running` stage interrupted (and every `waiting` one, whose queued task was lost), offering Retry.
+- **Restarts wait:** deploys and certificate-renewal restarts wait up to about 3 min for running stages, with one shared check (`ops/restart.sh`, `python -m recipes_api.stage_check`).
 - **Admin recipe list:** shows each Recipe's state (draft, published, unpublished; archived behind a filter), a "Pending changes" mark, and the Publishing flow's progress: "Processing…", "Ready to review", "Ready to publish" or "Needs attention". No emails.
 
 **Expected cost and time:** about $0.15–0.25 per publish (Opus writing Beginner, with its search, is most of it; Expert on Sonnet adds about $0.03, and everything on Haiku about $0.01), and about 1.5–2 min. A rewrite of Beginner alone costs the same as its share.

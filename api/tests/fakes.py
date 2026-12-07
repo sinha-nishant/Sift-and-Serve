@@ -1,4 +1,5 @@
-"""Test doubles: an AI client that replays canned answers, and a Database on one connection."""
+"""Test doubles: an AI client that replays canned answers, a fake Vercel AI Gateway (HTTP) for
+the real client, and a Database on one connection."""
 
 import json
 from collections.abc import Callable, Iterator
@@ -7,9 +8,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+import anthropic
+import httpx2
 import psycopg
 
-from recipes_api.ai import AIError, AIResult
+from recipes_api.ai import AIError, AIResult, GatewayClient
 from recipes_api.db import Database
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -78,6 +81,7 @@ class FakeAI:
         schema: dict[str, Any],
         on_thinking: Callable[[str], None],
         on_text: Callable[[str], None],
+        on_retry: Callable[[float], None] = lambda _: None,
     ) -> AIResult:
         self.calls.append(Call(system, user, schema))
         answer = self.answers.pop(0)
@@ -92,6 +96,108 @@ class FakeAI:
             on_text(answer.text[i : i + 200])
             self.on_delta()
         return AIResult(answer.text, answer.stop_reason, input_tokens=4000, output_tokens=8000)
+
+
+# ---------- a fake Vercel AI Gateway, for the real GatewayClient ----------
+
+GATEWAY_KEY = "test-gateway-key"
+
+
+def sse(*events: dict[str, Any]) -> bytes:
+    return b"".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode() for e in events)
+
+
+def _message_start() -> dict[str, Any]:
+    message: dict[str, Any] = {
+        "id": "msg_1",
+        "type": "message",
+        "role": "assistant",
+        "model": "anthropic/claude-haiku-5.5",
+        "content": [],
+        "stop_reason": None,
+        "stop_sequence": None,
+        "usage": {"input_tokens": 4583, "output_tokens": 1},
+    }
+    return {"type": "message_start", "message": message}
+
+
+def _thinking_events(thinking: list[str]) -> list[dict[str, Any]]:
+    return [
+        {"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": "", "signature": ""}},
+        *(
+            {"type": "content_block_delta", "index": 0, "delta": {"type": "thinking_delta", "thinking": t}}
+            for t in thinking
+        ),
+        {"type": "content_block_delta", "index": 0, "delta": {"type": "signature_delta", "signature": "sig"}},
+        {"type": "content_block_stop", "index": 0},
+    ]
+
+
+def streamed_answer(thinking: list[str], text: list[str], stop_reason: str = "end_turn") -> bytes:
+    """A whole streamed Messages answer: thinking summary deltas, then the text deltas."""
+    events = [_message_start(), *_thinking_events(thinking)]
+    events.append({"type": "content_block_start", "index": 1, "content_block": {"type": "text", "text": ""}})
+    events += [{"type": "content_block_delta", "index": 1, "delta": {"type": "text_delta", "text": t}} for t in text]
+    events.append({"type": "content_block_stop", "index": 1})
+    events.append(
+        {
+            "type": "message_delta",
+            "delta": {"stop_reason": stop_reason, "stop_sequence": None},
+            "usage": {"output_tokens": 8255},
+        }
+    )
+    events.append({"type": "message_stop"})
+    return sse(*events)
+
+
+def stream_response(body: bytes) -> httpx2.Response:
+    return httpx2.Response(200, content=body, headers={"content-type": "text/event-stream"})
+
+
+def answer_response(text: str, thinking: list[str] | None = None, stop_reason: str = "end_turn") -> httpx2.Response:
+    """A 200 stream whose JSON text arrives in 200-character chunks."""
+    chunks = [text[i : i + 200] for i in range(0, len(text), 200)]
+    return stream_response(streamed_answer(thinking if thinking is not None else ["Reading. "], chunks, stop_reason))
+
+
+def status_response(status: int, headers: dict[str, str] | None = None) -> httpx2.Response:
+    return httpx2.Response(
+        status, json={"type": "error", "error": {"type": "x", "message": "no"}}, headers=headers or {}
+    )
+
+
+def stream_error_response(error_type: str = "overloaded_error") -> httpx2.Response:
+    """A 200 stream that starts thinking, then fails with an error event."""
+    error = {"type": "error", "error": {"type": error_type, "message": "Overloaded"}}
+    return stream_response(sse(_message_start(), *_thinking_events(["Reading the "]), error))
+
+
+Reply = httpx2.Response | Exception
+
+
+class FakeGateway:
+    """Vercel AI Gateway's Messages endpoint, scripted: each request gets the next reply (a
+    response, or an exception the transport raises, like a timeout). `client()` is the real
+    GatewayClient pointed at it, whose waits between attempts go to `waits` instead of sleeping."""
+
+    def __init__(self, replies: list[Reply]) -> None:
+        self.replies = list(replies)
+        self.requests: list[httpx2.Request] = []
+        self.waits: list[float] = []
+
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
+        self.requests.append(request)
+        reply = self.replies.pop(0)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    def client(self) -> GatewayClient:
+        http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(self))
+        return GatewayClient(GATEWAY_KEY, http_client=http, sleep=self.waits.append)
+
+    def bodies(self) -> list[dict[str, Any]]:
+        return [json.loads(r.content) for r in self.requests]
 
 
 class OneConnectionDatabase(Database):

@@ -9,9 +9,10 @@ from datetime import datetime
 from fractions import Fraction
 from typing import Any
 
+from recipes_api.ai import BUDGET_REACHED, GATEWAY_BILLING_URL
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, review_issues
 from recipes_api.recipes import get_recipe
-from recipes_api.working_copy import PROCESSING, Conn, load_parsed, stages
+from recipes_api.working_copy import PROCESSING, Conn, Stage, load_parsed, stages
 
 # Processing takes about 40–80 s (spec §4.1); the page shows this as its estimate.
 PROCESSING_ESTIMATE_SECONDS = 60
@@ -209,6 +210,13 @@ def _seconds(start: datetime | None, end: datetime | None) -> int | None:
     return None if start is None or end is None else max(0, round((end - start).total_seconds()))
 
 
+def error_link(stage: Stage) -> dict[str, str] | None:
+    """A link to show with a failed stage's message: Gateway billing when the budget is spent."""
+    if stage.state == "failed" and stage.error == BUDGET_REACHED:
+        return {"label": "Open AI Gateway billing", "url": GATEWAY_BILLING_URL}
+    return None
+
+
 def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
     """A Recipe as the Admin area's draft page shows it: the Recipe, its Processing stage, and
     the Working copy once Processing has filled it. None if there is no such Recipe."""
@@ -232,6 +240,9 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
             "state": stage.state,
             "progress": stage.progress,
             "error": stage.error,
+            "error_link": error_link(stage),
+            # Every failed stage offers Retry (spec §6, Failures).
+            "can_retry": stage.state == "failed",
             "elapsed_seconds": _seconds(stage.started_at, stage.finished_at or now),
             "estimate_seconds": PROCESSING_ESTIMATE_SECONDS,
         },

@@ -14,6 +14,8 @@ import re
 import time
 from collections.abc import Callable
 
+from recipes_api.ai import UNAVAILABLE
+
 INTERVAL_SECONDS = 5.0
 
 _INGREDIENT = re.compile(r'"item_plural"')
@@ -54,6 +56,15 @@ class ProgressBatcher:
         """A new call (the retry): its JSON counts start again from zero."""
         self._json = ""
         self._pending = [label] if label else []
+
+    def retrying(self, delay: float) -> None:
+        """The call failed and is retried after `delay` s: say so now (which also moves the
+        stage's last-progress time), and start the counts again for the next attempt."""
+        self._json = ""
+        self._pending = []
+        self.text = f"{UNAVAILABLE} Trying again in {delay:.0f} s…"
+        self._last_save = self._clock()
+        self._save(self.text)
 
     def thinking(self, delta: str) -> None:
         self._pending.append(delta)

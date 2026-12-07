@@ -7,8 +7,9 @@
   so the parse checks and the Review issues run on stored Recipes too. Ids become "g<id>",
   "i<id>", "e<id>" from the tables; References keep their "r<N>" numbers.
 
-Stage rows move waiting → running → done or failed. Functions take a connection and run in the
-caller's transaction.
+Stage rows move waiting → running → done or failed, and failed → waiting on Retry. A running
+stage with no update for 60 s is marked failed (stuck), and at startup every unfinished one is
+marked failed (interrupted). Functions take a connection and run in the caller's transaction.
 """
 
 import re
@@ -96,39 +97,132 @@ def stages(conn: Conn, recipe_id: int) -> list[Stage]:
         return [Stage(**row) for row in cur.fetchall()]
 
 
-def stage_running(conn: Conn, recipe_id: int, stage: str = PROCESSING) -> None:
-    conn.execute(
-        "update publishing_stages set state = 'running', started_at = now(),"
-        " last_progress_at = now(), finished_at = null, progress = '', error = null,"
-        " failed_checks = '{}', updated_at = now() where recipe_id = %s and stage = %s",
+# A `running` stage with no update for this long is stuck (spec §6, Failures): it is marked
+# failed, and the restart wait stops counting it.
+STUCK_SECONDS = 60
+STUCK = "This step stopped answering. Retry it."
+INTERRUPTED = "This step was interrupted by a server restart. Retry it."
+
+
+class Superseded(Exception):
+    """The stage row is no longer this run's: it was marked stuck or interrupted, or retried."""
+
+
+def stage_running(conn: Conn, recipe_id: int, stage: str = PROCESSING) -> datetime:
+    """Move a waiting stage to running. Returns its `started_at`, which names this run: every
+    later write of the run is conditional on it, so a run that was marked stuck (and maybe
+    retried) can't overwrite what came after. Raises Superseded if the stage isn't waiting."""
+    row = conn.execute(
+        "update publishing_stages set state = 'running', started_at = clock_timestamp(),"
+        " last_progress_at = clock_timestamp(), finished_at = null, progress = '', error = null,"
+        " failed_checks = '{}', updated_at = now()"
+        " where recipe_id = %s and stage = %s and state = 'waiting' returning started_at",
         (recipe_id, stage),
-    )
+    ).fetchone()
+    if row is None:
+        raise Superseded()
+    started_at: datetime = row[0]
+    return started_at
 
 
-def stage_progress(conn: Conn, recipe_id: int, progress: str, stage: str = PROCESSING) -> None:
-    conn.execute(
-        "update publishing_stages set progress = %s, last_progress_at = now(), updated_at = now()"
-        " where recipe_id = %s and stage = %s and state = 'running'",
-        (progress, recipe_id, stage),
+def _this_run(cursor: psycopg.Cursor[Any]) -> None:
+    if cursor.rowcount == 0:
+        raise Superseded()
+
+
+def stage_progress(
+    conn: Conn, recipe_id: int, run: datetime, progress: str, stage: str = PROCESSING
+) -> None:
+    _this_run(
+        conn.execute(
+            "update publishing_stages set progress = %s, last_progress_at = clock_timestamp(),"
+            " updated_at = now() where recipe_id = %s and stage = %s and state = 'running'"
+            " and started_at = %s",
+            (progress, recipe_id, stage, run),
+        )
     )
 
 
 def stage_done(
-    conn: Conn, recipe_id: int, failed_checks: list[str], stage: str = PROCESSING
+    conn: Conn, recipe_id: int, run: datetime, failed_checks: list[str], stage: str = PROCESSING
 ) -> None:
-    conn.execute(
-        "update publishing_stages set state = 'done', finished_at = now(), failed_checks = %s,"
-        " updated_at = now() where recipe_id = %s and stage = %s",
-        (failed_checks, recipe_id, stage),
+    _this_run(
+        conn.execute(
+            "update publishing_stages set state = 'done', finished_at = now(), failed_checks = %s,"
+            " updated_at = now() where recipe_id = %s and stage = %s and state = 'running'"
+            " and started_at = %s",
+            (failed_checks, recipe_id, stage, run),
+        )
     )
 
 
-def stage_failed(conn: Conn, recipe_id: int, error: str, stage: str = PROCESSING) -> None:
-    conn.execute(
+def stage_failed(
+    conn: Conn, recipe_id: int, run: datetime | None, error: str, stage: str = PROCESSING
+) -> None:
+    """Fail this run of the stage; with `run` None, fail it while still waiting (a run that
+    never got to start)."""
+    _this_run(
+        conn.execute(
+            "update publishing_stages set state = 'failed', finished_at = now(), error = %s,"
+            " updated_at = now() where recipe_id = %s and stage = %s"
+            " and (state = 'running' and started_at = %s"
+            "      or %s::timestamptz is null and state = 'waiting')",
+            (error, recipe_id, stage, run, run),
+        )
+    )
+
+
+def stage_retry(conn: Conn, recipe_id: int, stage: str) -> bool:
+    """Put a failed stage back to waiting, for Retry. False if it isn't failed. The Working copy
+    is untouched, so finished work is kept."""
+    cursor = conn.execute(
+        "update publishing_stages set state = 'waiting', error = null, finished_at = null,"
+        " progress = '', updated_at = now()"
+        " where recipe_id = %s and stage = %s and state = 'failed'",
+        (recipe_id, stage),
+    )
+    return cursor.rowcount > 0
+
+
+def fail_stuck_stages(conn: Conn, recipe_id: int | None = None) -> int:
+    """Mark `running` stages with no update for STUCK_SECONDS failed (one Recipe's, or all).
+    Returns how many."""
+    cursor = conn.execute(
         "update publishing_stages set state = 'failed', finished_at = now(), error = %s,"
-        " updated_at = now() where recipe_id = %s and stage = %s",
-        (error, recipe_id, stage),
+        " updated_at = now() where state = 'running'"
+        " and coalesce(last_progress_at, started_at, updated_at)"
+        "     < clock_timestamp() - make_interval(secs => %s)"
+        " and (%s::bigint is null or recipe_id = %s)",
+        (STUCK, STUCK_SECONDS, recipe_id, recipe_id),
     )
+    return cursor.rowcount
+
+
+def interrupt_unfinished_stages(conn: Conn) -> int:
+    """At startup (spec §6): every `running` stage is marked interrupted. So is every `waiting`
+    one, whose queued task went with the old process. Returns how many."""
+    cursor = conn.execute(
+        "update publishing_stages set state = 'failed', finished_at = now(), error = %s,"
+        " updated_at = now() where state in ('waiting', 'running')",
+        (INTERRUPTED,),
+    )
+    return cursor.rowcount
+
+
+def active_stage_count(conn: Conn) -> int:
+    """Stages a restart should wait for (spec §6, §14 deploy step 3): running ones that aren't
+    stuck, and waiting ones queued in the last STUCK_SECONDS. The one check both restart paths
+    use (ops/restart.sh, through `python -m recipes_api.stage_check`)."""
+    row = conn.execute(
+        "select count(*) from publishing_stages where"
+        " (state = 'running' and coalesce(last_progress_at, started_at, updated_at)"
+        "     >= clock_timestamp() - make_interval(secs => %s))"
+        " or (state = 'waiting' and updated_at >= clock_timestamp() - make_interval(secs => %s))",
+        (STUCK_SECONDS, STUCK_SECONDS),
+    ).fetchone()
+    assert row is not None
+    count: int = row[0]
+    return count
 
 
 # ---------- saving Processing's result ----------

@@ -6,9 +6,22 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import Answer, Clock, FakeAI, OneConnectionDatabase, parsed, source
+import json
 
-from recipes_api.ai import AIBudgetReached, AIUnavailable
+import httpx2
+from fakes import (
+    Answer,
+    Clock,
+    FakeAI,
+    FakeGateway,
+    OneConnectionDatabase,
+    answer_response,
+    parsed,
+    source,
+    status_response,
+)
+
+from recipes_api.ai import AIBudgetReached, AIError, AIUnavailable
 from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT
 from recipes_api.processing import (
     UNUSABLE_RESULT,
@@ -18,7 +31,14 @@ from recipes_api.processing import (
     parse_recipe,
 )
 from recipes_api.progress import ProgressBatcher
-from recipes_api.working_copy import load_parsed, stages
+from recipes_api.working_copy import (
+    INTERRUPTED,
+    STUCK,
+    fail_stuck_stages,
+    load_parsed,
+    pasted_text,
+    stages,
+)
 
 Conn = psycopg.Connection[Any]
 
@@ -129,6 +149,65 @@ def test_an_ai_failure_fails_with_its_message(error: Exception, message: str) ->
     assert failed.value.message == message
 
 
+def test_a_failed_retry_call_keeps_a_first_answer_that_can_be_stored() -> None:
+    first = with_stray_digit(parsed("brownie"))
+    ai = FakeAI([Answer.of(first), Answer(error=AIUnavailable())])
+
+    outcome = parse_recipe(ai, source("brownie"), [], batcher())
+
+    assert outcome.recipe == first
+    assert outcome.failed_checks == ["stray_digits"]
+
+
+def test_a_failed_retry_call_after_an_unusable_answer_fails() -> None:
+    ai = FakeAI([Answer(text="{}"), Answer(error=AIUnavailable())])
+    with pytest.raises(ProcessingFailed) as failed:
+        parse_recipe(ai, source("brownie"), [], batcher())
+    assert failed.value.message == "Couldn't reach the AI service."
+
+
+# ---------- against the fake Gateway: the real client's retries under Processing ----------
+
+
+def test_schema_invalid_output_is_retried_once_through_the_gateway() -> None:
+    gateway = FakeGateway(
+        [answer_response('{"title": "Brownies"}'), answer_response(json.dumps(parsed("brownie")))]
+    )
+
+    outcome = parse_recipe(gateway.client(), source("brownie"), [], batcher())
+
+    assert outcome.recipe == parsed("brownie")
+    assert len(gateway.requests) == 2
+    assert "schema: $: missing headnote" in gateway.bodies()[1]["messages"][0]["content"]
+
+
+def test_schema_invalid_output_twice_fails_after_one_retry() -> None:
+    gateway = FakeGateway([answer_response('{"title": "Brownies"}'), answer_response("not json")])
+
+    with pytest.raises(ProcessingFailed) as failed:
+        parse_recipe(gateway.client(), source("brownie"), [], batcher())
+
+    assert failed.value.message == UNUSABLE_RESULT
+    assert len(gateway.requests) == 2  # no third call
+
+
+def test_a_passing_outage_is_retried_and_the_progress_says_so() -> None:
+    saved: list[str] = []
+    gateway = FakeGateway(
+        [status_response(503), httpx2.ReadTimeout("slow"), answer_response(json.dumps(parsed("brownie")))]
+    )
+
+    outcome = parse_recipe(gateway.client(), source("brownie"), [], ProgressBatcher(saved.append, clock=Clock()))
+
+    assert outcome.recipe == parsed("brownie")
+    assert gateway.waits == [2.0, 8.0]
+    assert saved[:2] == [
+        "Couldn't reach the AI service. Trying again in 2 s…",
+        "Couldn't reach the AI service. Trying again in 8 s…",
+    ]
+    assert saved[-1].startswith("Ingredients:")
+
+
 def test_progress_shows_thinking_then_counts_in_schema_order() -> None:
     saved: list[str] = []
     clock = Clock()
@@ -211,3 +290,95 @@ def test_the_pasted_text_is_cleaned_before_processing(conn: Conn) -> None:
     )
     stored = load_parsed(conn, recipe_id)
     assert stored is not None and stored["pasted_text"] == "Preheat to 375F."
+
+
+# ---------- failures, Retry, stuck and interrupted stages ----------
+
+
+def test_when_every_attempt_fails_the_stage_says_so_and_retry_finishes_it(conn: Conn) -> None:
+    gateway = FakeGateway(
+        [
+            status_response(503),
+            status_response(503),
+            status_response(503),
+            answer_response(json.dumps(parsed("pao-de-queijo"))),
+        ]
+    )
+    queued: list[Any] = []
+    processing = Processing(OneConnectionDatabase(conn), gateway.client(), submit=queued.append)
+
+    recipe_id = processing.start(source("pao-de-queijo"))
+    queued.pop()()
+    [failed] = stages(conn, recipe_id)
+
+    assert (failed.state, failed.error) == ("failed", "Couldn't reach the AI service.")
+    assert len(gateway.requests) == 3
+    assert pasted_text(conn, recipe_id) == source("pao-de-queijo").strip()  # the work so far is kept
+
+    assert processing.retry(recipe_id)
+    assert stages(conn, recipe_id)[0].state == "waiting"
+    queued.pop()()
+    [done] = stages(conn, recipe_id)
+
+    assert (done.state, done.error) == ("done", None)
+    stored = load_parsed(conn, recipe_id)
+    assert stored is not None and stored["title"] == "Pão de Queijo"
+
+
+def test_only_a_failed_stage_can_be_retried(conn: Conn) -> None:
+    queued: list[Any] = []
+    processing = Processing(OneConnectionDatabase(conn), FakeAI([]), submit=queued.append)
+    recipe_id = processing.start("Brownies")
+    assert not processing.retry(recipe_id)
+    assert len(queued) == 1
+
+
+def test_a_run_marked_stuck_stops_at_its_next_save_and_stores_nothing(conn: Conn) -> None:
+    clock = Clock()
+    ai = FakeAI([Answer.of(parsed("pao-de-queijo"))], clock=clock, seconds_per_delta=3)
+    processing = Processing(OneConnectionDatabase(conn), ai, submit=lambda task: None, clock=clock)
+    recipe_id = processing.start(source("pao-de-queijo"))
+
+    def go_quiet_and_get_marked_stuck() -> None:
+        if stages(conn, recipe_id)[0].state == "running":
+            conn.execute(
+                "update publishing_stages set last_progress_at = clock_timestamp() - interval '61 seconds'"
+                " where recipe_id = %s",
+                (recipe_id,),
+            )
+            fail_stuck_stages(conn, recipe_id)
+
+    ai.on_delta = go_quiet_and_get_marked_stuck
+    processing.run(recipe_id)
+
+    [stage] = stages(conn, recipe_id)
+    assert (stage.state, stage.error) == ("failed", STUCK)
+    stored = load_parsed(conn, recipe_id)
+    assert stored is not None and stored["method"] == []
+    assert ai.answers == [] and len(ai.calls) == 1
+
+
+def test_at_startup_unfinished_stages_are_interrupted_and_can_be_retried(conn: Conn) -> None:
+    queued: list[Any] = []
+    processing = Processing(
+        OneConnectionDatabase(conn), FakeAI([Answer.of(parsed("pao-de-queijo"))]), submit=queued.append
+    )
+    recipe_id = processing.start(source("pao-de-queijo"))
+    queued.clear()  # the old process stopped before running it
+
+    processing.interrupt_unfinished()
+
+    [stage] = stages(conn, recipe_id)
+    assert (stage.state, stage.error) == ("failed", INTERRUPTED)
+    assert processing.retry(recipe_id)
+    queued.pop()()
+    assert stages(conn, recipe_id)[0].state == "done"
+
+
+def test_a_refused_request_fails_without_retrying(conn: Conn) -> None:
+    ai = FakeAI([Answer(error=AIError("The AI service refused the request (400)."))])
+    processing = Processing(OneConnectionDatabase(conn), ai, submit=lambda task: task())
+    recipe_id = processing.start("Brownies")
+    [stage] = stages(conn, recipe_id)
+    assert (stage.state, stage.error) == ("failed", "The AI service refused the request (400).")
+    assert len(ai.calls) == 1

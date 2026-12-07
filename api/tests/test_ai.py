@@ -1,77 +1,52 @@
-"""The Gateway client's requests and its handling of the stream, against a fake HTTP transport:
-no network, no spend."""
+"""The Gateway client's requests, its handling of the stream, and its retries (spec §6,
+Failures), against a fake Gateway (an HTTP transport): no network, no spend, no sleeping."""
 
 import json
-from typing import Any
 
-import anthropic
 import httpx2
 import pytest
+from fakes import (
+    GATEWAY_KEY,
+    FakeGateway,
+    answer_response,
+    status_response,
+    stream_error_response,
+    stream_response,
+    streamed_answer,
+)
 
-from recipes_api.ai import AIBudgetReached, AIError, AIUnavailable, GatewayClient
+from recipes_api.ai import (
+    BUDGET_REACHED,
+    MAX_RETRY_AFTER,
+    UNAVAILABLE,
+    AIBudgetReached,
+    AIError,
+    AIResult,
+    AIUnavailable,
+    GatewayClient,
+    retry_after,
+)
 
-KEY = "test-gateway-key"
 
-
-def sse(*events: dict[str, Any]) -> bytes:
-    return b"".join(
-        f"event: {e['type']}\ndata: {json.dumps(e)}\n\n".encode() for e in events
+def call(client: GatewayClient, retries: list[float] | None = None) -> AIResult:
+    return client.stream_json(
+        system="s",
+        user="u",
+        schema={},
+        on_thinking=lambda _: None,
+        on_text=lambda _: None,
+        on_retry=(retries if retries is not None else []).append,
     )
-
-
-def streamed_answer(thinking: list[str], text: list[str], stop_reason: str = "end_turn") -> bytes:
-    message: dict[str, Any] = {
-        "id": "msg_1",
-        "type": "message",
-        "role": "assistant",
-        "model": "anthropic/claude-haiku-5.5",
-        "content": [],
-        "stop_reason": None,
-        "stop_sequence": None,
-        "usage": {"input_tokens": 4583, "output_tokens": 1},
-    }
-    events: list[dict[str, Any]] = [{"type": "message_start", "message": message}]
-    events.append(
-        {"type": "content_block_start", "index": 0, "content_block": {"type": "thinking", "thinking": "", "signature": ""}}
-    )
-    events += [
-        {"type": "content_block_delta", "index": 0, "delta": {"type": "thinking_delta", "thinking": t}}
-        for t in thinking
-    ]
-    events.append({"type": "content_block_delta", "index": 0, "delta": {"type": "signature_delta", "signature": "sig"}})
-    events.append({"type": "content_block_stop", "index": 0})
-    events.append({"type": "content_block_start", "index": 1, "content_block": {"type": "text", "text": ""}})
-    events += [
-        {"type": "content_block_delta", "index": 1, "delta": {"type": "text_delta", "text": t}} for t in text
-    ]
-    events.append({"type": "content_block_stop", "index": 1})
-    events.append(
-        {
-            "type": "message_delta",
-            "delta": {"stop_reason": stop_reason, "stop_sequence": None},
-            "usage": {"output_tokens": 8255},
-        }
-    )
-    events.append({"type": "message_stop"})
-    return sse(*events)
-
-
-def client(handler: Any) -> GatewayClient:
-    http = anthropic.DefaultHttpxClient(transport=httpx2.MockTransport(handler))
-    return GatewayClient(KEY, http_client=http, max_retries=0)
 
 
 def test_the_call_streams_from_the_gateway_with_the_spec_settings() -> None:
-    requests: list[httpx2.Request] = []
-
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        requests.append(request)
-        body = streamed_answer(["Reading ", "the recipe."], ['{"title": ', '"Brownies"}'])
-        return httpx2.Response(200, content=body, headers={"content-type": "text/event-stream"})
+    gateway = FakeGateway(
+        [stream_response(streamed_answer(["Reading ", "the recipe."], ['{"title": ', '"Brownies"}']))]
+    )
 
     thinking: list[str] = []
     text: list[str] = []
-    result = client(handler).stream_json(
+    result = gateway.client().stream_json(
         system="sys",
         user="the recipe",
         schema={"type": "object"},
@@ -79,9 +54,9 @@ def test_the_call_streams_from_the_gateway_with_the_spec_settings() -> None:
         on_text=text.append,
     )
 
-    [request] = requests
+    [request] = gateway.requests
     assert str(request.url) == "https://ai-gateway.vercel.sh/v1/messages"
-    assert request.headers["authorization"] == f"Bearer {KEY}"
+    assert request.headers["authorization"] == f"Bearer {GATEWAY_KEY}"
     body = json.loads(request.content)
     assert body["model"] == "anthropic/claude-haiku-5.5"
     assert body["stream"] is True
@@ -100,39 +75,89 @@ def test_the_call_streams_from_the_gateway_with_the_spec_settings() -> None:
     assert result.text == '{"title": "Brownies"}'
     assert result.stop_reason == "end_turn"
     assert (result.input_tokens, result.output_tokens) == (4583, 8255)
+    assert gateway.waits == []
 
 
 def test_the_stop_reason_is_passed_on_for_the_caller_to_check() -> None:
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        body = streamed_answer([], ['{"tit'], stop_reason="max_tokens")
-        return httpx2.Response(200, content=body, headers={"content-type": "text/event-stream"})
+    gateway = FakeGateway([answer_response('{"tit', stop_reason="max_tokens")])
+    assert call(gateway.client()).stop_reason == "max_tokens"
 
-    result = client(handler).stream_json(
-        system="s", user="u", schema={}, on_thinking=lambda _: None, on_text=lambda _: None
-    )
-    assert result.stop_reason == "max_tokens"
+
+# ---------- retries: timeouts, 429 and 5xx twice, after about 2 s then 8 s ----------
 
 
 @pytest.mark.parametrize(
-    ("status", "error"),
-    [(402, AIBudgetReached), (429, AIUnavailable), (503, AIUnavailable), (400, AIError)],
+    "failure",
+    [
+        status_response(429),
+        status_response(500),
+        status_response(503),
+        status_response(529),
+        httpx2.ReadTimeout("slow"),
+        httpx2.ConnectError("down"),
+        stream_error_response("overloaded_error"),
+    ],
+    ids=["429", "500", "503", "529", "timeout", "unreachable", "overloaded mid-stream"],
 )
-def test_gateway_errors_become_messages_for_the_author(status: int, error: type[AIError]) -> None:
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        return httpx2.Response(status, json={"type": "error", "error": {"type": "x", "message": "no"}})
+def test_a_passing_failure_is_retried_after_2_s_then_8_s(failure: httpx2.Response | Exception) -> None:
+    gateway = FakeGateway([failure, failure, answer_response('{"title": "Brownies"}')])
+    retries: list[float] = []
 
-    with pytest.raises(error) as raised:
-        client(handler).stream_json(
-            system="s", user="u", schema={}, on_thinking=lambda _: None, on_text=lambda _: None
-        )
-    assert KEY not in raised.value.message
+    result = call(gateway.client(), retries)
+
+    assert result.text == '{"title": "Brownies"}'
+    assert len(gateway.requests) == 3
+    assert gateway.waits == [2.0, 8.0]
+    assert retries == [2.0, 8.0]  # the stage hears about each wait
 
 
-def test_an_unreachable_gateway_is_ai_unavailable() -> None:
-    def handler(request: httpx2.Request) -> httpx2.Response:
-        raise httpx2.ConnectError("down")
+def test_when_every_attempt_fails_the_ai_service_is_unreachable() -> None:
+    gateway = FakeGateway([status_response(503), httpx2.ReadTimeout("slow"), status_response(502)])
 
-    with pytest.raises(AIUnavailable):
-        client(handler).stream_json(
-            system="s", user="u", schema={}, on_thinking=lambda _: None, on_text=lambda _: None
-        )
+    with pytest.raises(AIUnavailable) as raised:
+        call(gateway.client())
+
+    assert raised.value.message == UNAVAILABLE == "Couldn't reach the AI service."
+    assert len(gateway.requests) == 3  # the first and two retries, no more
+    assert gateway.waits == [2.0, 8.0]
+
+
+def test_retry_after_is_honoured() -> None:
+    gateway = FakeGateway(
+        [
+            status_response(429, {"retry-after": "5"}),
+            status_response(503, {"retry-after-ms": "1500"}),
+            answer_response("{}"),
+        ]
+    )
+    call(gateway.client())
+    assert gateway.waits == [5.0, 1.5]
+
+
+def test_a_long_retry_after_is_capped_so_the_stage_never_looks_stuck() -> None:
+    assert retry_after({"retry-after": "600"}) == MAX_RETRY_AFTER == 30.0
+    assert retry_after({"retry-after": "Wed, 21 Oct 2026 07:28:00 GMT"}) is None
+    assert retry_after({}) is None
+
+
+def test_a_402_is_the_budget_and_is_never_retried() -> None:
+    gateway = FakeGateway([status_response(402)])
+
+    with pytest.raises(AIBudgetReached) as raised:
+        call(gateway.client())
+
+    assert raised.value.message == BUDGET_REACHED == "AI budget reached for this month."
+    assert len(gateway.requests) == 1 and gateway.waits == []
+
+
+@pytest.mark.parametrize("status", [400, 401, 404, 413])
+def test_a_refused_request_is_not_retried(status: int) -> None:
+    gateway = FakeGateway([status_response(status)])
+
+    with pytest.raises(AIError) as raised:
+        call(gateway.client())
+
+    assert type(raised.value) is AIError
+    assert raised.value.message == f"The AI service refused the request ({status})."
+    assert GATEWAY_KEY not in raised.value.message
+    assert len(gateway.requests) == 1

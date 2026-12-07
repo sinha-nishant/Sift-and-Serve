@@ -15,6 +15,8 @@ from recipes_api.auth import AuthorDep, require_author
 from recipes_api.db import Database
 from recipes_api.processing import AINotConfigured, Processing
 from recipes_api.recipe_view import admin_recipe
+from recipes_api.recipes import get_recipe
+from recipes_api.working_copy import PROCESSING, fail_stuck_stages
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -60,10 +62,12 @@ def process_recipe(paste: Paste, request: Request) -> JSONResponse:
 
 @admin.get("/recipes/{recipe_id}")
 def recipe(recipe_id: int, request: Request) -> JSONResponse:
-    """A Recipe, its Processing stage and its Working copy (the draft page's 5 s check)."""
+    """A Recipe, its Processing stage and its Working copy (the draft page's 5 s check). A
+    running stage with no update for 60 s is marked failed first (spec §6, stuck stage)."""
     database: Database = request.app.state.database
     try:
         with database.connection() as conn:
+            fail_stuck_stages(conn, recipe_id)
             view = admin_recipe(conn, recipe_id)
     except psycopg.Error as exc:
         logger.warning("Recipe %s unreadable: %s", recipe_id, type(exc).__name__)
@@ -71,6 +75,34 @@ def recipe(recipe_id: int, request: Request) -> JSONResponse:
     if view is None:
         return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
     return JSONResponse(view, headers=NO_STORE)
+
+
+@admin.post("/recipes/{recipe_id}/stages/{stage}/retry")
+def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
+    """Retry a failed Publishing stage (spec §6, Failures): it goes back to waiting and runs
+    again in the background, keeping the Working copy. Answers 202 at once; the page checks
+    `GET /recipes/<id>` again. Only Processing exists so far; the Revisions slice adds
+    "beginner" and "expert" here."""
+    processing: Processing = request.app.state.processing
+    runners = {PROCESSING: processing.retry}
+    if stage not in runners:
+        return JSONResponse({"detail": "No such stage."}, 404, headers=NO_STORE)
+    try:
+        if not runners[stage](recipe_id):
+            with request.app.state.database.connection() as conn:
+                exists = get_recipe(conn, recipe_id) is not None
+            if not exists:
+                return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+            return JSONResponse(
+                {"detail": "Only a stage that failed can be retried."}, 409, headers=NO_STORE
+            )
+    except AINotConfigured:
+        logger.error("Retry refused: AI_GATEWAY_API_KEY isn't set")
+        return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503)
+    except psycopg.Error as exc:
+        logger.warning("Retry of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
 
 
 @admin.api_route("/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])

@@ -6,14 +6,21 @@ the thinking summary and the JSON text as they arrive. `GatewayClient` is the re
 
 Every call: adaptive thinking with summarized display (so progress lines stream), low effort,
 `max_tokens` ≥ 32k, a strict `output_config.format` JSON schema, no `temperature`, and the
-caller checks `stop_reason`. The SDK retries timeouts, 429 and 5xx twice itself (exponential
-backoff, honouring `retry-after`).
+caller checks `stop_reason`.
+
+Failures (spec §6, Failures): timeouts, connection errors, 429 and 5xx (and the same errors
+arriving mid-stream) are retried twice, after about 2 s and then 8 s, or after the Gateway's
+`retry-after` when it sends one (capped at 30 s). The SDK's own retries are off, so this is the
+one retry policy; `on_retry` hears about each wait, so the stage shows it and its last-progress
+time moves. When every attempt fails: "Couldn't reach the AI service." A 402 is never retried:
+"AI budget reached for this month." Provider failover inside the Gateway is relied on.
 
 The key (AI_GATEWAY_API_KEY) stays on the server: it is only ever given to the SDK, never
 logged, and never sent to the browser.
 """
 
 import logging
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any, Literal, Protocol
@@ -27,6 +34,20 @@ API_KEY_ENV = "AI_GATEWAY_API_KEY"
 PROCESSING_MODEL = "anthropic/claude-haiku-5.5"
 MAX_TOKENS = 48_000
 EFFORT: Literal["low"] = "low"
+# Waits before the second and third attempts (spec §6: about 2 s, then 8 s).
+RETRY_DELAYS = (2.0, 8.0)
+# A longer `retry-after` is cut to this, so a stage never goes quiet for the 60 s that marks it
+# stuck.
+MAX_RETRY_AFTER = 30.0
+# Seconds without a byte from the Gateway before the attempt counts as timed out. The stream
+# sends thinking summaries every few seconds; well under the 60 s stuck-stage limit.
+READ_TIMEOUT = 45.0
+# Where the Author tops up or raises the Gateway's budget (the team's AI Gateway page).
+GATEWAY_BILLING_URL = "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai"
+UNAVAILABLE = "Couldn't reach the AI service."
+BUDGET_REACHED = "AI budget reached for this month."
+# Error types the Gateway can send in the middle of a stream that are worth another attempt.
+_RETRYABLE_STREAM_ERRORS = {"overloaded_error", "api_error", "rate_limit_error", "timeout_error"}
 # Haiku 5.5 list prices, USD per token, for the spend estimate in the logs.
 HAIKU_PRICE_IN = 0.10 / 1_000_000
 HAIKU_PRICE_OUT = 0.50 / 1_000_000
@@ -56,12 +77,12 @@ class AIError(Exception):
 
 class AIUnavailable(AIError):
     def __init__(self) -> None:
-        super().__init__("Couldn't reach the AI service.")
+        super().__init__(UNAVAILABLE)
 
 
 class AIBudgetReached(AIError):
     def __init__(self) -> None:
-        super().__init__("AI budget reached for this month.")
+        super().__init__(BUDGET_REACHED)
 
 
 class AIClient(Protocol):
@@ -73,10 +94,47 @@ class AIClient(Protocol):
         schema: dict[str, Any],
         on_thinking: Callable[[str], None],
         on_text: Callable[[str], None],
+        on_retry: Callable[[float], None] = ...,
     ) -> AIResult:
         """Stream one answer constrained to `schema`, calling back with each thinking-summary
-        and JSON text delta. Raises AIError."""
+        and JSON text delta, and with the wait before each retry. Raises AIError."""
         ...
+
+
+class _Retryable(Exception):
+    """An attempt failed in a way worth retrying; `retry_after` is the Gateway's hint, if any."""
+
+    def __init__(self, retry_after: float | None = None) -> None:
+        super().__init__()
+        self.retry_after = retry_after
+
+
+def retry_after(headers: Mapping[str, str]) -> float | None:
+    """The Gateway's `retry-after-ms` or `retry-after` (seconds), capped; None if it sent
+    neither (or an HTTP date, which isn't worth parsing here)."""
+    for name, scale in (("retry-after-ms", 0.001), ("retry-after", 1.0)):
+        value = headers.get(name)
+        if value is None:
+            continue
+        try:
+            seconds = float(value) * scale
+        except ValueError:
+            continue
+        if seconds >= 0:
+            return min(seconds, MAX_RETRY_AFTER)
+    return None
+
+
+def _stream_error_type(exc: anthropic.APIStatusError) -> str | None:
+    body = exc.body
+    if isinstance(body, dict) and isinstance(body.get("error"), dict):
+        kind = body["error"].get("type")
+        return kind if isinstance(kind, str) else None
+    return None
+
+
+def _no_retry_listener(delay: float) -> None:
+    pass
 
 
 class GatewayClient:
@@ -87,14 +145,18 @@ class GatewayClient:
         api_key: str,
         model: str = PROCESSING_MODEL,
         http_client: anthropic.DefaultHttpxClient | None = None,
-        max_retries: int = 2,
+        sleep: Callable[[float], None] = time.sleep,
+        retry_delays: tuple[float, ...] = RETRY_DELAYS,
     ) -> None:
         self.model = model
+        self._sleep = sleep
+        self._retry_delays = retry_delays
         self._client = anthropic.Anthropic(
             api_key=api_key,
             base_url=GATEWAY_BASE_URL,
-            max_retries=max_retries,
-            timeout=anthropic.Timeout(300.0, connect=10.0),
+            # Off: stream_json retries, with the spec's waits and the stage told about them.
+            max_retries=0,
+            timeout=anthropic.Timeout(READ_TIMEOUT, connect=10.0),
             http_client=http_client,
         )
 
@@ -106,6 +168,29 @@ class GatewayClient:
     def stream_json(
         self,
         *,
+        system: str,
+        user: str,
+        schema: dict[str, Any],
+        on_thinking: Callable[[str], None],
+        on_text: Callable[[str], None],
+        on_retry: Callable[[float], None] = _no_retry_listener,
+    ) -> AIResult:
+        attempts = len(self._retry_delays) + 1
+        for attempt in range(attempts):
+            try:
+                return self._stream_once(system, user, schema, on_thinking, on_text)
+            except _Retryable as exc:
+                if attempt == attempts - 1:
+                    logger.warning("AI Gateway: all %d attempts failed", attempts)
+                    raise AIUnavailable() from None
+                delay = exc.retry_after if exc.retry_after is not None else self._retry_delays[attempt]
+                logger.info("AI Gateway: attempt %d of %d failed, retrying in %.1f s", attempt + 1, attempts, delay)
+                on_retry(delay)
+                self._sleep(delay)
+        raise AssertionError("unreachable")
+
+    def _stream_once(
+        self,
         system: str,
         user: str,
         schema: dict[str, Any],
@@ -139,11 +224,14 @@ class GatewayClient:
             if exc.status_code == 402:
                 raise AIBudgetReached() from None
             if exc.status_code == 429 or exc.status_code >= 500:
-                raise AIUnavailable() from None
+                raise _Retryable(retry_after(exc.response.headers)) from None
+            if exc.status_code < 400 and _stream_error_type(exc) in _RETRYABLE_STREAM_ERRORS:
+                # An error event in the middle of a 200 stream (e.g. overloaded).
+                raise _Retryable() from None
             raise AIError(f"The AI service refused the request ({exc.status_code}).") from None
         except anthropic.APIConnectionError as exc:  # includes timeouts
             logger.warning("AI Gateway unreachable: %s", type(exc).__name__)
-            raise AIUnavailable() from None
+            raise _Retryable() from None
 
         text = "".join(block.text for block in message.content if block.type == "text")
         return AIResult(

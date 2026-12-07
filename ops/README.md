@@ -90,8 +90,15 @@ stops and the old container keeps running.
 ## One restart path
 
 `/opt/recipes/ops/restart.sh` recreates the container from `recipes:current` (so a new image or a
-changed `.env` takes effect). The deploy and certbot's deploy hook both call it. Spec §7's wait for
-running Publishes goes in its `wait_for_running_publishes` placeholder (failures slice).
+changed `.env` takes effect). The deploy and certbot's deploy hook both call it.
+
+First it waits up to about 3 min for running Publishing stages (spec §6 "Restarts wait", §14 deploy
+step 3). The one check is `python -m recipes_api.stage_check`, run every 10 s in a one-off container
+from `recipes:current` (locked down like the migrations container). It prints how many stages are
+running and not stuck (an update in the last 60 s), plus any queued in the last 60 s. At 0, or after
+3 min, or if the check can't reach the database, the restart goes ahead. A stage it cuts off is
+marked interrupted when the app starts again, and the draft page offers Retry. Its log lines are
+tagged `recipes-restart` ("waiting for 1 running Publishing stage(s)").
 
 ## Getting a shell, first-time setup
 

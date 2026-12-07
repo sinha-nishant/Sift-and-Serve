@@ -99,6 +99,8 @@ def create_app(
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         database.open()
+        # No stage of an earlier process is still running (spec §6, On startup).
+        processing.interrupt_unfinished()
         try:
             yield
         finally:

@@ -10,10 +10,12 @@ import pytest
 from fakes import Answer, FakeAI, OneConnectionDatabase, parsed, source
 from fastapi.testclient import TestClient
 
+from recipes_api.ai import GATEWAY_BILLING_URL, AIBudgetReached, AIUnavailable
 from recipes_api.auth import AdminAuth, Author, require_author
 from recipes_api.db import Database
 from recipes_api.main import create_app
 from recipes_api.processing import Processing
+from recipes_api.working_copy import INTERRUPTED, STUCK, stage_running
 
 Conn = psycopg.Connection[Any]
 
@@ -115,3 +117,95 @@ def test_the_routes_need_the_author(tmp_path: Path) -> None:
     # Not configured: refused before any route runs (503, never a pass).
     assert client.post("/recipes/api/admin/recipes", json={"text": "x"}).status_code == 503
     assert client.get("/recipes/api/admin/recipes/1").status_code == 503
+    assert client.post("/recipes/api/admin/recipes/1/stages/processing/retry").status_code == 503
+
+
+# ---------- failures and Retry (spec §6, Failures) ----------
+
+
+def failing_client(conn: Conn, tmp_path: Path, answers: list[Answer], queued: list[Any]) -> TestClient:
+    database = OneConnectionDatabase(conn)
+    return app_client(tmp_path, database, Processing(database, FakeAI(answers), submit=queued.append))
+
+
+def test_a_failed_stage_offers_retry_which_runs_it_again(conn: Conn, tmp_path: Path) -> None:
+    queued: list[Any] = []
+    client = failing_client(
+        conn, tmp_path, [Answer(error=AIUnavailable()), Answer.of(parsed("pao-de-queijo"))], queued
+    )
+    recipe_id = client.post("/recipes/api/admin/recipes", json={"text": source("pao-de-queijo")}).json()["id"]
+    queued.pop()()
+
+    failed = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["processing"]
+    assert failed["state"] == "failed"
+    assert failed["error"] == "Couldn't reach the AI service."
+    assert failed["can_retry"] is True
+    assert failed["error_link"] is None
+
+    retried = client.post(f"/recipes/api/admin/recipes/{recipe_id}/stages/processing/retry")
+    assert retried.status_code == 202
+    assert retried.headers["cache-control"] == "no-store"
+    waiting = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["processing"]
+    assert (waiting["state"], waiting["error"], waiting["can_retry"]) == ("waiting", None, False)
+
+    queued.pop()()
+    done = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()
+    assert done["processing"]["state"] == "done"
+    assert done["working_copy"]["title"] == "Pão de Queijo"
+
+    # Done: nothing to retry.
+    again = client.post(f"/recipes/api/admin/recipes/{recipe_id}/stages/processing/retry")
+    assert again.status_code == 409
+    assert again.json() == {"detail": "Only a stage that failed can be retried."}
+
+
+def test_retry_of_an_unknown_recipe_or_stage_is_404(client: TestClient) -> None:
+    assert client.post("/recipes/api/admin/recipes/-1/stages/processing/retry").status_code == 404
+    assert client.post("/recipes/api/admin/recipes/1/stages/frosting/retry").status_code == 404
+
+
+def test_a_spent_budget_links_to_gateway_billing(conn: Conn, tmp_path: Path) -> None:
+    queued: list[Any] = []
+    client = failing_client(conn, tmp_path, [Answer(error=AIBudgetReached())], queued)
+    recipe_id = client.post("/recipes/api/admin/recipes", json={"text": "Brownies"}).json()["id"]
+    queued.pop()()
+
+    failed = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["processing"]
+    assert failed["error"] == "AI budget reached for this month."
+    assert failed["error_link"] == {"label": "Open AI Gateway billing", "url": GATEWAY_BILLING_URL}
+    assert failed["can_retry"] is True
+
+
+def test_a_running_stage_quiet_for_60_s_shows_as_failed_with_retry(conn: Conn, tmp_path: Path) -> None:
+    queued: list[Any] = []
+    client = failing_client(conn, tmp_path, [], queued)
+    recipe_id = client.post("/recipes/api/admin/recipes", json={"text": "Brownies"}).json()["id"]
+    stage_running(conn, recipe_id)  # the task started, then hung
+
+    conn.execute(
+        "update publishing_stages set last_progress_at = clock_timestamp() - interval '59 seconds'"
+        " where recipe_id = %s",
+        (recipe_id,),
+    )
+    assert client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["processing"]["state"] == "running"
+
+    conn.execute(
+        "update publishing_stages set last_progress_at = clock_timestamp() - interval '61 seconds'"
+        " where recipe_id = %s",
+        (recipe_id,),
+    )
+    stuck = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["processing"]
+    assert (stuck["state"], stuck["error"], stuck["can_retry"]) == ("failed", STUCK, True)
+
+
+def test_on_startup_running_stages_are_marked_interrupted(conn: Conn, tmp_path: Path) -> None:
+    queued: list[Any] = []
+    database = OneConnectionDatabase(conn)
+    processing = Processing(database, FakeAI([]), submit=queued.append)
+    recipe_id = processing.start("Brownies")
+    stage_running(conn, recipe_id)
+
+    with app_client(tmp_path, database, processing) as client:  # starts the app (its lifespan)
+        stage = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["processing"]
+
+    assert (stage["state"], stage["error"], stage["can_retry"]) == ("failed", INTERRUPTED, True)

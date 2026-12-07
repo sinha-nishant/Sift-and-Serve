@@ -6,6 +6,12 @@ closes. `run` moves the stage to `running`, streams the call, saves the progress
 stage row every 5 s, runs the parse checks (retrying once with the failures fed back), stores
 the result in the normalized tables, and ends the stage `done` or `failed`.
 
+Failures (spec §6): the AI client retries passing failures itself; what is left fails the stage
+with a message for the Author, and `retry` puts a failed stage back to waiting and runs it again
+(the Working copy keeps the pasted text, so nothing finished is lost). A run that was marked
+stuck or interrupted meanwhile is superseded: its later writes are refused (`Superseded`), so it
+stops at its next save and can't overwrite a newer run. `interrupt_unfinished` runs at startup.
+
 `parse_recipe` is the AI part on its own: calls, checks and the retry, with no database.
 """
 
@@ -15,6 +21,7 @@ import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from datetime import datetime
 
 import psycopg
 
@@ -32,13 +39,17 @@ from recipes_api.parse_checks import (
 from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT, retry_message, user_message
 from recipes_api.progress import ProgressBatcher
 from recipes_api.working_copy import (
+    PROCESSING,
+    Superseded,
     category_names,
     create_from_paste,
+    interrupt_unfinished_stages,
     pasted_text,
     save_parsed,
     stage_done,
     stage_failed,
     stage_progress,
+    stage_retry,
     stage_running,
 )
 
@@ -91,6 +102,7 @@ def _attempt(
             schema=RECIPE_SCHEMA,
             on_thinking=progress.thinking,
             on_text=progress.json,
+            on_retry=progress.retrying,
         )
     except AIError as exc:
         raise ProcessingFailed(exc.message) from exc
@@ -129,7 +141,13 @@ def parse_recipe(
         found = failures(first.checks) or {"answer": [first.problem]}
         logger.info("Processing checks failed, retrying once: %s", ", ".join(found))
         progress.start_attempt("Fixing what the checks found…")
-        attempts.append(_attempt(ai, retry_message(source, categories, found), source, progress))
+        try:
+            attempts.append(_attempt(ai, retry_message(source, categories, found), source, progress))
+        except ProcessingFailed as exc:
+            # The AI failed on the retry: a first answer that can be stored is kept.
+            if first.recipe is None or not is_storable(first.checks):
+                raise
+            logger.warning("Processing retry failed (%s); keeping the first answer", exc.message)
     # Keep the retry unless it is worse.
     best = attempts[-1] if attempts[-1].score <= first.score else first
     calls = [a.result for a in attempts]
@@ -182,40 +200,70 @@ class Processing:
         self._submit(lambda: self.run(recipe_id))
         return recipe_id
 
+    def retry(self, recipe_id: int) -> bool:
+        """Retry a failed Processing stage in the background. False if it isn't failed.
+        Raises AINotConfigured."""
+        if self._ai is None:
+            raise AINotConfigured()
+        with self._database.connection() as conn:
+            if not stage_retry(conn, recipe_id, PROCESSING):
+                return False
+        self._submit(lambda: self.run(recipe_id))
+        return True
+
+    def interrupt_unfinished(self) -> None:
+        """At startup: no stage of an earlier process is still running, so mark them all
+        interrupted (spec §6). A database that doesn't answer is logged, not fatal: the stuck
+        check catches those stages later."""
+        try:
+            with self._database.connection(timeout=5.0) as conn:
+                count = interrupt_unfinished_stages(conn)
+        except psycopg.Error as exc:
+            logger.warning("Couldn't mark unfinished Publishing stages interrupted: %s", type(exc).__name__)
+            return
+        if count:
+            logger.info("Marked %d unfinished Publishing stage(s) interrupted", count)
+
     def run(self, recipe_id: int) -> None:
         """The background task. Never raises: every way it ends is recorded on the stage."""
-        try:
-            self._run(recipe_id)
-        except ProcessingFailed as exc:
-            self._fail(recipe_id, exc.message)
-        except Exception:
-            logger.exception("Processing Recipe %s failed", recipe_id)
-            self._fail(recipe_id, UNEXPECTED_ERROR)
-
-    def _run(self, recipe_id: int) -> None:
-        assert self._ai is not None
-        with self._database.connection() as conn:
-            stage_running(conn, recipe_id)
-            source = pasted_text(conn, recipe_id)
-            categories = category_names(conn)
-        progress = ProgressBatcher(lambda text: self._save_progress(recipe_id, text), self._clock)
-        outcome = parse_recipe(self._ai, source, categories, progress)
-        with self._database.connection() as conn:
-            save_parsed(conn, recipe_id, outcome.recipe)
-            stage_done(conn, recipe_id, outcome.failed_checks)
-        logger.info("Processing Recipe %s done", recipe_id)
-
-    def _save_progress(self, recipe_id: int, text: str) -> None:
+        run: datetime | None = None
         try:
             with self._database.connection() as conn:
-                stage_progress(conn, recipe_id, text)
+                run = stage_running(conn, recipe_id)
+                source = pasted_text(conn, recipe_id)
+                categories = category_names(conn)
+            self._process(recipe_id, run, source, categories)
+        except Superseded:
+            logger.info("Processing Recipe %s stopped: the stage was marked failed or retried", recipe_id)
+        except ProcessingFailed as exc:
+            self._fail(recipe_id, run, exc.message)
+        except Exception:
+            logger.exception("Processing Recipe %s failed", recipe_id)
+            self._fail(recipe_id, run, UNEXPECTED_ERROR)
+
+    def _process(self, recipe_id: int, run: datetime, source: str, categories: list[str]) -> None:
+        assert self._ai is not None
+        progress = ProgressBatcher(lambda text: self._save_progress(recipe_id, run, text), self._clock)
+        outcome = parse_recipe(self._ai, source, categories, progress)
+        with self._database.connection() as conn:
+            # First, so a superseded run rolls back before storing anything.
+            stage_done(conn, recipe_id, run, outcome.failed_checks)
+            save_parsed(conn, recipe_id, outcome.recipe)
+        logger.info("Processing Recipe %s done", recipe_id)
+
+    def _save_progress(self, recipe_id: int, run: datetime, text: str) -> None:
+        try:
+            with self._database.connection() as conn:
+                stage_progress(conn, recipe_id, run, text)
         except psycopg.Error as exc:
             # A missed batch isn't worth stopping the call for; the next one tries again.
             logger.warning("Couldn't save progress: %s", type(exc).__name__)
 
-    def _fail(self, recipe_id: int, message: str) -> None:
+    def _fail(self, recipe_id: int, run: datetime | None, message: str) -> None:
         try:
             with self._database.connection() as conn:
-                stage_failed(conn, recipe_id, message)
+                stage_failed(conn, recipe_id, run, message)
+        except Superseded:
+            logger.info("Processing Recipe %s: the stage had already moved on", recipe_id)
         except psycopg.Error:
             logger.exception("Couldn't mark Processing of Recipe %s failed", recipe_id)
