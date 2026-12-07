@@ -127,8 +127,8 @@ class NotReady(Exception):
 
 
 class MustFixRemains(Exception):
-    """The Working copy still has a Must fix item: no Revision is written (both, or a Rewrite of
-    one) until the Author has fixed them all."""
+    """The Working copy still has a Must fix item: no Revision is written (both, a Rewrite of
+    one, or a Retry of a failed one) until the Author has fixed them all."""
 
 
 # ---------- Beginner's research: a web search on common mistakes ----------
@@ -444,9 +444,11 @@ class Revisions:
 
     def retry(self, recipe_id: int, level: str) -> bool:
         """Retry one failed Revision stage in the background; the other is untouched. False if
-        it isn't failed. Raises AINotConfigured."""
+        it isn't failed. Raises NotReady (also for no such Recipe), MustFixRemains (queueing
+        nothing, #80), AINotConfigured."""
         self._configured()
         with self._database.connection() as conn:
+            self._ready(conn, recipe_id)
             if not stage_retry(conn, recipe_id, level):
                 return False
         self._submit(lambda: self.run(recipe_id, level))

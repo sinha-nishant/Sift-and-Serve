@@ -238,7 +238,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - Schema-invalid output: retried once.
 - **AI service outage:** calls are pinned to Anthropic with no fallback provider. If every attempt fails, the stage shows "Couldn't reach the AI service" with Retry, and the working copy keeps finished work. Errors after a stream starts arrive as an SSE `error` event and are retried the same way.
 - **Credits used up:** a 402 from OpenRouter (or a `billing_error` mid-stream) is never retried; it shows "Out of AI credits: add credits on OpenRouter.", with a link to OpenRouter's credits page (`https://openrouter.ai/credits`).
-- **One Revision fails:** the other is kept, and only the failed one gets "Retry Beginner" or "Retry Expert".
+- **One Revision fails:** the other is kept, and only the failed one gets "Retry Beginner" or "Retry Expert". Like a Rewrite, a Retry is refused on the server while a Must fix remains, and its button is disabled with the same hint (#80).
 - **Stuck stage:** a `running` stage with no update for 60 s is marked failed and offers Retry.
 - **On startup:** FastAPI marks every `running` stage interrupted (and every `waiting` one, whose queued task was lost), offering Retry.
 - **Restarts wait:** deploys and certificate-renewal restarts wait up to about 3 min for running stages, with one shared check (`ops/restart.sh`, `python -m recipes_api.stage_check`).

@@ -339,6 +339,7 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
                 placeholder="Starting…"
                 retryLabel={`Retry ${label.replace(' version', '')}`}
                 retrying={retrying === level}
+                blocked={draft.working_copy!.issues.must_fix.length > 0}
                 onRetry={() => void retry(level)}
               />
             ),
@@ -437,6 +438,7 @@ function StageRow({
   placeholder,
   retryLabel = 'Retry',
   retrying,
+  blocked = false,
   onRetry,
 }: {
   stage: ProcessingStage
@@ -447,6 +449,8 @@ function StageRow({
   placeholder: string
   retryLabel?: string
   retrying: boolean
+  // A Revision isn't retried while a Must fix remains (the server refuses it too, #80).
+  blocked?: boolean
   onRetry: () => void
 }) {
   const elapsed = useElapsed(clock)
@@ -481,9 +485,19 @@ function StageRow({
             </p>
           )}
           {stage.can_retry && (
-            <button type="button" className={buttonClass} disabled={retrying} onClick={onRetry}>
-              {retrying ? 'Retrying…' : retryLabel}
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className={buttonClass}
+                disabled={retrying || blocked}
+                onClick={onRetry}
+              >
+                {retrying ? 'Retrying…' : retryLabel}
+              </button>
+              {blocked && (
+                <span className="text-sm text-stone-600">Fix the items marked “Must fix” first.</span>
+              )}
+            </div>
           )}
         </div>
       )}

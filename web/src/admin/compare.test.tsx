@@ -166,6 +166,15 @@ test('only the failed version offers its own Retry, and the other is kept', asyn
   expect(posts).toEqual(['/recipes/7/stages/beginner/retry'])
 })
 
+test('a Must fix keeps a failed version from being retried', async () => {
+  drafts = [{ ...beginnerFailed, working_copy: base.working_copy }]
+  renderDraft()
+
+  expect(await screen.findByRole('button', { name: 'Retry Beginner' })).toBeDisabled()
+  const row = screen.getByRole('region', { name: 'Beginner version' })
+  expect(within(row).getByText('Fix the items marked “Must fix” first.')).toBeInTheDocument()
+})
+
 test('a Must fix keeps the versions from being written', async () => {
   drafts = [{ ...reviewed, working_copy: base.working_copy }]
   renderDraft()

@@ -110,7 +110,8 @@ def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
     """Retry a failed Publishing stage (spec §6, Failures): it goes back to waiting and runs
     again in the background, keeping the Working copy. Answers 202 at once; the page checks
     `GET /recipes/<id>` again. A failed Revision is retried on its own ("Retry Beginner",
-    "Retry Expert"): the other one is kept."""
+    "Retry Expert"): the other one is kept. Like a Rewrite, it is refused (409, nothing queued)
+    while a Must fix remains (#80)."""
     processing: Processing = request.app.state.processing
     revisions: Revisions = request.app.state.revisions
     runners: dict[str, Callable[[int], bool]] = {
@@ -130,6 +131,15 @@ def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
             return JSONResponse(
                 {"detail": "Only a stage that failed can be retried."}, 409, headers=NO_STORE
             )
+    except NotReady:
+        with request.app.state.database.connection() as conn:
+            if get_recipe(conn, recipe_id) is None:
+                return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+        return JSONResponse(
+            {"detail": "Processing hasn't finished, so there are no steps to rewrite yet."}, 409, headers=NO_STORE
+        )
+    except MustFixRemains:
+        return _fix_must_fix_first()
     except AINotConfigured:
         logger.error("Retry refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)

@@ -401,6 +401,31 @@ def test_if_one_revision_fails_the_other_is_kept_and_only_it_is_retried(
     assert set(shown["revisions"]) == {"beginner", "expert"}
 
 
+def test_retrying_a_failed_revision_is_refused_while_a_must_fix_remains(
+    conn: Conn, recipe_id: int, client_for: Any
+) -> None:
+    queued: list[Any] = []
+    r = revisions(conn, FakeAI([Answer(error=AIUnavailable())]), FakeAI([Answer(error=AIUnavailable())]), queued=queued)
+    client = client_for(r)
+    assert client.post(f"/recipes/api/admin/recipes/{recipe_id}/revisions").status_code == 202
+    for task in queued:
+        task()
+    assert revision_states(conn, recipe_id) == {"beginner": "failed", "expert": "failed"}
+    queued.clear()
+    recipe = parsed("brownie")
+    recipe["category"] = {"name": f"Test category {recipe_id}", "is_new": True}
+    recipe["equipment"][0]["size"] = "8x8"  # No Yield: a Must fix.
+    save_parsed(conn, recipe_id, recipe)
+
+    for level in ("beginner", "expert"):
+        response = client.post(f"/recipes/api/admin/recipes/{recipe_id}/stages/{level}/retry")
+        assert response.status_code == 409
+        assert response.json()["detail"] == "Fix the items marked “Must fix” first."
+
+    assert queued == []
+    assert revision_states(conn, recipe_id) == {"beginner": "failed", "expert": "failed"}
+
+
 def test_failed_research_still_writes_beginner_without_sources(conn: Conn, recipe_id: int, client_for: Any) -> None:
     ai = FakeAI([beginner(sources=[{"url": NOTES[0]["url"], "title": "x"}])])
     client = client_for(revisions(conn, ai, FakeAI([expert()]), FakeResearch(error=ResearchFailed("down"))))
