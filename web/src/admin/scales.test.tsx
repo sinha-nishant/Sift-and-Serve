@@ -66,6 +66,7 @@ const draft = (scales: Scale[]): Draft => ({
     error_link: null,
     can_retry: false,
   },
+  weight_lookups: null,
   working_copy: null,
   scales: {
     scales,

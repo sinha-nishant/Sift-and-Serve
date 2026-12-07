@@ -20,6 +20,10 @@ export type ProcessingStage = {
 
 export type Reference = { kind: string; label: string }
 
+// A weight or volume the Author didn't write: looked up after Processing, with its source (a
+// page's URL, or null for water's arithmetic) and a line on where it came from.
+export type LookedUp = { text: string; source: string | null; note: string }
+
 export type WorkingCopy = {
   title: string
   headnote: string
@@ -37,6 +41,7 @@ export type WorkingCopy = {
       prep_note: string
       substitution_note: string
       optional: boolean
+      looked_up: LookedUp[]
     }[]
   }[]
   method: { text: string; substeps: string[] }[]
@@ -79,6 +84,8 @@ export type Scales = {
 export type Draft = {
   recipe: { id: number; title: string; slug: string; state: string }
   processing: ProcessingStage | null
+  // Queued when Processing is done; null until then.
+  weight_lookups: ProcessingStage | null
   working_copy: WorkingCopy | null
   scales?: Scales | null
 }
@@ -142,8 +149,15 @@ export async function retryStage(supabase: SupabaseClient, id: string, stage: st
   if (!response.ok) throw new Error(await detail(response))
 }
 
-export function isFinished(stage: ProcessingStage | null): boolean {
+function stageFinished(stage: ProcessingStage | null): boolean {
   return stage === null || stage.state === 'done' || stage.state === 'failed'
+}
+
+// Phase 1 is finished when Processing failed (the lookups then never start), or when both
+// Processing and the weight lookups after it are done or failed.
+export function isFinished(draft: Pick<Draft, 'processing' | 'weight_lookups'>): boolean {
+  if (draft.processing?.state === 'failed') return true
+  return stageFinished(draft.processing) && stageFinished(draft.weight_lookups ?? null)
 }
 
 // Step text split into plain text and References: "Bake for {r3}." →

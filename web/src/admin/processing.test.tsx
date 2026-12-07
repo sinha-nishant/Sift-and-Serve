@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
@@ -44,6 +44,7 @@ const stage = (
 const processed: Draft = {
   recipe: { ...recipe, title: 'Pão de Queijo', slug: 'pao-de-queijo' },
   processing: stage('done', 'Ingredients: 11 · Links: 18 · Steps: 8') as Draft['processing'],
+  weight_lookups: stage('done', 'Added 1 looked-up amount') as Draft['weight_lookups'],
   working_copy: {
     title: 'Pão de Queijo',
     headnote: '',
@@ -66,6 +67,18 @@ const processed: Draft = {
             prep_note: '',
             substitution_note: '',
             optional: false,
+            looked_up: [],
+          },
+          {
+            item: 'Whole milk',
+            brand: '',
+            amount: '⅞ cup (214 g)',
+            prep_note: '',
+            substitution_note: '',
+            optional: false,
+            looked_up: [
+              { text: '214 g', source: 'https://example.com/whole-milk', note: 'USDA: 1 cup = 244 g' },
+            ],
           },
         ],
       },
@@ -75,6 +88,17 @@ const processed: Draft = {
     issues: { must_fix: ['Missing yield'], check: ['New Category proposed: Breads'] },
   },
 }
+const lookingUp: Draft = {
+  ...processed,
+  weight_lookups: stage('running', 'Looking up Whole milk (1 of 1)') as Draft['weight_lookups'],
+  working_copy: {
+    ...processed.working_copy!,
+    groups: [{ name: '', lines: [processed.working_copy!.groups[0].lines[0]] }],
+  },
+}
+
+const stateOf = (name: string) =>
+  within(screen.getByRole('region', { name })).getByTestId('stage-state')
 
 let drafts: Draft[] = []
 const posted: unknown[] = []
@@ -88,7 +112,7 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
     posted.push(JSON.parse(String(init.body)))
     return Promise.resolve(Response.json({ id: 7 }, { status: 202 }))
   }
-  if (url === `${BASE_PATH}/api/admin/recipes/7/stages/processing/retry` && init?.method === 'POST') {
+  if (url.startsWith(`${BASE_PATH}/api/admin/recipes/7/stages/`) && init?.method === 'POST') {
     retries.push(url)
     return Promise.resolve(Response.json({ id: 7 }, { status: 202 }))
   }
@@ -121,13 +145,21 @@ const draftChecks = () =>
 
 test('pasting a recipe processes it and the draft page follows the stage to the draft', async () => {
   drafts = [
-    { recipe, processing: stage('waiting') as Draft['processing'], working_copy: null },
+    { recipe, processing: stage('waiting') as Draft['processing'], weight_lookups: null, working_copy: null },
     {
       recipe,
       processing: stage('running', "I'm reading the ingredient list.") as Draft['processing'],
+      weight_lookups: null,
       working_copy: null,
     },
-    { recipe, processing: stage('running', 'Ingredients: 11 · Links: 4') as Draft['processing'], working_copy: null },
+    {
+      recipe,
+      processing: stage('running', 'Ingredients: 11 · Links: 4') as Draft['processing'],
+      weight_lookups: null,
+      working_copy: null,
+    },
+    lookingUp,
+    lookingUp,
     processed,
   ]
   const router = renderAt('/recipes/admin/new')
@@ -141,11 +173,22 @@ test('pasting a recipe processes it and the draft page follows the stage to the 
   expect(posted).toEqual([{ text: 'Pão de Queijo\n260g Tapioca flour' }])
   expect(router.state.location.pathname).toBe('/recipes/admin/recipes/7')
   expect(await screen.findByText("I'm reading the ingredient list.")).toBeInTheDocument()
-  expect(screen.getByTestId('stage-state')).toHaveTextContent('Running · 12 s of about 60 s')
+  expect(stateOf('Processing')).toHaveTextContent('Running · 12 s of about 60 s')
   expect(await screen.findByText('Ingredients: 11 · Links: 4')).toBeInTheDocument()
 
-  expect(await screen.findByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
-  expect(screen.getByTestId('stage-state')).toHaveTextContent('Done')
+  // Processing is done and its draft shows while the weight lookups run after it.
+  expect(await screen.findByText('Looking up Whole milk (1 of 1)')).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
+  expect(stateOf('Processing')).toHaveTextContent('Done')
+  expect(stateOf('Weight lookups')).toHaveTextContent('Running')
+
+  expect(await screen.findByText('⅞ cup (214 g)')).toBeInTheDocument()
+  expect(stateOf('Weight lookups')).toHaveTextContent('Done')
+  expect(screen.getByTestId('looked-up')).toHaveTextContent('Looked up: 214 g · source')
+  expect(screen.getByRole('link', { name: 'source' })).toHaveAttribute(
+    'href',
+    'https://example.com/whole-milk',
+  )
   expect(screen.getByText('15–18 minutes', { selector: 'span' })).toBeInTheDocument()
   expect(screen.getByText('260 g (2¼ cups)')).toBeInTheDocument()
   expect(screen.getByText(/Base pan/)).toHaveTextContent('half sheet pan (13x18) · Base pan')
@@ -166,18 +209,48 @@ test('the draft reopens from its URL after a reload', async () => {
 
 test('a failed stage says what went wrong and checking stops', async () => {
   drafts = [
-    { recipe, processing: stage('failed', '', "Couldn't reach the AI service.") as Draft['processing'], working_copy: null },
+    {
+      recipe,
+      processing: stage('failed', '', "Couldn't reach the AI service.") as Draft['processing'],
+      weight_lookups: null,
+      working_copy: null,
+    },
   ]
   renderAt('/recipes/admin/recipes/7')
   expect(await screen.findByText("Couldn't reach the AI service.")).toBeInTheDocument()
-  expect(screen.getByTestId('stage-state')).toHaveTextContent('Needs attention')
+  expect(stateOf('Processing')).toHaveTextContent('Needs attention')
+  // The lookups never start after a failed Processing, and aren't shown.
+  expect(screen.queryByRole('region', { name: 'Weight lookups' })).not.toBeInTheDocument()
   await new Promise((resolve) => setTimeout(resolve, 100))
   expect(draftChecks()).toBe(1)
 })
 
+test('a failed lookups stage keeps the processed draft', async () => {
+  const message = 'The weight lookups stopped. Your processed recipe is kept.'
+  drafts = [{ ...processed, weight_lookups: stage('failed', '', message) as Draft['weight_lookups'] }]
+  renderAt('/recipes/admin/recipes/7')
+  expect(await screen.findByText(message)).toBeInTheDocument()
+  expect(stateOf('Weight lookups')).toHaveTextContent('Needs attention')
+  expect(stateOf('Processing')).toHaveTextContent('Done')
+  expect(screen.getByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(draftChecks()).toBe(1)
+
+  // Its Retry runs the lookups again, and the page follows them.
+  drafts = [
+    { ...processed, weight_lookups: stage('running', 'Looking up Olive oil (1 of 1)') as Draft['weight_lookups'] },
+    processed,
+  ]
+  const lookups = screen.getByRole('region', { name: 'Weight lookups' })
+  fireEvent.click(within(lookups).getByRole('button', { name: 'Retry' }))
+  expect(await screen.findByText('Looking up Olive oil (1 of 1)')).toBeInTheDocument()
+  expect(retries).toEqual([`${BASE_PATH}/api/admin/recipes/7/stages/weight_lookups/retry`])
+  await waitFor(() => expect(stateOf('Weight lookups')).toHaveTextContent('Done'))
+})
+
 test('Retry runs a failed stage again and the page follows it to the draft', async () => {
   drafts = [
-    { recipe, processing: stage('failed', '', "Couldn't reach the AI service.") as Draft['processing'], working_copy: null },
+    { recipe, processing: stage('failed', '', "Couldn't reach the AI service.") as Draft['processing'], weight_lookups: null, working_copy: null },
   ]
   renderAt('/recipes/admin/recipes/7')
   const retry = await screen.findByRole('button', { name: 'Retry' })
@@ -185,8 +258,8 @@ test('Retry runs a failed stage again and the page follows it to the draft', asy
   expect(draftChecks()).toBe(1) // stopped at the failed stage
 
   drafts = [
-    { recipe, processing: stage('waiting') as Draft['processing'], working_copy: null },
-    { recipe, processing: stage('running', 'Reading the recipe.') as Draft['processing'], working_copy: null },
+    { recipe, processing: stage('waiting') as Draft['processing'], weight_lookups: null, working_copy: null },
+    { recipe, processing: stage('running', 'Reading the recipe.') as Draft['processing'], weight_lookups: null, working_copy: null },
     processed,
   ]
   fireEvent.click(retry)
@@ -195,7 +268,7 @@ test('Retry runs a failed stage again and the page follows it to the draft', asy
   expect(retries).toEqual([`${BASE_PATH}/api/admin/recipes/7/stages/processing/retry`])
   expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
   expect(await screen.findByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
-  expect(screen.getByTestId('stage-state')).toHaveTextContent('Done')
+  expect(stateOf('Processing')).toHaveTextContent('Done')
 })
 
 test('a spent AI budget links to Gateway billing and still offers Retry', async () => {
@@ -204,6 +277,7 @@ test('a spent AI budget links to Gateway billing and still offers Retry', async 
     {
       recipe,
       processing: stage('failed', '', 'AI budget reached for this month.', billing) as Draft['processing'],
+      weight_lookups: null,
       working_copy: null,
     },
   ]

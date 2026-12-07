@@ -8,6 +8,7 @@ import {
   retryStage,
   splitReferences,
   type Draft,
+  type LookedUp,
   type ProcessingStage,
   type Reference,
   type WorkingCopy,
@@ -53,7 +54,7 @@ function useDraft(supabase: SupabaseClient, id: string) {
         if (cancelled) return
         setDraft(next)
         setError('')
-        finished = isFinished(next.processing)
+        finished = isFinished(next)
       } catch (err) {
         if (cancelled) return
         setError(errorMessage(err))
@@ -73,17 +74,17 @@ function useDraft(supabase: SupabaseClient, id: string) {
 
 function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   const { draft, error, setError, setDraft, checkAgain } = useDraft(supabase, id)
-  const [retrying, setRetrying] = useState(false)
+  const [retrying, setRetrying] = useState('')
 
-  async function retry() {
-    setRetrying(true)
+  async function retry(stage: string) {
+    setRetrying(stage)
     try {
-      await retryStage(supabase, id, 'processing')
+      await retryStage(supabase, id, stage)
       checkAgain()
     } catch (err) {
       setError(errorMessage(err))
     } finally {
-      setRetrying(false)
+      setRetrying('')
     }
   }
 
@@ -92,7 +93,26 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
     <div className="space-y-6">
       <ErrorText error={error} />
       {draft.processing && (
-        <StageRow stage={draft.processing} retrying={retrying} onRetry={() => void retry()} />
+        <StageRow
+          stage={draft.processing}
+          label="Processing"
+          title="Processing your recipe"
+          about="Ingredients, steps and every link between them."
+          placeholder="Thinking it through…"
+          retrying={retrying === 'processing'}
+          onRetry={() => void retry('processing')}
+        />
+      )}
+      {draft.weight_lookups && draft.processing?.state === 'done' && (
+        <StageRow
+          stage={draft.weight_lookups}
+          label="Weight lookups"
+          title="Looking up missing weights"
+          about="Grams for liquids measured by volume, and volumes for weighed ingredients, each with its source."
+          placeholder="Starting the lookups…"
+          retrying={retrying === 'weight_lookups'}
+          onRetry={() => void retry('weight_lookups')}
+        />
       )}
       {draft.working_copy && <WorkingCopyView draft={draft.working_copy} />}
       {draft.scales && (
@@ -111,10 +131,18 @@ const STAGE_TEXT: Record<ProcessingStage['state'], string> = {
 
 function StageRow({
   stage,
+  label,
+  title,
+  about,
+  placeholder,
   retrying,
   onRetry,
 }: {
   stage: ProcessingStage
+  label: string
+  title: string
+  about: string
+  placeholder: string
   retrying: boolean
   onRetry: () => void
 }) {
@@ -123,18 +151,18 @@ function StageRow({
       ? ` · ${stage.elapsed_seconds} s of about ${stage.estimate_seconds} s`
       : ''
   return (
-    <section aria-label="Processing" className="rounded border border-stone-200 p-4">
+    <section aria-label={label} className="rounded border border-stone-200 p-4">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="font-semibold">Processing your recipe</h2>
+        <h2 className="font-semibold">{title}</h2>
         <span className="text-sm text-stone-600" data-testid="stage-state">
           {STAGE_TEXT[stage.state]}
           {seconds}
         </span>
       </div>
-      <p className="text-sm text-stone-600">Ingredients, steps and every link between them.</p>
+      <p className="text-sm text-stone-600">{about}</p>
       {stage.state === 'failed' && (
         <div className="mt-2 space-y-2">
-          <ErrorText error={stage.error ?? 'Processing failed.'} />
+          <ErrorText error={stage.error ?? `${label} failed.`} />
           {stage.error_link && (
             <p className="text-sm">
               <a
@@ -156,10 +184,32 @@ function StageRow({
       )}
       {stage.state === 'running' && (
         <p className="mt-2 border-l-2 border-stone-300 pl-3 text-sm italic text-stone-600">
-          {stage.progress || 'Thinking it through…'}
+          {stage.progress || placeholder}
         </p>
       )}
     </section>
+  )
+}
+
+// "Looked up: 214 g · source", linking to the page it came from.
+function LookedUpValues({ values }: { values: LookedUp[] }) {
+  if (values.length === 0) return null
+  return (
+    <div className="text-sm text-stone-600" data-testid="looked-up">
+      {values.map((value, n) => (
+        <span key={n} title={value.note}>
+          {n > 0 && '; '}
+          Looked up: {value.text} ·{' '}
+          {value.source ? (
+            <a className="underline" href={value.source} target="_blank" rel="noopener noreferrer">
+              source
+            </a>
+          ) : (
+            value.note
+          )}
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -259,6 +309,7 @@ function WorkingCopyView({ draft }: { draft: WorkingCopy }) {
                       <Text text={line.substitution_note} references={refs} />
                     </div>
                   )}
+                  <LookedUpValues values={line.looked_up} />
                 </li>
               ))}
             </ul>
