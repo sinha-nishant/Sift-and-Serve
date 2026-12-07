@@ -35,6 +35,7 @@ from recipes_api.revision_prompt import (
     RESEARCH_SYSTEM,
 )
 from recipes_api.revisions import (
+    RESEARCH_SEARCH_TOOL,
     UNUSABLE_RESULT,
     OpenRouterResearch,
     ResearchFailed,
@@ -165,12 +166,13 @@ def test_expert_may_not_add_a_reference() -> None:
 
 
 def research_message(notes: list[dict[str, str]], results: list[str], text: str | None = None) -> dict[str, Any]:
-    """OpenRouter's Messages answer with the web plugin: the search results (an empty text
+    """OpenRouter's Messages answer with its web search tool: the search results (an empty text
     block's citations), then the notes as JSON, with what it cost."""
     citations = [
         {"type": "web_search_result_location", "url": url, "title": "t", "cited_text": "c"} for url in results
     ]
-    searched = [{"type": "text", "text": "", "citations": citations}] if results else []
+    tool_use = {"type": "server_tool_use", "id": "toolu_1", "name": "openrouter:web_search", "input": {"query": "q"}}
+    searched = [tool_use, {"type": "text", "text": "", "citations": citations}] if results else []
     return {
         "id": "gen-1",
         "type": "message",
@@ -203,7 +205,7 @@ def research_with(
 RESULTS = ["https://example.com/mix", "https://example.com/done", "https://example.com/other"]
 
 
-def test_the_research_asks_opus_with_openrouters_web_plugin() -> None:
+def test_the_research_asks_opus_with_openrouters_web_search_tool() -> None:
     research, requests = research_with(httpx2.Response(200, json=research_message(NOTES, RESULTS)))
 
     found = research.notes("Recipe: Brownies")
@@ -215,9 +217,14 @@ def test_the_research_asks_opus_with_openrouters_web_plugin() -> None:
     assert request.headers["authorization"] == "Bearer test-key"
     body = json.loads(request.content)
     assert body["model"] == BEGINNER_MODEL
-    # The plugin always searches (#73); Opus rejects a forced tool_choice, so no search tool.
-    assert body["plugins"] == [{"id": "web", "engine": "parallel"}]
-    assert "tools" not in body and "tool_choice" not in body
+    # The server tool, not the deprecated web plugin (#78). Opus rejects a forced tool_choice,
+    # so it is left to the model (auto); an answer with no search results isn't used (#73).
+    assert body["tools"] == [RESEARCH_SEARCH_TOOL]
+    assert RESEARCH_SEARCH_TOOL["type"] == "openrouter:web_search"
+    assert RESEARCH_SEARCH_TOOL["parameters"]["engine"] == "parallel"
+    assert "tool_choice" not in body and "plugins" not in body
+    # With tool_choice auto, Opus searched only once the prompt told it to (#78's real runs).
+    assert "Always use the web search tool before you answer" in RESEARCH_SYSTEM
     assert body["provider"] == {"order": ["anthropic"], "allow_fallbacks": False}
     assert body["output_config"] == {"effort": "low", "format": {"type": "json_schema", "schema": RESEARCH_SCHEMA}}
     assert body["thinking"] == {"type": "adaptive"}
@@ -258,6 +265,15 @@ def test_the_research_retries_a_429_and_a_402_is_the_budget() -> None:
 def test_research_that_isnt_notes_fails() -> None:
     research, _ = research_with(httpx2.Response(200, json=research_message(NOTES, RESULTS, text="no")))
     with pytest.raises(ResearchFailed):
+        research.notes("Recipe: Brownies")
+
+
+@pytest.mark.parametrize("stop_reason", ["max_tokens", "pause_turn"])
+def test_research_that_didnt_finish_its_turn_fails(stop_reason: str) -> None:
+    # The search tool's loop can end a turn early; its last text isn't the notes.
+    message = research_message(NOTES, RESULTS) | {"stop_reason": stop_reason}
+    research, _ = research_with(httpx2.Response(200, json=message))
+    with pytest.raises(ResearchFailed, match=stop_reason):
         research.notes("Recipe: Brownies")
 
 

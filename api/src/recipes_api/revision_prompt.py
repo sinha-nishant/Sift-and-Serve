@@ -3,8 +3,9 @@
 Beginner is the v3 prompt from the Beginner eval, run `v3-36af42` (the final version, spec §4.3;
 `planning/prototypes/beginner-models/` on the `prototypes` branch), copied verbatim: the system
 prompt (`BEGINNER_SYSTEM`) and the rules (`BEGINNER_RULES`). It is two calls on Opus: a research
-call with OpenRouter's web plugin on common mistakes (`RESEARCH_SYSTEM`, Messages, strict JSON), then
-the rewrite (Messages, strict JSON), given the research notes and citing the pages it used.
+call with OpenRouter's web search tool on common mistakes (`RESEARCH_SYSTEM`, Messages, strict JSON;
+its first line, telling Opus to search before answering, was added in #78 because the tool can't
+be forced on Opus), then the rewrite (Messages, strict JSON), given the research notes and citing the pages it used.
 
 Expert starts from the Revision prototype (`revision-prompts/PROTOTYPE_revision_prompts.py`)
 with the shared hard rules of Beginner's system prompt, and the spec's Expert rules: terse, but
@@ -68,12 +69,12 @@ RESEARCH_SCHEMA = _obj(
 )
 
 RESEARCH_SYSTEM = """You prepare notes for rewriting a baking recipe for a true beginner: someone who bakes about once a year, has never made this item, and owns no food thermometer.
-Search the web (prefer King Arthur Baking, Serious Eats, America's Test Kitchen, BBC Good Food, Sally's Baking Addiction, and reputable recipe-specific sources).
+Always use the web search tool before you answer, and take every point from the pages it returns: never answer from memory. Search the web (prefer King Arthur Baking, Serious Eats, America's Test Kitchen, BBC Good Food, Sally's Baking Addiction, and reputable recipe-specific sources).
 Find, for THIS item and its techniques:
 - the most common beginner mistakes and how to avoid them (e.g. overmixing, overwhipping, frosting before cooling, softening butter wrongly, a splitting ganache, overbaking);
 - doneness cues a beginner can SEE, FEEL or TIME without a thermometer;
 - short explanations of techniques the recipe uses.
-Return 6-12 concise points. Each must carry the URL and page title you got it from. Only include points relevant to this recipe."""
+Return 6-12 concise points. Each must carry the URL and page title of the search result you got it from. Only include points relevant to this recipe."""
 
 # The Beginner eval's v3 prompt (run v3-36af42), verbatim.
 BEGINNER_SYSTEM = """You rewrite the METHOD of a baking recipe for a different reader. Ingredients, amounts, oven temperatures, bake times and equipment are fixed and are NOT yours to change.

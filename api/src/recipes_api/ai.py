@@ -135,9 +135,10 @@ def page_key(url: str) -> str:
 
 
 def search_result_urls(message: Mapping[str, Any]) -> set[str]:
-    """The pages a web search on OpenRouter returned, from a Messages answer: the server tool
-    and the web plugin both hand them back as `web_search_result_location` citations on a text
-    block (Anthropic's `web_search_tool_result` blocks are read too, should they appear)."""
+    """The pages a web search on OpenRouter returned, from a Messages answer: its
+    `openrouter:web_search` server tool hands them back as `web_search_result_location`
+    citations on a text block, after a `server_tool_use` block (Anthropic's
+    `web_search_tool_result` blocks are read too, should they appear)."""
     urls: set[str] = set()
     for block in message.get("content") or []:
         if not isinstance(block, dict):

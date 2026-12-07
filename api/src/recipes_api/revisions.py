@@ -3,7 +3,7 @@
 From Review, `Revisions.start` queues the Beginner and Expert Publishing stages and runs them as
 two background tasks **in parallel**, each from the Hobbyist Method with placeholders:
 
-- Beginner, on Opus: a research call with OpenRouter's web plugin on common mistakes for the
+- Beginner, on Opus: a research call with OpenRouter's web search tool on common mistakes for the
   item (`OpenRouterResearch`), then the rewrite, which may add its own duration
   and size References and cites the pages it used.
 - Expert, on Sonnet: the rewrite alone.
@@ -114,6 +114,9 @@ RESEARCHING = "Looking up common beginner mistakes for this recipe…"
 HEARTBEAT_SECONDS = 5.0
 RESEARCH_TIMEOUT = 120.0
 RESEARCH_MAX_TOKENS = 16_000
+# OpenRouter's web search server tool on Parallel (its default mode), in place of the deprecated
+# web plugin (#78). Opus rejects a forced `tool_choice`, so the model decides (auto).
+RESEARCH_SEARCH_TOOL: dict[str, Any] = {"type": "openrouter:web_search", "parameters": {"engine": "parallel"}}
 
 
 class RevisionFailed(Exception):
@@ -160,6 +163,9 @@ def research_answer(message: dict[str, Any]) -> ResearchResult:
     cost = usage_cost(message.get("usage"))
     cache_read, cache_write = cache_tokens(message.get("usage"))
     logger.info("Beginner research call: about $%.4f, prompt cache %d read / %d written", cost, cache_read, cache_write)
+    if message.get("stop_reason") != "end_turn":
+        # The search tool's loop can end a turn early (pause_turn, max_tokens): not the notes.
+        raise ResearchFailed(f"stop_reason {message.get('stop_reason')}")
     results = {page_key(url) for url in search_result_urls(message)}
     if not results:
         raise ResearchFailed("no search results")
@@ -176,10 +182,13 @@ def research_answer(message: dict[str, Any]) -> ResearchResult:
 
 
 class OpenRouterResearch:
-    """The real research: Opus through OpenRouter with its web plugin (`engine: "parallel"`),
-    which always searches before the model answers (#73: the search tool left Opus free to skip
-    it, and Opus rejects a forced `tool_choice`). Strict JSON notes, pinned to Anthropic. Retried
-    as every AI call is (`ai.with_retries`); running out of credits fails the stage."""
+    """The real research: Opus through OpenRouter with its `openrouter:web_search` server tool
+    (`RESEARCH_SEARCH_TOOL`), which replaced the deprecated web plugin (#78). Opus rejects a
+    forced `tool_choice`, so the tool is offered with `tool_choice` auto and the system prompt
+    tells Opus to search before answering: without that line it answered from memory, with it it
+    searched in every real run. An answer with no search results is still refused, and notes not
+    from the results dropped (`research_answer`, #73). Strict JSON notes, pinned to Anthropic.
+    Retried as every AI call is (`ai.with_retries`); running out of credits fails the stage."""
 
     def __init__(
         self,
@@ -204,7 +213,7 @@ class OpenRouterResearch:
             messages=[{"role": "user", "content": question}],
             thinking={"type": "adaptive"},
             output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": RESEARCH_SCHEMA}},
-            extra_body={"provider": PROVIDER, "plugins": [{"id": "web", "engine": "parallel"}]},
+            extra_body={"provider": PROVIDER, "tools": [RESEARCH_SEARCH_TOOL]},
         )
 
     def notes(self, question: str, on_retry: Callable[[float], None] = _no_retry_listener) -> ResearchResult:
