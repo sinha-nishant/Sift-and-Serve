@@ -7,7 +7,7 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import OneConnectionDatabase, parsed
+from fakes import OneConnectionDatabase, issue_texts, parsed
 from fastapi.testclient import TestClient
 from test_admin_recipes import app_client
 
@@ -68,7 +68,7 @@ def basics(**changes: Any) -> dict[str, Any]:
 
 def test_the_basics_are_editable_and_the_yield_clears_its_must_fix(client: TestClient, recipe_id: int) -> None:
     before = view(client, recipe_id)
-    assert "Missing yield" in before["working_copy"]["issues"]["must_fix"]
+    assert "Missing yield" in issue_texts(before["working_copy"]["issues"]["must_fix"])
 
     after = edit(
         client,
@@ -85,9 +85,9 @@ def test_the_basics_are_editable_and_the_yield_clears_its_must_fix(client: TestC
     assert draft["headnote"] == "My  favourite, 9 times out of 10."  # exactly as written
     assert draft["yield"] == "16 brownies"
     assert draft["yield_value"] == {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}
-    assert "Missing yield" not in draft["issues"]["must_fix"]
+    assert "Missing yield" not in issue_texts(draft["issues"]["must_fix"])
     # The Author's headnote need not match the paste.
-    assert not any("Headnote" in x for x in draft["issues"]["check"])
+    assert not any("Headnote" in x for x in issue_texts(draft["issues"]["check"]))
     assert after["version"] != before["version"]
 
 
@@ -146,13 +146,13 @@ def test_a_bad_edit_is_refused_and_changes_nothing(client: TestClient, recipe_id
 def test_pans_are_resized_from_their_standard_sizes(client: TestClient, recipe_id: int) -> None:
     draft = view(client, recipe_id)
     pan = equipment(draft, "square pan")
-    assert pan["is_base_pan"] and "The Base pan (square pan) has no size" in draft["working_copy"]["issues"]["must_fix"]
+    assert pan["is_base_pan"] and "The Base pan (square pan) has no size" in issue_texts(draft["working_copy"]["issues"]["must_fix"])
     listed = next(e for e in draft["lists"]["equipment"] if e["name"] == "square pan")
     assert listed["sizes"] == ["8x8", "9x9"]
 
     after = edit(client, recipe_id, {"op": "resize_equipment", "id": pan["id"], "size": "9x9"})
     assert equipment(after, "square pan")["size"] == "9x9"
-    assert not any("has no size" in x for x in after["working_copy"]["issues"]["must_fix"])
+    assert not any("has no size" in x for x in issue_texts(after["working_copy"]["issues"]["must_fix"]))
 
     edit(client, recipe_id, {"op": "resize_equipment", "id": pan["id"], "size": "10x10"}, status=422)
 
@@ -222,7 +222,7 @@ def test_the_base_pan_can_be_switched_to_no_pan_but_not_removed(client: TestClie
     assert no_pan["working_copy"]["no_pan"] is True
     assert not equipment(no_pan, "square pan")["is_base_pan"]
     # The Brownie bakes, so No pan is a Must fix.
-    assert any("uses the oven, but no Base pan" in x for x in no_pan["working_copy"]["issues"]["must_fix"])
+    assert any("uses the oven, but no Base pan" in x for x in issue_texts(no_pan["working_copy"]["issues"]["must_fix"]))
 
     back = edit(client, recipe_id, {"op": "base_pan", "id": pan["id"]})
     assert equipment(back, "square pan")["is_base_pan"] and not back["working_copy"]["no_pan"]
@@ -290,6 +290,55 @@ def test_an_ingredient_line_is_edited_and_a_looked_up_value_keeps_its_source_unt
     edit(client, recipe_id, {"op": "line", "id": "i0", "item": "Water", "measures": []}, status=422)
 
 
+@pytest.fixture
+def buns_id(conn: Conn) -> int:
+    """The Pecan sticky buns: their Peach line is listed but no step uses it."""
+    recipe_id = create_from_paste(conn, "Pecan sticky buns, pasted")
+    run = stage_running(conn, recipe_id)
+    save_parsed(conn, recipe_id, parsed("pecan-sticky-buns"))
+    stage_done(conn, recipe_id, run, [])
+    return recipe_id
+
+
+def test_an_unused_line_is_a_must_fix_that_remove_from_list_clears(client: TestClient, buns_id: int) -> None:
+    draft = view(client, buns_id)
+    peach = line(draft, "Peach")
+    [item] = [x for x in draft["working_copy"]["issues"]["must_fix"] if "Peaches" in x["text"]]
+    assert item == {
+        "text": "Peaches (Glaze) are listed but no step uses them",
+        "target": {"field": "line", "id": peach["id"]},
+        "actions": ["remove_line", "edit_steps"],
+        "name": "",
+    }
+
+    after = edit(client, buns_id, {"op": "remove_line", "id": peach["id"]})
+    glaze = next(g for g in after["working_copy"]["groups"] if g["name"] == "Glaze")
+    assert "Peach" not in [x["item"] for x in glaze["lines"]]
+    assert not any("Peaches" in x for x in issue_texts(after["working_copy"]["issues"]["must_fix"]))
+
+
+def test_a_line_a_step_uses_cant_be_removed(client: TestClient, buns_id: int) -> None:
+    pecans = line(view(client, buns_id), "Pecans")
+    refused = edit(client, buns_id, {"op": "remove_line", "id": pecans["id"]}, status=409)
+    assert refused["detail"].startswith("Pecans is used by Hobbyist step ")
+    assert refused["detail"].endswith(". Edit those steps first.")
+    assert line(view(client, buns_id), "Pecans")["id"] == pecans["id"]
+    edit(client, buns_id, {"op": "remove_line", "id": "i0"}, status=422)
+
+
+def test_removing_a_groups_last_line_removes_the_group(conn: Conn, client: TestClient, buns_id: int) -> None:
+    draft = view(client, buns_id)
+    glaze = next(g for g in draft["working_copy"]["groups"] if g["name"] == "Glaze")
+    peach = line(draft, "Peach")
+    # Leave the Glaze with only its unused Peach line.
+    conn.execute(
+        "delete from ingredient_lines where group_id = %s and id <> %s",
+        (int(glaze["id"][1:]), int(peach["id"][1:])),
+    )
+    after = edit(client, buns_id, {"op": "remove_line", "id": peach["id"]})
+    assert "Glaze" not in [g["name"] for g in after["working_copy"]["groups"]]
+
+
 def test_a_note_cant_link_to_a_reference_that_doesnt_exist(client: TestClient, recipe_id: int) -> None:
     water = line(view(client, recipe_id), "Water")
     refused = edit(
@@ -315,11 +364,11 @@ def test_step_text_is_edited_and_the_checks_rerun(client: TestClient, recipe_id:
     )
     assert after["working_copy"]["method"][0]["substeps"] == ["Crease the corners."]
     # A typed number isn't a Reference: a Check item, not a refusal.
-    assert any(x.startswith("Stray digits: step 1:") for x in after["working_copy"]["issues"]["check"])
+    assert any(x.startswith("Stray digits: step 1:") for x in issue_texts(after["working_copy"]["issues"]["check"]))
 
     # Dropping a chip leaves its Reference unused (a Check item); the parchment is free to go.
     dropped = edit(client, recipe_id, {"op": "step", "number": 1, "text": "Line the {r4}.", "substeps": []})
-    assert "Unused references: r5" in dropped["working_copy"]["issues"]["check"]
+    assert "Unused references: r5" in issue_texts(dropped["working_copy"]["issues"]["check"])
     assert equipment(dropped, "parchment paper")["linked_from"] == []
 
     refused = edit(client, recipe_id, {"op": "step", "number": 1, "text": "Line the {r77}.", "substeps": []}, status=422)

@@ -1,4 +1,12 @@
-import type { Draft } from './drafts'
+import type { Draft, Issue, IssueAction, IssueTarget } from './drafts'
+
+// One Issues panel item, as the view sends it.
+export const issue = (text: string, target: IssueTarget, actions: IssueAction[] = [], name = ''): Issue => ({
+  text,
+  target,
+  actions,
+  name,
+})
 
 // A processed draft as `GET /admin/recipes/<id>` returns it, for the page's tests: Pão de
 // Queijo, cut down.
@@ -146,7 +154,11 @@ export function processedDraft(version = 'v1'): Draft {
         r4: { kind: 'equipment', label: 'half sheet pan', target: 'e1', fraction: 0, min: 0, max: 0, convection: 0 },
         r5: { kind: 'equipment', label: 'parchment paper', target: 'e2', fraction: 0, min: 0, max: 0, convection: 0 },
       },
-      issues: { must_fix: ['Missing yield'], check: ['New Category proposed: Breads'] },
+      issues: {
+        must_fix: [issue('Missing yield', { field: 'yield' })],
+        check: [issue('New Category proposed: Breads', { field: 'category' })],
+        fyi: [],
+      },
     },
     lists: {
       categories: [

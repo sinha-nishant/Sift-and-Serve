@@ -85,7 +85,7 @@ def test_a_processed_recipe_round_trips_through_the_tables(conn: Conn, name: str
     assert loaded["pasted_text"] == "the pasted text"
     # The checks and the Review issues read the stored Recipe exactly as they read the parse.
     assert failures(check_parse(loaded, source(name))) == {}
-    assert review_issues(loaded) == review_issues(original)
+    assert [(x.tier, x.text) for x in review_issues(loaded)] == [(x.tier, x.text) for x in review_issues(original)]
 
 
 def test_a_new_paste_is_a_draft_with_a_waiting_processing_stage(conn: Conn) -> None:
@@ -262,7 +262,7 @@ def test_a_missing_yield_is_stored_as_none_and_read_back_as_missing(conn: Conn) 
 
     assert row == (None, None)
     assert loaded is not None and "yield" in loaded["missing"]
-    assert "Missing yield" in review_issues(loaded)[0]
+    assert "Missing yield" in [x.text for x in review_issues(loaded) if x.tier == "must_fix"]
 
 
 def test_an_existing_category_is_linked_and_a_new_one_is_proposed(conn: Conn) -> None:

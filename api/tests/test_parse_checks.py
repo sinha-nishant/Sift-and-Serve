@@ -12,6 +12,7 @@ from recipes_api.parse_checks import (
     clean_pasted_text,
     failures,
     is_storable,
+    Issue,
     review_issues,
     shape_errors,
     unreferenced_names,
@@ -124,21 +125,64 @@ def test_an_ingredient_named_without_a_reference_is_found() -> None:
     assert not any("3.2" in x for x in unreferenced_names(recipe))
 
 
-def test_review_issues_for_the_samples() -> None:
-    must, check = review_issues(parsed("brownie"))
-    assert must == ["Missing yield", "The Base pan (square pan) has no size"]
-    assert "Ingredient named without a reference: step 3.3: “oil”" in check
+def texts(issues: list[Issue], tier: str) -> list[str]:
+    return [x.text for x in issues if x.tier == tier]
 
-    must, check = review_issues(parsed("pecan-sticky-buns"))
-    assert "Peaches (Glaze) are listed but no step uses them" in must
-    assert check[0].startswith("Moved from the ingredient list to step 1: ")
+
+def test_review_issues_for_the_samples() -> None:
+    issues = review_issues(parsed("brownie"))
+    assert texts(issues, "must_fix") == ["Missing yield", "The Base pan (square pan) has no size"]
+    assert "Ingredient named without a reference: step 3.3: “oil”" in texts(issues, "check")
+
+    issues = review_issues(parsed("pecan-sticky-buns"))
+    assert "Peaches (Glaze) are listed but no step uses them" in texts(issues, "must_fix")
+    assert texts(issues, "check")[0].startswith("Moved from the ingredient list to step 1: ")
+    assert texts(issues, "fyi") == []
+
+
+def test_each_issue_links_to_where_it_is_fixed() -> None:
+    recipe = brownie()
+    by_text = {x.text: x for x in review_issues(recipe)}
+    pan = next(e for e in recipe["equipment"] if e["id"] == recipe["base_pan"]["equipment_id"])
+    assert by_text["Missing yield"].target == {"field": "yield"}
+    assert by_text["The Base pan (square pan) has no size"].target == {"field": "equipment", "id": pan["id"]}
+    assert by_text["Ingredient named without a reference: step 3.3: “oil”"].target == {"field": "step", "number": 3}
+
+    buns = parsed("pecan-sticky-buns")
+    by_text = {x.text: x for x in review_issues(buns)}
+    peaches = by_text["Peaches (Glaze) are listed but no step uses them"]
+    line = next(line for g in buns["groups"] for line in g["lines"] if line["item"] == "Peach")
+    assert peaches.target == {"field": "line", "id": line["id"]}
+    assert peaches.actions == ("remove_line", "edit_steps")
+    moved = next(x for x in by_text.values() if x.text.startswith("Moved from the ingredient list"))
+    assert moved.target == {"field": "step", "number": 1}
+
+
+def test_a_partly_used_line_is_not_flagged() -> None:
+    recipe = brownie()
+    for ref in recipe["refs"]:
+        if ref["kind"] == "ingredient" and ref["fraction"] == 1:
+            ref["fraction"] = 0.5
+    assert not any("no step uses" in x.text for x in review_issues(recipe))
+
+
+def test_equipment_not_on_the_list_offers_add_to_list() -> None:
+    recipe = brownie()
+    recipe["missing"] = ["equipment not in list: stand mixer"]
+    [item] = [x for x in review_issues(recipe) if x.text.startswith("Equipment not on the list")]
+    assert item.tier == "check"
+    assert item.text == "Equipment not on the list: stand mixer"
+    assert item.actions == ("add_to_list",)
+    assert item.name == "stand mixer"
+    assert item.target == {"field": "equipment"}
 
 
 def test_an_oven_step_with_no_base_pan_must_be_fixed() -> None:
     recipe = brownie()
     recipe["base_pan"]["equipment_id"] = "none"
-    must, _ = review_issues(recipe)
-    assert "Step 7 uses the oven, but no Base pan is named" in must
+    [oven] = [x for x in review_issues(recipe) if "oven" in x.text]
+    assert (oven.tier, oven.text) == ("must_fix", "Step 7 uses the oven, but no Base pan is named")
+    assert oven.target == {"field": "base_pan"}
 
 
 def test_apple_data_detector_links_are_unwrapped() -> None:

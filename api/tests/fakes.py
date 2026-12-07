@@ -34,6 +34,11 @@ def parsed(name: str) -> dict[str, Any]:
     return result
 
 
+def issue_texts(items: list[dict[str, Any]]) -> list[str]:
+    """The text of each Issues panel item in a tier of the draft view."""
+    return [item["text"] for item in items]
+
+
 class Clock:
     def __init__(self) -> None:
         self.now = 0.0

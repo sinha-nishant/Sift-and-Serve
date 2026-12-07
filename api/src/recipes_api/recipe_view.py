@@ -12,7 +12,16 @@ from fractions import Fraction
 from typing import Any
 
 from recipes_api.ai import BUDGET_REACHED, GATEWAY_BILLING_URL
-from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, lines_of, refs_by_id, review_issues
+from recipes_api.parse_checks import (
+    PLACEHOLDER,
+    Issue,
+    ParsedRecipe,
+    line_target,
+    lines_of,
+    refs_by_id,
+    review_issues,
+    step_target,
+)
 from recipes_api.parse_prompt import PAN_SIZES
 from recipes_api.recipes import get_recipe
 from recipes_api.review import (
@@ -188,29 +197,57 @@ def looked_up(line: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def lookup_issues(recipe: ParsedRecipe, lookups_state: str | None) -> list[str]:
+def lookup_issues(recipe: ParsedRecipe, lookups_state: str | None) -> list[Issue]:
     """Check items: each looked-up value, and, once the lookups have finished (or stopped),
     each line still without one."""
     items = [
-        f"Looked up: {line['item']} {value['text']} ({value['note']})"
+        Issue(
+            "check",
+            f"Looked up: {line['item']} {value['text']} ({value['note']})",
+            {"field": "line", "id": line["id"]},
+        )
         for line in lines_of(recipe)
         for value in looked_up(line)
     ]
     missing = [need for need in needed_lookups(recipe) if not need.is_water]
     if lookups_state == "done":
-        items += [f"No {n.find} found for {n.item}; add it if you know it" for n in missing]
+        items += [
+            Issue("check", f"No {n.find} found for {n.item}; add it if you know it", {"field": "line", "id": n.line_id})
+            for n in missing
+        ]
     elif lookups_state == "failed":
-        items += [f"The lookups stopped before {n.item} got a {n.find}" for n in missing]
+        items += [
+            Issue("check", f"The lookups stopped before {n.item} got a {n.find}", {"field": "line", "id": n.line_id})
+            for n in missing
+        ]
     return items
 
 
-def check_items(checks: dict[str, list[str]]) -> list[str]:
-    """Failing parse checks as Check items: "Stray digits: step 3: Bake 20 minutes"."""
+def check_items(recipe: ParsedRecipe, checks: dict[str, list[str]]) -> list[Issue]:
+    """Failing parse checks as Check items ("Stray digits: step 3: Bake 20 minutes"), each
+    linked to what its finding names first (a line, a note's line, a Step, an Equipment item),
+    else to the Steps."""
+
+    def target(name: str, found: str) -> dict[str, Any]:
+        if name == "headnote_not_exact" or found == "title":
+            return {"field": "basics"}
+        if m := re.fullmatch(r"line (i\d+) item", found):
+            return {"field": "line", "id": m[1]}
+        for e in recipe["equipment"]:
+            if found == e["name"] or found.startswith(f"{e['name']} "):
+                return {"field": "equipment", "id": e["id"]}
+        head = found.split(":", 1)[0]
+        return line_target(recipe, head) or step_target(head) or {"field": "steps"}
+
     return [
-        f"{name.replace('_', ' ').capitalize()}: {found}"
+        Issue("check", f"{name.replace('_', ' ').capitalize()}: {found}", target(name, found))
         for name, items in checks.items()
         for found in items
     ]
+
+
+# The Issues panel's tiers, in the order it shows them (spec §6).
+TIERS = ("must_fix", "check", "fyi")
 
 
 def working_copy_view(
@@ -218,15 +255,20 @@ def working_copy_view(
     checks: dict[str, list[str]],
     linked: dict[str, list[str]] | None = None,
     lookups_state: str | None = None,
+    extra: Iterable[Issue] = (),
 ) -> dict[str, Any]:
     """The Working copy for Review. `checks` are the parse checks failing now
     (`review.live_checks`), `linked` where each Equipment item is linked (`review.linked_from`),
-    `lookups_state` the weight lookups' stage state.
+    `lookups_state` the weight lookups' stage state, and `extra` any other Issues panel items
+    (the Revisions' failing checks and stale marks).
     Ids ("e12", "i5", "g3", "r4") are what Review's edits name."""
     labels = reference_labels(recipe)
-    must_fix, check = review_issues(recipe)
-    check += check_items(checks)
-    check += lookup_issues(recipe, lookups_state)
+    issues = [
+        *review_issues(recipe),
+        *check_items(recipe, checks),
+        *lookup_issues(recipe, lookups_state),
+        *extra,
+    ]
     base = recipe["base_pan"]
     y = recipe["yield"]
     refs = refs_by_id(recipe)
@@ -313,8 +355,17 @@ def working_copy_view(
             for ref_id, label in labels.items()
         },
         "issues": {
-            "must_fix": [render_text(x, labels) for x in must_fix],
-            "check": [render_text(x, labels) for x in check],
+            tier: [
+                {
+                    "text": render_text(x.text, labels),
+                    "target": x.target,
+                    "actions": list(x.actions),
+                    "name": x.name,
+                }
+                for x in issues
+                if x.tier == tier
+            ]
+            for tier in TIERS
         },
     }
 

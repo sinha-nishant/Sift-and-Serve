@@ -91,8 +91,28 @@ export type WorkingCopy = {
   groups: { id: string; name: string; lines: Line[] }[]
   method: { number: number; text: string; substeps: string[] }[]
   references: Record<string, Reference>
-  issues: { must_fix: string[]; check: string[] }
+  issues: Issues
 }
+
+// Where an Issues panel item can be fixed: a field ("yield", "base_pan", "category",
+// "basics"), an Equipment item or the Equipment section ("equipment", with or without `id`), an
+// Ingredient line ("line" with `id`), a Hobbyist Step ("step" with `number`) or the Steps
+// ("steps"). Later slices may name other sections ("revisions").
+export type IssueTarget = { field: string; id?: string; number?: number }
+
+export type IssueAction = 'remove_line' | 'edit_steps' | 'add_to_list'
+
+export type Issue = {
+  text: string
+  target: IssueTarget
+  // One-click fixes besides the link; "add_to_list" adds `name` to the Equipment list.
+  actions: IssueAction[]
+  name: string
+}
+
+// The Issues panel (spec §6): Must fix blocks Publish; Check asks the Author to confirm; FYI
+// informs.
+export type Issues = { must_fix: Issue[]; check: Issue[]; fyi: Issue[] }
 
 export type PanChoice = { name: string; size: string; count: 1 | 2 }
 

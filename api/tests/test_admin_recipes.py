@@ -8,7 +8,7 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, parsed, source
+from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, issue_texts, parsed, source
 from fastapi.testclient import TestClient
 
 from recipes_api.ai import GATEWAY_BILLING_URL, AIBudgetReached, AIUnavailable
@@ -91,7 +91,7 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
         {"kind": "prep", "text": "15–20 minutes"},
         {"kind": "bake", "text": "15–18 minutes"},
     ]
-    assert "Missing yield" in draft["issues"]["must_fix"]
+    assert "Missing yield" in issue_texts(draft["issues"]["must_fix"])
     # Then the weight lookups: the milk and oil get grams, with their sources.
     assert done["weight_lookups"]["state"] == "done"
     milk = draft["groups"][0]["lines"][6]

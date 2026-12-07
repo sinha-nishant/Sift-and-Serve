@@ -10,7 +10,17 @@ from typing import Any
 import httpx2
 import psycopg
 import pytest
-from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, chart_answer, parsed, source, table_answer
+from fakes import (
+    Answer,
+    FakeAI,
+    FakeSearch,
+    OneConnectionDatabase,
+    chart_answer,
+    issue_texts,
+    parsed,
+    source,
+    table_answer,
+)
 
 from recipes_api import processing as processing_module
 from recipes_api.ai import AIUnavailable
@@ -528,12 +538,12 @@ def test_looked_up_values_show_their_source_and_are_check_items() -> None:
     assert line["looked_up"] == [
         {"text": "214 g", "source": "https://example.com/milk", "note": "USDA: 1 cup = 244 g"}
     ]
-    assert "Looked up: Whole milk 214 g (USDA: 1 cup = 244 g)" in view["issues"]["check"]
-    assert "No weight found for Olive oil; add it if you know it" in view["issues"]["check"]
+    assert "Looked up: Whole milk 214 g (USDA: 1 cup = 244 g)" in issue_texts(view["issues"]["check"])
+    assert "No weight found for Olive oil; add it if you know it" in issue_texts(view["issues"]["check"])
     # Until the lookups finish, a missing weight isn't an issue yet.
-    assert not any(x.startswith("No weight") for x in working_copy_view(recipe, {})["issues"]["check"])
+    assert not any(x.startswith("No weight") for x in issue_texts(working_copy_view(recipe, {})["issues"]["check"]))
     # A stage that stopped says so, rather than claiming nothing was found.
-    stopped = working_copy_view(recipe, {}, lookups_state="failed")["issues"]["check"]
+    stopped = issue_texts(working_copy_view(recipe, {}, lookups_state="failed")["issues"]["check"])
     assert "The lookups stopped before Olive oil got a weight" in stopped
 
 
@@ -617,7 +627,7 @@ def test_processing_then_the_lookups_run_and_the_author_values_stay(conn: Conn) 
     view = admin_recipe(conn, recipe_id)
     assert view is not None
     assert view["weight_lookups"]["state"] == "done"
-    assert "Looked up: Whole milk 214 g (Whole milk: per cup)" in view["working_copy"]["issues"]["check"]
+    assert "Looked up: Whole milk 214 g (Whole milk: per cup)" in issue_texts(view["working_copy"]["issues"]["check"])
 
 
 def test_a_failed_lookups_stage_keeps_the_processing_result_and_what_it_found(

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
 import type { Draft } from './drafts'
-import { processedDraft } from './testDraft'
+import { issue, processedDraft } from './testDraft'
 
 // Review (#44): the Author edits the processed draft. FastAPI is a fake: the 5 s check serves
 // `served`, and each edit is recorded and answered by `answer`.
@@ -288,7 +288,7 @@ test('step text is edited with its links shown, and a refused save says why', as
       ? Response.json({ detail: 'That would break the recipe (undefined placeholders: r99).' }, { status: 422 })
       : saved((d) => {
           d.working_copy!.method[0].text = String(edit.text)
-          d.working_copy!.issues.check = ['Stray digits: step 1: Whisk 2 minutes']
+          d.working_copy!.issues.check = [issue('Stray digits: step 1: Whisk 2 minutes', { field: 'step', number: 1 })]
         })
   await openDraft()
   fireEvent.click(section('Your steps (Hobbyist)').getByRole('button', { name: 'Edit step 1' }))

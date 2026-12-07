@@ -3,8 +3,9 @@
 from typing import Any
 
 import pytest
-from fakes import parsed
+from fakes import issue_texts, parsed
 
+from recipes_api.parse_checks import Issue
 from recipes_api.recipe_view import (
     amount_text,
     duration_text,
@@ -70,13 +71,63 @@ def test_references_render_as_labels() -> None:
 
 
 def test_the_view_lists_the_review_issues_with_placeholders_rendered() -> None:
-    view = working_copy_view(parsed("nankhatai"), {"stray_digits": ["step 3: Bake 20 minutes"]})
+    recipe = parsed("nankhatai")
+    view = working_copy_view(recipe, {"stray_digits": ["step 3: Bake 20 minutes"]})
     assert view["issues"]["must_fix"] == []
-    assert (
+    assert view["issues"]["fyi"] == []
+    proposed = (
         "No pan was named, so Processing proposed the half sheet pan 13x18 and added"
         " “on the half sheet pan” to a Step"
-    ) in view["issues"]["check"]
-    assert "Stray digits: step 3: Bake 20 minutes" in view["issues"]["check"]
+    )
+    by_text = {x["text"]: x for x in view["issues"]["check"]}
+    step = next(n for n, s in enumerate(recipe["method"], 1) if recipe["base_pan"]["added_words"] in s["text"])
+    assert by_text[proposed]["target"] == {"field": "step", "number": step}
+    assert by_text["Stray digits: step 3: Bake 20 minutes"] == {
+        "text": "Stray digits: step 3: Bake 20 minutes",
+        "target": {"field": "step", "number": 3},
+        "actions": [],
+        "name": "",
+    }
+
+
+def test_a_failing_check_links_to_the_line_or_step_it_names() -> None:
+    recipe = parsed("brownie")
+    egg = next(line for g in recipe["groups"] for line in g["lines"] if line["item"] == "Egg")
+    view = working_copy_view(
+        recipe,
+        {
+            "bad_measures": [f"{egg['item']}: 0–0 g"],
+            "unused_references": ["r5"],
+            # A note that mentions a step is still the line's note.
+            "stray_digits": ["Egg prep note: beat before step 2"],
+            "blank_text": [f"line {egg['id']} item", "title"],
+            "pan_size_not_standard": ["square pan '7x7'"],
+        },
+    )
+    targets = {x["text"]: x["target"] for x in view["issues"]["check"]}
+    egg_line = {"field": "line", "id": egg["id"]}
+    assert targets[f"Bad measures: {egg['item']}: 0–0 g"] == egg_line
+    assert targets["Unused references: r5"] == {"field": "steps"}
+    assert targets["Stray digits: Egg prep note: beat before step 2"] == egg_line
+    assert targets[f"Blank text: line {egg['id']} item"] == egg_line
+    assert targets["Blank text: title"] == {"field": "basics"}
+    pan = next(e for e in recipe["equipment"] if e["name"] == "square pan")
+    assert targets["Pan size not standard: square pan '7x7'"] == {"field": "equipment", "id": pan["id"]}
+
+
+def test_revision_issues_join_the_panel_in_their_tier() -> None:
+    # The Revisions slice adds its own items (a check still failing after the retry, a stale
+    # Revision): the panel takes them as they come.
+    view = working_copy_view(
+        parsed("nankhatai"),
+        {},
+        extra=[
+            Issue("check", "Beginner check still failing after the retry: stray digits", {"field": "revisions"}),
+            Issue("fyi", "The Expert Revision is stale: step 2 changed since it was written", {"field": "revisions"}),
+        ],
+    )
+    assert issue_texts(view["issues"]["fyi"]) == ["The Expert Revision is stale: step 2 changed since it was written"]
+    assert "Beginner check still failing after the retry: stray digits" in issue_texts(view["issues"]["check"])
     [pan] = [e for e in view["equipment"] if e["is_base_pan"]]
     assert pan["proposed"] is True
     assert view["yield"] == "12 servings"

@@ -1,10 +1,14 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   EditRefused,
   splitReferences,
   type Draft,
   type Edit,
   type EquipmentItem,
+  type Issue,
+  type IssueAction,
+  type Issues as IssueList,
+  type IssueTarget,
   type Line,
   type Lists,
   type LookedUp,
@@ -74,6 +78,10 @@ export function ReviewView({
   stale: boolean
   onReload: () => void
 }) {
+  // The "New item for the list…" form: closed (null), or open with a name to start from. Each
+  // opening is numbered, so "Add to list" brings the form back into view even when it is open.
+  const [newItem, setNewItem] = useState<NewItem | null>(null)
+  const openNewItem = (name: string) => setNewItem((was) => ({ name, n: (was?.n ?? 0) + 1 }))
   const copy = draft.working_copy
   const lists = draft.lists
   if (!copy || !lists) return null
@@ -100,48 +108,157 @@ export function ReviewView({
           {copy.times.map((t) => ` · ${t.kind} ${t.text}`).join('')}
         </p>
       </header>
-      <Issues issues={copy.issues} />
+      <IssuesPanel issues={copy.issues} save={save} onAddToList={openNewItem} />
       <BasicsForm draft={draft} copy={copy} lists={lists} save={save} />
-      <EquipmentEditor copy={copy} lists={lists} save={save} />
+      <EquipmentEditor
+        copy={copy}
+        lists={lists}
+        save={save}
+        newItem={newItem}
+        openNewItem={openNewItem}
+        closeNewItem={() => setNewItem(null)}
+      />
       <IngredientsEditor copy={copy} save={save} />
       <StepsEditor copy={copy} save={save} />
     </article>
   )
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
   return (
-    <section aria-label={title} className="space-y-3">
+    <section aria-label={title} id={id} tabIndex={id ? -1 : undefined} className="space-y-3 outline-offset-4">
       <h3 className="font-semibold">{title}</h3>
       {children}
     </section>
   )
 }
 
-function Issues({ issues }: { issues: WorkingCopy['issues'] }) {
-  if (issues.must_fix.length === 0 && issues.check.length === 0) return null
+// ---------- Issues panel ----------
+
+// The elements an Issues panel item can take the Author to, most specific first: the control
+// that fixes it, else the row or section it concerns.
+function targetIds(target: IssueTarget): string[] {
+  switch (target.field) {
+    case 'yield':
+      return ['field-yield']
+    case 'category':
+      return ['field-category']
+    case 'base_pan':
+      return ['field-base-pan']
+    case 'equipment':
+      return target.id
+        ? [`equipment-${target.id}-size`, `equipment-${target.id}`, 'section-equipment']
+        : ['section-equipment']
+    case 'line':
+      return [`line-${target.id}`, 'section-ingredients']
+    case 'step':
+      return [`step-${target.number}`, 'section-steps']
+    default:
+      return [`section-${target.field}`]
+  }
+}
+
+function goTo(target: IssueTarget) {
+  const element = targetIds(target)
+    .map((id) => document.getElementById(id))
+    .find((e) => e !== null)
+  if (!element) return
+  element.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  element.focus({ preventScroll: true })
+}
+
+const TIERS: { key: keyof IssueList; title: string; about: string; colour: string }[] = [
+  { key: 'must_fix', title: 'Must fix', about: 'These block Publish.', colour: 'text-red-700' },
+  { key: 'check', title: 'Check', about: 'Confirm each of these is right.', colour: 'text-amber-800' },
+  { key: 'fyi', title: 'FYI', about: 'For your information.', colour: 'text-stone-600' },
+]
+
+function IssuesPanel({
+  issues,
+  save,
+  onAddToList,
+}: {
+  issues: IssueList
+  save: Save
+  onAddToList: (name: string) => void
+}) {
+  const { run, error, busy } = useSaving(save)
+  const empty = TIERS.every(({ key }) => issues[key].length === 0)
+
+  function act(action: IssueAction, item: Issue) {
+    if (action === 'remove_line') void run({ op: 'remove_line', id: item.target.id })
+    else if (action === 'edit_steps') goTo({ field: 'steps' })
+    else onAddToList(item.name)
+  }
+
   return (
-    <section aria-label="Issues" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
-      {issues.must_fix.length > 0 && (
-        <>
-          <h3 className="font-semibold text-red-700">Must fix</h3>
-          <ul className="list-disc pl-5">
-            {issues.must_fix.map((x) => (
-              <li key={x}>{x}</li>
+    <section aria-label="Issues" className="space-y-3 rounded border border-stone-200 p-4 text-sm">
+      <h3 className="font-semibold">Issues</h3>
+      {empty && <p className="text-stone-600">Nothing to fix or check.</p>}
+      {TIERS.filter(({ key }) => issues[key].length > 0).map(({ key, title, about, colour }) => (
+        <div key={key} className="space-y-1">
+          <h4 className={`font-semibold ${colour}`}>{title}</h4>
+          <p className="text-xs text-stone-500">{about}</p>
+          <ul className="list-disc space-y-1 pl-5">
+            {issues[key].map((item, n) => (
+              <li key={n}>
+                <button
+                  type="button"
+                  className="text-left underline decoration-stone-300 underline-offset-2 hover:decoration-stone-900"
+                  onClick={() => goTo(item.target)}
+                >
+                  {item.text}
+                </button>
+                {item.actions.map((action) => (
+                  <button
+                    key={action}
+                    type="button"
+                    className={`${smallButtonClass} ml-2`}
+                    disabled={busy}
+                    onClick={() => act(action, item)}
+                  >
+                    {ACTION_LABELS[action]}
+                  </button>
+                ))}
+              </li>
             ))}
           </ul>
-        </>
-      )}
-      {issues.check.length > 0 && (
-        <>
-          <h3 className="font-semibold text-amber-800">Check</h3>
-          <ul className="list-disc pl-5">
-            {issues.check.map((x) => (
-              <li key={x}>{x}</li>
-            ))}
-          </ul>
-        </>
-      )}
+        </div>
+      ))}
+      <ErrorText error={error} />
+    </section>
+  )
+}
+
+const ACTION_LABELS: Record<IssueAction, string> = {
+  remove_line: 'Remove from list',
+  edit_steps: 'Edit steps',
+  add_to_list: 'Add to list',
+}
+
+// Publish (spec §6): disabled while any Must fix remains, saying which. The Photo & publish
+// step passes `onPublish` once publishing exists.
+export function PublishStep({ mustFix, onPublish }: { mustFix: Issue[]; onPublish?: () => void }) {
+  const blocked = mustFix.length > 0
+  const count = `${mustFix.length} Must fix ${mustFix.length === 1 ? 'item' : 'items'}`
+  return (
+    <section aria-label="Publish" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+      <button
+        type="button"
+        className={buttonClass}
+        disabled={blocked || !onPublish}
+        aria-describedby="publish-why"
+        onClick={onPublish}
+      >
+        Publish
+      </button>
+      <p id="publish-why" className={blocked ? 'text-red-700' : 'text-stone-600'}>
+        {blocked
+          ? `Fix ${count} before publishing: ${mustFix.map((x) => x.text).join('; ')}.`
+          : onPublish
+            ? 'Nothing blocks Publish.'
+            : 'Nothing blocks Publish. Publishing opens with the Photo & publish step.'}
+      </p>
     </section>
   )
 }
@@ -208,7 +325,7 @@ function BasicsForm({
   }
 
   return (
-    <Section title="Basics">
+    <Section title="Basics" id="section-basics">
       <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit}>
         <label className="block sm:col-span-2">
           Title
@@ -219,6 +336,7 @@ function BasicsForm({
           <label className="block text-sm">
             How many
             <input
+              id="field-yield"
               className={inputClass}
               type="number"
               min="0"
@@ -257,7 +375,12 @@ function BasicsForm({
         </label>
         <label className="block">
           Category
-          <select className={inputClass} value={category} onChange={(e) => setCategory(e.target.value)}>
+          <select
+            id="field-category"
+            className={inputClass}
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
             <option value="">No category yet</option>
             {copy.category.is_new && (
               <option value="proposed">{`${copy.category.name} (new, joins the list at Publish)`}</option>
@@ -305,17 +428,31 @@ function BasicsForm({
 // ---------- Equipment ----------
 
 const NEW_ITEM = '__new'
+type NewItem = { name: string; n: number }
 
-function EquipmentEditor({ copy, lists, save }: { copy: WorkingCopy; lists: Lists; save: Save }) {
+function EquipmentEditor({
+  copy,
+  lists,
+  save,
+  newItem,
+  openNewItem,
+  closeNewItem,
+}: {
+  copy: WorkingCopy
+  lists: Lists
+  save: Save
+  newItem: NewItem | null
+  openNewItem: (name: string) => void
+  closeNewItem: () => void
+}) {
   const { run, error, busy } = useSaving(save)
-  const [adding, setAdding] = useState(false)
   const onRecipe = new Set(copy.equipment.map((e) => e.name.toLowerCase()))
   const rest = lists.equipment.filter((e) => !onRecipe.has(e.name.toLowerCase()))
   const pans = copy.equipment.filter((e) => PAN_TYPES.includes(e.type))
   const base = copy.equipment.find((e) => e.is_base_pan)
 
   return (
-    <Section title="Equipment">
+    <Section title="Equipment" id="section-equipment">
       <ul className="flex flex-wrap gap-2">
         {copy.equipment.map((e) => (
           <EquipmentChip
@@ -331,6 +468,7 @@ function EquipmentEditor({ copy, lists, save }: { copy: WorkingCopy; lists: List
         <label className="block">
           Base pan
           <select
+            id="field-base-pan"
             className={inputClass}
             value={base?.id ?? 'none'}
             disabled={busy}
@@ -352,7 +490,7 @@ function EquipmentEditor({ copy, lists, save }: { copy: WorkingCopy; lists: List
             disabled={busy}
             onChange={(e) => {
               const value = e.target.value
-              if (value === NEW_ITEM) setAdding(true)
+              if (value === NEW_ITEM) openNewItem('')
               else if (value) void run({ op: 'add_equipment', equipment_id: Number(value) })
             }}
           >
@@ -369,12 +507,14 @@ function EquipmentEditor({ copy, lists, save }: { copy: WorkingCopy; lists: List
       <p className="text-xs text-stone-500">
         Bowls, pots and whisks aren’t Equipment: they stay plain words in the steps.
       </p>
-      {adding && (
+      {newItem !== null && (
         <NewEquipmentForm
+          key={newItem.n}
+          initialName={newItem.name}
           busy={busy}
-          onCancel={() => setAdding(false)}
+          onCancel={closeNewItem}
           onAdd={async (item) => {
-            if (await run({ op: 'add_equipment', new: item })) setAdding(false)
+            if (await run({ op: 'add_equipment', new: item })) closeNewItem()
           }}
         />
       )}
@@ -409,6 +549,8 @@ function EquipmentChip({
 
   return (
     <li
+      id={`equipment-${item.id}`}
+      tabIndex={-1}
       className={`flex items-center gap-2 rounded-full border py-0.5 pl-3 pr-1 text-sm ${item.is_base_pan ? 'border-stone-900' : 'border-stone-300'}`}
     >
       <span>{item.name}</span>
@@ -420,6 +562,7 @@ function EquipmentChip({
       {isPan &&
         (sizes.length > 0 ? (
           <select
+            id={`equipment-${item.id}-size`}
             aria-label={`Size of ${item.name}`}
             className="rounded bg-stone-100 px-1 py-0.5"
             value={item.size}
@@ -435,6 +578,7 @@ function EquipmentChip({
           </select>
         ) : (
           <input
+            id={`equipment-${item.id}-size`}
             aria-label={`Size of ${item.name}`}
             className="w-24 rounded bg-stone-100 px-1 py-0.5"
             placeholder={item.type === 'counted' ? '12 cups' : 'size?'}
@@ -465,15 +609,22 @@ function EquipmentChip({
 }
 
 function NewEquipmentForm({
+  initialName,
   busy,
   onAdd,
   onCancel,
 }: {
+  initialName: string
   busy: boolean
   onAdd: (item: { name: string; type: string; size: string }) => Promise<void>
   onCancel: () => void
 }) {
-  const [name, setName] = useState('')
+  const [name, setName] = useState(initialName)
+  const nameInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    nameInput.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+    nameInput.current?.focus({ preventScroll: true })
+  }, [])
   const [type, setType] = useState('')
   const [size, setSize] = useState('')
   return (
@@ -487,7 +638,7 @@ function NewEquipmentForm({
     >
       <label className="block">
         Name
-        <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
+        <input ref={nameInput} className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <fieldset className="flex flex-wrap gap-4">
         <legend>What is it?</legend>
@@ -536,7 +687,7 @@ function NewEquipmentForm({
 
 function IngredientsEditor({ copy, save }: { copy: WorkingCopy; save: Save }) {
   return (
-    <Section title="Ingredients">
+    <Section title="Ingredients" id="section-ingredients">
       {copy.groups.map((group) => (
         <div key={group.id} className="space-y-1">
           {group.name && <h4 className="font-medium">{group.name}</h4>}
@@ -594,7 +745,7 @@ function LineRow({
 }) {
   const [editing, setEditing] = useState(false)
   return (
-    <li className="py-2">
+    <li id={`line-${line.id}`} tabIndex={-1} className="py-2 outline-offset-2">
       {editing ? (
         <LineForm line={line} references={references} save={save} onDone={() => setEditing(false)} />
       ) : (
@@ -911,7 +1062,7 @@ function LinkLegend({ text, references }: { text: string; references: Record<str
 function StepsEditor({ copy, save }: { copy: WorkingCopy; save: Save }) {
   const [selected, setSelected] = useState<{ ref: string; step: number }>()
   return (
-    <Section title="Your steps (Hobbyist)">
+    <Section title="Your steps (Hobbyist)" id="section-steps">
       <p className="text-xs text-stone-500">
         Click a coloured link to change what it points to. Beginner and Expert are written from
         these steps; you never type them.
@@ -957,7 +1108,7 @@ function StepRow({
   const [editing, setEditing] = useState(false)
   const refs = copy.references
   return (
-    <li className="grid grid-cols-[1.75rem_1fr] gap-2">
+    <li id={`step-${step.number}`} tabIndex={-1} className="grid grid-cols-[1.75rem_1fr] gap-2 outline-offset-2">
       <span className="font-semibold text-stone-500">{step.number}</span>
       <div className="space-y-2">
         {editing ? (

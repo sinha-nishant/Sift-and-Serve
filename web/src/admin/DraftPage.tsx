@@ -15,7 +15,7 @@ import {
   type StageClock,
 } from './drafts'
 import { ScalesStep } from './ScalesStep'
-import { ReviewView } from './Review'
+import { PublishStep, ReviewView } from './Review'
 import { errorMessage } from './signIn'
 import { AdminFrame, buttonClass, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
@@ -193,6 +193,7 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
       {draft.scales && (
         <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={show} />
       )}
+      {draft.working_copy && <PublishStep mustFix={draft.working_copy.issues.must_fix} />}
     </div>
   )
 }

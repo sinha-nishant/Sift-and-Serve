@@ -9,13 +9,15 @@ the same shape read back from the Working copy (`working_copy.load_parsed`). Ids
   can't be stored, so the stage fails.
 - `unreferenced_names` (an ingredient named in a Step without a Reference) is a heuristic: a
   Check item only, never a retry and never a Must fix.
-- `review_issues` lists the Must fix and Check items for Review.
+- `review_issues` lists the Issues panel's Must fix and Check items for Review, each with where
+  it can be fixed.
 """
 
 import re
 from collections import Counter
 from collections.abc import Iterator
-from typing import Any
+from dataclasses import dataclass, field
+from typing import Any, Literal
 
 from recipes_api.parse_prompt import EQUIPMENT_NAMES, PAN_SIZES
 
@@ -374,24 +376,64 @@ def _first_uses(recipe: ParsedRecipe) -> dict[str, tuple[int, int]]:
     return first
 
 
-def review_issues(
-    recipe: ParsedRecipe, failed_checks: list[str] | None = None
-) -> tuple[list[str], list[str]]:
-    """(Must fix, Check): Must fix blocks Publish; Check items are for the Author to look at."""
+Tier = Literal["must_fix", "check", "fyi"]
+
+
+@dataclass(frozen=True)
+class Issue:
+    """One item in Review's Issues panel (spec §6). Must fix blocks Publish; Check asks the
+    Author to look; FYI informs.
+
+    `target` is where it can be fixed: {"field": "yield"}, {"field": "base_pan"},
+    {"field": "category"}, {"field": "basics"}, {"field": "equipment"} (the section) or
+    {"field": "equipment", "id": "e3"}, {"field": "line", "id": "i5"},
+    {"field": "step", "number": 3} or {"field": "steps"}.
+    `actions` are one-click fixes besides the link: "remove_line", "edit_steps", and
+    "add_to_list" (with `name`, the item to add)."""
+
+    tier: Tier
+    text: str
+    target: dict[str, Any] = field(default_factory=dict)
+    actions: tuple[str, ...] = ()
+    name: str = ""
+
+
+_WHERE_STEP = re.compile(r"\bstep (\d+)", re.I)
+
+
+def step_target(where: str) -> dict[str, Any] | None:
+    """{"field": "step", "number": 3} for text naming "step 3" or "step 3.2", else None."""
+    m = _WHERE_STEP.search(where)
+    return {"field": "step", "number": int(m[1])} if m else None
+
+
+def line_target(recipe: ParsedRecipe, text: str) -> dict[str, Any] | None:
+    """The line a finding names by its item first ("Butter: weight unit 'oz'", "Butter prep
+    note"), longest item first, else None."""
+    for line in sorted(lines_of(recipe), key=lambda x: len(x["item"]), reverse=True):
+        if line["item"] and text.startswith(line["item"]):
+            return {"field": "line", "id": line["id"]}
+    return None
+
+
+def review_issues(recipe: ParsedRecipe) -> list[Issue]:
+    """The Issues panel's items that come from the Working copy itself, Must fix first."""
     refs = refs_by_id(recipe)
     equipment = {item["id"]: item for item in recipe["equipment"]}
-    must: list[str] = []
-    check: list[str] = []
+    must: list[Issue] = []
+    check: list[Issue] = []
 
     if not recipe["yield"]["quantity"] or not recipe["yield"]["unit"]:
-        must.append("Missing yield")
+        must.append(Issue("must_fix", "Missing yield", {"field": "yield"}))
     base_id = recipe["base_pan"]["equipment_id"]
     pan = equipment.get(base_id)
     if pan is not None and not pan["size"]:
-        must.append(f"The Base pan ({pan['name']}) has no size")
+        text = f"The Base pan ({pan['name']}) has no size"
+        must.append(Issue("must_fix", text, {"field": "equipment", "id": pan["id"]}))
     oven = [where for where, text in step_texts(recipe) if OVEN.search(PLACEHOLDER.sub(" ", text))]
     if base_id == "none" and oven:
-        must.append(f"{oven[0].capitalize()} uses the oven, but no Base pan is named")
+        text = f"{oven[0].capitalize()} uses the oven, but no Base pan is named"
+        must.append(Issue("must_fix", text, {"field": "base_pan"}))
 
     # A line is used when a Step references it, or references its group no later than the
     # first direct use of any of the group's lines. A group named only after its lines were
@@ -414,25 +456,31 @@ def review_issues(
                 name = line["item_plural"] if plural else line["item"]
                 where = f" ({group['name']})" if group["name"] else ""
                 verb, pronoun = ("are", "them") if plural else ("is", "it")
-                must.append(f"{name}{where} {verb} listed but no step uses {pronoun}")
+                text = f"{name}{where} {verb} listed but no step uses {pronoun}"
+                target = {"field": "line", "id": line["id"]}
+                must.append(Issue("must_fix", text, target, ("remove_line", "edit_steps")))
 
     for note in recipe["missing"]:
         if note.lower().startswith("equipment not in list"):
-            check.append(f"Equipment not on the list: {note.split(':', 1)[-1].strip()}")
+            tool = note.split(":", 1)[-1].strip()
+            text = f"Equipment not on the list: {tool}"
+            check.append(Issue("check", text, {"field": "equipment"}, ("add_to_list",), tool))
         elif note.strip().lower() != "yield":
-            check.append(f"Missing: {note}")
+            check.append(Issue("check", f"Missing: {note}", {"field": "basics"}))
     for moved in recipe["moved_actions"]:
-        check.append(
-            f"Moved from the ingredient list to step {moved['step_number']:g}: “{moved['source_text']}”"
-        )
-    if pan is not None and recipe["base_pan"]["added_words"]:
+        text = f"Moved from the ingredient list to step {moved['step_number']:g}: “{moved['source_text']}”"
+        check.append(Issue("check", text, {"field": "step", "number": int(moved["step_number"])}))
+    added = recipe["base_pan"]["added_words"]
+    if pan is not None and added:
         size = f" {pan['size']}" if pan["size"] else ""
-        check.append(
-            f"No pan was named, so Processing proposed the {pan['name']}{size} and added"
-            f" “{recipe['base_pan']['added_words']}” to a Step"
-        )
-    check += [f"Ingredient named without a reference: {x}" for x in unreferenced_names(recipe)]
+        text = f"No pan was named, so Processing proposed the {pan['name']}{size} and added “{added}” to a Step"
+        step = next((where for where, step_text in step_texts(recipe) if added in step_text), "")
+        check.append(Issue("check", text, step_target(step) or {"field": "base_pan"}))
+    for found in unreferenced_names(recipe):
+        where = found.split(":", 1)[0]
+        target = step_target(where) or line_target(recipe, where) or {"field": "steps"}
+        check.append(Issue("check", f"Ingredient named without a reference: {found}", target))
     if recipe["category"]["is_new"]:
-        check.append(f"New Category proposed: {recipe['category']['name']}")
-    check += [f"Check still failing after the retry: {name}" for name in failed_checks or []]
-    return must, check
+        text = f"New Category proposed: {recipe['category']['name']}"
+        check.append(Issue("check", text, {"field": "category"}))
+    return must + check

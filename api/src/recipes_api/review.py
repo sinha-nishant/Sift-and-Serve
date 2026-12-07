@@ -88,15 +88,17 @@ def equipment_list(conn: Conn) -> list[dict[str, Any]]:
     ]
 
 
-def linked_from(conn: Conn, content_id: int) -> dict[str, list[str]]:
-    """Where each of the Recipe's Equipment items is linked: Steps at every Expertise Level
-    ("Hobbyist step 3", "Beginner step 2.1") and ingredient notes. Keyed "e<id>"."""
+def linked_from(conn: Conn, content_id: int, kind: str = "equipment") -> dict[str, list[str]]:
+    """Where each of the Recipe's Equipment items (or, with kind "ingredient", Ingredient lines)
+    is linked: Steps at every Expertise Level ("Hobbyist step 3", "Beginner step 2.1") and
+    ingredient notes. Keyed "e<id>" (or "i<id>")."""
+    column, prefix = {"equipment": ("recipe_equipment_id", "e"), "ingredient": ("ingredient_line_id", "i")}[kind]
     targets = {
-        n: f"e{e}"
-        for n, e in conn.execute(
-            "select ref_number, recipe_equipment_id from recipe_references"
-            " where content_id = %s and kind = 'equipment'",
-            (content_id,),
+        n: f"{prefix}{target}"
+        for n, target in conn.execute(
+            f"select ref_number, {column} from recipe_references"  # noqa: S608
+            " where content_id = %s and kind = %s",
+            (content_id, kind),
         )
     }
     texts: list[tuple[str, str]] = []
@@ -460,6 +462,26 @@ def _line(conn: Conn, content_id: int, edit: dict[str, Any]) -> None:
             )
 
 
+def _remove_line(conn: Conn, content_id: int, edit: dict[str, Any]) -> None:
+    """"Remove from list" for a line no step uses (an Issues panel Must fix). A line that a
+    Step or note links to stays; a group left with no lines goes too, unless something links
+    to the group."""
+    line = _line_id(conn, edit.get("id"), content_id)
+    linked = linked_from(conn, content_id, "ingredient").get(f"i{line}", [])
+    if linked:
+        row = conn.execute("select item from ingredient_lines where id = %s", (line,)).fetchone()
+        assert row is not None
+        uses = " and ".join([", ".join(linked[:-1]), linked[-1]] if len(linked) > 1 else linked)
+        raise ReviewError(409, f"{row[0]} is used by {uses}. Edit those steps first.")
+    group = _one(conn, "delete from ingredient_lines where id = %s returning group_id", (line,))
+    conn.execute(
+        "delete from ingredient_groups g where g.id = %s"
+        " and not exists (select 1 from ingredient_lines l where l.group_id = g.id)"
+        " and not exists (select 1 from recipe_references r where r.ingredient_group_id = g.id)",
+        (group,),
+    )
+
+
 def _step(conn: Conn, content_id: int, edit: dict[str, Any]) -> None:
     number = edit.get("number")
     row = conn.execute(
@@ -544,6 +566,7 @@ OPERATIONS = {
     "remove_equipment": _remove_equipment,
     "base_pan": _base_pan,
     "line": _line,
+    "remove_line": _remove_line,
     "step": _step,
     "reference": _reference,
 }
