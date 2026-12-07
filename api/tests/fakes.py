@@ -23,6 +23,7 @@ SOURCES = {
     "pao-de-queijo": "pao-de-queijo.txt",
     "nankhatai": "nankhatai.md",
     "pecan-sticky-buns": "pecan-sticky-buns.md",
+    "gajar-ka-halwa": "gajar-ka-halwa.md",
 }
 
 

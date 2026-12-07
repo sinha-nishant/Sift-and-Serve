@@ -1,0 +1,445 @@
+{
+ "title": "Gajar ka halwa",
+ "headnote": "",
+ "yield": {
+  "quantity": 0,
+  "unit": "",
+  "unit_plural": "",
+  "kind": "pieces"
+ },
+ "category": {
+  "name": "Indian Sweets",
+  "is_new": false
+ },
+ "times": [
+  {
+   "kind": "prep",
+   "min_minutes": 20,
+   "max_minutes": 20
+  }
+ ],
+ "equipment": [],
+ "base_pan": {
+  "equipment_id": "none",
+  "added_words": ""
+ },
+ "groups": [
+  {
+   "id": "g1",
+   "name": "",
+   "lines": [
+    {
+     "id": "i1",
+     "item": "Red carrots",
+     "item_plural": "Red carrots",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "weight",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 200,
+       "max": 200,
+       "unit": "g",
+       "unit_plural": "g"
+      }
+     ]
+    },
+    {
+     "id": "i2",
+     "item": "Whole milk",
+     "item_plural": "Whole milk",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": true,
+     "no_measure_phrase": "",
+     "primary": "volume",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 340,
+       "max": 340,
+       "unit": "g",
+       "unit_plural": "g"
+      },
+      {
+       "kind": "volume",
+       "min": 1.375,
+       "max": 1.375,
+       "unit": "cup",
+       "unit_plural": "cups"
+      }
+     ]
+    },
+    {
+     "id": "i3",
+     "item": "Ghee",
+     "item_plural": "Ghee",
+     "brand": "",
+     "prep_note": "use {r3} of this for toasting nuts",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": true,
+     "no_measure_phrase": "",
+     "primary": "volume",
+     "measures": [
+      {
+       "kind": "volume",
+       "min": 1.5,
+       "max": 1.5,
+       "unit": "tbsp",
+       "unit_plural": "tbsp"
+      }
+     ]
+    },
+    {
+     "id": "i4",
+     "item": "Sugar",
+     "item_plural": "Sugar",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "{r14} if using lactaid milk",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "weight",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 60,
+       "max": 60,
+       "unit": "g",
+       "unit_plural": "g"
+      }
+     ]
+    },
+    {
+     "id": "i5",
+     "item": "Cardamom",
+     "item_plural": "Cardamom",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "volume",
+     "measures": [
+      {
+       "kind": "volume",
+       "min": 0.5,
+       "max": 0.5,
+       "unit": "tsp",
+       "unit_plural": "tsp"
+      }
+     ]
+    },
+    {
+     "id": "i6",
+     "item": "Saffron",
+     "item_plural": "Saffron",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "count",
+     "measures": [
+      {
+       "kind": "count",
+       "min": 1,
+       "max": 1,
+       "unit": "strand",
+       "unit_plural": "strands"
+      }
+     ]
+    },
+    {
+     "id": "i7",
+     "item": "Cashews",
+     "item_plural": "Cashews",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "volume",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 16,
+       "max": 16,
+       "unit": "g",
+       "unit_plural": "g"
+      },
+      {
+       "kind": "volume",
+       "min": 0.125,
+       "max": 0.125,
+       "unit": "cup",
+       "unit_plural": "cups"
+      }
+     ]
+    },
+    {
+     "id": "i8",
+     "item": "Almonds",
+     "item_plural": "Almonds",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "volume",
+     "measures": [
+      {
+       "kind": "weight",
+       "min": 13,
+       "max": 13,
+       "unit": "g",
+       "unit_plural": "g"
+      },
+      {
+       "kind": "volume",
+       "min": 0.125,
+       "max": 0.125,
+       "unit": "cup",
+       "unit_plural": "cups"
+      }
+     ]
+    },
+    {
+     "id": "i9",
+     "item": "Raisins",
+     "item_plural": "Raisins",
+     "brand": "",
+     "prep_note": "",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "",
+     "primary": "volume",
+     "measures": [
+      {
+       "kind": "volume",
+       "min": 0.5,
+       "max": 0.5,
+       "unit": "tbsp",
+       "unit_plural": "tbsp"
+      }
+     ]
+    },
+    {
+     "id": "i10",
+     "item": "Pistachios",
+     "item_plural": "Pistachios",
+     "brand": "",
+     "prep_note": "slightly ground",
+     "substitution_note": "",
+     "optional": false,
+     "liquid": false,
+     "no_measure_phrase": "for garnish",
+     "primary": "none",
+     "measures": []
+    }
+   ]
+  }
+ ],
+ "refs": [
+  {
+   "id": "r1",
+   "kind": "ingredient",
+   "target": "i1",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r2",
+   "kind": "ingredient",
+   "target": "i3",
+   "fraction": 0.333333,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r3",
+   "kind": "fixed_amount",
+   "target": "",
+   "fraction": 0,
+   "min": 0.5,
+   "max": 0.5,
+   "unit": "tbsp",
+   "convection": 0
+  },
+  {
+   "id": "r4",
+   "kind": "ingredient",
+   "target": "i3",
+   "fraction": 0.666667,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r5",
+   "kind": "ingredient",
+   "target": "i3",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r6",
+   "kind": "ingredient",
+   "target": "i7",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r7",
+   "kind": "ingredient",
+   "target": "i8",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r8",
+   "kind": "ingredient",
+   "target": "i2",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r9",
+   "kind": "ingredient",
+   "target": "i4",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r10",
+   "kind": "ingredient",
+   "target": "i5",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r11",
+   "kind": "ingredient",
+   "target": "i6",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r12",
+   "kind": "ingredient",
+   "target": "i9",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r13",
+   "kind": "ingredient",
+   "target": "i10",
+   "fraction": 1,
+   "min": 0,
+   "max": 0,
+   "unit": "",
+   "convection": 0
+  },
+  {
+   "id": "r14",
+   "kind": "fixed_amount",
+   "target": "",
+   "fraction": 0,
+   "min": 50,
+   "max": 50,
+   "unit": "g",
+   "convection": 0
+  }
+ ],
+ "method": [
+  {
+   "text": "Wash and peel the {r1} and grate them, using the larger grating side.",
+   "substeps": []
+  },
+  {
+   "text": "Toast the nuts: set a pan on medium heat, add {r2} and the {r6} and {r7}, and roast until light golden brown and aromatic. Keep aside to add later in the halwa.",
+   "substeps": []
+  },
+  {
+   "text": "Set a deep, heavy-bottomed pot on medium heat and add the remaining {r4}, for nuttiness and to avoid sticking. Make sure the bottom of the pot is coated in {r5} before pouring in the {r8}, so the milk doesn't burn.",
+   "substeps": []
+  },
+  {
+   "text": "When the {r5} has melted, add the {r8} and bring it to a boil, stirring at intervals.",
+   "substeps": []
+  },
+  {
+   "text": "Once the {r8} comes to a boil, add the {r1} and reduce to a simmer.",
+   "substeps": []
+  },
+  {
+   "text": "Once the {r8} and {r1} have reduced to a very thick, oatmeal-like consistency, add {r9}, {r10} and {r11} and continue to combine on low heat.",
+   "substeps": []
+  },
+  {
+   "text": "Once that has combined, turn off the heat and mix in the {r6}, {r7} and {r12}.",
+   "substeps": []
+  },
+  {
+   "text": "Garnish with the ground {r13}.",
+   "substeps": []
+  },
+  {
+   "text": "If the {r13} are pre-salted then don't add other salt.",
+   "substeps": []
+  },
+  {
+   "text": "Make sure the bottom of the pot is coated in {r5} before pouring the {r8} to ensure the milk doesn't burn.",
+   "substeps": []
+  }
+ ],
+ "moved_actions": [],
+ "missing": [
+  "yield"
+ ]
+}

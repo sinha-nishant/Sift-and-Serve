@@ -1,7 +1,9 @@
 """The Revision prompts and their strict JSON schemas (spec §4.3 Revisions).
 
-Beginner is the v3 prompt from the Beginner eval, run `v3-36af42` (the final version, spec §4.3;
-`planning/prototypes/beginner-models/` on the `prototypes` branch), copied verbatim: the system
+Beginner is v4: the v3 prompt from the Beginner eval, run `v3-36af42` (spec §4.3;
+`planning/prototypes/beginner-models/` on the `prototypes` branch), with the Author's v4 changes:
+measuring tips and ways to manage without a small tool are welcome, and a rise the Author gives as
+an amount ("doubled") may get a cue in visible height. It is the system
 prompt (`BEGINNER_SYSTEM`) and the rules (`BEGINNER_RULES`). It is two calls on Opus: a research
 call with OpenRouter's web search tool on common mistakes (`RESEARCH_SYSTEM`, Messages, strict JSON;
 its first line, telling Opus to search before answering, was added in #78 because the tool can't
@@ -76,7 +78,7 @@ Find, for THIS item and its techniques:
 - short explanations of techniques the recipe uses.
 Return 6-12 concise points. Each must carry the URL and page title of the search result you got it from. Only include points relevant to this recipe."""
 
-# The Beginner eval's v3 prompt (run v3-36af42), verbatim.
+# The Beginner eval's v3 prompt (run v3-36af42) with the v4 changes (see the module docstring).
 BEGINNER_SYSTEM = """You rewrite the METHOD of a baking recipe for a different reader. Ingredients, amounts, oven temperatures, bake times and equipment are fixed and are NOT yours to change.
 
 The method contains reference placeholders like {r7}. Each stands for a fixed value or name that the app renders (the table shows what each renders as).
@@ -85,7 +87,7 @@ Hard rules:
 2. Write NO digits anywhere outside placeholders, and never write amounts, times, temperatures or sizes as words ("three", "half an hour").
 3. Use the placeholder where the rendered words go: "add the {r3}", not "add the sugar {r3}".
 4. You may split, merge, nest (one level of substeps) and lightly reorder, but the baking process must stay the same.
-5. Never add an ingredient, an amount, a tool or piece of equipment, an oven temperature or a new baking action (chilling, freezing, resting, decorating). Never drop or weaken an instruction, warning or target from the original. You MAY add explanations, doneness cues and warnings.
+5. Never add an ingredient, an amount, an appliance, an oven temperature or a new baking action (chilling, freezing, resting, decorating). Never drop or weaken an instruction, warning or target from the original. You MAY add explanations, doneness cues, warnings, measuring tips and ways to manage without a small tool.
 6. If a cue or warning needs a NEW time or size (e.g. "rest about 5 minutes", "roll to about ¼ inch"), declare it in new_refs with id n1, n2, … (kind "duration" in minutes, or "size" in inches, min/max, unit "min" or "inch") and write {n1} in the text. No new temperatures.
 7. sources: the research-note URLs you actually drew on (copy url and title exactly). Empty if none.
 8. Output only the JSON."""
@@ -106,6 +108,7 @@ DONENESS CUES
 - Wherever the original's cue is missing or vague, add what to SEE, SMELL, HEAR or TIME ("glossy and smooth", "edges set, centre still soft", "springs back when pressed").
 - Never tell the reader to touch the food to their skin (wrist, lip, finger) or taste it to judge temperature. Feeling the outside of a bowl or pan is fine.
 - If the original gives a thermometer reading, keep its placeholder and add a cue to use without one.
+- Where the original gives a rise as an amount ("doubled"), keep it, and you may add how it looks: how much taller it stands in its bowl or pan, or that it looks puffy and holds a dent when poked.
 
 COMMON BEGINNER MISTAKES: warn about each one that applies to THIS recipe, at the step where it can happen
 - Scooping flour straight from the bag packs it in: spoon it into the cup and level it with the back of a knife.
@@ -121,9 +124,10 @@ COMMON BEGINNER MISTAKES: warn about each one that applies to THIS recipe, at th
 - Not preheating, opening the oven door early, and overbaking.
 Use the research notes for further mistakes specific to this item.
 
-EQUIPMENT
-- For small tools a beginner may not own, say how to manage without them using everyday items: no parchment paper, grease the pan with oil or butter; no sieve, whisk the flour in the bowl to break up lumps; no cooling rack, set the pan on a heat-safe surface. Don't offer alternatives for appliances (stand mixer, food processor).
-- Never suggest a tool, appliance or method the recipe doesn't already use, with one exception: where the recipe melts chocolate or butter over a double boiler or on the stove, always add one short "Tip:" offering the microwave instead (short bursts, stirring between each, stop while a few bits remain).
+MEASURING AND EQUIPMENT
+- Measuring tips are welcome where they matter: spoon flour into the cup and level it; level spoons with the back of a knife; read a liquid measure at eye level.
+- For small tools a beginner may not own, say how to manage without them using everyday items: no parchment paper, grease the pan with oil or butter; no sieve, whisk the flour in the bowl or break up lumps with a fork; no cooling rack, set the pan on a heat-safe surface; no grater with a large side, use the coarsest side you have. Don't offer alternatives for appliances (stand mixer, food processor).
+- Never suggest an appliance or cooking method the recipe doesn't already use, with one exception: where the recipe melts chocolate or butter over a double boiler or on the stove, always add one short "Tip:" offering the microwave instead (short bursts, stirring between each, stop while a few bits remain).
 
 NEVER ADD
 - Steps or actions the Author didn't ask for: no chilling, refrigerating or freezing, no resting, cooling or waiting periods the original doesn't have (e.g. "leave them on the tray for a few minutes"), no decorating. Advice on HOW to do the Author's own steps is welcome.
