@@ -56,10 +56,14 @@ class ProgressBatcher:
         self._json = ""
         self.text = ""
 
-    def start_attempt(self, label: str = "") -> None:
-        """A new call (the retry): its JSON counts start again from zero."""
+    def start_attempt(self, label: str) -> None:
+        """A new call (the retry): say so now, in place of the last call's counts, and start
+        the counts again from zero. Saved at once, so the next thought can't swallow it."""
         self._json = ""
-        self._pending = [label] if label else []
+        self._pending = []
+        self.text = label
+        self._last_save = self._clock()
+        self._save(self.text)
 
     def retrying(self, delay: float) -> None:
         """The call failed and is retried after `delay` s (0 as the new attempt starts): say so

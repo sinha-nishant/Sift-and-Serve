@@ -401,6 +401,8 @@ def error_link(stage: Stage) -> dict[str, str] | None:
 def stage_view(stage: Stage | None, now: datetime, estimate_seconds: int) -> dict[str, Any] | None:
     if stage is None:
         return None
+    # A waiting stage hasn't started; after a Retry its row still holds the failed run's start.
+    started = None if stage.state == "waiting" else stage.started_at
     return {
         "state": stage.state,
         "progress": stage.progress,
@@ -410,8 +412,8 @@ def stage_view(stage: Stage | None, now: datetime, estimate_seconds: int) -> dic
         "can_retry": stage.state == "failed",
         # The run's start, so the page's clock ticks from it (with elapsed_seconds as the
         # server's own count, which keeps a skewed browser clock out of it).
-        "started_at": None if stage.started_at is None else stage.started_at.isoformat(),
-        "elapsed_seconds": _seconds(stage.started_at, stage.finished_at or now),
+        "started_at": None if started is None else started.isoformat(),
+        "elapsed_seconds": _seconds(started, stage.finished_at or now),
         "estimate_seconds": estimate_seconds,
     }
 

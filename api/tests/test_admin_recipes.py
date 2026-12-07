@@ -249,6 +249,8 @@ def test_a_failed_stage_offers_retry_which_runs_it_again(conn: Conn, tmp_path: P
     assert retried.headers["cache-control"] == "no-store"
     waiting = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["processing"]
     assert (waiting["state"], waiting["error"], waiting["can_retry"]) == ("waiting", None, False)
+    # The new run hasn't started: no clock from the failed run's start.
+    assert (waiting["started_at"], waiting["elapsed_seconds"]) == (None, None)
 
     queued.pop()()
     done = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()

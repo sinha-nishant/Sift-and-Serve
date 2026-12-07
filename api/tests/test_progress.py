@@ -97,6 +97,18 @@ def test_counts_before_any_list_has_started() -> None:
 def test_a_retry_starts_its_counts_again() -> None:
     batcher, clock, saved = make()
     batcher.json('{"groups": [{"item_plural": "a"}')
-    batcher.start_attempt("Fixing what the checks found.")
+    batcher.start_attempt("Fixing what the checks found…")
+    assert saved == ["Fixing what the checks found…"]  # shown at once, in place of the counts
     batcher.flush()
-    assert saved == ["Fixing what the checks found."]
+    assert saved[-1] == "Fixing what the checks found…"
+
+
+def test_a_retry_label_is_not_lost_in_the_next_thought() -> None:
+    batcher, clock, saved = make()
+    batcher.start_attempt("Fixing what the checks found…")
+    clock.now = 3.0
+    batcher.thinking("I need to re-check the refs.")
+    batcher.thinking(" Then the steps. And")
+    clock.now = 5.0
+    batcher.thinking(" more")
+    assert saved == ["Fixing what the checks found…", "Then the steps."]
