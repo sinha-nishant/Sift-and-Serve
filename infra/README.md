@@ -119,7 +119,7 @@ aws cloudformation deploy --stack-name recipes-monitoring --template-file infra/
 
 Later updates keep the address with `--parameter-overrides AlertEmail=<address>` again (or `ParameterKey=AlertEmail,UsePreviousValue=true` with `update-stack`).
 
-Test the certificate alarm by raising the threshold above the days left, then restoring it (each change sends an email once the subscription is confirmed):
+Test the certificate alarm by raising the threshold above the days left, then restoring it (each change sends an email once the subscription is confirmed). CloudWatch evaluates this one-day-period alarm only about once an hour: on 2026-12-07 the first evaluation after creating it came 62 minutes later, so allow up to an hour for each state change.
 
 ```bash
 aws cloudformation deploy ... --parameter-overrides AlertEmail=<address> CertificateDaysLeftThreshold=365   # ALARM
