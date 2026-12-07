@@ -38,6 +38,7 @@ from recipes_api.photo_api import photo_admin
 from recipes_api.photos import PhotoStore, SupabaseStorage, photo_urls
 from recipes_api.pending import PublishChanges
 from recipes_api.processing import Processing
+from recipes_api.recipe_list_api import recipe_list_admin
 from recipes_api.rate_limit import Limits, ReaderLimit
 from recipes_api.reader import reader_recipe
 from recipes_api.revisions import OpenRouterResearch, Revisions
@@ -192,6 +193,7 @@ def create_app(
 
     # Before `admin`, whose catch-all answers unknown admin paths.
     app.include_router(photo_admin, prefix="/recipes/api/admin")
+    app.include_router(recipe_list_admin, prefix="/recipes/api/admin")
     app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(home, prefix="/recipes/api")
     app.include_router(api, prefix="/recipes/api")

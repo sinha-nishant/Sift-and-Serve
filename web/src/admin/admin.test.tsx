@@ -77,6 +77,10 @@ vi.mock('./supabase', () => ({ getSupabase: () => Promise.resolve(fakeClient) })
 
 // FastAPI's /admin/me: accepts only the aal2 token.
 const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+  // The recipe list (recipeList.test.tsx covers it): empty here.
+  if (url === `${BASE_PATH}/api/admin/recipes`) {
+    return Promise.resolve(Response.json({ recipes: [], archived: 0 }))
+  }
   expect(url).toBe(`${BASE_PATH}/api/admin/me`)
   const authorization = new Headers(init?.headers).get('Authorization')
   if (authorization === 'Bearer aal2-token') {

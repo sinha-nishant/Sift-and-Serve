@@ -1,6 +1,6 @@
 """Publish (spec §6 Photo & publish, §3 Recipe and Milestones, §7 Editing): a reviewed draft
 Recipe goes live for Readers, and later a published Recipe's pending changes replace what they
-see ("Publish changes").
+see ("Publish changes"), as do an unpublished one's when the Author republishes with them.
 
 `publish` refuses while anything blocks it (`blockers`): a Must fix item, or a Revision that
 isn't written, is still being written, fails its checks or was written before the latest
@@ -258,26 +258,32 @@ def _save_milestone(conn: Conn, recipe_id: int) -> int | None:
     return number
 
 
-def publish(conn: Conn, recipe_id: int) -> Published:
+def publish(conn: Conn, recipe_id: int, *, republish: bool = False) -> Published:
     """Publish a draft Recipe, or a published Recipe's pending changes (see the module's
-    docstring). Raises PublishRefused, with nothing changed, when it can't go live."""
+    docstring); with `republish`, also an unpublished Recipe's pending changes, which the recipe
+    list's Republish chose (recipe_states.py). Raises PublishRefused, with nothing changed, when
+    it can't go live."""
     row = conn.execute(
         "select state::text from recipes where id = %s for update", (recipe_id,)
     ).fetchone()
     if row is None:
         raise PublishRefused(404, "No such recipe.")
     state = row[0]
-    if state == "unpublished":
+    if state == "unpublished" and not republish:
         # Republishing, with or without the pending changes, is the recipe list's (spec §7).
         raise PublishRefused(409, "This Recipe is unpublished: republish it first.")
-    if state not in ("draft", "published"):
+    if state not in ("draft", "published", "unpublished"):
         raise PublishRefused(409, "Only a draft Recipe or pending changes can be published.")
+    if republish and state != "unpublished":
+        # A draft reaches published only by its own Publish, after Review; a Recipe republished
+        # meanwhile (what was last live) keeps its changes pending.
+        raise PublishRefused(409, "Only an unpublished Recipe can be republished.")
     # Held until commit: a Review edit waits, so what is checked is what goes live.
     held = conn.execute(
         "select id from recipe_contents where recipe_id = %s and role = 'working_copy' for update",
         (recipe_id,),
     ).fetchone()
-    if held is None and state == "published":
+    if held is None and state in ("published", "unpublished"):
         raise PublishRefused(409, "There are no pending changes to publish.")
     recipe = load_parsed(conn, recipe_id)
     if recipe is None or not has_content(recipe):

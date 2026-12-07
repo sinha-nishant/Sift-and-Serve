@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import {
   changeRevisionNote,
   clockSeconds,
@@ -22,6 +22,7 @@ import {
   type Draft,
   type Edit,
   type ProcessingStage,
+  type PublishChangesStatus,
   type RevisionLevel,
   type StageClock,
 } from './drafts'
@@ -46,6 +47,11 @@ export function DraftPage() {
 
   return (
     <AdminFrame title="New recipe" wide>
+      <p>
+        <Link className="text-sm underline" to="/admin">
+          All recipes
+        </Link>
+      </p>
       {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
@@ -284,9 +290,25 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   if (!draft) return error ? <ErrorText error={error} /> : <p className="text-stone-600">Loading…</p>
   const pending = draft.recipe.pending_changes === true
   const publishable = draft.recipe.state === 'draft' || (draft.recipe.state === 'published' && pending)
+  if (draft.recipe.state === 'archived') {
+    // Kept whole, but put away: it comes back as a draft from the recipe list's "Unarchive".
+    return (
+      <div className="space-y-6">
+        <ErrorText error={error} />
+        <ArchivedStep />
+      </div>
+    )
+  }
   return (
     <div className="space-y-6">
       <ErrorText error={error} />
+      {draft.recipe.state === 'unpublished' && (
+        <UnpublishedStep
+          onEdit={pending ? undefined : () => void edit()}
+          editing={editing}
+          status={draft.publish_changes}
+        />
+      )}
       {pending && (
         <PendingChanges
           supabase={supabase}
@@ -378,6 +400,67 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
         />
       )}
     </div>
+  )
+}
+
+// An unpublished Recipe (spec §7): Readers can't open it. It is republished from the recipe
+// list; "Edit" starts pending changes from what was last live, as on a published one. A
+// Republish with the changes shows here how it goes: rewriting, or why nothing went live.
+function UnpublishedStep({
+  onEdit,
+  editing,
+  status,
+}: {
+  onEdit?: () => void
+  editing: boolean
+  status?: PublishChangesStatus | null
+}) {
+  return (
+    <section aria-label="Unpublished" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+      <p className="font-semibold">Unpublished.</p>
+      <p>
+        Readers can’t open it. Republish it from the{' '}
+        <Link to="/admin" className="underline">
+          recipe list
+        </Link>
+        {onEdit ? '.' : ', with these changes or with what was last live.'}
+      </p>
+      {status?.state === 'rewriting' && (
+        <p role="status" className="text-stone-600">
+          Publishing the changes: rewriting the stale versions first.
+        </p>
+      )}
+      {status?.state === 'needs_attention' && (
+        <div role="alert" className="text-red-700">
+          <p className="font-semibold">Needs attention: nothing went live.</p>
+          <ul className="mt-1 list-disc pl-5">
+            {status.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {onEdit && (
+        <button type="button" className={buttonClass} disabled={editing} onClick={onEdit}>
+          {editing ? 'Opening…' : 'Edit'}
+        </button>
+      )}
+    </section>
+  )
+}
+
+function ArchivedStep() {
+  return (
+    <section aria-label="Archived" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+      <p className="font-semibold">Archived.</p>
+      <p>
+        It is kept whole. Unarchive it from the{' '}
+        <Link to="/admin" className="underline">
+          recipe list
+        </Link>{' '}
+        to edit it again: it comes back as a draft.
+      </p>
+    </section>
   )
 }
 

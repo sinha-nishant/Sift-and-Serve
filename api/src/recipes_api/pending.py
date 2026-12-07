@@ -319,15 +319,16 @@ class PublishChanges:
             if self._status.get(recipe_id, {}).get("state") == NEEDS_ATTENTION:
                 del self._status[recipe_id]
 
-    def request(self, recipe_id: int) -> Published | None:
+    def request(self, recipe_id: int, *, republish: bool = False) -> Published | None:
         """Publish now and return what was published, or start the rewrites (returning None)
-        and publish when they finish. Raises PublishRefused, NotReady, AINotConfigured, or
-        psycopg errors, with nothing started."""
+        and publish when they finish. With `republish`, an unpublished Recipe's pending changes
+        too (the recipe list's "Republish" with them, recipe_states.py). Raises PublishRefused,
+        NotReady, AINotConfigured, or psycopg errors, with nothing started."""
         with self._database.connection() as conn:
             with conn.transaction():
-                levels = self._to_rewrite(conn, recipe_id)
+                levels = self._to_rewrite(conn, recipe_id, republish)
                 if not levels:
-                    published = publish(conn, recipe_id)
+                    published = publish(conn, recipe_id, republish=republish)
         if not levels:
             self._set(recipe_id, None)
             return published
@@ -342,21 +343,24 @@ class PublishChanges:
         except Exception:
             if queued:
                 # A rewrite is under way: still wait for it, then say why nothing went live.
-                self._submit(lambda: self._finish(recipe_id))
+                self._submit(lambda: self._finish(recipe_id, republish))
             else:
                 self._set(recipe_id, None)
             raise
         logger.info("Recipe %s: rewriting %s before publishing its changes", recipe_id, ", ".join(levels))
-        self._submit(lambda: self._finish(recipe_id))
+        self._submit(lambda: self._finish(recipe_id, republish))
         return None
 
     @staticmethod
-    def _to_rewrite(conn: Conn, recipe_id: int) -> list[str]:
+    def _to_rewrite(conn: Conn, recipe_id: int, republish: bool = False) -> list[str]:
         """The Revision levels to rewrite before a Publish of a published Recipe's pending
-        changes; [] to publish now (a draft never waits: its Author writes its Revisions). Raises
-        PublishRefused if something else blocks it, which a rewrite wouldn't fix."""
+        changes (or, with `republish`, an unpublished one's); [] to publish now (a draft never
+        waits: its Author writes its Revisions). Raises PublishRefused if something else blocks
+        it, which a rewrite wouldn't fix."""
         row = conn.execute("select state::text from recipes where id = %s for update", (recipe_id,)).fetchone()
-        if row is None or row[0] != "published" or not has_working_copy(conn, recipe_id):
+        if row is None or row[0] != ("unpublished" if republish else "published") or not has_working_copy(
+            conn, recipe_id
+        ):
             return []
         recipe = load_parsed(conn, recipe_id)
         if recipe is None or not has_content(recipe):
@@ -369,14 +373,14 @@ class PublishChanges:
                 raise PublishRefused(409, "Fix these before publishing.", others)
         return levels
 
-    def _finish(self, recipe_id: int) -> None:
+    def _finish(self, recipe_id: int, republish: bool = False) -> None:
         """The background task: wait for the rewrites, then publish. Never raises."""
         try:
             reasons = self._wait(recipe_id)
             if not reasons:
                 with self._database.connection() as conn:
                     with conn.transaction():
-                        published = publish(conn, recipe_id)
+                        published = publish(conn, recipe_id, republish=republish)
                 self._set(recipe_id, None)
                 logger.info(
                     "Recipe %s: changes published after rewriting, Milestone %s", recipe_id, published.milestone

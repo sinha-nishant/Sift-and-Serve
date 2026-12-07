@@ -1,10 +1,11 @@
 import { Link, useNavigate } from 'react-router'
+import { RecipeList } from './RecipeList'
 import { StorageUsed } from './StorageUsed'
 import { AdminFrame, buttonClass, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
 
 // `/recipes/admin` (spec §10): only the Author, signed in with password and TOTP. Anyone else
-// goes to the sign-in page. The recipe list comes in a later slice.
+// goes to the sign-in page. The recipe list shows every Recipe and its state (RecipeList).
 export function AdminPage() {
   const navigate = useNavigate()
   const author = useAuthor()
@@ -23,21 +24,20 @@ export function AdminPage() {
   )
 
   return (
-    <AdminFrame title="Admin">
+    <AdminFrame title="Admin" wide>
       {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
       {author.kind === 'signed-in' && (
         <>
           <p>Signed in as {author.email ?? 'the Author'}.</p>
-          <p>
+          <p className="flex gap-4">
             <Link className="underline" to="/admin/new">
               New recipe
             </Link>
-          </p>
-          <p>
             <Link className="underline" to="/admin/categories">
               Categories
             </Link>
           </p>
+          <RecipeList supabase={author.supabase} />
           <StorageUsed supabase={author.supabase} />
           {signOutButton}
         </>
