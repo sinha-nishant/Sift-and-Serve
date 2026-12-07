@@ -10,7 +10,9 @@ Which lines (`needed_lookups`):
 How (`find_density`), once per ingredient however many lines name it:
 - water is arithmetic (1 ml weighs 1 g), with no call;
 - step 1, `WeightSearch`: Chat Completions with the Gateway's web search, strict JSON
-  `{grams_per_cup, source_url, basis}`;
+  `{grams_per_cup, usda_entry, source_url, basis}`. It asks for USDA FoodData Central's entry
+  for the exact ingredient first (linked on fdc.nal.usda.gov), another source only when USDA
+  has none;
 - step 2, if search fails: Haiku picks the most similar King Arthur weight chart row (an enum of
   the row names, the same ingredient preferred), and the chart is the source;
 - if that fails too, the line keeps what the Author wrote and Review lists it. A lookup never
@@ -180,23 +182,36 @@ class WeightSearch(Protocol):
         ...
 
 
+USDA_NAME = "USDA FoodData Central"
 SEARCH_SYSTEM = (
     "You find how many grams one US cup (236.6 ml) of a baking ingredient weighs. Search the"
-    " web; prefer baking sources (King Arthur Baking, the manufacturer, USDA FoodData Central)"
-    " over unit-converter sites. Return grams_per_cup, the URL of the page you relied on, and a"
-    " one-line basis naming what that page says. If you find only a density in g/ml, multiply by"
-    " 236.6; if you find grams per tablespoon, multiply by 16."
+    " web. First find USDA FoodData Central's entry for the exact ingredient (for whole milk,"
+    ' "Milk, whole, 3.25% milkfat"; not a similar food) whose portions give grams for 1 cup, 1'
+    " tbsp or 1 fl oz. SR Legacy entries usually list these household portions. Then usda_entry"
+    " is that entry's description, exactly as USDA writes it, and source_url is that same"
+    " entry's own page on fdc.nal.usda.gov (https://fdc.nal.usda.gov/food-details/<FDC"
+    " ID>/nutrients), never a site that copies it. Entries for the same food under other FDC"
+    " IDs (Foundation, Branded) can list different grams, so the FDC ID must be the one whose"
+    " portion you quote. Use another source only when USDA FoodData Central has no entry for"
+    " this ingredient: then usda_entry is empty, and prefer King Arthur Baking or the"
+    " manufacturer over unit-converter sites. basis is the portion the page lists, briefly"
+    ' ("1 cup = 244 g").'
+    " If you find only a density in g/ml, multiply by 236.6; grams per tablespoon, by 16;"
+    " grams per fl oz, by 8."
 )
 SEARCH_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["grams_per_cup", "source_url", "basis"],
+    "required": ["grams_per_cup", "usda_entry", "source_url", "basis"],
     "properties": {
         "grams_per_cup": {"type": "number"},
+        "usda_entry": {"type": "string"},
         "source_url": {"type": "string"},
         "basis": {"type": "string"},
     },
 }
+# USDA's own entry pages, either the current form or the older `fdc-app.html#/...` one.
+USDA_ENTRY_URL = re.compile(r"https?://fdc\.nal\.usda\.gov/\S*food-details/\d+")
 SEARCH_MAX_TOKENS = 32_000
 # The whole stage: once past this, the remaining lines are left for the Author (Review lists
 # them), so a slow Gateway can't hold a background worker for long.
@@ -204,7 +219,8 @@ STAGE_BUDGET_SECONDS = 300.0
 
 
 def search_answer(body: dict[str, Any]) -> Density:
-    """The search call's answer, checked. Raises SearchFailed."""
+    """The search call's answer, checked. A USDA FoodData Central answer must link USDA's own
+    entry page, and its note names USDA and the entry. Raises SearchFailed."""
     try:
         choice = body["choices"][0]
         finish, content = choice["finish_reason"], choice["message"]["content"]
@@ -214,19 +230,23 @@ def search_answer(body: dict[str, Any]) -> Density:
         raise SearchFailed(f"finish_reason {finish}")
     try:
         data = json.loads(content)
-        grams, url, basis = float(data["grams_per_cup"]), str(data["source_url"]), str(data["basis"])
+        grams, url = float(data["grams_per_cup"]), str(data["source_url"]).strip()
+        entry, basis = " ".join(str(data["usda_entry"]).split()), " ".join(str(data["basis"]).split())
     except (TypeError, ValueError, KeyError):
         raise SearchFailed("the answer isn't the JSON asked for") from None
     low, high = PLAUSIBLE_GRAMS_PER_CUP
     if not low <= grams <= high:
         raise SearchFailed(f"implausible {grams} g per cup")
-    if not re.match(r"https?://[^\s/]+\.[^\s]+$", url.strip()):
+    if not re.match(r"https?://[^\s/]+\.[^\s]+$", url):
         raise SearchFailed("no source URL")
-    if not basis.strip():
+    if not basis:
         raise SearchFailed("no basis")
+    if entry and not USDA_ENTRY_URL.match(url):
+        raise SearchFailed("a USDA entry without its FoodData Central page")
+    note = f"{USDA_NAME}, {entry}: {basis}" if entry else basis
     usage = body.get("usage") or {}
     cost = usage.get("cost") if isinstance(usage, dict) else None
-    return Density(grams, url.strip(), " ".join(basis.split()), float(cost or 0))
+    return Density(grams, url, note, float(cost or 0))
 
 
 class GatewaySearch:

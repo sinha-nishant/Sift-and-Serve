@@ -123,7 +123,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - Liquids with a volume and no weight. Water is arithmetic.
      - In reverse, weighed ingredients with no volume.
    - Never replaces a value the Author wrote.
-   - Step 1: Chat Completions with the Gateway's `vercel:parallel_search` (`mode: "fast"`), `tool_choice: "required"`, and strict JSON `{grams_per_cup, source_url, basis}`. The search prefers USDA FoodData Central's entry for the exact ingredient ("Milk, whole, 3.25% milkfat": 244 g a cup), and uses another source only when USDA has none. Search is free until 2027-01-31, then about $0.005 per search.
+   - Step 1: Chat Completions with the Gateway's `vercel:parallel_search` (`mode: "fast"`), `tool_choice: "required"`, and strict JSON `{grams_per_cup, usda_entry, source_url, basis}`. The search prefers USDA FoodData Central's entry for the exact ingredient ("Milk, whole, 3.25% milkfat": 244 g a cup), and uses another source only when USDA has none (`usda_entry` empty). A USDA answer must link that entry's own fdc.nal.usda.gov page, and its source note names USDA FoodData Central and the entry. Search is free until 2027-01-31, then about $0.005 per search.
    - Step 2, if search fails: strict JSON picking the most similar row of the King Arthur weight chart (enum of row names, preferring the same ingredient). This never blocks publishing.
 3. **Revisions:**
    - Beginner and Expert are two independent calls, **in parallel**.

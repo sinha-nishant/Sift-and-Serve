@@ -19,6 +19,7 @@ from recipes_api.recipe_view import admin_recipe, working_copy_view
 from recipes_api.weight_lookups import (
     KING_ARTHUR_CHART_URL,
     SEARCH_SCHEMA,
+    SEARCH_SYSTEM,
     WATER_NOTE,
     Density,
     GatewaySearch,
@@ -255,8 +256,16 @@ def completion(content: str, finish: str = "stop") -> dict[str, Any]:
     }
 
 
-def answer(grams: float = 244, url: str = "https://fdc.nal.usda.gov/food/171265") -> str:
-    return json.dumps({"grams_per_cup": grams, "source_url": url, "basis": "USDA: 1 cup = 244 g"})
+USDA_MILK_URL = "https://fdc.nal.usda.gov/food-details/171265/nutrients"
+
+
+def answer(
+    grams: float = 244,
+    url: str = USDA_MILK_URL,
+    usda_entry: str = "Milk, whole, 3.25% milkfat",
+    basis: str = "1 cup = 244 g",
+) -> str:
+    return json.dumps({"grams_per_cup": grams, "usda_entry": usda_entry, "source_url": url, "basis": basis})
 
 
 def gateway(*responses: httpx2.Response) -> tuple[GatewaySearch, list[httpx2.Request], list[float]]:
@@ -277,7 +286,9 @@ def test_the_search_request() -> None:
 
     density = search.grams_per_cup("Whole milk")
 
-    assert density == Density(244, "https://fdc.nal.usda.gov/food/171265", "USDA: 1 cup = 244 g", 0.0018)
+    assert density == Density(
+        244, USDA_MILK_URL, "USDA FoodData Central, Milk, whole, 3.25% milkfat: 1 cup = 244 g", 0.0018
+    )
     [request] = requests
     assert str(request.url) == "https://ai-gateway.vercel.sh/v1/chat/completions"
     assert request.headers["authorization"] == "Bearer test-key"
@@ -289,7 +300,37 @@ def test_the_search_request() -> None:
     assert body["response_format"]["json_schema"]["schema"] == SEARCH_SCHEMA
     assert body["max_tokens"] >= 32_000
     assert "temperature" not in body
+    assert body["messages"][0] == {"role": "system", "content": SEARCH_SYSTEM}
     assert body["messages"][1] == {"role": "user", "content": "Whole milk"}
+
+
+def test_the_search_asks_for_usdas_entry_for_the_exact_ingredient_first() -> None:
+    assert SEARCH_SYSTEM.index("USDA FoodData Central") < SEARCH_SYSTEM.index("King Arthur")
+    assert '"Milk, whole, 3.25% milkfat"' in SEARCH_SYSTEM
+    assert "only when USDA FoodData Central has no entry" in SEARCH_SYSTEM
+    assert "fdc.nal.usda.gov" in SEARCH_SYSTEM
+    assert SEARCH_SCHEMA["required"] == ["grams_per_cup", "usda_entry", "source_url", "basis"]
+    assert SEARCH_SCHEMA["properties"]["usda_entry"] == {"type": "string"}
+
+
+def test_another_source_is_shown_as_its_page_says_when_usda_has_none() -> None:
+    url = "https://www.kingarthurbaking.com/learn/ingredient-weight-chart"
+    basis = "King Arthur: Golden syrup, 1 cup = 213 g"
+    search, _, _ = gateway(httpx2.Response(200, json=completion(answer(213, url, "", basis))))
+    density = search.grams_per_cup("Golden syrup")
+    assert (density.source, density.note) == (url, basis)
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://fdc.nal.usda.gov/fdc-app.html#/food-details/171265/nutrients",
+        "http://fdc.nal.usda.gov/food-details/171265",
+    ],
+)
+def test_a_usda_entry_may_link_either_form_of_its_page(url: str) -> None:
+    search, _, _ = gateway(httpx2.Response(200, json=completion(answer(url=url))))
+    assert search.grams_per_cup("Whole milk").source == url
 
 
 @pytest.mark.parametrize(
@@ -301,7 +342,11 @@ def test_the_search_request() -> None:
         completion(answer(grams=5000)),
         completion(answer(url="")),
         completion(answer(url="see King Arthur")),
-        completion(json.dumps({"grams_per_cup": 244, "source_url": "https://a.example/x", "basis": " "})),
+        # A USDA entry links USDA's own page, not a site quoting it.
+        completion(answer(url="https://www.nutritionvalue.org/Milk_nutritional_value.html")),
+        completion(answer(url="https://fdc.nal.usda.gov.example.com/food-details/171265")),
+        completion(answer(url="https://a.example/x", usda_entry="", basis=" ")),
+        completion(json.dumps({"grams_per_cup": 244, "source_url": "https://a.example/x", "basis": "1 cup"})),
         {"choices": []},
     ],
 )
