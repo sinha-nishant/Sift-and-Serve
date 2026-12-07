@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BASE_PATH } from '../basePath'
 import {
@@ -31,7 +31,7 @@ export type Save = (edit: Edit) => Promise<Draft>
 
 const smallButtonClass =
   'rounded border border-stone-300 px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50'
-const PAN_TYPES = ['shaped_pan', 'counted']
+const PAN_TYPES = ['shaped_pan', 'counted', 'pot']
 
 function kindName(kind: string) {
   return kind.replace('_', ' ')
@@ -102,7 +102,7 @@ export function ReviewView({
         </p>
       </header>
       <IssuesPanel issues={copy.issues} save={save} onAddToList={openNewItem} />
-      <BasicsForm draft={draft} copy={copy} lists={lists} save={save} />
+      <Basics draft={draft} copy={copy} lists={lists} save={save} />
       <EquipmentEditor
         copy={copy}
         lists={lists}
@@ -133,9 +133,9 @@ function Section({ title, id, children }: { title: string; id?: string; children
 function targetIds(target: IssueTarget): string[] {
   switch (target.field) {
     case 'yield':
-      return ['field-yield']
+      return ['field-yield', 'edit-basics']
     case 'category':
-      return ['field-category']
+      return ['field-category', 'edit-basics']
     case 'base_pan':
       return ['field-base-pan']
     case 'equipment':
@@ -151,11 +151,17 @@ function targetIds(target: IssueTarget): string[] {
   }
 }
 
-function goTo(target: IssueTarget) {
+function goTo(target: IssueTarget, open = true) {
   const element = targetIds(target)
     .map((id) => document.getElementById(id))
     .find((e) => e !== null)
   if (!element) return
+  // A section in view mode: open its form, then go to the field once it is there.
+  if (open && element.dataset.opens !== undefined) {
+    element.click()
+    setTimeout(() => goTo(target, false))
+    return
+  }
   element.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
   element.focus({ preventScroll: true })
 }
@@ -354,22 +360,68 @@ function categoryChoice(copy: WorkingCopy, lists: Lists): string {
   return listed ? `id:${listed.id}` : copy.category.is_new ? 'proposed' : ''
 }
 
-function BasicsForm({
-  draft,
-  copy,
-  lists,
-  save,
-}: {
-  draft: Draft
-  copy: WorkingCopy
-  lists: Lists
-  save: Save
-}) {
+// The yield unit's plural ("roll" → "rolls", "pastry" → "pastries"). A word ending in s is
+// taken as already plural or uncountable ("servings", "glass").
+function pluralOf(word: string): string {
+  const w = word.trim()
+  if (!w || /s$/i.test(w)) return w
+  if (/[^aeiou]y$/i.test(w)) return `${w.slice(0, -1)}ies`
+  if (/(x|z|ch|sh)$/i.test(w)) return `${w}es`
+  return `${w}s`
+}
+
+type BasicsProps = { draft: Draft; copy: WorkingCopy; lists: Lists; save: Save }
+
+// Like an Ingredient line or a Step, the basics show as they are until the Author asks to edit.
+function Basics(props: BasicsProps) {
+  const [editing, setEditing] = useState(false)
+  const { draft, copy } = props
+  const kind = YIELD_KINDS.find(([value]) => value === copy.yield_value?.kind)?.[1]
+  const category = copy.category.name
+    ? `${copy.category.name}${copy.category.is_new ? ' (new, joins the list at Publish)' : ''}`
+    : null
+  const rows: [string, ReactNode][] = [
+    ['Title', copy.title],
+    ['Makes', copy.yield ? `${copy.yield}${kind ? ` (counts ${kind})` : ''}` : <em>Missing</em>],
+    ['Headnote', copy.headnote || <span className="text-stone-500">None</span>],
+    ['Category', category ?? <span className="text-stone-500">No category yet</span>],
+    ...(draft.recipe.slug_editable ? [['Slug', draft.recipe.slug] as [string, ReactNode]] : []),
+  ]
+  return (
+    <Section title="Basics" id="section-basics">
+      {editing ? (
+        <BasicsForm {...props} onDone={() => setEditing(false)} />
+      ) : (
+        <div className="flex items-start justify-between gap-3">
+          <dl className="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1 text-sm">
+            {rows.map(([label, value]) => (
+              <Fragment key={label}>
+                <dt className="text-stone-500">{label}</dt>
+                <dd className="whitespace-pre-line">{value}</dd>
+              </Fragment>
+            ))}
+          </dl>
+          <button
+            type="button"
+            id="edit-basics"
+            data-opens=""
+            className={linkButtonClass}
+            aria-label="Edit basics"
+            onClick={() => setEditing(true)}
+          >
+            Edit
+          </button>
+        </div>
+      )}
+    </Section>
+  )
+}
+
+function BasicsForm({ draft, copy, lists, save, onDone }: BasicsProps & { onDone: () => void }) {
   const [title, setTitle] = useState(copy.title)
   const [headnote, setHeadnote] = useState(copy.headnote)
   const [quantity, setQuantity] = useState(copy.yield_value ? String(copy.yield_value.quantity) : '')
   const [unit, setUnit] = useState(copy.yield_value?.unit ?? '')
-  const [plural, setPlural] = useState(copy.yield_value?.unit_plural ?? '')
   const [kind, setKind] = useState(copy.yield_value?.kind ?? 'pieces')
   const [category, setCategory] = useState(categoryChoice(copy, lists))
   const [newCategory, setNewCategory] = useState('')
@@ -385,6 +437,8 @@ function BasicsForm({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
+    // An unchanged unit keeps its saved plural; a new one gets the usual English plural.
+    const plural = unit === copy.yield_value?.unit ? copy.yield_value.unit_plural : pluralOf(unit)
     const saved = await run({
       op: 'basics',
       title,
@@ -395,108 +449,104 @@ function BasicsForm({
       category: categoryEdit(),
       ...(draft.recipe.slug_editable ? { slug } : {}),
     })
-    // A "new" Category may turn out to be on the list already: show what was saved.
-    if (saved?.working_copy && saved.lists) setCategory(categoryChoice(saved.working_copy, saved.lists))
+    if (saved) onDone()
   }
 
   return (
-    <Section title="Basics" id="section-basics">
-      <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit}>
-        <label className="block sm:col-span-2">
-          Title
-          <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
-        </label>
-        <fieldset className="grid grid-cols-[6rem_1fr_1fr] gap-2 sm:col-span-2">
-          <legend>Makes</legend>
-          <label className="block text-sm">
-            How many
-            <input
-              id="field-yield"
-              className={inputClass}
-              type="number"
-              min="0"
-              step="any"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-            />
-          </label>
-          <label className="block text-sm">
-            Unit, one
-            <input className={inputClass} value={unit} onChange={(e) => setUnit(e.target.value)} />
-          </label>
-          <label className="block text-sm">
-            Unit, more than one
-            <input className={inputClass} value={plural} onChange={(e) => setPlural(e.target.value)} />
-          </label>
-          <label className="col-span-3 block text-sm">
-            It counts
-            <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value)}>
-              {YIELD_KINDS.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-        </fieldset>
-        <label className="block sm:col-span-2">
-          Headnote (optional, hidden at Expert)
-          <textarea
+    <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit}>
+      <label className="block sm:col-span-2">
+        Title
+        <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <fieldset className="grid grid-cols-[6rem_1fr] gap-2 sm:col-span-2">
+        <legend>Makes</legend>
+        <label className="block text-sm">
+          How many
+          <input
+            id="field-yield"
             className={inputClass}
-            rows={3}
-            value={headnote}
-            onChange={(e) => setHeadnote(e.target.value)}
+            type="number"
+            min="0"
+            step="any"
+            value={quantity}
+            onChange={(e) => setQuantity(e.target.value)}
           />
         </label>
-        <label className="block">
-          Category
-          <select
-            id="field-category"
-            className={inputClass}
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-          >
-            <option value="">No category yet</option>
-            {copy.category.is_new && (
-              <option value="proposed">{`${copy.category.name} (new, joins the list at Publish)`}</option>
-            )}
-            {lists.categories.map((c) => (
-              <option key={c.id} value={`id:${c.id}`}>
-                {c.name}
+        <label className="block text-sm">
+          Unit, one
+          <input className={inputClass} value={unit} onChange={(e) => setUnit(e.target.value)} />
+        </label>
+        <label className="col-span-2 block text-sm">
+          It counts
+          <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value)}>
+            {YIELD_KINDS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
               </option>
             ))}
-            <option value={NEW_CATEGORY}>New category…</option>
           </select>
         </label>
-        {category === NEW_CATEGORY && (
-          <label className="block">
-            New category name
-            <input
-              className={inputClass}
-              value={newCategory}
-              onChange={(e) => setNewCategory(e.target.value)}
-            />
-          </label>
-        )}
-        {draft.recipe.slug_editable && (
-          <label className="block sm:col-span-2">
-            Slug (permanent once published)
-            <input className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)} />
-          </label>
-        )}
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-          <button className={buttonClass} type="submit" disabled={busy}>
-            Save basics
-          </button>
-          <ErrorText error={error} />
-          {suggestion && (
-            <button type="button" className={linkButtonClass} onClick={() => setSlug(suggestion)}>
-              {`Use ${suggestion}`}
-            </button>
+      </fieldset>
+      <label className="block sm:col-span-2">
+        Headnote (optional, hidden at Expert)
+        <textarea
+          className={inputClass}
+          rows={3}
+          value={headnote}
+          onChange={(e) => setHeadnote(e.target.value)}
+        />
+      </label>
+      <label className="block">
+        Category
+        <select
+          id="field-category"
+          className={inputClass}
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+        >
+          <option value="">No category yet</option>
+          {copy.category.is_new && (
+            <option value="proposed">{`${copy.category.name} (new, joins the list at Publish)`}</option>
           )}
-        </div>
-      </form>
-    </Section>
+          {lists.categories.map((c) => (
+            <option key={c.id} value={`id:${c.id}`}>
+              {c.name}
+            </option>
+          ))}
+          <option value={NEW_CATEGORY}>New category…</option>
+        </select>
+      </label>
+      {category === NEW_CATEGORY && (
+        <label className="block">
+          New category name
+          <input
+            className={inputClass}
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value)}
+          />
+        </label>
+      )}
+      {draft.recipe.slug_editable && (
+        <label className="block sm:col-span-2">
+          Slug (permanent once published)
+          <input className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)} />
+        </label>
+      )}
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <button className={buttonClass} type="submit" disabled={busy}>
+          Save basics
+        </button>
+        <button type="button" className={linkButtonClass} onClick={onDone}>
+          Cancel
+        </button>
+        <ErrorText error={error} />
+        {suggestion && (
+          <button type="button" className={linkButtonClass} onClick={() => setSlug(suggestion)}>
+            {`Use ${suggestion}`}
+          </button>
+        )}
+      </div>
+    </form>
   )
 }
 
@@ -554,7 +604,7 @@ function EquipmentEditor({
                 {p.size ? `${p.name} (${p.size})` : p.name}
               </option>
             ))}
-            <option value="none">No pan (frosting, ganache, a sauce)</option>
+            <option value="none">No pan</option>
           </select>
         </label>
         <label className="block">
@@ -580,7 +630,7 @@ function EquipmentEditor({
         </label>
       </div>
       <p className="text-xs text-stone-500">
-        Bowls, pots and whisks aren’t Equipment: they stay plain words in the steps.
+        Bowls and whisks aren’t Equipment: they stay plain words in the steps.
       </p>
       {newItem !== null && (
         <NewEquipmentForm
@@ -656,7 +706,7 @@ function EquipmentChip({
             id={`equipment-${item.id}-size`}
             aria-label={`Size of ${item.name}`}
             className="w-24 rounded bg-stone-100 px-1 py-0.5"
-            placeholder={item.type === 'counted' ? '12 cups' : 'size?'}
+            placeholder={item.type === 'counted' ? '12 cups' : item.type === 'pot' ? 'size (optional)' : 'size?'}
             value={size}
             disabled={busy}
             onChange={(e) => setSize(e.target.value)}
@@ -720,6 +770,7 @@ function NewEquipmentForm({
         {[
           ['shaped_pan', 'A pan'],
           ['counted', 'A counted item (like a muffin tin)'],
+          ['pot', 'A pot or saucepan (on the stove)'],
           ['other', 'Another tool'],
         ].map(([value, label]) => (
           <label key={value} className="flex items-center gap-1">
@@ -856,6 +907,18 @@ function LineRow({
 }
 
 type MeasureDraft = { min: string; max: string; unit: string; unit_plural: string }
+// What a line with no amount shows instead. A phrase not on the list is the Author's own (Other…).
+const AMOUNT_PLACEHOLDERS = [
+  'to taste',
+  'as needed',
+  'for dusting',
+  'for greasing',
+  'for garnish',
+  'for serving',
+  'a pinch',
+  'a dash',
+]
+const OTHER_PHRASE = '__other'
 const MEASURE_ROWS: { kind: Measure['kind']; label: string }[] = [
   { kind: 'weight', label: 'Weight (g)' },
   { kind: 'volume', label: 'Volume' },
@@ -880,8 +943,12 @@ function LineForm({
     brand: line.brand,
     prep_note: line.prep_note,
     substitution_note: line.substitution_note,
-    no_measure_phrase: line.no_measure_phrase,
   })
+  const saved = line.no_measure_phrase.trim()
+  const [phraseChoice, setPhraseChoice] = useState(
+    !saved || AMOUNT_PLACEHOLDERS.includes(saved) ? saved : OTHER_PHRASE,
+  )
+  const [otherPhrase, setOtherPhrase] = useState(phraseChoice === OTHER_PHRASE ? saved : '')
   const [optional, setOptional] = useState(line.optional)
   const [primary, setPrimary] = useState(line.primary)
   const [measures, setMeasures] = useState<Record<string, MeasureDraft>>(() =>
@@ -926,6 +993,7 @@ function LineForm({
       op: 'line',
       id: line.id,
       ...fields,
+      no_measure_phrase: phraseChoice === OTHER_PHRASE ? otherPhrase.trim() : phraseChoice,
       optional,
       measures: sent,
       primary: kinds.includes(primary) ? primary : (kinds[0] ?? 'none'),
@@ -937,7 +1005,7 @@ function LineForm({
   return (
     <form aria-label={`Edit ${line.item}`} className="space-y-3 text-sm" onSubmit={submit}>
       <fieldset className="space-y-2">
-        <legend className="font-medium">Amount</legend>
+        <legend className="font-medium">Amount (required, unless you pick an Amount placeholder)</legend>
         {MEASURE_ROWS.map(({ kind, label }) => {
           const m = measures[kind]
           const source = line.measures.find((x) => x.kind === kind)
@@ -1011,40 +1079,63 @@ function LineForm({
           )
         })}
         <p className="text-xs text-stone-500">
-          Change a looked-up value and it becomes yours. Leave every amount empty for a line like
-          “to taste”.
+          Change a looked-up value and it becomes yours. For a line like “to taste”, leave every
+          amount empty and pick an Amount placeholder.
         </p>
       </fieldset>
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="block">
-          Item
-          <input className={inputClass} {...field('item')} />
+          Item (required)
+          <input className={inputClass} required {...field('item')} />
         </label>
         <label className="block">
-          Item, more than one
+          Item, more than one (optional: the Item if empty)
           <input className={inputClass} {...field('item_plural')} />
         </label>
         <label className="block">
-          Brand
+          Brand (optional)
           <input className={inputClass} {...field('brand')} />
         </label>
-        <label className="block">
-          Instead of an amount
-          <input className={inputClass} placeholder="to taste" {...field('no_measure_phrase')} />
-        </label>
+        <div className="space-y-2">
+          <label className="block">
+            Amount placeholder (optional)
+            <select
+              className={inputClass}
+              value={phraseChoice}
+              onChange={(e) => setPhraseChoice(e.target.value)}
+            >
+              <option value="">None</option>
+              {AMOUNT_PLACEHOLDERS.map((p) => (
+                <option key={p} value={p}>
+                  {p}
+                </option>
+              ))}
+              <option value={OTHER_PHRASE}>Other…</option>
+            </select>
+          </label>
+          {phraseChoice === OTHER_PHRASE && (
+            <input
+              aria-label="Your own amount placeholder"
+              className={inputClass}
+              placeholder="a handful"
+              value={otherPhrase}
+              onChange={(e) => setOtherPhrase(e.target.value)}
+            />
+          )}
+        </div>
         <label className="block sm:col-span-2">
-          Prep note
+          Prep note (optional)
           <input className={inputClass} {...field('prep_note')} />
         </label>
         <label className="block sm:col-span-2">
-          Substitution note
+          Substitution note (optional)
           <input className={inputClass} {...field('substitution_note')} />
         </label>
       </div>
       <LinkLegend text={placeholders} references={references} />
       <label className="flex items-center gap-2">
         <input type="checkbox" checked={optional} onChange={(e) => setOptional(e.target.checked)} />
-        Optional
+        The reader can leave this ingredient out
       </label>
       <div className="flex items-center gap-3">
         <button className={buttonClass} type="submit" disabled={busy}>

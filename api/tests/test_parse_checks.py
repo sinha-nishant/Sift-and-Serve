@@ -186,6 +186,25 @@ def test_an_oven_step_with_no_base_pan_must_be_fixed() -> None:
     assert oven.target == {"field": "base_pan"}
 
 
+def halwa_in_a_pot(name: str = "pot") -> dict[str, Any]:
+    recipe = copy.deepcopy(parsed("gajar-ka-halwa"))
+    recipe["equipment"] = [{"id": "e1", "name": name, "size": ""}]
+    recipe["base_pan"] = {"equipment_id": "e1", "added_words": ""}
+    return recipe
+
+
+@pytest.mark.parametrize("name", ["pot", "saucepan"])
+def test_a_saucepan_or_pot_can_be_the_base_pan_and_needs_no_size(name: str) -> None:
+    recipe = halwa_in_a_pot(name)
+    assert check_parse(recipe, "")["bad_base_pan"] == []
+    assert not [x for x in review_issues(recipe) if "has no size" in x.text]
+
+
+def test_processing_is_told_a_stovetop_recipe_cooks_in_a_saucepan_or_pot() -> None:
+    assert '"saucepan"' in SYSTEM_PROMPT and '"pot"' in SYSTEM_PROMPT
+    assert "pots, saucepans" not in SYSTEM_PROMPT
+
+
 # ---------- every parse check reaches the Issues panel (#75) ----------
 
 

@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from recipes_api.parse_prompt import EQUIPMENT_NAMES, PAN_SIZES
+from recipes_api.parse_prompt import COUNTED, EQUIPMENT_NAMES, PAN_SIZES, POTS
 
 ParsedRecipe = dict[str, Any]
 
@@ -318,8 +318,13 @@ def _listed(item: dict[str, Any]) -> bool:
 
 def _is_pan(item: dict[str, Any]) -> bool:
     if "type" in item:
-        return item["type"] in ("shaped_pan", "counted")
-    return item["name"] in PAN_SIZES or item["name"] == "muffin tin"
+        return item["type"] in ("shaped_pan", "counted", "pot")
+    return item["name"] in PAN_SIZES or item["name"] in (*COUNTED, *POTS)
+
+
+def _is_pot(item: dict[str, Any]) -> bool:
+    """A saucepan or pot: a stovetop Base pan, which needs no size."""
+    return item["type"] == "pot" if "type" in item else item["name"] in POTS
 
 
 def pasted_source(recipe: ParsedRecipe) -> str:
@@ -514,7 +519,7 @@ def review_issues(recipe: ParsedRecipe, checks: dict[str, list[str]] | None = No
         must.append(Issue("must_fix", "Missing yield", {"field": "yield"}))
     base_id = recipe["base_pan"]["equipment_id"]
     pan = equipment.get(base_id)
-    if pan is not None and not pan["size"]:
+    if pan is not None and not pan["size"] and not _is_pot(pan):
         text = f"The Base pan ({pan['name']}) has no size"
         must.append(Issue("must_fix", text, {"field": "equipment", "id": pan["id"]}))
     oven = [where for where, text in step_texts(recipe) if OVEN.search(PLACEHOLDER.sub(" ", text))]

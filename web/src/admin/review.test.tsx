@@ -76,16 +76,40 @@ async function openDraft() {
 
 const section = (name: string) => within(screen.getByRole('region', { name }))
 
+// The basics show as they are until the Author opens them with Edit.
+function editBasics() {
+  const basics = section('Basics')
+  fireEvent.click(basics.getByRole('button', { name: 'Edit basics' }))
+  return basics
+}
+
 // ---------- Basics ----------
+
+test('the basics show as they are until Edit, and Cancel keeps them', async () => {
+  await openDraft()
+  const basics = section('Basics')
+  expect(basics.queryByLabelText('Title')).not.toBeInTheDocument()
+  expect(basics.getByText('Pão de Queijo')).toBeInTheDocument()
+  expect(basics.getByText('Breads (new, joins the list at Publish)')).toBeInTheDocument()
+
+  editBasics()
+  fireEvent.change(basics.getByLabelText('Title'), { target: { value: 'Cheese Bread' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Cancel' }))
+  expect(basics.queryByLabelText('Title')).not.toBeInTheDocument()
+  editBasics()
+  expect(basics.getByLabelText('Title')).toHaveValue('Pão de Queijo')
+  expect(edits).toEqual([])
+})
 
 test('the basics are saved: title, yield, headnote, category and slug', async () => {
   await openDraft()
-  const basics = section('Basics')
+  const basics = editBasics()
 
   fireEvent.change(basics.getByLabelText('Title'), { target: { value: 'Cheese Bread' } })
   fireEvent.change(basics.getByLabelText('How many'), { target: { value: '24' } })
   fireEvent.change(basics.getByLabelText('Unit, one'), { target: { value: 'roll' } })
-  fireEvent.change(basics.getByLabelText('Unit, more than one'), { target: { value: 'rolls' } })
+  // There is no plural to type: it is worked out from the unit.
+  expect(basics.queryByLabelText('Unit, more than one')).not.toBeInTheDocument()
   fireEvent.change(basics.getByLabelText(/Headnote/), { target: { value: 'From São Paulo.' } })
   fireEvent.change(basics.getByLabelText('Category'), { target: { value: '__new' } })
   fireEvent.change(basics.getByLabelText('New category name'), { target: { value: 'Snacks' } })
@@ -101,17 +125,28 @@ test('the basics are saved: title, yield, headnote, category and slug', async ()
     category: { new: 'Snacks' },
     slug: 'cheese-bread',
   })
+  // A saved edit closes the form.
+  await waitFor(() => expect(basics.queryByLabelText('Title')).not.toBeInTheDocument())
+
+  editBasics()
+  fireEvent.change(basics.getByLabelText('How many'), { target: { value: '6' } })
+  fireEvent.change(basics.getByLabelText('Unit, one'), { target: { value: 'pastry' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+  await waitFor(() => expect(edits).toHaveLength(2))
+  expect(edits[1].yield).toEqual({ quantity: 6, unit: 'pastry', unit_plural: 'pastries', kind: 'pieces' })
 })
 
 test('a category is picked from the list, and the proposed one is kept as it is', async () => {
   await openDraft()
-  const basics = section('Basics')
+  const basics = editBasics()
   expect(basics.getByLabelText('Category')).toHaveDisplayValue('Breads (new, joins the list at Publish)')
 
   fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
   await waitFor(() => expect(edits).toHaveLength(1))
   expect(edits[0].category).toEqual({ new: 'Breads' })
 
+  await waitFor(() => expect(basics.queryByLabelText('Category')).not.toBeInTheDocument())
+  editBasics()
   fireEvent.change(basics.getByLabelText('Category'), { target: { value: 'id:2' } })
   fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
   await waitFor(() => expect(edits).toHaveLength(2))
@@ -126,7 +161,7 @@ test('a slug clash suggests a free one', async () => {
       { status: 409 },
     )
   await openDraft()
-  const basics = section('Basics')
+  const basics = editBasics()
   fireEvent.change(basics.getByLabelText(/Slug/), { target: { value: 'brownies' } })
   fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
 
@@ -164,6 +199,7 @@ test('linked equipment and the Base pan cannot be removed, and say why', async (
 test('the Base pan can be switched to No pan', async () => {
   await openDraft()
   const equipment = section('Equipment')
+  expect(within(equipment.getByLabelText('Base pan')).getByRole('option', { name: 'No pan' })).toBeInTheDocument()
   fireEvent.change(equipment.getByLabelText('Base pan'), { target: { value: 'none' } })
   await waitFor(() => expect(edits).toEqual([{ op: 'base_pan', id: 'none' }]))
 })
@@ -230,7 +266,7 @@ test('a looked-up value shows its source, and an ingredient line is edited', asy
   // In the form, the looked-up value is marked until the Author changes it.
   expect(form.getByText('looked up: King Arthur weight chart')).toBeInTheDocument()
   fireEvent.change(form.getByLabelText('Weight (g), amount'), { target: { value: '250' } })
-  fireEvent.change(form.getByLabelText('Prep note'), { target: { value: 'sifted' } })
+  fireEvent.change(form.getByLabelText('Prep note (optional)'), { target: { value: 'sifted' } })
   fireEvent.click(form.getByRole('button', { name: 'Save ingredient' }))
 
   await waitFor(() => expect(edits).toHaveLength(1))
@@ -253,6 +289,50 @@ test('a looked-up value shows its source, and an ingredient line is edited', asy
   await waitFor(() =>
     expect(screen.queryByRole('form', { name: 'Edit Tapioca flour' })).not.toBeInTheDocument(),
   )
+})
+
+test('the ingredient form says which fields are required, and the amount placeholder is a list', async () => {
+  await openDraft()
+  fireEvent.click(section('Ingredients').getByRole('button', { name: 'Edit Tapioca flour' }))
+  const form = within(screen.getByRole('form', { name: 'Edit Tapioca flour' }))
+  expect(form.getByLabelText('Item (required)')).toBeRequired()
+  for (const label of ['Brand', 'Prep note', 'Substitution note', 'Amount placeholder']) {
+    expect(form.getByLabelText(`${label} (optional)`)).not.toBeRequired()
+  }
+  expect(form.queryByLabelText('Instead of an amount')).not.toBeInTheDocument()
+
+  const placeholder = form.getByLabelText('Amount placeholder (optional)')
+  const options = within(placeholder)
+    .getAllByRole('option')
+    .map((o) => o.textContent)
+  expect(options).toEqual([
+    'None',
+    'to taste',
+    'as needed',
+    'for dusting',
+    'for greasing',
+    'for garnish',
+    'for serving',
+    'a pinch',
+    'a dash',
+    'Other…',
+  ])
+  // Taking the amounts away for a line like "to taste".
+  for (const label of ['Weight (g), amount', 'Volume, amount']) {
+    fireEvent.change(form.getByLabelText(label), { target: { value: '' } })
+  }
+  fireEvent.change(placeholder, { target: { value: 'for dusting' } })
+  fireEvent.click(form.getByRole('button', { name: 'Save ingredient' }))
+  await waitFor(() => expect(edits).toHaveLength(1))
+  expect(edits[0]).toMatchObject({ no_measure_phrase: 'for dusting', measures: [], primary: 'none' })
+
+  fireEvent.click(section('Ingredients').getByRole('button', { name: 'Edit Tapioca flour' }))
+  const again = within(screen.getByRole('form', { name: 'Edit Tapioca flour' }))
+  fireEvent.change(again.getByLabelText('Amount placeholder (optional)'), { target: { value: '__other' } })
+  fireEvent.change(again.getByLabelText('Your own amount placeholder'), { target: { value: 'a handful' } })
+  fireEvent.click(again.getByRole('button', { name: 'Save ingredient' }))
+  await waitFor(() => expect(edits).toHaveLength(2))
+  expect(edits[1].no_measure_phrase).toBe('a handful')
 })
 
 // ---------- Hobbyist Steps ----------
@@ -321,11 +401,11 @@ test('a "new" category that is on the list already shows as that Category once s
       d.working_copy!.category = { name: 'Cookies', is_new: false }
     })
   await openDraft()
-  const basics = section('Basics')
+  const basics = editBasics()
   fireEvent.change(basics.getByLabelText('Category'), { target: { value: '__new' } })
   fireEvent.change(basics.getByLabelText('New category name'), { target: { value: 'cookies' } })
   fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
-  await waitFor(() => expect(basics.getByLabelText('Category')).toHaveDisplayValue('Cookies'))
+  await waitFor(() => expect(basics.getByText('Cookies')).toBeInTheDocument())
 })
 
 // ---------- one Working copy, many devices ----------
@@ -352,6 +432,7 @@ test('when two saves overlap, a late older answer does not replace the newer one
   await waitFor(() => expect(edits).toHaveLength(1))
   // The sieve's × is busy-disabled while the Equipment section saves, so the newer save comes
   // from another section: the basics.
+  editBasics()
   fireEvent.click(section('Basics').getByRole('button', { name: 'Save basics' }))
   await waitFor(() => expect(edits).toHaveLength(2))
   await waitFor(() => expect(equipment.queryByRole('button', { name: 'Remove sieve' })).not.toBeInTheDocument())
@@ -365,6 +446,7 @@ test('when two saves overlap, a late older answer does not replace the newer one
 test('a save from another device shows "Changed on another device — reload"', async () => {
   await openDraft()
   // The page's own save moves the version without the warning.
+  editBasics()
   fireEvent.click(section('Basics').getByRole('button', { name: 'Save basics' }))
   await waitFor(() => expect(edits).toHaveLength(1))
   await new Promise((resolve) => setTimeout(resolve, 80))
@@ -380,5 +462,5 @@ test('a save from another device shows "Changed on another device — reload"', 
   fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
   expect(await screen.findByRole('heading', { name: 'Pão de Queijo (phone)' })).toBeInTheDocument()
   expect(screen.queryByText('Changed on another device — reload')).not.toBeInTheDocument()
-  expect(section('Basics').getByLabelText('Title')).toHaveValue('Pão de Queijo (phone)')
+  expect(section('Basics').getByText('Pão de Queijo (phone)')).toBeInTheDocument()
 })

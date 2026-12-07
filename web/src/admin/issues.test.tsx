@@ -117,11 +117,12 @@ test('each item takes the Author to the field or Step it concerns', async () => 
   await openDraft()
   const panel = section('Issues')
 
+  // The basics are in view mode: the item opens them and goes to the field.
   fireEvent.click(panel.getByRole('button', { name: 'Missing yield' }))
-  expect(section('Basics').getByLabelText('How many')).toHaveFocus()
+  await waitFor(() => expect(section('Basics').getByLabelText('How many')).toHaveFocus())
 
   fireEvent.click(panel.getByRole('button', { name: 'New Category proposed: Breads' }))
-  expect(section('Basics').getByLabelText('Category')).toHaveFocus()
+  await waitFor(() => expect(section('Basics').getByLabelText('Category')).toHaveFocus())
 
   fireEvent.click(panel.getByRole('button', { name: 'Moved from the ingredient list to step 2: “sifted”' }))
   expect(document.activeElement).toHaveAttribute('id', 'step-2')

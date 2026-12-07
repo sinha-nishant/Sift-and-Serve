@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from recipes_api.parse_checks import OVEN, PLACEHOLDER, ParsedRecipe
-from recipes_api.parse_prompt import COUNTED, PAN_SIZES
+from recipes_api.parse_prompt import COUNTED, PAN_SIZES, POTS
 
 # Volumes are worked in teaspoons.
 TSP = {"tsp": 1.0, "tbsp": 3.0, "cup": 48.0}
@@ -119,8 +119,8 @@ NO_SIZE = "The Base pan has no size"
 
 @dataclass(frozen=True)
 class BasePan:
-    """A Recipe's Base pan: an Equipment item's name, its size, and its type (`shaped_pan` or
-    `counted`)."""
+    """A Recipe's Base pan: an Equipment item's name, its size, and its type (`shaped_pan`,
+    `counted`, or `pot` for a saucepan or pot on the stove)."""
 
     name: str
     size: str
@@ -167,6 +167,10 @@ def pan_at_scale(base: BasePan | None, factor: float) -> PanScale:
     if factor == 1:
         return PanScale(available=True, pan=same)
     two = Pan(base.name, base.size, count=2)
+
+    # A saucepan or pot: the same one at every scale, sized or not.
+    if base.type == "pot":
+        return PanScale(available=True, pan=same)
 
     if base.type == "counted":
         if factor > 1:
@@ -300,6 +304,8 @@ def _equipment_type(item: dict[str, Any]) -> str:
         return str(item["type"])
     if item["name"] in COUNTED:
         return "counted"
+    if item["name"] in POTS:
+        return "pot"
     return "shaped_pan" if item["name"] in PAN_SIZES else "other"
 
 

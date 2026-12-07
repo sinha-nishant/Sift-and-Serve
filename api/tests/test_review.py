@@ -235,6 +235,20 @@ def test_the_base_pan_can_be_switched_to_no_pan_but_not_removed(client: TestClie
     edit(client, recipe_id, {"op": "base_pan", "id": sieve["id"]}, status=422)
 
 
+def test_a_saucepan_or_pot_can_be_the_base_pan(conn: Conn, client: TestClient, recipe_id: int) -> None:
+    [(pot_id, pot_type)] = conn.execute("select id, type::text from equipment where name = 'pot'").fetchall()
+    assert pot_type == "pot"
+    added = edit(client, recipe_id, {"op": "add_equipment", "equipment_id": pot_id})
+    pot = equipment(added, "pot")
+    stove = edit(client, recipe_id, {"op": "base_pan", "id": pot["id"]})
+    assert equipment(stove, "pot")["is_base_pan"]
+    # A pot needs no size.
+    assert not [x for x in issue_texts(stove["working_copy"]["issues"]["must_fix"]) if "has no size" in x]
+
+    saucepan = edit(client, recipe_id, {"op": "add_equipment", "new": {"name": f"test sauté pan {recipe_id}", "type": "pot"}})
+    assert equipment(saucepan, f"test sauté pan {recipe_id}")["type"] == "pot"
+
+
 # ---------- Ingredients ----------
 
 

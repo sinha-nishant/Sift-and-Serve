@@ -3,7 +3,8 @@
 Beginner is v4: the v3 prompt from the Beginner eval, run `v3-36af42` (spec §4.3;
 `planning/prototypes/beginner-models/` on the `prototypes` branch), with the Author's v4 changes:
 measuring tips and ways to manage without a small tool are welcome, and a rise the Author gives as
-an amount ("doubled") may get a cue in visible height. It is the system
+an amount ("doubled") may get a cue in visible height; and (both levels) the reader is never told to
+touch a hot pan or pot. It is the system
 prompt (`BEGINNER_SYSTEM`) and the rules (`BEGINNER_RULES`). It is two calls on Opus: a research
 call with OpenRouter's web search tool on common mistakes (`RESEARCH_SYSTEM`, Messages, strict JSON;
 its first line, telling Opus to search before answering, was added in #78 because the tool can't
@@ -74,7 +75,7 @@ RESEARCH_SYSTEM = """You prepare notes for rewriting a baking recipe for a true 
 Always use the web search tool before you answer, and take every point from the pages it returns: never answer from memory. Search the web (prefer King Arthur Baking, Serious Eats, America's Test Kitchen, BBC Good Food, Sally's Baking Addiction, and reputable recipe-specific sources).
 Find, for THIS item and its techniques:
 - the most common beginner mistakes and how to avoid them (e.g. overmixing, overwhipping, frosting before cooling, softening butter wrongly, a splitting ganache, overbaking);
-- doneness cues a beginner can SEE, FEEL or TIME without a thermometer;
+- doneness cues a beginner can SEE, SMELL, HEAR or TIME without a thermometer (never by touching anything hot);
 - short explanations of techniques the recipe uses.
 Return 6-12 concise points. Each must carry the URL and page title of the search result you got it from. Only include points relevant to this recipe."""
 
@@ -90,7 +91,8 @@ Hard rules:
 5. Never add an ingredient, an amount, an appliance, an oven temperature or a new baking action (chilling, freezing, resting, decorating). Never drop or weaken an instruction, warning or target from the original. You MAY add explanations, doneness cues, warnings, measuring tips and ways to manage without a small tool.
 6. If a cue or warning needs a NEW time or size (e.g. "rest about 5 minutes", "roll to about ¼ inch"), declare it in new_refs with id n1, n2, … (kind "duration" in minutes, or "size" in inches, min/max, unit "min" or "inch") and write {n1} in the text. No new temperatures.
 7. sources: the research-note URLs you actually drew on (copy url and title exactly). Empty if none.
-8. Output only the JSON."""
+8. Never tell the reader to touch a hot pan, pot, tray, bowl or rack, or the hot food in it, with bare hands (not even to test it): say to use oven mitts or a towel, and judge by sight, smell, sound or time.
+9. Output only the JSON."""
 
 BEGINNER_RULES = """Rewrite for a BEGINNER: someone who bakes about once a year, has never made this item, and owns no food thermometer.
 
@@ -106,7 +108,7 @@ NAME AND EXPLAIN EVERY TECHNIQUE
 
 DONENESS CUES
 - Wherever the original's cue is missing or vague, add what to SEE, SMELL, HEAR or TIME ("glossy and smooth", "edges set, centre still soft", "springs back when pressed").
-- Never tell the reader to touch the food to their skin (wrist, lip, finger) or taste it to judge temperature. Feeling the outside of a bowl or pan is fine.
+- Never tell the reader to touch the food to their skin (wrist, lip, finger) or taste it to judge temperature, or to feel a pan, pot or bowl that has been on the heat or in the oven.
 - If the original gives a thermometer reading, keep its placeholder and add a cue to use without one.
 - Where the original gives a rise as an amount ("doubled"), keep it, and you may add how it looks: how much taller it stands in its bowl or pan, or that it looks puffy and holds a dent when poked.
 
@@ -148,7 +150,8 @@ Hard rules:
 3. Use the placeholder where the rendered words go: "add the {r3}", not "add the sugar {r3}".
 4. You may split, merge, nest (one level of substeps) and lightly reorder, but the baking process must stay the same.
 5. Never add an ingredient, an amount, a tool or piece of equipment, an oven temperature or a new baking action (chilling, freezing, resting, decorating). Never drop or weaken an instruction, warning or target from the original.
-6. Output only the JSON."""
+6. Never tell the reader to touch a hot pan, pot, tray, bowl or rack, or the hot food in it, with bare hands (not even to test it): say to use oven mitts or a towel, and judge by sight, smell, sound or time.
+7. Output only the JSON."""
 
 EXPERT_RULES = """Rewrite for an EXPERT: an experienced baker who wants the recipe-specific facts, fast.
 

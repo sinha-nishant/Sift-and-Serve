@@ -27,6 +27,8 @@ PAN_SIZES: dict[str, list[str]] = {
     "springform pan": [],
 }
 COUNTED = ["muffin tin"]
+# Stovetop Base pans: the same one at every scale, with no size needed.
+POTS = ["saucepan", "pot"]
 TOOLS = [
     "food scale",
     "stand mixer",
@@ -39,7 +41,7 @@ TOOLS = [
     "rolling pin",
     "pastry brush",
 ]
-EQUIPMENT_NAMES = [*PAN_SIZES, *COUNTED, *TOOLS]
+EQUIPMENT_NAMES = [*PAN_SIZES, *COUNTED, *POTS, *TOOLS]
 
 REFERENCE_KINDS = [
     "ingredient",
@@ -189,14 +191,15 @@ ACTIONS WRITTEN IN THE INGREDIENT LIST
 
 EQUIPMENT — the predefined list only (use these exact names; size in "size", "" when the text gives none)
 - Pans: {_PANS}, "muffin tin" (size in cups, e.g. "12 cups").
+- Stovetop: "saucepan" (a saucepan or small pan the Recipe cooks in on the stove), "pot" (a pot, Dutch oven, kadai or wok it cooks in). Size only if the Author gives one ("3 quart"), else "".
 - A cookie sheet, baking sheet, baking tray, sheet pan, or a "baking pan" used to toast or bake small pieces IS the "half sheet pan", size "13x18".
 - Tools: {_TOOLS}. A spice grinder, or the word "pulse", means the "food processor". An "electric hand mixer" is the "hand mixer".
-- NOT Equipment (plain words in Steps, never References, never in missing): a dough hook (part of the stand mixer), knives, bowls, pots, saucepans, a pan used on the stove, whisks, spatulas, scoops, plastic wrap, towels, serving trays, the oven, the stove.
+- NOT Equipment (plain words in Steps, never References, never in missing): a dough hook (part of the stand mixer), knives, bowls, a pan used only for a side job on the stove (toasting nuts, melting butter) when another pan or pot holds the Recipe, whisks, spatulas, scoops, plastic wrap, towels, serving trays, the oven, the stove.
 - Any other tool that matters (kitchen torch, piping bag, bench scraper): plain words in the Step AND add "equipment not in list: <tool>" to missing.
 - List each item once and reuse its id.
 
 BASE PAN
-- base_pan.equipment_id = id of the pan the Recipe bakes in (a shaped pan or a muffin tin), or "none" when nothing bakes in a pan (frosting, ganache, sauce). A pan used only for toasting nuts is not the Base pan when another pan holds the bake.
+- base_pan.equipment_id = id of the pan the Recipe bakes in (a shaped pan or a muffin tin). When nothing bakes, the "saucepan" or "pot" the Recipe cooks in on the stove (a halwa, a curd, a caramel, a custard). "none" only when nothing is baked or cooked in a pan or pot (frosting, ganache made in a bowl, a no-bake mix). A pan used only for toasting nuts is not the Base pan when another pan or pot holds the Recipe.
 - A pan named for the bake without a size ("Line pan with parchment paper", "the pan"): that IS a named pan, not a proposal. Pick its most likely type, keep size "" (never guess a size), added_words "".
 - If a Step puts anything in the oven and the text names no pan at all: propose one and add it to equipment. Cookies, balls and other shaped pieces → "half sheet pan" "13x18". Then add an equipment Reference to it in the FIRST Step that puts anything in the oven, with as few words as possible ("Bake for {{r9}}" → "Bake on the {{r12}} for {{r9}}"), and set added_words = exactly the words you added, placeholder included ("on the {{r12}}").
 - Otherwise added_words "".

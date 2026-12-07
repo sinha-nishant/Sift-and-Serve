@@ -240,6 +240,15 @@ def test_a_standard_pan_with_no_size_cant_be_scaled() -> None:
     assert result.reason == "The Base pan has no size"
 
 
+@pytest.mark.parametrize("base", [BasePan("saucepan", "", "pot"), BasePan("pot", "4 quart", "pot")])
+def test_a_stovetop_base_pan_is_the_same_pot_at_every_scale(base: BasePan) -> None:
+    # A saucepan or pot needs no size, and halving or doubling cooks in the same one.
+    for factor in (0.5, 1, 2):
+        result = pan_at_scale(base, factor)
+        assert result.available and not result.changed
+        assert result.pan == Pan(base.name, base.size)
+
+
 def test_with_no_pan_the_pan_part_is_skipped() -> None:
     for factor in (0.5, 1, 2):
         result = pan_at_scale(None, factor)

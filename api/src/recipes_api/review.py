@@ -26,8 +26,8 @@ from recipes_api.working_copy import RESERVED_SLUGS, Conn, _one, free_slug, load
 
 SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 YIELD_KINDS = ("pieces", "servings", "amount", "whole_items")
-EQUIPMENT_TYPES = ("shaped_pan", "counted", "other")
-PAN_TYPES = ("shaped_pan", "counted")
+EQUIPMENT_TYPES = ("shaped_pan", "counted", "pot", "other")
+PAN_TYPES = ("shaped_pan", "counted", "pot")
 MEASURE_KINDS = ("weight", "volume", "count")
 VOLUME_UNITS = ("tsp", "tbsp", "cup")
 VALUE_UNITS = {"temperature": "F", "duration": "min", "size": "inch"}
@@ -285,7 +285,7 @@ def _add_equipment(conn: Conn, content_id: int, edit: dict[str, Any]) -> None:
         type_ = new.get("type")
         size = _text(new.get("size", ""), "The size").strip()
         if type_ not in EQUIPMENT_TYPES:
-            raise _invalid("Pick whether the new item is a pan, a counted item or another tool.")
+            raise _invalid("Pick whether the new item is a pan, a counted item, a pot or another tool.")
         if type_ == "shaped_pan" and not size:
             raise _invalid("A new pan needs its size.")
         row = conn.execute(

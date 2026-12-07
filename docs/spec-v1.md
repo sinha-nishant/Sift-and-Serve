@@ -67,7 +67,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
 - **Equipment:**
   - The predefined list: the Standard pans, plus muffin tin, cookie sheet, bundt, tube, springform, food scale, stand mixer, hand mixer, food processor (covers a spice grinder), food thermometer, sieve, cooling rack, parchment paper, rolling pin and pastry brush. A dough hook (part of the stand mixer) and knives stay plain words. The Author can add new items to the list.
   - Each item has a type: shaped pan, count-based or other.
-  - A Recipe's items carry an optional size. A Recipe names one **Base pan** (a shaped pan, or a counted pan like a muffin tin, sized in cups) with a size, or is marked **No pan** (frosting, ganache, sauces).
+  - A Recipe's items carry an optional size. A Recipe names one **Base pan** (a shaped pan, or a counted pan like a muffin tin, sized in cups) with a size; or, for a Recipe cooked on the stove (a halwa, a curd, a caramel), the **saucepan** or **pot** it cooks in, which needs no size; or is marked **No pan** (frosting, a no-bake mix).
   - A shaped pan the Author adds is its own one-size family for Scaling (§5).
   - Bowls, pots and whisks are plain words in steps, never references.
 - **Ingredient groups:** ordered. A simple Recipe has one unnamed group. Groups have no steps of their own.
@@ -169,6 +169,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
     - Loaf: 9×5.
   - A pan the Author added to the Equipment list is its own family of one size: 2× uses two of it with no warning, and ½× is unavailable ("No smaller pan of this kind") unless the Author overrides it.
   - **Counted Base pan** (muffin tin): 2× uses two tins; ½× uses half the cups ("6 cups of a 12-cup tin"). No untested-scale warning.
+  - **Saucepan or pot Base pan:** the same one at every scale, with no size needed and no untested-scale warning.
   - **No pan:** the pan part of Scaling is skipped; amounts and yield still scale, and there's no untested-scale warning.
   - Pick the same-family pan within ±10% of factor × base area.
   - At 2× with no single-pan match: two of the original pan, with no warning. Equipment References then read in the plural ("the two 9×13 pans"), and the Method opens with a note generated from the scale, not by AI: "Divide the batter evenly between the two pans." The same applies to two half sheets or two muffin tins.
@@ -213,7 +214,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 **Issues panel:**
 - **Must fix**, which blocks Publish:
   - missing yield;
-  - a Base pan without a size (unless the Recipe is marked No pan);
+  - a Base pan without a size (unless it is a saucepan or pot, or the Recipe is marked No pan);
   - a step that puts anything in the oven while no Base pan is named;
   - an ingredient listed but never used in a step: "Peaches are listed but no step uses them", with "Remove from list" and "Edit steps". A line only partly used (leftover butter) is fine and not flagged.
   - a parse check that would put a Recipe live that can't be rendered or scaled: bad ids, blank text, undefined placeholders, bad reference targets or values, repeated or bad measures, bad times, and a bad Base pan (one that isn't a pan, or isn't in the Recipe's Equipment).

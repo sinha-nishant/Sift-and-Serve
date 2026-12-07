@@ -46,7 +46,7 @@ A structured value embedded in Step text, rendered by the app rather than typed 
 Tools from a predefined list only: baking pans (the Standard pans, muffin tin, cookie sheet, bundt, tube, springform) and tools (food scale, stand mixer, hand mixer, food processor, food thermometer, sieve, cooling rack, parchment paper, rolling pin, pastry brush). Each has an optional size. Steps refer to Equipment by name; the size lives only in the list. When a scale uses two of an item, its References read in the plural ("the two 9×13 pans"). Everyday items (bowls, pots, saucepans, whisks) are not Equipment: they're plain words in Steps. The list grows only when the Author adds to it, choosing whether the new item is a pan, a counted item (like a muffin tin) or another tool.
 
 **Base pan**
-The pan a Recipe bakes in, with its size: a shaped pan, or a counted pan such as a muffin tin (sized in cups). Every Recipe that bakes in a pan names one; a Recipe with no pan (frosting, ganache, a sauce) is marked "No pan" and its pan is never scaled. A Recipe that puts anything in the oven must name its Base pan.
+The pan a Recipe bakes in, with its size: a shaped pan, or a counted pan such as a muffin tin (sized in cups). A Recipe cooked on the stove names the saucepan or pot it cooks in, which needs no size and is the same at every scale. A Recipe with no pan or pot (frosting, a no-bake mix) is marked "No pan" and its pan is never scaled. A Recipe that puts anything in the oven must name its Base pan.
 _Avoid_: "the pan" on its own when the Base pan is meant.
 
 **Headnote**
