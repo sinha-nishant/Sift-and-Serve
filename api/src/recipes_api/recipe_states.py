@@ -21,8 +21,13 @@ and nothing is ever deleted.
 Each function runs in the caller's transaction, with the Recipe's row locked.
 """
 
+import logging
 from typing import Any, Literal
 
+import psycopg
+from fastapi import HTTPException, Request
+
+from recipes_api.db import Database
 from recipes_api.pending import BUSY, copy_live_to_working_copy, has_working_copy
 from recipes_api.publish import stage_states
 from recipes_api.working_copy import Conn, fail_stuck_stages
@@ -42,6 +47,33 @@ REFUSED = {
     "unarchive": "Only an archived Recipe can be unarchived.",
 }
 HAS_PENDING_CHANGES = "This Recipe has pending changes"
+ARCHIVED = "This Recipe is archived. Unarchive it first."
+
+logger = logging.getLogger("uvicorn.error")
+
+
+def refuse_archived(request: Request) -> None:
+    """A router dependency (#81): every request that would change a Recipe (any method but GET
+    or HEAD on a path with `recipe_id`) is refused with 409 while the Recipe is archived, so a
+    new route can't forget it. The state moves (Unarchive among them) are on their own router,
+    which doesn't use this. A missing Recipe is left to the route (404).
+
+    The check runs before the route's own transaction; an edit racing an Archive can still land.
+    Archive keeps everything and Unarchive returns to draft, so nothing is lost if it does."""
+    raw = request.path_params.get("recipe_id")
+    if request.method in ("GET", "HEAD") or raw is None or not str(raw).isdigit():
+        return
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            row = conn.execute("select state::text from recipes where id = %s", (int(raw),)).fetchone()
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s state unreadable: %s", raw, type(exc).__name__)
+        raise HTTPException(
+            503, "Can't reach the database. Try again shortly.", headers={"Cache-Control": "no-store"}
+        ) from exc
+    if row is not None and row[0] == "archived":
+        raise HTTPException(409, ARCHIVED, headers={"Cache-Control": "no-store"})
 
 Choice = Literal["live", "changes"]
 

@@ -384,3 +384,52 @@ def test_a_republish_publish_changes_never_publishes_a_draft(conn: Conn) -> None
     with pytest.raises(PublishRefused):
         changes.request(recipe_id, republish=True)
     assert state_of(conn, recipe_id) == "draft"
+
+
+# ---------- an archived Recipe can't be changed (#81) ----------
+
+ARCHIVED_CHANGES: list[tuple[str, str, dict[str, Any]]] = [
+    ("post", "/stages/beginner/retry", {}),
+    ("post", "/revisions", {}),
+    ("post", "/revisions/beginner", {"json": {"instruction": ""}}),
+    ("put", "/revision-notes/1", {"json": {"text": "A note"}}),
+    ("delete", "/revision-notes/1", {}),
+    ("put", "/scales/half", {"json": {"oven_temperature": 350}}),
+    ("post", "/edits", {"json": {"op": "basics", "title": "Not while archived"}}),
+    ("post", "/publish", {}),
+    ("post", "/edit", {}),
+    ("post", "/discard", {}),
+    ("post", "/paste", {"json": {"text": "Brownies\n\n1 cup flour\n\nMix."}}),
+    ("post", "/milestones/1/restore", {"json": {"replace_pending": True}}),
+    ("put", "/photo", {"content": b"not really a photo", "headers": {"content-type": "image/jpeg"}}),
+]
+
+
+@pytest.mark.parametrize(("method", "path", "body"), ARCHIVED_CHANGES, ids=[p for _, p, _ in ARCHIVED_CHANGES])
+def test_an_archived_recipe_refuses_every_change(
+    conn: Conn, tmp_path: Path, method: str, path: str, body: dict[str, Any]
+) -> None:
+    client = client_with(conn, tmp_path)
+    recipe_id = draft(conn)
+    archive(conn, recipe_id)
+    before = load_parsed(conn, recipe_id)
+
+    response = client.request(method.upper(), admin(recipe_id, path), **body)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == "This Recipe is archived. Unarchive it first."
+    assert response.headers["cache-control"] == "no-store"
+    assert state_of(conn, recipe_id) == "archived"
+    assert load_parsed(conn, recipe_id) == before
+
+
+def test_an_archived_recipe_can_still_be_read_and_unarchived(conn: Conn, tmp_path: Path) -> None:
+    client = client_with(conn, tmp_path)
+    recipe_id = draft(conn)
+    archive(conn, recipe_id)
+
+    assert client.get(admin(recipe_id)).status_code == 200
+    assert client.post(admin(recipe_id, "/unarchive")).status_code == 200
+    edited = client.post(admin(recipe_id, "/edits"), json={"op": "basics", "title": "Back again"})
+    assert edited.status_code == 200
+    assert client.post(admin(999_999_999, "/edits"), json={"op": "basics", "title": "x"}).status_code == 404

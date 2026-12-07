@@ -28,6 +28,7 @@ from recipes_api.pending import (
 from recipes_api.processing import AINotConfigured, Processing
 from recipes_api.publish import PublishRefused
 from recipes_api.rate_limit import count_publishing_run, publishing_refused
+from recipes_api.recipe_states import refuse_archived
 from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
 from recipes_api.review import ReviewError, apply_edit
@@ -50,7 +51,8 @@ NO_STORE = {"Cache-Control": "no-store"}
 MAX_PASTE_CHARACTERS = 50_000
 PICK_A_PAN = "Pick a pan from the list."
 
-admin = APIRouter(dependencies=[Depends(require_author)])
+# The Author check first; then no change to an archived Recipe (#81).
+admin = APIRouter(dependencies=[Depends(require_author), Depends(refuse_archived)])
 
 
 @admin.get("/me")

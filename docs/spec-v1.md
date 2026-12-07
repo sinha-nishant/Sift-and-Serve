@@ -260,7 +260,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - If a rewrite still fails its checks after the retry, **nothing goes live**: the Recipe shows "Needs attention", and Readers keep the previous live Recipe until the Author rewrites again and publishes.
 - **Scales:** recomputed after every edit. Overrides are kept, and flagged on the Scales step when the base value they override changed.
 - **Unpublish:** sets `state` to `unpublished`. Everything is kept, and one click republishes what was last live, saving no Milestone; the Recipe keeps its `first_published_at` place in "newest first". If it has pending changes, Republish says "This Recipe has pending changes" and asks whether to publish them or the last live version. **No delete in the app.**
-- **Archive:** from draft or unpublished (a published Recipe is unpublished first). Archived Recipes are hidden from the Admin recipe list behind an "Archived" filter, and kept whole.
+- **Archive:** from draft or unpublished (a published Recipe is unpublished first). Archived Recipes are hidden from the Admin recipe list behind an "Archived" filter, and kept whole. Nothing about an archived Recipe can be changed (the API answers 409 "This Recipe is archived. Unarchive it first.") until it is unarchived.
 - **Unarchive:** always returns the Recipe to draft, keeping its slug, Milestones, photos and `first_published_at`. Making it live again means Review and Publish.
 - **Milestones:**
   - Every Publish that changed the Recipe saves one.

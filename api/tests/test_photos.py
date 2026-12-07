@@ -49,6 +49,7 @@ from recipes_api.photos import (
     storage_report,
 )
 from recipes_api.processing import Processing
+from recipes_api.recipe_states import refuse_archived
 from recipes_api.revisions import Revisions
 
 register_heif_opener()
@@ -280,6 +281,8 @@ def test_only_the_author_signed_in_with_totp_uploads(tmp_path: Path, token: str 
 def test_an_upload_over_20_mb_is_refused_before_its_body_is_read(tmp_path: Path) -> None:
     app = create_app(web_dist=tmp_path, database=NO_DATABASE, photo_store=FakeStore())
     app.dependency_overrides[require_author] = lambda: Author(AUTHOR, None)
+    # No database here: the archived check (#81) is tested in test_recipe_states.py.
+    app.dependency_overrides[refuse_archived] = lambda: None
     sent: list[dict[str, Any]] = []
     read = []
 
@@ -314,6 +317,8 @@ def test_an_upload_over_20_mb_is_refused_before_its_body_is_read(tmp_path: Path)
 def test_an_upload_without_its_size_is_refused(tmp_path: Path) -> None:
     app = create_app(web_dist=tmp_path, database=NO_DATABASE, photo_store=FakeStore())
     app.dependency_overrides[require_author] = lambda: Author(AUTHOR, None)
+    # No database here: the archived check (#81) is tested in test_recipe_states.py.
+    app.dependency_overrides[refuse_archived] = lambda: None
     chunks = iter([photo()])
 
     response = TestClient(app).put("/recipes/api/admin/recipes/1/photo", content=chunks)

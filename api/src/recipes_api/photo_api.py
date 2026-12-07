@@ -38,6 +38,7 @@ from recipes_api.photos import (
     storage_used,
     working_copy_photo,
 )
+from recipes_api.recipe_states import refuse_archived
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -45,7 +46,8 @@ NO_STORE = {"Cache-Control": "no-store"}
 NO_SUCH_RECIPE = "No such recipe."
 NOT_EDITABLE = "This Recipe has no changes in progress to add a photo to."
 
-photo_admin = APIRouter(dependencies=[Depends(require_author)])
+# The Author check first; then no new photo on an archived Recipe (#81).
+photo_admin = APIRouter(dependencies=[Depends(require_author), Depends(refuse_archived)])
 
 
 def _answer(detail: str, status: int) -> JSONResponse:
