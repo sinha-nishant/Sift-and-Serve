@@ -44,10 +44,66 @@ export type WorkingCopy = {
   issues: { must_fix: string[]; check: string[] }
 }
 
+export type PanChoice = { name: string; size: string; count: 1 | 2 }
+
+// What the Author set for one scale; null means not overridden.
+export type ScaleOverrides = {
+  pan: PanChoice | null
+  bake_time: { min: number; max: number } | null
+  oven_temperature: number | null
+}
+
+// One computed scale (½×, 1× or 2×), every number formatted by FastAPI.
+export type Scale = {
+  factor: number
+  label: string
+  available: boolean
+  reason: string
+  untested_warning: boolean
+  pan: string | null
+  opening_note: string
+  yield: string
+  bake_time: string
+  oven_temperature: string
+  groups: { name: string; lines: { item: string; amount: string; hint: string }[] }[]
+  // Null at 1×. `stale` names the overrides whose computed value changed since they were set.
+  overrides: (ScaleOverrides & { stale: ('pan' | 'bake_time' | 'oven_temperature')[] }) | null
+}
+
+export type Scales = {
+  scales: Scale[]
+  pan_options: { name: string; size: string }[]
+  no_pan: boolean
+}
+
 export type Draft = {
   recipe: { id: number; title: string; slug: string; state: string }
   processing: ProcessingStage | null
   working_copy: WorkingCopy | null
+  scales?: Scales | null
+}
+
+export const SCALE_PATH: Record<number, 'half' | 'double'> = { 0.5: 'half', 2: 'double' }
+
+// The Scales step: save the Author's overrides for ½× or 2×. FastAPI recomputes the scales and
+// answers with the whole draft.
+export async function saveOverrides(
+  supabase: SupabaseClient,
+  id: string,
+  factor: number,
+  overrides: ScaleOverrides,
+): Promise<Draft> {
+  const response = await adminFetch(
+    supabase,
+    `/recipes/${encodeURIComponent(id)}/scales/${SCALE_PATH[factor]}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(overrides),
+    },
+  )
+  if (!response.ok) throw new Error(await detail(response))
+  return (await response.json()) as Draft
 }
 
 // The draft page checks the Working copy this often while a stage runs (spec §6).

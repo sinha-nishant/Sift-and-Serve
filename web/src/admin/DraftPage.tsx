@@ -12,6 +12,7 @@ import {
   type Reference,
   type WorkingCopy,
 } from './drafts'
+import { ScalesStep } from './ScalesStep'
 import { errorMessage } from './signIn'
 import { AdminFrame, buttonClass, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
@@ -67,11 +68,11 @@ function useDraft(supabase: SupabaseClient, id: string) {
     }
   }, [supabase, id, round])
 
-  return { draft, error, setError, checkAgain: () => setRound((n) => n + 1) }
+  return { draft, error, setError, setDraft, checkAgain: () => setRound((n) => n + 1) }
 }
 
 function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
-  const { draft, error, setError, checkAgain } = useDraft(supabase, id)
+  const { draft, error, setError, setDraft, checkAgain } = useDraft(supabase, id)
   const [retrying, setRetrying] = useState(false)
 
   async function retry() {
@@ -94,6 +95,9 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
         <StageRow stage={draft.processing} retrying={retrying} onRetry={() => void retry()} />
       )}
       {draft.working_copy && <WorkingCopyView draft={draft.working_copy} />}
+      {draft.scales && (
+        <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={setDraft} />
+      )}
     </div>
   )
 }
