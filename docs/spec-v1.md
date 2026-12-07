@@ -124,7 +124,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - In reverse, weighed ingredients with no volume.
    - Never replaces a value the Author wrote.
    - Step 1, the bundled tables: King Arthur's weight chart and USDA FoodData Central's household measures (SR Legacy, public domain), both in the app. Haiku picks, by strict JSON, one row from the King Arthur chart and the USDA rows that share a word with the ingredient, or none. It prefers King Arthur, and takes USDA only when USDA's row is more specific for the same ingredient ("Milk, whole, 3.25% milkfat" for whole milk, where the chart has just "Milk"). It answers none when neither table lists the same ingredient. The source note names the table and the row, and a USDA row links its fdc.nal.usda.gov page.
-   - Step 2, only when neither table has it: Chat Completions with the Gateway's `vercel:parallel_search` (`mode: "fast"`), `tool_choice: "required"`, and strict JSON `{grams_per_cup, usda_entry, source_url, basis}`. The search prefers USDA FoodData Central's entry for the exact ingredient, and uses another source only when USDA has none (`usda_entry` empty). A USDA answer must link that entry's own fdc.nal.usda.gov page. Search is free until 2027-01-31, then about $0.005 per search.
+   - Step 2, only when neither table has it: Chat Completions with the Gateway's `vercel:parallel_search` (`mode: "fast"`), `tool_choice: "required"`, and strict JSON `{grams_per_cup, usda_entry, source_url, basis}`. The search prefers USDA FoodData Central's entry for the exact ingredient, and uses another source only when USDA has none (`usda_entry` empty). A USDA answer must link that entry's own fdc.nal.usda.gov page. Fast-mode search is free until 2027-01-31, then $0.005 per search; the model reading the results costs more, about $0.07 for one search (gochujang, #72), so a lookup that reaches the search is the expensive case.
    - Step 3, if search fails: the most similar King Arthur chart row (enum of row names). This never blocks publishing.
 3. **Revisions:**
    - Beginner and Expert are two independent calls, **in parallel**.
@@ -408,7 +408,7 @@ Everything is enforced in FastAPI:
 | Amazon ECR (last 10 images, about 130 MB each) | About $0.13 |
 | Systems Manager (Run Command about $0.002 per deploy, Session Manager about $0.05 per session) | Cents |
 | Supabase (free plan) | $0 |
-| AI Gateway: about $0.15–0.25 per publish (Beginner on Opus), plus about $0.002 per weight lookup; about 40 publishes or Beginner rewrites a month fit | Capped by the $10 budget |
+| AI Gateway: about $0.15–0.25 per publish (Beginner on Opus), plus about $0.002 per weight lookup from the tables and about $0.07 per one that needs the web search; about 40 publishes or Beginner rewrites a month fit | Capped by the $10 budget |
 | Gateway web search | Free until 2027-01-31, then about $0.005 per search |
 | Route 53 HTTPS health check (uptime) | About $1–2.75 |
 | CloudWatch Logs | Likely $0 (expected well under the free tier; unconfirmed) |
