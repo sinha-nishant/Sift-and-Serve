@@ -21,7 +21,59 @@ export type ProcessingStage = {
   estimate_seconds: number
 }
 
-export type Reference = { kind: string; label: string }
+export type Reference = {
+  kind: string
+  label: string
+  // What it links to ("i5", "g2", "e3"), or '' for a value; the share of an ingredient used.
+  target?: string
+  fraction?: number
+  min?: number
+  max?: number
+  convection?: number
+}
+
+export type Measure = {
+  kind: 'weight' | 'volume' | 'count'
+  min: number
+  max: number
+  unit: string
+  unit_plural: string
+  text: string
+  // Where a looked-up value came from (a page's URL, or null for water's arithmetic) and a
+  // line on it; both null when the Author wrote the value.
+  source: string | null
+  note?: string | null
+}
+
+export type Line = {
+  id: string
+  item: string
+  item_plural: string
+  brand: string
+  amount: string
+  prep_note: string
+  substitution_note: string
+  optional: boolean
+  no_measure_phrase: string
+  primary: string
+  measures: Measure[]
+  looked_up: LookedUp[]
+}
+
+export type EquipmentItem = {
+  id: string
+  name: string
+  size: string
+  type: string
+  // Proposed for the Equipment list; it joins the list at Publish.
+  new: boolean
+  is_base_pan: boolean
+  proposed: boolean
+  // Steps (any Expertise Level) and notes that link to it: while any do, it can't be removed.
+  linked_from: string[]
+}
+
+export type YieldValue = { quantity: number; unit: string; unit_plural: string; kind: string }
 
 // A weight or volume the Author didn't write: looked up after Processing, with its source (a
 // page's URL, or null for water's arithmetic) and a line on where it came from.
@@ -31,23 +83,13 @@ export type WorkingCopy = {
   title: string
   headnote: string
   yield: string
+  yield_value: YieldValue | null
   category: { name: string; is_new: boolean }
   times: { kind: string; text: string }[]
-  equipment: { name: string; size: string; type: string; is_base_pan: boolean; proposed: boolean }[]
+  equipment: EquipmentItem[]
   no_pan: boolean
-  groups: {
-    name: string
-    lines: {
-      item: string
-      brand: string
-      amount: string
-      prep_note: string
-      substitution_note: string
-      optional: boolean
-      looked_up: LookedUp[]
-    }[]
-  }[]
-  method: { text: string; substeps: string[] }[]
+  groups: { id: string; name: string; lines: Line[] }[]
+  method: { number: number; text: string; substeps: string[] }[]
   references: Record<string, Reference>
   issues: { must_fix: string[]; check: string[] }
 }
@@ -84,15 +126,6 @@ export type Scales = {
   no_pan: boolean
 }
 
-export type Draft = {
-  recipe: { id: number; title: string; slug: string; state: string }
-  processing: ProcessingStage | null
-  // Queued when Processing is done; null until then.
-  weight_lookups: ProcessingStage | null
-  working_copy: WorkingCopy | null
-  scales?: Scales | null
-}
-
 export const SCALE_PATH: Record<number, 'half' | 'double'> = { 0.5: 'half', 2: 'double' }
 
 // The Scales step: save the Author's overrides for ½× or 2×. FastAPI recomputes the scales and
@@ -116,8 +149,57 @@ export async function saveOverrides(
   return (await response.json()) as Draft
 }
 
-// The draft page checks the Working copy this often while a stage runs (spec §6).
+export type Lists = {
+  categories: { id: number; name: string }[]
+  equipment: { id: number; name: string; type: string; sizes: string[] }[]
+}
+
+export type Draft = {
+  recipe: { id: number; title: string; slug: string; state: string; slug_editable: boolean }
+  // The Working copy's last save; the 5 s check compares it to spot another device's save.
+  version: string | null
+  processing: ProcessingStage | null
+  // Queued when Processing is done; null until then.
+  weight_lookups: ProcessingStage | null
+  working_copy: WorkingCopy | null
+  lists: Lists | null
+  scales?: Scales | null
+}
+
+// The draft page checks the Working copy this often (spec §6): while a stage runs, and while
+// the Author reviews, to spot a save from another device.
 export const POLL_MS = 5000
+
+// One Review edit (api/src/recipes_api/review.py), answered with the saved draft.
+export type Edit = { op: string } & Record<string, unknown>
+
+export class EditRefused extends Error {
+  readonly suggestion?: string
+
+  constructor(message: string, suggestion?: string) {
+    super(message)
+    this.suggestion = suggestion
+  }
+}
+
+export async function saveEdit(supabase: SupabaseClient, id: string, edit: Edit): Promise<Draft> {
+  const response = await adminFetch(supabase, `/recipes/${encodeURIComponent(id)}/edits`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(edit),
+  })
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as {
+      detail?: unknown
+      suggestion?: unknown
+    }
+    throw new EditRefused(
+      typeof body.detail === 'string' ? body.detail : `HTTP ${response.status}`,
+      typeof body.suggestion === 'string' ? body.suggestion : undefined,
+    )
+  }
+  return (await response.json()) as Draft
+}
 
 export async function detail(response: Response): Promise<string> {
   const body = (await response.json().catch(() => ({}))) as { detail?: unknown }

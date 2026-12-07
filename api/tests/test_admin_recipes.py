@@ -74,7 +74,8 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
     draft = done["working_copy"]
     assert draft["title"] == "Pão de Queijo"
     assert [e["name"] for e in draft["equipment"] if e["is_base_pan"]] == ["half sheet pan"]
-    assert draft["groups"][0]["lines"][0] == {
+    flour = draft["groups"][0]["lines"][0]
+    assert {k: v for k, v in flour.items() if k in ("item", "brand", "amount", "prep_note", "substitution_note", "optional", "looked_up")} == {
         "item": "Tapioca flour",
         "brand": "",
         "amount": "260 g (2¼ cups)",
@@ -84,7 +85,8 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
         "looked_up": [],
     }
     assert draft["method"][0]["text"] == "Preheat oven to {r2}."
-    assert draft["references"]["r2"] == {"kind": "temperature", "label": "400°F (200°C)"}
+    assert draft["references"]["r2"]["kind"] == "temperature"
+    assert draft["references"]["r2"]["label"] == "400°F (200°C)"
     assert draft["times"] == [
         {"kind": "prep", "text": "15–20 minutes"},
         {"kind": "bake", "text": "15–18 minutes"},

@@ -478,7 +478,8 @@ def _rows(conn: Conn, sql: str, params: tuple[Any, ...]) -> list[dict[str, Any]]
 
 def load_parsed(conn: Conn, recipe_id: int) -> ParsedRecipe | None:
     """The Working copy in Processing's shape, or None if the Recipe has none. Equipment items
-    also carry their `type`, and the content its `pasted_text` and `unlisted_equipment`."""
+    also carry their `type` and whether they are `new` (proposed for the list during Review),
+    and the content its `pasted_text`."""
     contents = _rows(
         conn,
         "select c.*, cat.name as category_name from recipe_contents c"
@@ -493,8 +494,10 @@ def load_parsed(conn: Conn, recipe_id: int) -> ParsedRecipe | None:
 
     equipment = _rows(
         conn,
-        "select re.*, e.name, e.type::text as type from recipe_equipment re"
-        " join equipment e on e.id = re.equipment_id where re.content_id = %s order by position",
+        "select re.*, coalesce(e.name, re.proposed_name) as name,"
+        " coalesce(e.type, re.proposed_type)::text as type from recipe_equipment re"
+        " left join equipment e on e.id = re.equipment_id where re.content_id = %s"
+        " order by position",
         (cid,),
     )
     base = next((e for e in equipment if e["is_base_pan"]), None)
@@ -593,7 +596,13 @@ def load_parsed(conn: Conn, recipe_id: int) -> ParsedRecipe | None:
             for t in times
         ],
         "equipment": [
-            {"id": f"e{e['id']}", "name": e["name"], "size": e["size"], "type": e["type"]}
+            {
+                "id": f"e{e['id']}",
+                "name": e["name"],
+                "size": e["size"],
+                "type": e["type"],
+                "new": e["equipment_id"] is None,
+            }
             for e in equipment
         ],
         "base_pan": {

@@ -12,9 +12,16 @@ from fractions import Fraction
 from typing import Any
 
 from recipes_api.ai import BUDGET_REACHED, GATEWAY_BILLING_URL
-from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, lines_of, review_issues
+from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, lines_of, refs_by_id, review_issues
 from recipes_api.parse_prompt import PAN_SIZES
 from recipes_api.recipes import get_recipe
+from recipes_api.review import (
+    category_list,
+    content_row,
+    equipment_list,
+    linked_from,
+    live_checks,
+)
 from recipes_api.scales import load_overrides, load_scales, recompute_scales
 from recipes_api.scaling import Amount, Overrides, Pan, Scale, oven_refs
 from recipes_api.weight_lookups import needed_lookups
@@ -197,17 +204,44 @@ def lookup_issues(recipe: ParsedRecipe, lookups_state: str | None) -> list[str]:
     return items
 
 
+def check_items(checks: dict[str, list[str]]) -> list[str]:
+    """Failing parse checks as Check items: "Stray digits: step 3: Bake 20 minutes"."""
+    return [
+        f"{name.replace('_', ' ').capitalize()}: {found}"
+        for name, items in checks.items()
+        for found in items
+    ]
+
+
 def working_copy_view(
-    recipe: ParsedRecipe, failed_checks: list[str], lookups_state: str | None = None
+    recipe: ParsedRecipe,
+    checks: dict[str, list[str]],
+    linked: dict[str, list[str]] | None = None,
+    lookups_state: str | None = None,
 ) -> dict[str, Any]:
+    """The Working copy for Review. `checks` are the parse checks failing now
+    (`review.live_checks`), `linked` where each Equipment item is linked (`review.linked_from`),
+    `lookups_state` the weight lookups' stage state.
+    Ids ("e12", "i5", "g3", "r4") are what Review's edits name."""
     labels = reference_labels(recipe)
-    must_fix, check = review_issues(recipe, failed_checks)
+    must_fix, check = review_issues(recipe)
+    check += check_items(checks)
     check += lookup_issues(recipe, lookups_state)
     base = recipe["base_pan"]
+    y = recipe["yield"]
+    refs = refs_by_id(recipe)
     return {
         "title": recipe["title"],
         "headnote": recipe["headnote"],
-        "yield": yield_text(recipe["yield"]),
+        "yield": yield_text(y),
+        "yield_value": {
+            "quantity": y["quantity"],
+            "unit": y["unit"],
+            "unit_plural": y["unit_plural"],
+            "kind": y["kind"],
+        }
+        if y["quantity"]
+        else None,
         "category": recipe["category"],
         "times": [
             {"kind": t["kind"], "text": duration_text(t["min_minutes"], t["max_minutes"])}
@@ -215,35 +249,69 @@ def working_copy_view(
         ],
         "equipment": [
             {
+                "id": e["id"],
                 "name": e["name"],
                 "size": e["size"],
                 "type": e.get("type", ""),
+                "new": e.get("new", False),
                 "is_base_pan": e["id"] == base["equipment_id"],
                 "proposed": e["id"] == base["equipment_id"] and bool(base["added_words"]),
+                "linked_from": (linked or {}).get(e["id"], []),
             }
             for e in recipe["equipment"]
         ],
         "no_pan": base["equipment_id"] == "none",
         "groups": [
             {
+                "id": g["id"],
                 "name": g["name"],
                 "lines": [
                     {
+                        "id": line["id"],
                         "item": line["item"],
+                        "item_plural": line["item_plural"],
                         "brand": line["brand"],
                         "amount": line_amount(line),
                         "prep_note": line["prep_note"],
                         "substitution_note": line["substitution_note"],
                         "optional": line["optional"],
                         "looked_up": looked_up(line),
+                        "no_measure_phrase": line["no_measure_phrase"],
+                        "primary": line["primary"],
+                        "measures": [
+                            {
+                                "kind": m["kind"],
+                                "min": m["min"],
+                                "max": m["max"],
+                                "unit": m["unit"],
+                                "unit_plural": m["unit_plural"],
+                                "text": measure_text(m),
+                                "source": m.get("source"),
+                                "note": m.get("source_note"),
+                            }
+                            for m in line["measures"]
+                        ],
                     }
                     for line in g["lines"]
                 ],
             }
             for g in recipe["groups"]
         ],
-        "method": recipe["method"],
-        "references": labels,
+        "method": [
+            {"number": n, "text": s["text"], "substeps": s["substeps"]}
+            for n, s in enumerate(recipe["method"], 1)
+        ],
+        "references": {
+            ref_id: {
+                **label,
+                "target": refs[ref_id]["target"],
+                "fraction": refs[ref_id]["fraction"],
+                "min": refs[ref_id]["min"],
+                "max": refs[ref_id]["max"],
+                "convection": refs[ref_id]["convection"],
+            }
+            for ref_id, label in labels.items()
+        },
         "issues": {
             "must_fix": [render_text(x, labels) for x in must_fix],
             "check": [render_text(x, labels) for x in check],
@@ -431,18 +499,31 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
     lookups = by_name.get(WEIGHT_LOOKUPS)
     processed = stage is not None and stage.state == "done"
     parsed = load_parsed(conn, recipe_id) if processed else None
+    content = content_row(conn, recipe_id)
     return {
         "recipe": {
             "id": recipe.id,
             "title": recipe.title,
             "slug": recipe.slug,
             "state": recipe.state.value,
+            # Permanent from the first Publish (spec §3).
+            "slug_editable": recipe.first_published_at is None,
         },
+        # The Working copy's last save: the page's 5 s check compares it (spec §6).
+        "version": None if content is None else content[1],
         "processing": stage_view(stage, now, PROCESSING_ESTIMATE_SECONDS),
         "weight_lookups": stage_view(lookups, now, WEIGHT_LOOKUPS_ESTIMATE_SECONDS),
         "working_copy": None
-        if parsed is None or stage is None
-        else working_copy_view(parsed, stage.failed_checks, lookups.state if lookups else None),
+        if parsed is None or stage is None or content is None
+        else working_copy_view(
+            parsed,
+            live_checks(parsed),
+            linked_from(conn, content[0]),
+            lookups.state if lookups else None,
+        ),
+        "lists": None
+        if parsed is None
+        else {"categories": category_list(conn), "equipment": equipment_list(conn)},
         "scales": None
         if parsed is None or not has_content(parsed)
         else scales_view(conn, recipe_id, parsed),

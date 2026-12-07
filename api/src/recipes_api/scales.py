@@ -256,6 +256,9 @@ def _store(conn: Conn, content_id: int, recipe: ParsedRecipe, scale: Scale) -> N
                     pan.cups_used,
                 )
                 for item_id, pan in scale.equipment.items()
+                # An item proposed during Review (#44) isn't on the list until Publish, so it
+                # has no scale row yet.
+                if pan.name.lower() in equipment_ids
             ],
         )
 

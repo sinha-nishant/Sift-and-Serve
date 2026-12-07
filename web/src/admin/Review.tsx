@@ -1,0 +1,1206 @@
+import { useState, type ReactNode } from 'react'
+import {
+  EditRefused,
+  splitReferences,
+  type Draft,
+  type Edit,
+  type EquipmentItem,
+  type Line,
+  type Lists,
+  type LookedUp,
+  type Measure,
+  type Reference,
+  type WorkingCopy,
+} from './drafts'
+import { buttonClass, ErrorText, inputClass, linkButtonClass } from './ui'
+
+// Review (spec §6 "Review: what the Author can edit"): the processed draft, editable. Every
+// save is one small edit; FastAPI applies it, reruns the parse checks and answers with the
+// saved draft. The Author never types Beginner or Expert text.
+
+export type Save = (edit: Edit) => Promise<Draft>
+
+const smallButtonClass =
+  'rounded border border-stone-300 px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50'
+const PAN_TYPES = ['shaped_pan', 'counted']
+
+// References as coloured chips, one colour per kind.
+const CHIP_COLOURS: Record<string, string> = {
+  ingredient: 'bg-amber-100 text-amber-950',
+  group: 'bg-orange-100 text-orange-950',
+  equipment: 'bg-sky-100 text-sky-950',
+  temperature: 'bg-rose-100 text-rose-950',
+  duration: 'bg-violet-100 text-violet-950',
+  scaled_amount: 'bg-emerald-100 text-emerald-950',
+  fixed_amount: 'bg-stone-200 text-stone-900',
+  size: 'bg-teal-100 text-teal-950',
+}
+
+function kindName(kind: string) {
+  return kind.replace('_', ' ')
+}
+
+// Runs a save and keeps what FastAPI said if it refused.
+function useSaving(save: Save) {
+  const [error, setError] = useState('')
+  const [suggestion, setSuggestion] = useState<string>()
+  const [busy, setBusy] = useState(false)
+  // The saved draft, or undefined if the save was refused.
+  async function run(edit: Edit): Promise<Draft | undefined> {
+    setBusy(true)
+    setError('')
+    setSuggestion(undefined)
+    try {
+      return await save(edit)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+      if (err instanceof EditRefused) setSuggestion(err.suggestion)
+      return undefined
+    } finally {
+      setBusy(false)
+    }
+  }
+  return { run, error, suggestion, busy }
+}
+
+export function ReviewView({
+  draft,
+  save,
+  stale,
+  onReload,
+}: {
+  draft: Draft
+  save: Save
+  stale: boolean
+  onReload: () => void
+}) {
+  const copy = draft.working_copy
+  const lists = draft.lists
+  if (!copy || !lists) return null
+  return (
+    <article className="space-y-8">
+      {stale && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm"
+        >
+          <span>Changed on another device — reload</span>
+          <button type="button" className={smallButtonClass} onClick={onReload}>
+            Reload
+          </button>
+        </div>
+      )}
+      <header>
+        <h2 className="text-xl font-semibold">{copy.title}</h2>
+        <p className="text-sm text-stone-600">
+          {copy.category.name || 'No category yet'}
+          {copy.category.is_new && ' (new Category, proposed)'}
+          {' · '}
+          {copy.yield ? `Makes ${copy.yield}` : 'Yield missing'}
+          {copy.times.map((t) => ` · ${t.kind} ${t.text}`).join('')}
+        </p>
+      </header>
+      <Issues issues={copy.issues} />
+      <BasicsForm draft={draft} copy={copy} lists={lists} save={save} />
+      <EquipmentEditor copy={copy} lists={lists} save={save} />
+      <IngredientsEditor copy={copy} save={save} />
+      <StepsEditor copy={copy} save={save} />
+    </article>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title} className="space-y-3">
+      <h3 className="font-semibold">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+function Issues({ issues }: { issues: WorkingCopy['issues'] }) {
+  if (issues.must_fix.length === 0 && issues.check.length === 0) return null
+  return (
+    <section aria-label="Issues" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+      {issues.must_fix.length > 0 && (
+        <>
+          <h3 className="font-semibold text-red-700">Must fix</h3>
+          <ul className="list-disc pl-5">
+            {issues.must_fix.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {issues.check.length > 0 && (
+        <>
+          <h3 className="font-semibold text-amber-800">Check</h3>
+          <ul className="list-disc pl-5">
+            {issues.check.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
+// ---------- Basics ----------
+
+const YIELD_KINDS: [string, string][] = [
+  ['pieces', 'pieces'],
+  ['servings', 'servings'],
+  ['amount', 'an amount'],
+  ['whole_items', 'whole items'],
+]
+const NEW_CATEGORY = '__new'
+
+// The Category select's value for a saved draft: a listed id, the proposed one, or none.
+function categoryChoice(copy: WorkingCopy, lists: Lists): string {
+  const listed = lists.categories.find((c) => !copy.category.is_new && c.name === copy.category.name)
+  return listed ? `id:${listed.id}` : copy.category.is_new ? 'proposed' : ''
+}
+
+function BasicsForm({
+  draft,
+  copy,
+  lists,
+  save,
+}: {
+  draft: Draft
+  copy: WorkingCopy
+  lists: Lists
+  save: Save
+}) {
+  const [title, setTitle] = useState(copy.title)
+  const [headnote, setHeadnote] = useState(copy.headnote)
+  const [quantity, setQuantity] = useState(copy.yield_value ? String(copy.yield_value.quantity) : '')
+  const [unit, setUnit] = useState(copy.yield_value?.unit ?? '')
+  const [plural, setPlural] = useState(copy.yield_value?.unit_plural ?? '')
+  const [kind, setKind] = useState(copy.yield_value?.kind ?? 'pieces')
+  const [category, setCategory] = useState(categoryChoice(copy, lists))
+  const [newCategory, setNewCategory] = useState('')
+  const [slug, setSlug] = useState(draft.recipe.slug)
+  const { run, error, suggestion, busy } = useSaving(save)
+
+  function categoryEdit() {
+    if (category.startsWith('id:')) return { id: Number(category.slice(3)) }
+    if (category === 'proposed') return { new: copy.category.name }
+    if (category === NEW_CATEGORY) return { new: newCategory }
+    return null
+  }
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    const saved = await run({
+      op: 'basics',
+      title,
+      headnote,
+      yield: quantity.trim()
+        ? { quantity: Number(quantity), unit, unit_plural: plural || unit, kind }
+        : null,
+      category: categoryEdit(),
+      ...(draft.recipe.slug_editable ? { slug } : {}),
+    })
+    // A "new" Category may turn out to be on the list already: show what was saved.
+    if (saved?.working_copy && saved.lists) setCategory(categoryChoice(saved.working_copy, saved.lists))
+  }
+
+  return (
+    <Section title="Basics">
+      <form className="grid gap-3 sm:grid-cols-2" onSubmit={submit}>
+        <label className="block sm:col-span-2">
+          Title
+          <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <fieldset className="grid grid-cols-[6rem_1fr_1fr] gap-2 sm:col-span-2">
+          <legend>Makes</legend>
+          <label className="block text-sm">
+            How many
+            <input
+              className={inputClass}
+              type="number"
+              min="0"
+              step="any"
+              value={quantity}
+              onChange={(e) => setQuantity(e.target.value)}
+            />
+          </label>
+          <label className="block text-sm">
+            Unit, one
+            <input className={inputClass} value={unit} onChange={(e) => setUnit(e.target.value)} />
+          </label>
+          <label className="block text-sm">
+            Unit, more than one
+            <input className={inputClass} value={plural} onChange={(e) => setPlural(e.target.value)} />
+          </label>
+          <label className="col-span-3 block text-sm">
+            It counts
+            <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value)}>
+              {YIELD_KINDS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </fieldset>
+        <label className="block sm:col-span-2">
+          Headnote (optional, hidden at Expert)
+          <textarea
+            className={inputClass}
+            rows={3}
+            value={headnote}
+            onChange={(e) => setHeadnote(e.target.value)}
+          />
+        </label>
+        <label className="block">
+          Category
+          <select className={inputClass} value={category} onChange={(e) => setCategory(e.target.value)}>
+            <option value="">No category yet</option>
+            {copy.category.is_new && (
+              <option value="proposed">{`${copy.category.name} (new, joins the list at Publish)`}</option>
+            )}
+            {lists.categories.map((c) => (
+              <option key={c.id} value={`id:${c.id}`}>
+                {c.name}
+              </option>
+            ))}
+            <option value={NEW_CATEGORY}>New category…</option>
+          </select>
+        </label>
+        {category === NEW_CATEGORY && (
+          <label className="block">
+            New category name
+            <input
+              className={inputClass}
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+            />
+          </label>
+        )}
+        {draft.recipe.slug_editable && (
+          <label className="block sm:col-span-2">
+            Slug (permanent once published)
+            <input className={inputClass} value={slug} onChange={(e) => setSlug(e.target.value)} />
+          </label>
+        )}
+        <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+          <button className={buttonClass} type="submit" disabled={busy}>
+            Save basics
+          </button>
+          <ErrorText error={error} />
+          {suggestion && (
+            <button type="button" className={linkButtonClass} onClick={() => setSlug(suggestion)}>
+              {`Use ${suggestion}`}
+            </button>
+          )}
+        </div>
+      </form>
+    </Section>
+  )
+}
+
+// ---------- Equipment ----------
+
+const NEW_ITEM = '__new'
+
+function EquipmentEditor({ copy, lists, save }: { copy: WorkingCopy; lists: Lists; save: Save }) {
+  const { run, error, busy } = useSaving(save)
+  const [adding, setAdding] = useState(false)
+  const onRecipe = new Set(copy.equipment.map((e) => e.name.toLowerCase()))
+  const rest = lists.equipment.filter((e) => !onRecipe.has(e.name.toLowerCase()))
+  const pans = copy.equipment.filter((e) => PAN_TYPES.includes(e.type))
+  const base = copy.equipment.find((e) => e.is_base_pan)
+
+  return (
+    <Section title="Equipment">
+      <ul className="flex flex-wrap gap-2">
+        {copy.equipment.map((e) => (
+          <EquipmentChip
+            key={e.id}
+            item={e}
+            sizes={lists.equipment.find((x) => x.name === e.name)?.sizes ?? []}
+            run={run}
+            busy={busy}
+          />
+        ))}
+      </ul>
+      <div className="flex flex-wrap items-end gap-3 text-sm">
+        <label className="block">
+          Base pan
+          <select
+            className={inputClass}
+            value={base?.id ?? 'none'}
+            disabled={busy}
+            onChange={(e) => void run({ op: 'base_pan', id: e.target.value })}
+          >
+            {pans.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.size ? `${p.name} (${p.size})` : p.name}
+              </option>
+            ))}
+            <option value="none">No pan (frosting, ganache, a sauce)</option>
+          </select>
+        </label>
+        <label className="block">
+          Add equipment
+          <select
+            className={inputClass}
+            value=""
+            disabled={busy}
+            onChange={(e) => {
+              const value = e.target.value
+              if (value === NEW_ITEM) setAdding(true)
+              else if (value) void run({ op: 'add_equipment', equipment_id: Number(value) })
+            }}
+          >
+            <option value="">Add equipment…</option>
+            {rest.map((e) => (
+              <option key={e.id} value={e.id}>
+                {e.name}
+              </option>
+            ))}
+            <option value={NEW_ITEM}>New item for the list…</option>
+          </select>
+        </label>
+      </div>
+      <p className="text-xs text-stone-500">
+        Bowls, pots and whisks aren’t Equipment: they stay plain words in the steps.
+      </p>
+      {adding && (
+        <NewEquipmentForm
+          busy={busy}
+          onCancel={() => setAdding(false)}
+          onAdd={async (item) => {
+            if (await run({ op: 'add_equipment', new: item })) setAdding(false)
+          }}
+        />
+      )}
+      <ErrorText error={error} />
+    </Section>
+  )
+}
+
+function EquipmentChip({
+  item,
+  sizes,
+  run,
+  busy,
+}: {
+  item: EquipmentItem
+  sizes: string[]
+  run: (edit: Edit) => Promise<Draft | undefined>
+  busy: boolean
+}) {
+  const [size, setSize] = useState(item.size)
+  const isPan = PAN_TYPES.includes(item.type)
+  const linked = item.linked_from.length > 0
+  const removeTitle = item.is_base_pan
+    ? 'The Base pan can’t be removed: resize it, or switch to No pan'
+    : linked
+      ? `Linked from ${item.linked_from.join(', ')}. Edit those first.`
+      : `Remove ${item.name}`
+
+  function resize(next: string) {
+    if (next !== item.size) void run({ op: 'resize_equipment', id: item.id, size: next })
+  }
+
+  return (
+    <li
+      className={`flex items-center gap-2 rounded-full border py-0.5 pl-3 pr-1 text-sm ${item.is_base_pan ? 'border-stone-900' : 'border-stone-300'}`}
+    >
+      <span>{item.name}</span>
+      {item.new && (
+        <span className="rounded bg-sky-100 px-1 text-xs" title="Joins the Equipment list at Publish">
+          new
+        </span>
+      )}
+      {isPan &&
+        (sizes.length > 0 ? (
+          <select
+            aria-label={`Size of ${item.name}`}
+            className="rounded bg-stone-100 px-1 py-0.5"
+            value={item.size}
+            disabled={busy}
+            onChange={(e) => resize(e.target.value)}
+          >
+            <option value="">size?</option>
+            {sizes.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            aria-label={`Size of ${item.name}`}
+            className="w-24 rounded bg-stone-100 px-1 py-0.5"
+            placeholder={item.type === 'counted' ? '12 cups' : 'size?'}
+            value={size}
+            disabled={busy}
+            onChange={(e) => setSize(e.target.value)}
+            onBlur={() => resize(size.trim())}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') resize(size.trim())
+            }}
+          />
+        ))}
+      {item.is_base_pan && (
+        <span className="text-xs text-stone-500">{item.proposed ? 'Base pan, proposed' : 'Base pan'}</span>
+      )}
+      <button
+        type="button"
+        aria-label={`Remove ${item.name}`}
+        title={removeTitle}
+        disabled={busy || item.is_base_pan || linked}
+        className="h-6 w-6 rounded-full hover:bg-stone-100 disabled:cursor-not-allowed disabled:text-stone-300 disabled:hover:bg-transparent"
+        onClick={() => void run({ op: 'remove_equipment', id: item.id })}
+      >
+        ×
+      </button>
+    </li>
+  )
+}
+
+function NewEquipmentForm({
+  busy,
+  onAdd,
+  onCancel,
+}: {
+  busy: boolean
+  onAdd: (item: { name: string; type: string; size: string }) => Promise<void>
+  onCancel: () => void
+}) {
+  const [name, setName] = useState('')
+  const [type, setType] = useState('')
+  const [size, setSize] = useState('')
+  return (
+    <form
+      aria-label="New item for the list"
+      className="space-y-3 rounded border border-stone-200 p-3 text-sm"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void onAdd({ name, type, size: type === 'shaped_pan' ? size : '' })
+      }}
+    >
+      <label className="block">
+        Name
+        <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <fieldset className="flex flex-wrap gap-4">
+        <legend>What is it?</legend>
+        {[
+          ['shaped_pan', 'A pan'],
+          ['counted', 'A counted item (like a muffin tin)'],
+          ['other', 'Another tool'],
+        ].map(([value, label]) => (
+          <label key={value} className="flex items-center gap-1">
+            <input
+              type="radio"
+              name="equipment-type"
+              value={value}
+              checked={type === value}
+              onChange={() => setType(value)}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      {type === 'shaped_pan' && (
+        <label className="block">
+          Pan size
+          <input
+            className={inputClass}
+            placeholder="10 inch"
+            value={size}
+            onChange={(e) => setSize(e.target.value)}
+          />
+        </label>
+      )}
+      <p className="text-xs text-stone-500">It joins your Equipment list when this Recipe is published.</p>
+      <div className="flex gap-3">
+        <button className={buttonClass} type="submit" disabled={busy || !name.trim() || !type}>
+          Add to this recipe
+        </button>
+        <button type="button" className={linkButtonClass} onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  )
+}
+
+// ---------- Ingredients ----------
+
+function IngredientsEditor({ copy, save }: { copy: WorkingCopy; save: Save }) {
+  return (
+    <Section title="Ingredients">
+      {copy.groups.map((group) => (
+        <div key={group.id} className="space-y-1">
+          {group.name && <h4 className="font-medium">{group.name}</h4>}
+          <ul className="divide-y divide-stone-200">
+            {group.lines.map((line) => (
+              <LineRow key={line.id} line={line} references={copy.references} save={save} />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </Section>
+  )
+}
+
+// In the line's form: a value the Author didn't write, until they change it.
+function LookedUp({ measure }: { measure: Measure }) {
+  const about = measure.note ?? measure.source
+  return about ? (
+    <span className="ml-1 rounded bg-sky-100 px-1 align-middle text-xs" title={about}>
+      {`looked up: ${about}`}
+    </span>
+  ) : null
+}
+
+// "Looked up: 214 g · source", linking to the page it came from.
+function LookedUpValues({ values }: { values: LookedUp[] }) {
+  if (values.length === 0) return null
+  return (
+    <div className="text-sm text-stone-600" data-testid="looked-up">
+      {values.map((value, n) => (
+        <span key={n} title={value.note}>
+          {n > 0 && '; '}
+          Looked up: {value.text} ·{' '}
+          {value.source ? (
+            <a className="underline" href={value.source} target="_blank" rel="noopener noreferrer">
+              source
+            </a>
+          ) : (
+            value.note
+          )}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function LineRow({
+  line,
+  references,
+  save,
+}: {
+  line: Line
+  references: Record<string, Reference>
+  save: Save
+}) {
+  const [editing, setEditing] = useState(false)
+  return (
+    <li className="py-2">
+      {editing ? (
+        <LineForm line={line} references={references} save={save} onDone={() => setEditing(false)} />
+      ) : (
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            {line.amount && <strong>{line.amount}</strong>} {line.item}
+            {line.brand && ` (${line.brand})`}
+            {line.optional && ' (optional)'}
+            {line.prep_note && (
+              <>
+                , <RefText text={line.prep_note} references={references} />
+              </>
+            )}
+            {line.substitution_note && (
+              <div className="text-sm text-stone-600">
+                <RefText text={line.substitution_note} references={references} />
+              </div>
+            )}
+            <LookedUpValues values={line.looked_up} />
+          </div>
+          <button
+            type="button"
+            className={linkButtonClass}
+            aria-label={`Edit ${line.item}`}
+            onClick={() => setEditing(true)}
+          >
+            Edit
+          </button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+type MeasureDraft = { min: string; max: string; unit: string; unit_plural: string }
+const MEASURE_ROWS: { kind: Measure['kind']; label: string }[] = [
+  { kind: 'weight', label: 'Weight (g)' },
+  { kind: 'volume', label: 'Volume' },
+  { kind: 'count', label: 'Count' },
+]
+
+function LineForm({
+  line,
+  references,
+  save,
+  onDone,
+}: {
+  line: Line
+  references: Record<string, Reference>
+  save: Save
+  onDone: () => void
+}) {
+  const { run, error, busy } = useSaving(save)
+  const [fields, setFields] = useState({
+    item: line.item,
+    item_plural: line.item_plural,
+    brand: line.brand,
+    prep_note: line.prep_note,
+    substitution_note: line.substitution_note,
+    no_measure_phrase: line.no_measure_phrase,
+  })
+  const [optional, setOptional] = useState(line.optional)
+  const [primary, setPrimary] = useState(line.primary)
+  const [measures, setMeasures] = useState<Record<string, MeasureDraft>>(() =>
+    Object.fromEntries(
+      MEASURE_ROWS.map(({ kind }) => {
+        const m = line.measures.find((x) => x.kind === kind)
+        return [
+          kind,
+          {
+            min: m ? String(m.min) : '',
+            max: m && m.max > m.min ? String(m.max) : '',
+            unit: m?.unit ?? (kind === 'volume' ? 'cup' : kind === 'weight' ? 'g' : ''),
+            unit_plural: m?.unit_plural ?? '',
+          },
+        ]
+      }),
+    ),
+  )
+  const field = (key: keyof typeof fields) => ({
+    value: fields[key],
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+      setFields({ ...fields, [key]: e.target.value }),
+  })
+  const setMeasure = (kind: string, change: Partial<MeasureDraft>) =>
+    setMeasures({ ...measures, [kind]: { ...measures[kind], ...change } })
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    const filled = MEASURE_ROWS.filter(({ kind }) => measures[kind].min.trim())
+    const sent = filled.map(({ kind }) => {
+      const m = measures[kind]
+      return {
+        kind,
+        min: Number(m.min),
+        max: m.max.trim() ? Number(m.max) : Number(m.min),
+        unit: kind === 'weight' ? 'g' : m.unit,
+        unit_plural: kind === 'weight' ? 'g' : m.unit_plural || m.unit,
+      }
+    })
+    const kinds = sent.map((m) => m.kind as string)
+    const ok = await run({
+      op: 'line',
+      id: line.id,
+      ...fields,
+      optional,
+      measures: sent,
+      primary: kinds.includes(primary) ? primary : (kinds[0] ?? 'none'),
+    })
+    if (ok) onDone()
+  }
+
+  const placeholders = [fields.prep_note, fields.substitution_note].join(' ')
+  return (
+    <form aria-label={`Edit ${line.item}`} className="space-y-3 text-sm" onSubmit={submit}>
+      <fieldset className="space-y-2">
+        <legend className="font-medium">Amount</legend>
+        {MEASURE_ROWS.map(({ kind, label }) => {
+          const m = measures[kind]
+          const source = line.measures.find((x) => x.kind === kind)
+          return (
+            <div key={kind} className="flex flex-wrap items-end gap-2">
+              <label className="block w-24">
+                {label}
+                <input
+                  className={inputClass}
+                  type="number"
+                  min="0"
+                  step="any"
+                  aria-label={`${label}, amount`}
+                  value={m.min}
+                  onChange={(e) => setMeasure(kind, { min: e.target.value })}
+                />
+              </label>
+              <label className="block w-24">
+                up to
+                <input
+                  className={inputClass}
+                  type="number"
+                  min="0"
+                  step="any"
+                  aria-label={`${label}, up to`}
+                  value={m.max}
+                  onChange={(e) => setMeasure(kind, { max: e.target.value })}
+                />
+              </label>
+              {kind === 'volume' && (
+                <select
+                  aria-label="Volume unit"
+                  className="rounded border border-stone-300 px-2 py-2"
+                  value={m.unit}
+                  onChange={(e) => setMeasure(kind, { unit: e.target.value, unit_plural: e.target.value })}
+                >
+                  {['tsp', 'tbsp', 'cup'].map((u) => (
+                    <option key={u}>{u}</option>
+                  ))}
+                </select>
+              )}
+              {kind === 'count' && (
+                <>
+                  <input
+                    aria-label="Count unit"
+                    placeholder="large"
+                    className="w-24 rounded border border-stone-300 px-2 py-2"
+                    value={m.unit}
+                    onChange={(e) => setMeasure(kind, { unit: e.target.value })}
+                  />
+                  <input
+                    aria-label="Count unit, more than one"
+                    placeholder="large"
+                    className="w-24 rounded border border-stone-300 px-2 py-2"
+                    value={m.unit_plural}
+                    onChange={(e) => setMeasure(kind, { unit_plural: e.target.value })}
+                  />
+                </>
+              )}
+              <label className="flex items-center gap-1 pb-2">
+                <input
+                  type="radio"
+                  name={`${line.id}-primary`}
+                  checked={primary === kind}
+                  onChange={() => setPrimary(kind)}
+                />
+                main
+              </label>
+              {source && <LookedUp measure={source} />}
+            </div>
+          )
+        })}
+        <p className="text-xs text-stone-500">
+          Change a looked-up value and it becomes yours. Leave every amount empty for a line like
+          “to taste”.
+        </p>
+      </fieldset>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="block">
+          Item
+          <input className={inputClass} {...field('item')} />
+        </label>
+        <label className="block">
+          Item, more than one
+          <input className={inputClass} {...field('item_plural')} />
+        </label>
+        <label className="block">
+          Brand
+          <input className={inputClass} {...field('brand')} />
+        </label>
+        <label className="block">
+          Instead of an amount
+          <input className={inputClass} placeholder="to taste" {...field('no_measure_phrase')} />
+        </label>
+        <label className="block sm:col-span-2">
+          Prep note
+          <input className={inputClass} {...field('prep_note')} />
+        </label>
+        <label className="block sm:col-span-2">
+          Substitution note
+          <input className={inputClass} {...field('substitution_note')} />
+        </label>
+      </div>
+      <LinkLegend text={placeholders} references={references} />
+      <label className="flex items-center gap-2">
+        <input type="checkbox" checked={optional} onChange={(e) => setOptional(e.target.checked)} />
+        Optional
+      </label>
+      <div className="flex items-center gap-3">
+        <button className={buttonClass} type="submit" disabled={busy}>
+          Save ingredient
+        </button>
+        <button type="button" className={linkButtonClass} onClick={onDone}>
+          Cancel
+        </button>
+        <ErrorText error={error} />
+      </div>
+    </form>
+  )
+}
+
+// ---------- Hobbyist Steps and References ----------
+
+function Chip({
+  reference,
+  name,
+  selected,
+  onClick,
+}: {
+  reference: Reference
+  name: string
+  selected?: boolean
+  onClick?: () => void
+}) {
+  const colour = CHIP_COLOURS[reference.kind] ?? 'bg-stone-200'
+  const className = `rounded px-1 ${colour} ${selected ? 'ring-2 ring-stone-900' : ''}`
+  const title = `${name}: ${kindName(reference.kind)}`
+  return onClick ? (
+    <button type="button" className={className} title={title} onClick={onClick}>
+      {reference.label}
+    </button>
+  ) : (
+    <span className={className} title={title}>
+      {reference.label}
+    </span>
+  )
+}
+
+function RefText({
+  text,
+  references,
+  selected,
+  onSelect,
+}: {
+  text: string
+  references: Record<string, Reference>
+  selected?: string
+  onSelect?: (ref: string) => void
+}) {
+  return (
+    <>
+      {splitReferences(text, references).map((piece, n) =>
+        typeof piece === 'string' ? (
+          piece
+        ) : (
+          <Chip
+            key={n}
+            reference={piece.reference}
+            name={piece.ref}
+            selected={selected === piece.ref}
+            onClick={onSelect ? () => onSelect(piece.ref) : undefined}
+          />
+        ),
+      )}
+    </>
+  )
+}
+
+// While the Author types, a link is its placeholder ("{r4}"); this says what each one is.
+function LinkLegend({ text, references }: { text: string; references: Record<string, Reference> }) {
+  const used = [...new Set([...text.matchAll(/\{(r\d+)\}/g)].map((m) => m[1]))].filter(
+    (ref) => references[ref],
+  )
+  if (used.length === 0) return null
+  return (
+    <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-600">
+      Links:
+      {used.map((ref) => (
+        <span key={ref}>
+          <code>{`{${ref}}`}</code> = <Chip reference={references[ref]} name={ref} />
+        </span>
+      ))}
+    </p>
+  )
+}
+
+function StepsEditor({ copy, save }: { copy: WorkingCopy; save: Save }) {
+  const [selected, setSelected] = useState<{ ref: string; step: number }>()
+  return (
+    <Section title="Your steps (Hobbyist)">
+      <p className="text-xs text-stone-500">
+        Click a coloured link to change what it points to. Beginner and Expert are written from
+        these steps; you never type them.
+      </p>
+      <ol className="space-y-3">
+        {copy.method.map((step) => (
+          <StepRow
+            key={step.number}
+            step={step}
+            copy={copy}
+            save={save}
+            selected={selected?.step === step.number ? selected.ref : undefined}
+            onSelect={(ref) =>
+              setSelected(
+                selected?.ref === ref && selected.step === step.number
+                  ? undefined
+                  : { ref, step: step.number },
+              )
+            }
+            onDeselect={() => setSelected(undefined)}
+          />
+        ))}
+      </ol>
+    </Section>
+  )
+}
+
+function StepRow({
+  step,
+  copy,
+  save,
+  selected,
+  onSelect,
+  onDeselect,
+}: {
+  step: WorkingCopy['method'][number]
+  copy: WorkingCopy
+  save: Save
+  selected?: string
+  onSelect: (ref: string) => void
+  onDeselect: () => void
+}) {
+  const [editing, setEditing] = useState(false)
+  const refs = copy.references
+  return (
+    <li className="grid grid-cols-[1.75rem_1fr] gap-2">
+      <span className="font-semibold text-stone-500">{step.number}</span>
+      <div className="space-y-2">
+        {editing ? (
+          <StepForm step={step} references={refs} save={save} onDone={() => setEditing(false)} />
+        ) : (
+          <>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="leading-7">
+                  <RefText text={step.text} references={refs} selected={selected} onSelect={onSelect} />
+                </p>
+                {step.substeps.length > 0 && (
+                  <ol className="mt-1 space-y-1 border-l-2 border-stone-200 pl-3">
+                    {step.substeps.map((sub, n) => (
+                      <li key={n} className="leading-7">
+                        <span className="mr-1 text-stone-500">{`${step.number}.${n + 1}`}</span>
+                        <RefText text={sub} references={refs} selected={selected} onSelect={onSelect} />
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </div>
+              <button
+                type="button"
+                className={linkButtonClass}
+                aria-label={`Edit step ${step.number}`}
+                onClick={() => setEditing(true)}
+              >
+                Edit
+              </button>
+            </div>
+            {selected && refs[selected] && (
+              <ReferenceEditor
+                key={selected}
+                id={selected}
+                reference={refs[selected]}
+                copy={copy}
+                save={save}
+                onDone={onDeselect}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </li>
+  )
+}
+
+function StepForm({
+  step,
+  references,
+  save,
+  onDone,
+}: {
+  step: WorkingCopy['method'][number]
+  references: Record<string, Reference>
+  save: Save
+  onDone: () => void
+}) {
+  const { run, error, busy } = useSaving(save)
+  const [text, setText] = useState(step.text)
+  const [substeps, setSubsteps] = useState(step.substeps)
+  return (
+    <form
+      aria-label={`Edit step ${step.number}`}
+      className="space-y-2 text-sm"
+      onSubmit={async (event) => {
+        event.preventDefault()
+        if (await run({ op: 'step', number: step.number, text, substeps })) onDone()
+      }}
+    >
+      <label className="block">
+        {`Step ${step.number}`}
+        <textarea className={inputClass} rows={3} value={text} onChange={(e) => setText(e.target.value)} />
+      </label>
+      {substeps.map((sub, n) => (
+        <div key={n} className="flex items-start gap-2 pl-4">
+          <label className="block flex-1">
+            {`Step ${step.number}.${n + 1}`}
+            <textarea
+              className={inputClass}
+              rows={2}
+              value={sub}
+              onChange={(e) => setSubsteps(substeps.map((s, m) => (m === n ? e.target.value : s)))}
+            />
+          </label>
+          <button
+            type="button"
+            className={`${linkButtonClass} mt-7`}
+            onClick={() => setSubsteps(substeps.filter((_, m) => m !== n))}
+          >
+            Remove
+          </button>
+        </div>
+      ))}
+      <LinkLegend text={[text, ...substeps].join(' ')} references={references} />
+      <p className="text-xs text-stone-500">
+        Keep each <code>{'{rN}'}</code> where its link belongs: links carry every amount, time and
+        temperature, so type no numbers.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className={buttonClass} type="submit" disabled={busy}>
+          Save step
+        </button>
+        <button type="button" className={linkButtonClass} onClick={() => setSubsteps([...substeps, ''])}>
+          Add a sub-step
+        </button>
+        <button type="button" className={linkButtonClass} onClick={onDone}>
+          Cancel
+        </button>
+        <ErrorText error={error} />
+      </div>
+    </form>
+  )
+}
+
+const FRACTIONS: [number, string][] = [
+  [1, 'all of it'],
+  [0.75, 'three-quarters'],
+  [2 / 3, 'two-thirds'],
+  [0.5, 'half'],
+  [1 / 3, 'a third'],
+  [0.25, 'a quarter'],
+]
+
+function ReferenceEditor({
+  id,
+  reference,
+  copy,
+  save,
+  onDone,
+}: {
+  id: string
+  reference: Reference
+  copy: WorkingCopy
+  save: Save
+  onDone: () => void
+}) {
+  const { run, error, busy } = useSaving(save)
+  const [target, setTarget] = useState(reference.target ?? '')
+  const [fraction, setFraction] = useState(reference.fraction ?? 1)
+  const [min, setMin] = useState(String(reference.min ?? ''))
+  const [max, setMax] = useState(String(reference.max ?? ''))
+  const [convection, setConvection] = useState(reference.convection ? String(reference.convection) : '')
+  const kind = reference.kind
+
+  const targets: [string, string][] =
+    kind === 'ingredient'
+      ? copy.groups.flatMap((g) => g.lines.map((l): [string, string] => [l.id, l.item]))
+      : kind === 'group'
+        ? copy.groups.map((g): [string, string] => [g.id, g.name || 'All the ingredients'])
+        : kind === 'equipment'
+          ? copy.equipment.map((e): [string, string] => [e.id, e.name])
+          : []
+  const fractions = FRACTIONS.some(([v]) => Math.abs(v - fraction) < 1e-6)
+    ? FRACTIONS
+    : [...FRACTIONS, [fraction, String(Math.round(fraction * 100) / 100)] as [number, string]]
+
+  function edit(): Edit {
+    if (kind === 'ingredient') return { op: 'reference', id, target, fraction }
+    if (targets.length > 0) return { op: 'reference', id, target }
+    return {
+      op: 'reference',
+      id,
+      min: Number(min),
+      max: max.trim() ? Number(max) : Number(min),
+      ...(kind === 'temperature' ? { convection: convection.trim() ? Number(convection) : 0 } : {}),
+    }
+  }
+
+  return (
+    <form
+      aria-label={`Link ${reference.label}`}
+      className="flex flex-wrap items-end gap-3 rounded border border-stone-900 p-3 text-sm"
+      onSubmit={async (event) => {
+        event.preventDefault()
+        if (await run(edit())) onDone()
+      }}
+    >
+      <span className="font-medium">{`This ${kindName(kind)} link`}</span>
+      {targets.length > 0 ? (
+        <label className="block">
+          points to
+          <select className={inputClass} value={target} onChange={(e) => setTarget(e.target.value)}>
+            {targets.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : (
+        <>
+          <label className="block w-24">
+            {kind === 'temperature' ? '°F' : kind === 'duration' ? 'Minutes' : 'Value'}
+            <input className={inputClass} type="number" min="0" step="any" value={min} onChange={(e) => setMin(e.target.value)} />
+          </label>
+          <label className="block w-24">
+            up to
+            <input className={inputClass} type="number" min="0" step="any" value={max} onChange={(e) => setMax(e.target.value)} />
+          </label>
+          {kind === 'temperature' && (
+            <label className="block w-28">
+              Convection °F
+              <input
+                className={inputClass}
+                type="number"
+                min="0"
+                step="any"
+                value={convection}
+                onChange={(e) => setConvection(e.target.value)}
+              />
+            </label>
+          )}
+        </>
+      )}
+      {kind === 'ingredient' && (
+        <label className="block">
+          amount used
+          <select
+            className={inputClass}
+            value={String(fraction)}
+            onChange={(e) => setFraction(Number(e.target.value))}
+          >
+            {fractions.map(([value, label]) => (
+              <option key={value} value={String(value)}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <button
+        className={buttonClass}
+        type="submit"
+        disabled={busy || (targets.length === 0 && !min.trim())}
+      >
+        Save link
+      </button>
+      <button type="button" className={linkButtonClass} onClick={onDone}>
+        Close
+      </button>
+      <ErrorText error={error} />
+    </form>
+  )
+}

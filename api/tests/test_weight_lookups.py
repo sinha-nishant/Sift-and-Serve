@@ -400,7 +400,7 @@ def test_looked_up_values_show_their_source_and_are_check_items() -> None:
          "source": "https://example.com/milk", "source_note": "USDA: 1 cup = 244 g"}  # fmt: skip
     )
 
-    view = working_copy_view(recipe, [], lookups_state="done")
+    view = working_copy_view(recipe, {}, lookups_state="done")
 
     line = view["groups"][0]["lines"][6]
     assert line["amount"] == "⅞ cup (214 g)"
@@ -410,9 +410,9 @@ def test_looked_up_values_show_their_source_and_are_check_items() -> None:
     assert "Looked up: Whole milk 214 g (USDA: 1 cup = 244 g)" in view["issues"]["check"]
     assert "No weight found for Olive oil; add it if you know it" in view["issues"]["check"]
     # Until the lookups finish, a missing weight isn't an issue yet.
-    assert not any(x.startswith("No weight") for x in working_copy_view(recipe, [])["issues"]["check"])
+    assert not any(x.startswith("No weight") for x in working_copy_view(recipe, {})["issues"]["check"])
     # A stage that stopped says so, rather than claiming nothing was found.
-    stopped = working_copy_view(recipe, [], lookups_state="failed")["issues"]["check"]
+    stopped = working_copy_view(recipe, {}, lookups_state="failed")["issues"]["check"]
     assert "The lookups stopped before Olive oil got a weight" in stopped
 
 

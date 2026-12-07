@@ -1,0 +1,384 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { BASE_PATH } from '../basePath'
+import { routes } from '../routes'
+import type { Draft } from './drafts'
+import { processedDraft } from './testDraft'
+
+// Review (#44): the Author edits the processed draft. FastAPI is a fake: the 5 s check serves
+// `served`, and each edit is recorded and answered by `answer`.
+const fakeClient = {
+  auth: {
+    getSession: vi.fn(() =>
+      Promise.resolve({ data: { session: { access_token: 'aal2-token' } }, error: null }),
+    ),
+    onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: () => {} } } })),
+    mfa: {
+      getAuthenticatorAssuranceLevel: vi.fn(() =>
+        Promise.resolve({ data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null }),
+      ),
+    },
+  },
+}
+vi.mock('./supabase', () => ({ getSupabase: () => Promise.resolve(fakeClient) }))
+vi.mock('./drafts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./drafts')>()),
+  POLL_MS: 20,
+}))
+
+let served: Draft
+let edits: Record<string, unknown>[]
+let answer: (edit: Record<string, unknown>) => Response | Promise<Response>
+
+// A saved edit: the draft with a new version (and whatever the test changes).
+function saved(change: (draft: Draft) => void = () => {}): Response {
+  const next = structuredClone(served)
+  next.version = `v${edits.length + 1}`
+  change(next)
+  served = next
+  return Response.json(next)
+}
+
+const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+  if (url === `${BASE_PATH}/api/admin/me`) {
+    return Promise.resolve(Response.json({ user_id: 'author', email: 'author@example.com' }))
+  }
+  if (url === `${BASE_PATH}/api/admin/recipes/7/edits` && init?.method === 'POST') {
+    const edit = JSON.parse(String(init.body)) as Record<string, unknown>
+    edits.push(edit)
+    return Promise.resolve(answer(edit))
+  }
+  if (url === `${BASE_PATH}/api/admin/recipes/7`) return Promise.resolve(Response.json(served))
+  return Promise.resolve(Response.json({ detail: 'Not Found' }, { status: 404 }))
+})
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  served = processedDraft()
+  edits = []
+  answer = () => saved()
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+async function openDraft() {
+  const router = createMemoryRouter(routes, {
+    basename: BASE_PATH,
+    initialEntries: ['/recipes/admin/recipes/7'],
+  })
+  render(<RouterProvider router={router} />)
+  await screen.findByRole('heading', { name: 'Pão de Queijo' })
+}
+
+const section = (name: string) => within(screen.getByRole('region', { name }))
+
+// ---------- Basics ----------
+
+test('the basics are saved: title, yield, headnote, category and slug', async () => {
+  await openDraft()
+  const basics = section('Basics')
+
+  fireEvent.change(basics.getByLabelText('Title'), { target: { value: 'Cheese Bread' } })
+  fireEvent.change(basics.getByLabelText('How many'), { target: { value: '24' } })
+  fireEvent.change(basics.getByLabelText('Unit, one'), { target: { value: 'roll' } })
+  fireEvent.change(basics.getByLabelText('Unit, more than one'), { target: { value: 'rolls' } })
+  fireEvent.change(basics.getByLabelText(/Headnote/), { target: { value: 'From São Paulo.' } })
+  fireEvent.change(basics.getByLabelText('Category'), { target: { value: '__new' } })
+  fireEvent.change(basics.getByLabelText('New category name'), { target: { value: 'Snacks' } })
+  fireEvent.change(basics.getByLabelText(/Slug/), { target: { value: 'cheese-bread' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+
+  await waitFor(() => expect(edits).toHaveLength(1))
+  expect(edits[0]).toEqual({
+    op: 'basics',
+    title: 'Cheese Bread',
+    headnote: 'From São Paulo.',
+    yield: { quantity: 24, unit: 'roll', unit_plural: 'rolls', kind: 'pieces' },
+    category: { new: 'Snacks' },
+    slug: 'cheese-bread',
+  })
+})
+
+test('a category is picked from the list, and the proposed one is kept as it is', async () => {
+  await openDraft()
+  const basics = section('Basics')
+  expect(basics.getByLabelText('Category')).toHaveDisplayValue('Breads (new, joins the list at Publish)')
+
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+  await waitFor(() => expect(edits).toHaveLength(1))
+  expect(edits[0].category).toEqual({ new: 'Breads' })
+
+  fireEvent.change(basics.getByLabelText('Category'), { target: { value: 'id:2' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+  await waitFor(() => expect(edits).toHaveLength(2))
+  expect(edits[1].category).toEqual({ id: 2 })
+  expect(edits[1].yield).toBeNull()
+})
+
+test('a slug clash suggests a free one', async () => {
+  answer = () =>
+    Response.json(
+      { detail: 'Another Recipe has the slug “brownies”.', suggestion: 'brownies-2' },
+      { status: 409 },
+    )
+  await openDraft()
+  const basics = section('Basics')
+  fireEvent.change(basics.getByLabelText(/Slug/), { target: { value: 'brownies' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+
+  expect(await basics.findByRole('alert')).toHaveTextContent('Another Recipe has the slug “brownies”.')
+  fireEvent.click(basics.getByRole('button', { name: 'Use brownies-2' }))
+  expect(basics.getByLabelText(/Slug/)).toHaveValue('brownies-2')
+})
+
+test('the slug is not offered once the Recipe has been published', async () => {
+  served.recipe.slug_editable = false
+  await openDraft()
+  expect(section('Basics').queryByLabelText(/Slug/)).not.toBeInTheDocument()
+})
+
+// ---------- Equipment ----------
+
+test('linked equipment and the Base pan cannot be removed, and say why', async () => {
+  await openDraft()
+  const equipment = section('Equipment')
+
+  const parchment = equipment.getByRole('button', { name: 'Remove parchment paper' })
+  expect(parchment).toBeDisabled()
+  expect(parchment).toHaveAttribute(
+    'title',
+    'Linked from Hobbyist step 2, Beginner step 3. Edit those first.',
+  )
+  const pan = equipment.getByRole('button', { name: 'Remove half sheet pan' })
+  expect(pan).toBeDisabled()
+  expect(pan.getAttribute('title')).toMatch(/Base pan can’t be removed/)
+
+  fireEvent.click(equipment.getByRole('button', { name: 'Remove sieve' }))
+  await waitFor(() => expect(edits).toEqual([{ op: 'remove_equipment', id: 'e3' }]))
+})
+
+test('the Base pan can be switched to No pan', async () => {
+  await openDraft()
+  const equipment = section('Equipment')
+  fireEvent.change(equipment.getByLabelText('Base pan'), { target: { value: 'none' } })
+  await waitFor(() => expect(edits).toEqual([{ op: 'base_pan', id: 'none' }]))
+})
+
+test('"Add equipment…" offers the rest of the list, and a new item for the list', async () => {
+  await openDraft()
+  const equipment = section('Equipment')
+  const add = equipment.getByLabelText('Add equipment')
+  const options = within(add)
+    .getAllByRole('option')
+    .map((o) => o.textContent)
+  expect(options).toEqual(['Add equipment…', 'square pan', 'cooling rack', 'New item for the list…'])
+
+  fireEvent.change(add, { target: { value: '16' } })
+  await waitFor(() => expect(edits).toEqual([{ op: 'add_equipment', equipment_id: 16 }]))
+
+  fireEvent.change(equipment.getByLabelText('Add equipment'), { target: { value: '__new' } })
+  const form = within(screen.getByRole('form', { name: 'New item for the list' }))
+  fireEvent.change(form.getByLabelText('Name'), { target: { value: 'tart pan' } })
+  fireEvent.click(form.getByLabelText('A pan'))
+  fireEvent.change(form.getByLabelText('Pan size'), { target: { value: '10 inch' } })
+  fireEvent.click(form.getByRole('button', { name: 'Add to this recipe' }))
+  await waitFor(() => expect(edits).toHaveLength(2))
+  expect(edits[1]).toEqual({
+    op: 'add_equipment',
+    new: { name: 'tart pan', type: 'shaped_pan', size: '10 inch' },
+  })
+  await waitFor(() =>
+    expect(screen.queryByRole('form', { name: 'New item for the list' })).not.toBeInTheDocument(),
+  )
+})
+
+test('a pan size select sends the new size', async () => {
+  served.working_copy!.equipment.push({
+    id: 'e9',
+    name: 'square pan',
+    size: '',
+    type: 'shaped_pan',
+    new: false,
+    is_base_pan: false,
+    proposed: false,
+    linked_from: [],
+  })
+  await openDraft()
+  fireEvent.change(section('Equipment').getByLabelText('Size of square pan'), {
+    target: { value: '9x9' },
+  })
+  await waitFor(() => expect(edits).toEqual([{ op: 'resize_equipment', id: 'e9', size: '9x9' }]))
+})
+
+// ---------- Ingredients ----------
+
+test('a looked-up value shows its source, and an ingredient line is edited', async () => {
+  await openDraft()
+  const ingredients = section('Ingredients')
+  expect(ingredients.getByTestId('looked-up')).toHaveTextContent('Looked up: 2¼ cups · source')
+  expect(ingredients.getByRole('link', { name: 'source' })).toHaveAttribute(
+    'href',
+    'https://example.com/king-arthur',
+  )
+
+  fireEvent.click(ingredients.getByRole('button', { name: 'Edit Tapioca flour' }))
+  const form = within(screen.getByRole('form', { name: 'Edit Tapioca flour' }))
+  // In the form, the looked-up value is marked until the Author changes it.
+  expect(form.getByText('looked up: King Arthur weight chart')).toBeInTheDocument()
+  fireEvent.change(form.getByLabelText('Weight (g), amount'), { target: { value: '250' } })
+  fireEvent.change(form.getByLabelText('Prep note'), { target: { value: 'sifted' } })
+  fireEvent.click(form.getByRole('button', { name: 'Save ingredient' }))
+
+  await waitFor(() => expect(edits).toHaveLength(1))
+  expect(edits[0]).toEqual({
+    op: 'line',
+    id: 'i1',
+    item: 'Tapioca flour',
+    item_plural: 'Tapioca flour',
+    brand: '',
+    prep_note: 'sifted',
+    substitution_note: '',
+    no_measure_phrase: '',
+    optional: false,
+    primary: 'weight',
+    measures: [
+      { kind: 'weight', min: 250, max: 250, unit: 'g', unit_plural: 'g' },
+      { kind: 'volume', min: 2.25, max: 2.25, unit: 'cup', unit_plural: 'cups' },
+    ],
+  })
+  await waitFor(() =>
+    expect(screen.queryByRole('form', { name: 'Edit Tapioca flour' })).not.toBeInTheDocument(),
+  )
+})
+
+// ---------- Hobbyist Steps ----------
+
+test('a chip’s target and fraction are changed', async () => {
+  await openDraft()
+  const steps = section('Your steps (Hobbyist)')
+  fireEvent.click(steps.getByRole('button', { name: 'tapioca flour' }))
+  const form = within(screen.getByRole('form', { name: 'Link tapioca flour' }))
+  fireEvent.change(form.getByLabelText('points to'), { target: { value: 'i2' } })
+  fireEvent.change(form.getByLabelText('amount used'), { target: { value: '0.5' } })
+  fireEvent.click(form.getByRole('button', { name: 'Save link' }))
+  await waitFor(() =>
+    expect(edits).toEqual([{ op: 'reference', id: 'r1', target: 'i2', fraction: 0.5 }]),
+  )
+})
+
+test('a time chip’s value is changed', async () => {
+  await openDraft()
+  fireEvent.click(section('Your steps (Hobbyist)').getByRole('button', { name: '15–18 minutes' }))
+  const form = within(screen.getByRole('form', { name: 'Link 15–18 minutes' }))
+  fireEvent.change(form.getByLabelText('Minutes'), { target: { value: '' } })
+  expect(form.getByRole('button', { name: 'Save link' })).toBeDisabled()
+  fireEvent.change(form.getByLabelText('Minutes'), { target: { value: '20' } })
+  fireEvent.change(form.getByLabelText('up to'), { target: { value: '22' } })
+  fireEvent.click(form.getByRole('button', { name: 'Save link' }))
+  await waitFor(() => expect(edits).toEqual([{ op: 'reference', id: 'r3', min: 20, max: 22 }]))
+})
+
+test('step text is edited with its links shown, and a refused save says why', async () => {
+  answer = (edit) =>
+    String(edit.text).includes('{r99}')
+      ? Response.json({ detail: 'That would break the recipe (undefined placeholders: r99).' }, { status: 422 })
+      : saved((d) => {
+          d.working_copy!.method[0].text = String(edit.text)
+          d.working_copy!.issues.check = ['Stray digits: step 1: Whisk 2 minutes']
+        })
+  await openDraft()
+  fireEvent.click(section('Your steps (Hobbyist)').getByRole('button', { name: 'Edit step 1' }))
+  const form = within(screen.getByRole('form', { name: 'Edit step 1' }))
+  expect(form.getByLabelText('Step 1')).toHaveValue('Whisk the {r1} into the {r2}.')
+  expect(form.getByText('{r1}')).toBeInTheDocument()
+
+  fireEvent.change(form.getByLabelText('Step 1'), { target: { value: 'Whisk {r99}.' } })
+  fireEvent.click(form.getByRole('button', { name: 'Save step' }))
+  expect(await form.findByRole('alert')).toHaveTextContent('undefined placeholders: r99')
+
+  fireEvent.click(form.getByRole('button', { name: 'Add a sub-step' }))
+  fireEvent.change(form.getByLabelText('Step 1.1'), { target: { value: 'No lumps.' } })
+  fireEvent.change(form.getByLabelText('Step 1'), { target: { value: 'Whisk the {r1} 2 minutes.' } })
+  fireEvent.click(form.getByRole('button', { name: 'Save step' }))
+  await waitFor(() => expect(edits).toHaveLength(2))
+  expect(edits[1]).toEqual({
+    op: 'step',
+    number: 1,
+    text: 'Whisk the {r1} 2 minutes.',
+    substeps: ['No lumps.'],
+  })
+  // The checks reran on save.
+  expect(await screen.findByText('Stray digits: step 1: Whisk 2 minutes')).toBeInTheDocument()
+})
+
+test('a "new" category that is on the list already shows as that Category once saved', async () => {
+  answer = () =>
+    saved((d) => {
+      d.working_copy!.category = { name: 'Cookies', is_new: false }
+    })
+  await openDraft()
+  const basics = section('Basics')
+  fireEvent.change(basics.getByLabelText('Category'), { target: { value: '__new' } })
+  fireEvent.change(basics.getByLabelText('New category name'), { target: { value: 'cookies' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+  await waitFor(() => expect(basics.getByLabelText('Category')).toHaveDisplayValue('Cookies'))
+})
+
+// ---------- one Working copy, many devices ----------
+
+test('when two saves overlap, a late older answer does not replace the newer one', async () => {
+  let releaseSlow: () => void = () => {}
+  answer = (edit) => {
+    if (edit.op === 'base_pan') {
+      const old = saved((d) => {
+        d.working_copy!.no_pan = true
+      })
+      return new Promise((resolve) => {
+        releaseSlow = () => resolve(old)
+      })
+    }
+    return saved((d) => {
+      d.working_copy!.no_pan = true
+      d.working_copy!.equipment = d.working_copy!.equipment.filter((e) => e.id !== 'e3')
+    })
+  }
+  await openDraft()
+  const equipment = section('Equipment')
+  fireEvent.change(equipment.getByLabelText('Base pan'), { target: { value: 'none' } })
+  await waitFor(() => expect(edits).toHaveLength(1))
+  // The sieve's × is busy-disabled while the Equipment section saves, so the newer save comes
+  // from another section: the basics.
+  fireEvent.click(section('Basics').getByRole('button', { name: 'Save basics' }))
+  await waitFor(() => expect(edits).toHaveLength(2))
+  await waitFor(() => expect(equipment.queryByRole('button', { name: 'Remove sieve' })).not.toBeInTheDocument())
+
+  releaseSlow()
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  expect(equipment.queryByRole('button', { name: 'Remove sieve' })).not.toBeInTheDocument()
+  expect(screen.queryByText('Changed on another device — reload')).not.toBeInTheDocument()
+})
+
+test('a save from another device shows "Changed on another device — reload"', async () => {
+  await openDraft()
+  // The page's own save moves the version without the warning.
+  fireEvent.click(section('Basics').getByRole('button', { name: 'Save basics' }))
+  await waitFor(() => expect(edits).toHaveLength(1))
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  expect(screen.queryByText('Changed on another device — reload')).not.toBeInTheDocument()
+
+  // Another device saves.
+  served = { ...structuredClone(served), version: 'elsewhere' }
+  served.working_copy!.title = 'Pão de Queijo (phone)'
+  expect(await screen.findByText('Changed on another device — reload')).toBeInTheDocument()
+  // What the Author is looking at isn't replaced under them.
+  expect(screen.getByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Reload' }))
+  expect(await screen.findByRole('heading', { name: 'Pão de Queijo (phone)' })).toBeInTheDocument()
+  expect(screen.queryByText('Changed on another device — reload')).not.toBeInTheDocument()
+  expect(section('Basics').getByLabelText('Title')).toHaveValue('Pão de Queijo (phone)')
+})

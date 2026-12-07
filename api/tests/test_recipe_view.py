@@ -70,13 +70,13 @@ def test_references_render_as_labels() -> None:
 
 
 def test_the_view_lists_the_review_issues_with_placeholders_rendered() -> None:
-    view = working_copy_view(parsed("nankhatai"), ["stray_digits"])
+    view = working_copy_view(parsed("nankhatai"), {"stray_digits": ["step 3: Bake 20 minutes"]})
     assert view["issues"]["must_fix"] == []
     assert (
         "No pan was named, so Processing proposed the half sheet pan 13x18 and added"
         " “on the half sheet pan” to a Step"
     ) in view["issues"]["check"]
-    assert "Check still failing after the retry: stray_digits" in view["issues"]["check"]
+    assert "Stray digits: step 3: Bake 20 minutes" in view["issues"]["check"]
     [pan] = [e for e in view["equipment"] if e["is_base_pan"]]
     assert pan["proposed"] is True
     assert view["yield"] == "12 servings"

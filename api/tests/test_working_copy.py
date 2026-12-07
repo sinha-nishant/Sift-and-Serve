@@ -55,6 +55,7 @@ def without_ids(recipe: ParsedRecipe) -> ParsedRecipe:
     for n, e in enumerate(r["equipment"]):
         names[e["id"]] = f"e{n}"
         e.pop("type", None)
+        e.pop("new", None)
     for x in [*r["groups"], *r["equipment"], *[line for g in r["groups"] for line in g["lines"]]]:
         x["id"] = names[x["id"]]
     for ref in r["refs"]:

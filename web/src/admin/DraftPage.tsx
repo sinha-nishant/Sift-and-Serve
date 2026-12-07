@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import {
   clockSeconds,
@@ -8,15 +8,14 @@ import {
   nextClock,
   POLL_MS,
   retryStage,
-  splitReferences,
+  saveEdit,
   type Draft,
-  type LookedUp,
+  type Edit,
   type ProcessingStage,
-  type Reference,
   type StageClock,
-  type WorkingCopy,
 } from './drafts'
 import { ScalesStep } from './ScalesStep'
+import { ReviewView } from './Review'
 import { errorMessage } from './signIn'
 import { AdminFrame, buttonClass, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
@@ -24,8 +23,8 @@ import { useAuthor } from './useAuthor'
 // `/recipes/admin/recipes/<id>`: a draft Recipe, by URL, so a reload or a closed tab comes back
 // to it. While Processing runs on the server, the page checks every 5 s and shows the stage's
 // state and its latest progress line (spec §6), with a spinner and a seconds clock that ticks
-// every second between checks; then it shows the processed draft. A failed
-// stage says what went wrong and offers Retry, which starts the checks again.
+// every second between checks; then the Author reviews the processed draft. A failed stage says
+// what went wrong and offers Retry, which starts the checks again.
 export function DraftPage() {
   const { id = '' } = useParams()
   const author = useAuthor()
@@ -41,36 +40,66 @@ export function DraftPage() {
   )
 }
 
+// The draft, checked every 5 s. Once it is processed, a check only compares the Working copy's
+// version with the one on screen: one working copy, many devices, the last save wins, so a
+// save from elsewhere shows "Changed on another device — reload" instead of replacing what the
+// Author is editing (spec §6).
 function useDraft(supabase: SupabaseClient, id: string) {
   const [draft, setDraft] = useState<Draft>()
   // Each stage's ticking clock, by stage.
   const [clocks, setClocks] = useState<Partial<Record<StageName, StageClock>>>({})
   const [error, setError] = useState('')
-  // Bumped after a Retry, so checking starts again after it stopped at a failed stage.
+  const [stale, setStale] = useState(false)
+  // Bumped by a reload (the forms start afresh) and by a Retry (checking starts again after it
+  // stopped at a failed stage).
+  const [generation, setGeneration] = useState(0)
   const [round, setRound] = useState(0)
+  const shown = useRef<Draft | undefined>(undefined)
+  // Moves on when a save starts and when it ends: a check that overlapped a save is ignored,
+  // since the save's answer is newer.
+  const saves = useRef(0)
+  // Saves still waiting for their answer, and the number of the newest one started.
+  const pending = useRef(0)
+  const latestSave = useRef(0)
+
+  const show = useCallback((next: Draft) => {
+    shown.current = next
+    setDraft(next)
+  }, [])
 
   useEffect(() => {
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
 
     async function check() {
-      let finished = false
+      const savesBefore = saves.current
+      let failed = false
       try {
         const next = await fetchDraft(supabase, id)
         if (cancelled) return
         const seenAt = Date.now()
-        setDraft(next)
         setClocks((previous) => ({
           processing: nextClock(previous.processing, next.processing, seenAt),
           weight_lookups: nextClock(previous.weight_lookups, next.weight_lookups ?? null, seenAt),
         }))
         setError('')
-        finished = isFinished(next)
+        // A failed Processing stays failed until it is retried: nothing more to check.
+        failed = next.processing?.state === 'failed'
+        const current = shown.current
+        if (saves.current !== savesBefore || pending.current > 0) {
+          // A save overlapped this check; its answer is newer.
+        } else if (!current?.working_copy || !isFinished(current) || !isFinished(next)) {
+          // Processing or the weight lookups are still filling the Working copy, or have just
+          // finished filling it.
+          show(next)
+        } else if (next.version !== current.version) {
+          setStale(true)
+        }
       } catch (err) {
         if (cancelled) return
         setError(errorMessage(err))
       }
-      if (!finished) timer = setTimeout(() => void check(), POLL_MS)
+      if (!cancelled && !failed) timer = setTimeout(() => void check(), POLL_MS)
     }
 
     void check()
@@ -78,13 +107,44 @@ function useDraft(supabase: SupabaseClient, id: string) {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [supabase, id, round])
+  }, [supabase, id, generation, round, show])
 
-  return { draft, clocks, error, setError, setDraft, checkAgain: () => setRound((n) => n + 1) }
+  const save = useCallback(
+    async (edit: Edit): Promise<Draft> => {
+      saves.current += 1
+      pending.current += 1
+      const mine = saves.current
+      latestSave.current = mine
+      try {
+        const next = await saveEdit(supabase, id, edit)
+        // Saves can overlap (each section saves on its own): only the newest one's answer is
+        // shown, so an older answer arriving late doesn't replace it.
+        if (mine === latestSave.current) show(next)
+        return next
+      } finally {
+        pending.current -= 1
+        saves.current += 1
+      }
+    },
+    [supabase, id, show],
+  )
+
+  const reload = useCallback(() => {
+    // Shown afresh: the forms start again from the saved draft.
+    shown.current = undefined
+    setDraft(undefined)
+    setStale(false)
+    setGeneration((g) => g + 1)
+  }, [])
+
+  const checkAgain = useCallback(() => setRound((n) => n + 1), [])
+
+  return { draft, clocks, error, setError, show, stale, save, reload, checkAgain, generation }
 }
 
 function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
-  const { draft, clocks, error, setError, setDraft, checkAgain } = useDraft(supabase, id)
+  const { draft, clocks, error, setError, show, stale, save, reload, checkAgain, generation } =
+    useDraft(supabase, id)
   const [retrying, setRetrying] = useState('')
 
   async function retry(stage: string) {
@@ -127,9 +187,11 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
           onRetry={() => void retry('weight_lookups')}
         />
       )}
-      {draft.working_copy && <WorkingCopyView draft={draft.working_copy} />}
+      {draft.working_copy && (
+        <ReviewView key={generation} draft={draft} save={save} stale={stale} onReload={reload} />
+      )}
       {draft.scales && (
-        <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={setDraft} />
+        <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={show} />
       )}
     </div>
   )
@@ -230,154 +292,5 @@ function StageRow({
         </p>
       )}
     </section>
-  )
-}
-
-// "Looked up: 214 g · source", linking to the page it came from.
-function LookedUpValues({ values }: { values: LookedUp[] }) {
-  if (values.length === 0) return null
-  return (
-    <div className="text-sm text-stone-600" data-testid="looked-up">
-      {values.map((value, n) => (
-        <span key={n} title={value.note}>
-          {n > 0 && '; '}
-          Looked up: {value.text} ·{' '}
-          {value.source ? (
-            <a className="underline" href={value.source} target="_blank" rel="noopener noreferrer">
-              source
-            </a>
-          ) : (
-            value.note
-          )}
-        </span>
-      ))}
-    </div>
-  )
-}
-
-function Text({ text, references }: { text: string; references: Record<string, Reference> }) {
-  return (
-    <>
-      {splitReferences(text, references).map((piece, n) =>
-        typeof piece === 'string' ? (
-          piece
-        ) : (
-          <span
-            key={n}
-            title={`${piece.ref}: ${piece.reference.kind.replace('_', ' ')}`}
-            className="rounded bg-amber-100 px-1"
-          >
-            {piece.reference.label}
-          </span>
-        ),
-      )}
-    </>
-  )
-}
-
-function WorkingCopyView({ draft }: { draft: WorkingCopy }) {
-  const refs = draft.references
-  return (
-    <article className="space-y-6">
-      <header>
-        <h2 className="text-xl font-semibold">{draft.title}</h2>
-        <p className="text-sm text-stone-600">
-          {draft.category.name}
-          {draft.category.is_new && ' (new Category, proposed)'}
-          {' · '}
-          {draft.yield ? `Makes ${draft.yield}` : 'Yield missing'}
-          {draft.times.map((t) => ` · ${t.kind} ${t.text}`).join('')}
-        </p>
-        {draft.headnote && <p className="mt-2 whitespace-pre-wrap">{draft.headnote}</p>}
-      </header>
-
-      {(draft.issues.must_fix.length > 0 || draft.issues.check.length > 0) && (
-        <section aria-label="Issues" className="space-y-2 text-sm">
-          {draft.issues.must_fix.length > 0 && (
-            <>
-              <h3 className="font-semibold text-red-700">Must fix</h3>
-              <ul className="list-disc pl-5">
-                {draft.issues.must_fix.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </>
-          )}
-          {draft.issues.check.length > 0 && (
-            <>
-              <h3 className="font-semibold text-amber-800">Check</h3>
-              <ul className="list-disc pl-5">
-                {draft.issues.check.map((x) => (
-                  <li key={x}>{x}</li>
-                ))}
-              </ul>
-            </>
-          )}
-        </section>
-      )}
-
-      <section>
-        <h3 className="font-semibold">Equipment</h3>
-        <ul className="list-disc pl-5">
-          {draft.equipment.map((e) => (
-            <li key={e.name}>
-              {e.name}
-              {e.size && ` (${e.size})`}
-              {e.is_base_pan && (e.proposed ? ' · Base pan, proposed' : ' · Base pan')}
-            </li>
-          ))}
-          {draft.no_pan && <li>No pan</li>}
-        </ul>
-      </section>
-
-      <section>
-        <h3 className="font-semibold">Ingredients</h3>
-        {draft.groups.map((group, g) => (
-          <div key={g} className="mt-2">
-            {group.name && <h4 className="font-medium">{group.name}</h4>}
-            <ul className="list-disc pl-5">
-              {group.lines.map((line, n) => (
-                <li key={n}>
-                  {line.amount && <strong>{line.amount}</strong>} {line.item}
-                  {line.brand && ` (${line.brand})`}
-                  {line.optional && ' (optional)'}
-                  {line.prep_note && (
-                    <>
-                      , <Text text={line.prep_note} references={refs} />
-                    </>
-                  )}
-                  {line.substitution_note && (
-                    <div className="text-sm text-stone-600">
-                      <Text text={line.substitution_note} references={refs} />
-                    </div>
-                  )}
-                  <LookedUpValues values={line.looked_up} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
-
-      <section>
-        <h3 className="font-semibold">Your steps</h3>
-        <ol className="list-decimal space-y-1 pl-5">
-          {draft.method.map((step, n) => (
-            <li key={n}>
-              <Text text={step.text} references={refs} />
-              {step.substeps.length > 0 && (
-                <ol className="list-decimal pl-5">
-                  {step.substeps.map((sub, m) => (
-                    <li key={m}>
-                      <Text text={sub} references={refs} />
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </li>
-          ))}
-        </ol>
-      </section>
-    </article>
   )
 }

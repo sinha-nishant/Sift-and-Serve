@@ -56,7 +56,9 @@ const double = scale({
   overrides: noOverrides,
 })
 const draft = (scales: Scale[]): Draft => ({
-  recipe: { id: 7, title: 'Brownies', slug: 'brownies', state: 'draft' },
+  recipe: { id: 7, title: 'Brownies', slug: 'brownies', state: 'draft', slug_editable: true },
+  version: 'v1',
+  lists: null,
   processing: {
     state: 'done',
     progress: '',

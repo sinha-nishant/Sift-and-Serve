@@ -5,7 +5,7 @@ route runs, so a route can't be added without the check.
 """
 
 import logging
-from typing import Literal
+from typing import Any, Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, Request
@@ -17,6 +17,7 @@ from recipes_api.db import Database
 from recipes_api.processing import AINotConfigured, Processing
 from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
+from recipes_api.review import ReviewError, apply_edit
 from recipes_api.scales import OverrideInput, UnknownPan, load_overrides, set_overrides
 from recipes_api.scaling import Pan
 from recipes_api.working_copy import (
@@ -177,6 +178,32 @@ def override_scale(
     except psycopg.Error as exc:
         logger.warning("Recipe %s overrides not saved: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
+    return JSONResponse(view, headers=NO_STORE)
+
+
+@admin.post("/recipes/{recipe_id}/edits")
+def edit_recipe(recipe_id: int, edit: dict[str, Any], request: Request) -> JSONResponse:
+    """One Review edit to the Working copy (spec §6 "Review: what the Author can edit"),
+    named by `op`; see `review.apply_edit`. Answers with the Recipe as `GET /recipes/<id>`
+    shows it, so the page shows the saved edit, the rerun checks and the new version. The last
+    save wins: there is no merging."""
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            try:
+                with conn.transaction():
+                    apply_edit(conn, recipe_id, edit)
+            except ReviewError as exc:
+                return JSONResponse({"detail": exc.detail, **exc.extra}, exc.status, headers=NO_STORE)
+            except (psycopg.errors.IntegrityError, psycopg.errors.DataError) as exc:
+                logger.info("Recipe %s edit refused by the database: %s", recipe_id, type(exc).__name__)
+                return JSONResponse({"detail": "That edit doesn't fit the recipe."}, 422, headers=NO_STORE)
+            view = admin_recipe(conn, recipe_id)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s edit failed: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    if view is None:
+        return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
     return JSONResponse(view, headers=NO_STORE)
 
 
