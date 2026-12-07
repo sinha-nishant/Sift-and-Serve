@@ -552,6 +552,34 @@ def test_a_whole_item_yield_follows_the_overridden_pan_count() -> None:
     assert double.yield_amount == Amount(1, None, "piece", "pieces")
 
 
+def test_an_oven_temperature_override_keeps_a_later_change_of_temperature() -> None:
+    r = recipe(
+        refs=[ref("r1", "temperature", 425, unit="F"), ref("r2", "temperature", 350, unit="F")],
+        method=["Preheat the oven to {r1}.", "Bake 10 minutes, then reduce the oven to {r2}."],
+    )
+    double = scale_recipe(r, 2, Overrides(oven_temperature=400))
+    assert double.oven_temperature == 400
+    assert double.references["r1"] == {"": Amount(400, None, "F", "F")}
+    assert double.references["r2"] == {"": Amount(325, None, "F", "F")}
+
+
+def test_a_bake_time_override_leaves_an_equal_duration_outside_the_oven() -> None:
+    r = recipe(
+        refs=[ref("r1", "duration", 30, unit="min"), ref("r2", "duration", 30, unit="min")],
+        method=["Chill for {r1}.", "Bake for {r2}."],
+        bake=(30, 30),
+    )
+    double = scale_recipe(r, 2, Overrides(bake_time=(40, 40)))
+    assert double.references["r1"] == {"": Amount(30, None, "min", "min")}
+    assert double.references["r2"] == {"": Amount(40, None, "min", "min")}
+
+
+def test_a_whole_item_yield_with_no_pan_scales_by_the_factor() -> None:
+    bread = recipe(pan=None, yield_=(2, "whole_items"))
+    assert scale_recipe(bread, 2).yield_amount == Amount(4, None, "piece", "pieces")
+    assert scale_recipe(bread, 0.5).yield_amount == Amount(1, None, "piece", "pieces")
+
+
 def test_one_times_has_no_overrides() -> None:
     one = scale_recipe(oven_recipe(), 1, Overrides(bake_time=(1, 2)))
     assert one.bake_time == Amount(27, 30, "min", "min")

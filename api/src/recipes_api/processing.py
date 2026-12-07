@@ -38,6 +38,7 @@ from recipes_api.parse_checks import (
 )
 from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT, retry_message, user_message
 from recipes_api.progress import ProgressBatcher
+from recipes_api.scales import recompute_scales
 from recipes_api.working_copy import (
     PROCESSING,
     Superseded,
@@ -252,6 +253,13 @@ class Processing:
             # First, so a superseded run rolls back before storing anything.
             stage_done(conn, recipe_id, run, outcome.failed_checks)
             save_parsed(conn, recipe_id, outcome.recipe)
+            try:
+                # In a savepoint: a scaling bug mustn't lose the parse. The draft page works
+                # the scales out again when it finds none.
+                with conn.transaction():
+                    recompute_scales(conn, recipe_id)
+            except Exception:
+                logger.exception("Scales of Recipe %s not computed", recipe_id)
         logger.info("Processing Recipe %s done", recipe_id)
 
     def _save_progress(self, recipe_id: int, run: datetime, text: str) -> None:

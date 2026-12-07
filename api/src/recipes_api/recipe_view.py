@@ -5,14 +5,19 @@ References are sent as labels keyed by placeholder ("r3" → "kosher salt"); the
 each `{rN}` in Step and note text for its label, shown as a chip.
 """
 
+import re
+from collections.abc import Iterable
 from datetime import datetime
 from fractions import Fraction
 from typing import Any
 
 from recipes_api.ai import BUDGET_REACHED, GATEWAY_BILLING_URL
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, review_issues
+from recipes_api.parse_prompt import PAN_SIZES
 from recipes_api.recipes import get_recipe
-from recipes_api.working_copy import PROCESSING, Conn, Stage, load_parsed, stages
+from recipes_api.scales import load_overrides, load_scales, recompute_scales
+from recipes_api.scaling import Amount, Overrides, Pan, Scale, oven_refs
+from recipes_api.working_copy import PROCESSING, Conn, Stage, has_content, load_parsed, stages
 
 # Processing takes about 40–80 s (spec §4.1); the page shows this as its estimate.
 PROCESSING_ESTIMATE_SECONDS = 60
@@ -206,6 +211,142 @@ def working_copy_view(recipe: ParsedRecipe, failed_checks: list[str]) -> dict[st
     }
 
 
+# ---------- scales ----------
+
+SCALE_LABELS = {0.5: "½×", 1.0: "1×", 2.0: "2×"}
+SCALE_NAMES = {"half": 0.5, "double": 2.0}
+
+
+def _as_measure(kind: str, a: Amount) -> dict[str, Any]:
+    return {
+        "kind": kind,
+        "min": a.min,
+        "max": a.min if a.max is None else a.max,
+        "unit": a.unit,
+        "unit_plural": a.unit_plural,
+    }
+
+
+def scaled_line_amount(line: dict[str, Any], amounts: dict[str, Amount]) -> str:
+    """A line's amount at a scale: its primary measure (or, when grams aren't shown, the
+    volume), then one other in brackets."""
+    if not amounts:
+        return str(line["no_measure_phrase"])
+    order = [line["primary"], "weight", "volume", "count"]
+    primary = next(k for k in order if k in amounts)
+    text = measure_text(_as_measure(primary, amounts[primary]))
+    other = next((k for k in amounts if k != primary), None)
+    if other is None:
+        return text
+    return f"{text} ({measure_text(_as_measure(other, amounts[other]))})"
+
+
+def size_text(size: str) -> str:
+    """"9x13" → "9×13", "8 inch" → "8-inch", "12 cups" → "12-cup"."""
+    size = size.strip()
+    size = re.sub(r"^(\d+)\s*x\s*(\d+)$", r"\1×\2", size)
+    return re.sub(r"^(\d+(?:\.\d+)?)\s+(inch|cup)e?s?$", r"\1-\2", size)
+
+
+def pan_text(pan: Pan) -> str:
+    """"9×13 rectangular pan", "two 9×9 square pans", "6 cups of a 12-cup muffin tin"."""
+    size = size_text(pan.size)
+    if pan.cups_used is not None:
+        return f"{pan.cups_used} cups of a {size} {pan.name}".replace("  ", " ")
+    name = f"{size} {pan.name}".strip()
+    return f"two {name}s" if pan.count == 2 else name
+
+
+def pan_options(recipe: ParsedRecipe, saved: Iterable[Overrides] = ()) -> list[dict[str, str]]:
+    """The pans an override may pick: every Standard pan size, the Base pan itself, and any pan
+    already saved as an override (so a later save keeps it)."""
+    options = [{"name": name, "size": size} for name, sizes in PAN_SIZES.items() for size in sizes]
+    base = next((e for e in recipe["equipment"] if e["id"] == recipe["base_pan"]["equipment_id"]), None)
+    extra = [] if base is None else [{"name": base["name"], "size": base["size"]}]
+    extra += [{"name": o.pan.name, "size": o.pan.size} for o in saved if o.pan is not None]
+    for option in extra:
+        if option not in options:
+            options.append(option)
+    return options
+
+
+def _oven_text(recipe: ParsedRecipe, scale: Scale) -> str:
+    """The oven temperature at a scale, with its convection temperature if the Recipe has one."""
+    if scale.oven_temperature is None:
+        return ""
+    first = oven_refs(recipe, "temperature")[:1]
+    value = scale.references.get(first[0], {}).get("") if first else None
+    convection = value.convection if value is not None else None
+    return temperature_text(
+        {"min": scale.oven_temperature, "max": scale.oven_temperature, "convection": convection or 0}
+    )
+
+
+def _amount_text(a: Amount | None, fmt: Any) -> str:
+    return "" if a is None else fmt(a.min, a.min if a.max is None else a.max)
+
+
+def scale_view(
+    recipe: ParsedRecipe, scale: Scale, overrides: Overrides | None
+) -> dict[str, Any]:
+    y = scale.yield_amount
+    return {
+        "factor": scale.factor,
+        "label": SCALE_LABELS[scale.factor],
+        "available": scale.available,
+        "reason": scale.reason,
+        "untested_warning": scale.untested_warning,
+        "pan": None if scale.pan is None else pan_text(scale.pan),
+        "opening_note": scale.opening_note,
+        "yield": ""
+        if y is None
+        else f"{_range(y.min, y.max or y.min, fraction_text)} "
+        + (y.unit if (y.max or y.min) <= 1 else y.unit_plural),
+        "bake_time": _amount_text(scale.bake_time, duration_text),
+        "oven_temperature": _oven_text(recipe, scale),
+        "groups": [
+            {
+                "name": g["name"],
+                "lines": [
+                    {
+                        "item": line["item"],
+                        "amount": scaled_line_amount(line, scale.measures.get(line["id"], {})),
+                        "hint": scale.hints.get(line["id"], ""),
+                    }
+                    for line in g["lines"]
+                ],
+            }
+            for g in recipe["groups"]
+        ],
+        "overrides": None
+        if scale.factor == 1
+        else {
+            "pan": None
+            if overrides is None or overrides.pan is None
+            else {"name": overrides.pan.name, "size": overrides.pan.size, "count": overrides.pan.count},
+            "bake_time": None
+            if overrides is None or overrides.bake_time is None
+            else {"min": overrides.bake_time[0], "max": overrides.bake_time[1]},
+            "oven_temperature": None if overrides is None else overrides.oven_temperature,
+            "stale": list(scale.stale_overrides),
+        },
+    }
+
+
+def scales_view(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> dict[str, Any]:
+    scales = load_scales(conn, recipe_id)
+    if not scales:
+        # A draft processed before scales were stored: work them out now (arithmetic only).
+        recompute_scales(conn, recipe_id)
+        scales = load_scales(conn, recipe_id)
+    overrides = load_overrides(conn, recipe_id)
+    return {
+        "scales": [scale_view(recipe, scales[f], overrides.get(f)) for f in sorted(scales)],
+        "pan_options": pan_options(recipe, overrides.values()),
+        "no_pan": recipe["base_pan"]["equipment_id"] == "none",
+    }
+
+
 def _seconds(start: datetime | None, end: datetime | None) -> int | None:
     return None if start is None or end is None else max(0, round((end - start).total_seconds()))
 
@@ -249,4 +390,7 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
         "working_copy": None
         if parsed is None or stage is None
         else working_copy_view(parsed, stage.failed_checks),
+        "scales": None
+        if parsed is None or not has_content(parsed)
+        else scales_view(conn, recipe_id, parsed),
     }

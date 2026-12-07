@@ -5,24 +5,28 @@ route runs, so a route can't be added without the check.
 """
 
 import logging
+from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from recipes_api.auth import AuthorDep, require_author
 from recipes_api.db import Database
 from recipes_api.processing import AINotConfigured, Processing
-from recipes_api.recipe_view import admin_recipe
+from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
-from recipes_api.working_copy import PROCESSING, fail_stuck_stages
+from recipes_api.scales import OverrideInput, UnknownPan, load_overrides, set_overrides
+from recipes_api.scaling import Pan
+from recipes_api.working_copy import PROCESSING, fail_stuck_stages, has_content, load_parsed
 
 logger = logging.getLogger("uvicorn.error")
 
 NO_STORE = {"Cache-Control": "no-store"}
 # A long recipe is about 5,000 characters.
 MAX_PASTE_CHARACTERS = 50_000
+PICK_A_PAN = "Pick a pan from the list."
 
 admin = APIRouter(dependencies=[Depends(require_author)])
 
@@ -103,6 +107,71 @@ def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
         logger.warning("Retry of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
+
+
+class PanChoice(BaseModel):
+    name: str = Field(min_length=1, max_length=100)
+    size: str = Field(default="", max_length=40)
+    count: Literal[1, 2] = 1
+
+
+class BakeTime(BaseModel):
+    min: float = Field(gt=0, le=24 * 60)
+    max: float = Field(gt=0, le=24 * 60)
+
+    @model_validator(mode="after")
+    def _ordered(self) -> "BakeTime":
+        if self.max < self.min:
+            raise ValueError("The longest bake time can't be shorter than the shortest.")
+        return self
+
+
+class ScaleOverrides(BaseModel):
+    """The Author's overrides for one scale; a missing or null one isn't overridden."""
+
+    pan: PanChoice | None = None
+    bake_time: BakeTime | None = None
+    # °F.
+    oven_temperature: float | None = Field(default=None, ge=150, le=600)
+
+
+@admin.put("/recipes/{recipe_id}/scales/{scale}")
+def override_scale(
+    recipe_id: int, scale: Literal["half", "double"], body: ScaleOverrides, request: Request
+) -> JSONResponse:
+    """The Scales step: save the Author's overrides for ½× or 2× (spec §6), recompute the
+    scales, and answer with the Recipe as `GET /recipes/<id>` does."""
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            parsed = load_parsed(conn, recipe_id)
+            if parsed is None:
+                return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+            if not has_content(parsed):
+                return JSONResponse({"detail": "Process the recipe first."}, 409, headers=NO_STORE)
+            pan = None
+            if body.pan is not None:
+                if parsed["base_pan"]["equipment_id"] == "none":
+                    return JSONResponse({"detail": "This recipe has no pan."}, 422, headers=NO_STORE)
+                options = pan_options(parsed, load_overrides(conn, recipe_id).values())
+                if {"name": body.pan.name, "size": body.pan.size} not in options:
+                    return JSONResponse({"detail": PICK_A_PAN}, 422, headers=NO_STORE)
+                pan = Pan(body.pan.name, body.pan.size, count=body.pan.count)
+            overrides = OverrideInput(
+                pan=pan,
+                bake_time=None
+                if body.bake_time is None
+                else (body.bake_time.min, body.bake_time.max),
+                oven_temperature=body.oven_temperature,
+            )
+            set_overrides(conn, recipe_id, SCALE_NAMES[scale], overrides)
+            view = admin_recipe(conn, recipe_id)
+    except UnknownPan:
+        return JSONResponse({"detail": PICK_A_PAN}, 422, headers=NO_STORE)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s overrides not saved: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse(view, headers=NO_STORE)
 
 
 @admin.api_route("/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])

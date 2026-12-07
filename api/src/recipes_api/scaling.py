@@ -376,14 +376,14 @@ def _step_texts(recipe: ParsedRecipe) -> list[str]:
     return [t for s in recipe["method"] for t in (s["text"], *s["substeps"])]
 
 
-def _oven_refs(recipe: ParsedRecipe) -> list[str]:
-    """Temperature References in an oven Step ("Preheat the oven to {r1}"): the oven
-    temperature, as opposed to a thermometer reading."""
-    temperatures = {r["id"] for r in recipe["refs"] if r["kind"] == "temperature"}
+def oven_refs(recipe: ParsedRecipe, kind: str) -> list[str]:
+    """References of one kind in an oven Step ("Preheat the oven to {r1}", "Bake for {r7}"):
+    oven temperatures as opposed to thermometer readings, bake times as opposed to chilling."""
+    of_kind = {r["id"] for r in recipe["refs"] if r["kind"] == kind}
     found: list[str] = []
     for text in _step_texts(recipe):
         if OVEN.search(text):
-            found += [f"r{n}" for n in PLACEHOLDER.findall(text) if f"r{n}" in temperatures]
+            found += [f"r{n}" for n in PLACEHOLDER.findall(text) if f"r{n}" in of_kind]
     return list(dict.fromkeys(found))
 
 
@@ -392,8 +392,11 @@ def _yield(recipe: ParsedRecipe, factor: float, pan: Pan | None) -> Amount | Non
     if not y["quantity"] or not y["unit"].strip():
         return None
     q = y["quantity"]
-    if y["kind"] == "whole_items":
-        lo, hi = _one_or_range(q * (pan.count if pan else 1), q * (pan.count if pan else 1))
+    if y["kind"] == "whole_items" and pan is not None:
+        # One loaf in a different pan is still one loaf; two pans make two.
+        lo, hi = _one_or_range(q * pan.count, q * pan.count)
+    elif y["kind"] == "whole_items":
+        lo, hi = _whole_count(q * factor, q * factor)
     elif y["kind"] == "amount":
         lo, hi = _one_or_range(round_count(q * factor), round_count(q * factor))
     else:
@@ -425,8 +428,11 @@ def scale_recipe(recipe: ParsedRecipe, factor: float, overrides: Overrides | Non
 
     bake = next((t for t in recipe["times"] if t["kind"] == "bake"), None)
     base_bake = None if bake is None else (bake["min_minutes"], bake["max_minutes"])
-    oven_ids = _oven_refs(recipe)
+    oven_ids = oven_refs(recipe, "temperature")
+    bake_ids = oven_refs(recipe, "duration")
     refs = {r["id"]: r for r in recipe["refs"]}
+    # The first oven temperature is the one the Author overrides; later ones (a lowered oven)
+    # keep their distance from it.
     base_oven = refs[oven_ids[0]]["min"] if oven_ids else None
     overridable = Overridable(describe_pan(computed), base_bake, base_oven)
 
@@ -451,16 +457,16 @@ def scale_recipe(recipe: ParsedRecipe, factor: float, overrides: Overrides | Non
             references[ref["id"]] = {} if whole else _scale_line(line, factor * ref["fraction"])
             continue
         value = _scale_value_ref(ref, factor)
-        if kind == "duration" and overrides.bake_time and base_bake == (ref["min"], ref["max"]):
+        is_bake_time = ref["id"] in bake_ids and base_bake == (ref["min"], ref["max"])
+        if overrides.bake_time and is_bake_time:
             value = replace(value, min=overrides.bake_time[0], max=_one_or_range(*overrides.bake_time)[1])
-        if kind == "temperature" and overrides.oven_temperature and ref["id"] in oven_ids:
-            shift = overrides.oven_temperature - ref["min"]
-            value = Amount(
-                overrides.oven_temperature,
-                None,
-                "F",
-                "F",
-                None if value.convection is None else value.convection + shift,
+        if overrides.oven_temperature and base_oven is not None and ref["id"] in oven_ids:
+            shift = overrides.oven_temperature - base_oven
+            value = replace(
+                value,
+                min=value.min + shift,
+                max=None if value.max is None else value.max + shift,
+                convection=None if value.convection is None else value.convection + shift,
             )
         references[ref["id"]] = {"": value}
 

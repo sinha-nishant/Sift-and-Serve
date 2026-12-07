@@ -84,6 +84,93 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
     assert "Missing yield" in draft["issues"]["must_fix"]
 
 
+def processed(client: TestClient, queued: list[Any]) -> int:
+    recipe_id: int = client.post("/recipes/api/admin/recipes", json={"text": "pão"}).json()["id"]
+    queued.pop()()
+    return recipe_id
+
+
+def test_the_draft_page_shows_the_computed_scales(client: TestClient, queued: list[Any]) -> None:
+    recipe_id = processed(client, queued)
+    view = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["scales"]
+
+    half, one, double = view["scales"]
+    assert [s["label"] for s in (half, one, double)] == ["½×", "1×", "2×"]
+    # A half sheet keeps the same sheet at ½× and uses two at 2×, with no warning.
+    assert half["pan"] == "13×18 half sheet pan"
+    assert double["pan"] == "two 13×18 half sheet pans"
+    assert double["opening_note"] == "Divide the batter evenly between the two pans."
+    assert not any(s["untested_warning"] for s in view["scales"])
+    assert one["overrides"] is None
+    assert double["overrides"] == {"pan": None, "bake_time": None, "oven_temperature": None, "stale": []}
+    assert double["bake_time"] == "15–18 minutes"
+    assert double["oven_temperature"] == "400°F (200°C)"
+    # Tapioca flour, 260 g (2¼ cups), and 1½ eggs whose rest is for the egg wash.
+    assert double["groups"][0]["lines"][0] == {
+        "item": "Tapioca flour",
+        "amount": "520 g (4½ cups)",
+        "hint": "",
+    }
+    eggs = [ln for g in half["groups"] for ln in g["lines"] if ln["item"] == "Egg"]
+    assert eggs == [{"item": "Egg", "amount": "¾ large", "hint": ""}]
+    assert {"name": "rectangular pan", "size": "9x13"} in view["pan_options"]
+
+
+def test_the_author_overrides_a_scale(client: TestClient, queued: list[Any]) -> None:
+    recipe_id = processed(client, queued)
+    response = client.put(
+        f"/recipes/api/admin/recipes/{recipe_id}/scales/double",
+        json={
+            "pan": {"name": "rectangular pan", "size": "9x13", "count": 2},
+            "bake_time": {"min": 20, "max": 24},
+            "oven_temperature": 375,
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    double = response.json()["scales"]["scales"][2]
+    assert double["pan"] == "two 9×13 rectangular pans"
+    assert double["bake_time"] == "20–24 minutes"
+    assert double["oven_temperature"] == "375°F (190°C)"
+    assert double["overrides"] == {
+        "pan": {"name": "rectangular pan", "size": "9x13", "count": 2},
+        "bake_time": {"min": 20, "max": 24},
+        "oven_temperature": 375,
+        "stale": [],
+    }
+    # The page's next check sees the same.
+    again = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()
+    assert again["scales"]["scales"][2]["pan"] == "two 9×13 rectangular pans"
+
+    cleared = client.put(f"/recipes/api/admin/recipes/{recipe_id}/scales/double", json={})
+    assert cleared.json()["scales"]["scales"][2]["pan"] == "two 13×18 half sheet pans"
+
+
+@pytest.mark.parametrize(
+    ("scale", "body", "status"),
+    [
+        ("double", {"pan": {"name": "wok", "size": "14 inch"}}, 422),
+        ("double", {"pan": {"name": "square pan", "size": "8x8", "count": 3}}, 422),
+        ("double", {"bake_time": {"min": 30, "max": 20}}, 422),
+        ("double", {"oven_temperature": 2000}, 422),
+        ("triple", {}, 422),
+    ],
+)
+def test_bad_overrides_are_refused(
+    client: TestClient, queued: list[Any], scale: str, body: dict[str, Any], status: int
+) -> None:
+    recipe_id = processed(client, queued)
+    response = client.put(f"/recipes/api/admin/recipes/{recipe_id}/scales/{scale}", json=body)
+    assert response.status_code == status
+
+
+def test_overrides_need_a_processed_recipe(client: TestClient) -> None:
+    recipe_id = client.post("/recipes/api/admin/recipes", json={"text": "pão"}).json()["id"]
+    url = f"/recipes/api/admin/recipes/{recipe_id}/scales/half"
+    assert client.put(url, json={}).status_code == 409
+    assert client.put("/recipes/api/admin/recipes/-1/scales/half", json={}).status_code == 404
+
+
 def test_an_empty_paste_is_refused(client: TestClient) -> None:
     response = client.post("/recipes/api/admin/recipes", json={"text": "  \n "})
     assert response.status_code == 422
