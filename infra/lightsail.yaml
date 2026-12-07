@@ -1,7 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Recipes website host - one Lightsail instance (medium_3_0 - 4 GB, Ubuntu 24.04 LTS,
-  dual-stack) with an attached static IP and a firewall open on TCP 22, 80 and 443.
+  dual-stack) with an attached static IP and a firewall open on TCP 80 and 443 only.
 
 Metadata:
   AWSToolsMetrics:
@@ -40,11 +40,7 @@ Resources:
       KeyPairName: !Ref KeyPairName
       Networking:
         Ports:
-          - Protocol: tcp
-            FromPort: 22
-            ToPort: 22
-            Cidrs: ["0.0.0.0/0"]
-            Ipv6Cidrs: ["::/0"]
+          # No 22: the server is reached only through Systems Manager (spec §2).
           - Protocol: tcp
             FromPort: 80
             ToPort: 80
@@ -75,5 +71,6 @@ Outputs:
     Value: !GetAtt StaticIp.IpAddress
   Ipv6Addresses:
     Value: !Join [",", !GetAtt Instance.Ipv6Addresses]
-  SshCommand:
-    Value: !Sub "ssh -i ~/.ssh/recipes-lightsail ubuntu@${StaticIp.IpAddress}"
+  ShellCommand:
+    Description: No SSH (port 22 is closed); a shell goes through Session Manager.
+    Value: aws ssm start-session --target mi-0fea9be0353901e48

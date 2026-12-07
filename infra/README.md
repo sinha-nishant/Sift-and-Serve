@@ -4,11 +4,11 @@
 
 - **Instance `recipes-web`**: Lightsail `medium_3_0` (2 vCPU, 4 GB RAM, 80 GB SSD, 4 TB transfer, dual-stack IPv4 + IPv6), Ubuntu 24.04 LTS. **24 USD/month.**
 - **Static IP `recipes-web-ip`**, attached to the instance. Free while attached (billed if left unattached).
-- **Firewall**: TCP 22, 80, 443 open to `0.0.0.0/0` and `::/0`.
+- **Firewall**: TCP 80 and 443 open to `0.0.0.0/0` and `::/0`. Port 22 is closed (since 2026-12-07, #39): the server is reached only through Systems Manager (below).
 
 Automatic snapshots are off: they are billed per GB-month of snapshot storage.
 
-The SSH key pair `recipes-lightsail` is **not** in the stack. `AWS::Lightsail::KeyPair` can only generate a new key (it has no public-key property), so the local public key is imported once with the CLI and the stack references it by name (`KeyPairName` parameter). The key pair is free.
+The SSH key pair `recipes-lightsail` is **not** in the stack. With port 22 closed it is unused, but the stack still names it (Lightsail has no API to change an instance's key pair, so it was left as is). `AWS::Lightsail::KeyPair` can only generate a new key (it has no public-key property), so the local public key is imported once with the CLI and the stack references it by name (`KeyPairName` parameter). The key pair is free.
 
 The private key lives at `~/.ssh/recipes-lightsail` (public key `~/.ssh/recipes-lightsail.pub`).
 
@@ -28,10 +28,12 @@ aws cloudformation deploy --stack-name recipes-lightsail \
 
 Edit `lightsail.yaml`, then run `aws cloudformation validate-template --template-body file://infra/lightsail.yaml` and the same `deploy` command. Changing the instance name, blueprint or bundle **replaces the instance and its disk**.
 
-## SSH
+## Shell access
+
+No SSH (port 22 is closed). Use Session Manager:
 
 ```sh
-ssh -i ~/.ssh/recipes-lightsail ubuntu@184.195.232.208
+aws ssm start-session --target mi-0fea9be0353901e48   # needs the Session Manager plugin; or Fleet Manager in the console
 ```
 
 (`aws cloudformation describe-stacks --stack-name recipes-lightsail --query 'Stacks[0].Outputs'` shows the IP and IPv6 address.)
