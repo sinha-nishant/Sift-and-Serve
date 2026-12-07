@@ -243,6 +243,31 @@ def test_a_refused_publish_names_what_blocks_it(conn: Conn, client: TestClient) 
     assert client.post("/recipes/api/admin/recipes/999999999/publish").status_code == 404
 
 
+def test_a_reader_picks_the_level_the_scale_and_grams(conn: Conn, client: TestClient) -> None:
+    recipe_id = draft(conn)
+    assert client.post(f"/recipes/api/admin/recipes/{recipe_id}/publish").status_code == 200
+    slug = recipe_row(conn, recipe_id)[1]
+    url = f"/recipes/api/recipes/{slug}"
+
+    default = client.get(url).json()
+    assert (default["level"], default["factor"], default["grams"]) == ("hobbyist", 1.0, True)
+    assert [(s["label"], s["available"]) for s in default["scales"]] == [("½×", False), ("1×", True), ("2×", True)]
+    assert default["levels"] == ["beginner", "hobbyist", "expert"]
+
+    page = client.get(url, params={"level": "beginner", "scale": "2", "grams": "false"}).json()
+    assert (page["level"], page["factor"], page["grams"]) == ("beginner", 2.0, False)
+    assert page["makes"] == "32 brownies"
+    assert page["untested_warning"].startswith("Not tested at double size.")
+    assert page["thermometer_warning"] is True
+    assert "This is called blooming" in "".join(p["text"] for p in page["method"][3]["parts"])
+    assert client.get(url, params={"level": "expert"}).json()["level"] == "expert"
+
+    # The unavailable ½× and anything not offered aren't served.
+    assert client.get(url, params={"scale": "0.5"}).status_code == 404
+    assert client.get(url, params={"scale": "3"}).status_code == 422
+    assert client.get(url, params={"level": "pro"}).status_code == 422
+
+
 def test_an_unknown_slug_is_not_found(client: TestClient) -> None:
     response = client.get("/recipes/api/recipes/no-such-recipe-anywhere")
     assert response.status_code == 404

@@ -1,30 +1,74 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { fetchRecipe, type Line, type Part, type ReaderRecipe, type Step } from './recipe'
+import {
+  DEFAULT_CHOICES,
+  choicesQuery,
+  fetchRecipe,
+  type Choices,
+  type Level,
+  type Line,
+  type Part,
+  type ReaderRecipe,
+  type ScaleChoice,
+  type Step,
+} from './recipe'
 
-// The Reader's recipe page at 1× Hobbyist (spec §3, §8; prototype Variant D): one column,
-// photo, title and facts, Equipment, Ingredients with their Sources, then step cards.
+// The Reader's recipe page (spec §3, §8; prototype Variant D): one column, photo, title and
+// facts, Equipment, Ingredients with the scale and grams controls and their Sources, then the
+// Method with the Expertise Level control and step cards. Every number comes formatted from
+// the server for the Reader's choices; the page only lays it out.
 
 type Loaded = { kind: 'found'; recipe: ReaderRecipe } | { kind: 'missing' } | { kind: 'failed' }
-type State = { kind: 'loading' } | Loaded
 
 export function RecipePage() {
   const { slug = '' } = useParams()
-  // What was loaded, and for which slug: another slug's answer means this one is still loading.
-  const [loaded, setLoaded] = useState<{ slug: string; result: Loaded }>()
-  const state: State = loaded?.slug === slug ? loaded.result : { kind: 'loading' }
+  // A new slug starts afresh at Hobbyist 1× with grams: choices aren't remembered.
+  return <RecipeAt key={slug} slug={slug} />
+}
+
+function RecipeAt({ slug }: { slug: string }) {
+  const [choices, setChoices] = useState<Choices>(DEFAULT_CHOICES)
+  // Each page loaded so far, by its choices' query (so switching back is instant), and the
+  // last one to arrive: while another is on its way, or if it fails, that one stays shown.
+  const [pages, setPages] = useState<Record<string, Loaded>>({})
+  const [lastKey, setLastKey] = useState<string>()
+  const key = choicesQuery(choices)
+  const wanted = pages[key]
 
   useEffect(() => {
+    if (wanted) return
     const controller = new AbortController()
-    fetchRecipe(slug, controller.signal)
-      .then((result) => setLoaded({ slug, result }))
+    const keep = (result: Loaded) => setPages((now) => ({ ...now, [key]: result }))
+    fetchRecipe(slug, choices, controller.signal)
+      .then((result) => {
+        if (key !== '' && result.kind === 'missing') throw new Error('Choice not offered')
+        keep(result)
+        setLastKey(key)
+      })
       .catch(() => {
-        if (!controller.signal.aborted) setLoaded({ slug, result: { kind: 'failed' } })
+        if (controller.signal.aborted) return
+        keep({ kind: 'failed' })
+        if (key === '') setLastKey(key)
       })
     return () => controller.abort()
-  }, [slug])
+  }, [slug, key, choices, wanted])
 
-  const title = state.kind === 'found' ? state.recipe.title : ''
+  const shownKey = wanted?.kind === 'found' || key === '' ? key : lastKey
+  const shown = shownKey === undefined ? undefined : pages[shownKey]
+  const switchFailed = key !== shownKey && wanted?.kind === 'failed'
+  // After a failed switch the controls show the choices on screen.
+  const showing = switchFailed && shown?.kind === 'found' ? choicesOf(shown.recipe) : choices
+
+  const choose = (next: Partial<Choices>) => {
+    const nextKey = choicesQuery({ ...showing, ...next })
+    // Asking again for a choice that failed tries it again.
+    if (pages[nextKey]?.kind === 'failed') {
+      setPages(({ [nextKey]: _failed, ...rest }) => rest)
+    }
+    setChoices({ ...showing, ...next })
+  }
+
+  const title = shown?.kind === 'found' ? shown.recipe.title : ''
   useEffect(() => {
     if (!title) return
     const before = document.title
@@ -34,18 +78,30 @@ export function RecipePage() {
     }
   }, [title])
 
-  if (state.kind === 'missing') return <RecipeNotFound />
+  if (shown?.kind === 'missing') return <RecipeNotFound />
   return (
     <div className="min-h-screen bg-flour text-cocoa antialiased">
-      {state.kind === 'loading' && <p className="mx-auto max-w-2xl px-5 py-10 text-crumb">Loading…</p>}
-      {state.kind === 'failed' && (
+      {shown === undefined && <p className="mx-auto max-w-2xl px-5 py-10 text-crumb">Loading…</p>}
+      {shown?.kind === 'failed' && (
         <p role="alert" className="mx-auto max-w-2xl px-5 py-10">
           This recipe couldn’t be loaded. Please try again in a moment.
         </p>
       )}
-      {state.kind === 'found' && <Recipe recipe={state.recipe} />}
+      {shown?.kind === 'found' && (
+        <Recipe
+          recipe={shown.recipe}
+          choices={showing}
+          busy={wanted === undefined}
+          switchFailed={switchFailed}
+          choose={choose}
+        />
+      )}
     </div>
   )
+}
+
+function choicesOf({ level, factor, grams }: ReaderRecipe): Choices {
+  return { level, factor, grams }
 }
 
 export function RecipeNotFound() {
@@ -62,9 +118,17 @@ export function RecipeNotFound() {
   )
 }
 
-function Recipe({ recipe }: { recipe: ReaderRecipe }) {
+type RecipeProps = {
+  recipe: ReaderRecipe
+  choices: Choices
+  busy: boolean
+  switchFailed: boolean
+  choose: (next: Partial<Choices>) => void
+}
+
+function Recipe({ recipe, choices, busy, switchFailed, choose }: RecipeProps) {
   return (
-    <article className="mx-auto max-w-2xl px-5 pb-24">
+    <article aria-busy={busy} className="mx-auto max-w-2xl px-5 pb-24">
       {/* The photo arrives with #52; until then, its area. */}
       <div
         role="img"
@@ -91,15 +155,22 @@ function Recipe({ recipe }: { recipe: ReaderRecipe }) {
             </div>
           )}
         </dl>
-        <nav className="mt-4">
+        <nav className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
           <a
             href="#method"
             className="text-sm font-semibold underline decoration-line underline-offset-4 hover:decoration-pistachio"
           >
             Jump to method
           </a>
+          <KeepScreenOn />
         </nav>
       </header>
+
+      {switchFailed && (
+        <p role="alert" className="mt-6 rounded-xl bg-berry-soft px-4 py-3 text-sm text-berry">
+          That version couldn’t be loaded. Try again in a moment.
+        </p>
+      )}
 
       {recipe.equipment.length > 0 && (
         <section aria-labelledby="equipment" className="mt-10">
@@ -117,9 +188,28 @@ function Recipe({ recipe }: { recipe: ReaderRecipe }) {
       )}
 
       <section aria-labelledby="ingredients" className="mt-10">
-        <h2 id="ingredients" className="mb-4 font-display text-2xl">
-          Ingredients
-        </h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="ingredients" className="font-display text-2xl">
+            Ingredients
+          </h2>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                checked={choices.grams}
+                onChange={(e) => choose({ grams: e.target.checked })}
+                className="h-4 w-4 accent-pistachio"
+              />
+              Show grams
+            </label>
+            <ScaleControl scales={recipe.scales} factor={choices.factor} choose={(factor) => choose({ factor })} />
+          </div>
+        </div>
+        {recipe.untested_warning && (
+          <p role="status" className="mb-5 rounded-xl bg-berry-soft px-4 py-3 text-sm text-berry">
+            <FirstSentenceBold text={recipe.untested_warning} />
+          </p>
+        )}
         {recipe.groups.map((group, i) => (
           <div key={i} className="mb-5">
             {group.name && <h3 className="mb-1.5 text-sm font-semibold text-pistachio">{group.name}</h3>}
@@ -161,9 +251,17 @@ function Recipe({ recipe }: { recipe: ReaderRecipe }) {
       )}
 
       <section id="method" aria-labelledby="method-heading" className="mt-10 scroll-mt-4">
-        <h2 id="method-heading" className="mb-4 font-display text-2xl">
-          Method
-        </h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="method-heading" className="font-display text-2xl">
+            Method
+          </h2>
+          <LevelControl level={choices.level} levels={recipe.levels} choose={(level) => choose({ level })} />
+        </div>
+        {recipe.thermometer_warning && (
+          <p role="note" className="mb-4 rounded-xl bg-butter/60 px-4 py-3 text-sm">
+            <b>This recipe needs a food thermometer.</b>
+          </p>
+        )}
         {recipe.opening_note && <p className="mb-4 leading-7">{recipe.opening_note}</p>}
         <ol className="space-y-4">
           {recipe.method.map((step) => (
@@ -172,10 +270,196 @@ function Recipe({ recipe }: { recipe: ReaderRecipe }) {
             </li>
           ))}
         </ol>
+        {recipe.method_sources.length > 0 && (
+          <p className="mt-5 text-sm text-crumb">
+            <span className="font-semibold text-cocoa">Sources</span> for the beginner tips:{' '}
+            {recipe.method_sources.map((source, i) => (
+              <span key={i}>
+                {i > 0 && ', '}
+                <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                  {source.title || hostOf(source.url)}
+                </a>
+              </span>
+            ))}
+          </p>
+        )}
       </section>
     </article>
   )
 }
+
+// "Not tested at double size." in bold, then the rest of the warning.
+function FirstSentenceBold({ text }: { text: string }) {
+  const [, first = text, rest = ''] = /^([^.]*\.)\s*(.*)$/.exec(text) ?? []
+  return (
+    <>
+      <b>{first}</b> {rest}
+    </>
+  )
+}
+
+// A source's site, for one the model gave no title.
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+// ---------- the Reader's controls ----------
+
+const segment = 'inline-flex rounded-full bg-white p-1 ring-1 ring-line'
+
+function segmentButton(on: boolean, disabled = false) {
+  const state = on
+    ? 'bg-cocoa text-flour'
+    : disabled
+      ? 'cursor-not-allowed text-crumb/50 line-through decoration-1'
+      : 'text-cocoa hover:bg-pistachio-soft'
+  return `rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${state}`
+}
+
+const LEVELS: [Level, string][] = [
+  ['beginner', 'Beginner'],
+  ['hobbyist', 'Hobbyist'],
+  ['expert', 'Expert'],
+]
+
+const DISCLAIMER = 'AI-written from the Hobbyist version. Amounts, times and temperatures are unchanged.'
+
+function LevelControl({
+  level,
+  levels,
+  choose,
+}: {
+  level: Level
+  levels: Level[]
+  choose: (level: Level) => void
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div role="radiogroup" aria-label="Expertise level" className={segment}>
+        {LEVELS.filter(([value]) => levels.includes(value)).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={value === level}
+            onClick={() => choose(value)}
+            className={segmentButton(value === level)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {level !== 'hobbyist' && <p className="max-w-[16rem] text-xs leading-snug text-crumb">{DISCLAIMER}</p>}
+    </div>
+  )
+}
+
+function ScaleControl({
+  scales,
+  factor,
+  choose,
+}: {
+  scales: ScaleChoice[]
+  factor: number
+  choose: (factor: ScaleChoice['factor']) => void
+}) {
+  // An unavailable scale says why on hover (its title) or on a tap (this note).
+  const [why, setWhy] = useState('')
+  const noteId = useId()
+  return (
+    <div className="relative">
+      <div role="radiogroup" aria-label="Batch size" className={segment}>
+        {scales.map((scale) => (
+          <button
+            key={scale.factor}
+            type="button"
+            role="radio"
+            aria-checked={scale.factor === factor}
+            aria-disabled={!scale.available || undefined}
+            aria-describedby={!scale.available && why === scale.reason ? noteId : undefined}
+            aria-label={scale.available ? undefined : `${scale.label}, unavailable`}
+            title={scale.available ? undefined : scale.reason}
+            onClick={() => {
+              if (scale.available) {
+                setWhy('')
+                choose(scale.factor)
+              } else setWhy(why === scale.reason ? '' : scale.reason)
+            }}
+            className={segmentButton(scale.factor === factor, !scale.available)}
+          >
+            {scale.label}
+          </button>
+        ))}
+      </div>
+      {why && (
+        <p
+          id={noteId}
+          role="status"
+          className="absolute right-0 z-10 mt-2 w-60 rounded-xl bg-cocoa px-3 py-2 text-xs leading-snug text-flour shadow-lg"
+        >
+          {why}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// Keeps a phone's screen awake while the Reader bakes (Screen Wake Lock API). A lock lapses
+// when the page is hidden, so it's taken again when the page comes back.
+function KeepScreenOn() {
+  const [on, setOn] = useState(false)
+  const supported = typeof navigator !== 'undefined' && 'wakeLock' in navigator
+
+  useEffect(() => {
+    if (!on) return
+    let lock: WakeLockSentinel | undefined
+    let asking = false
+    let done = false
+    const acquire = () => {
+      // One lock at a time: none while one is held or on its way.
+      if (asking || (lock && !lock.released)) return
+      asking = true
+      navigator.wakeLock
+        .request('screen')
+        .then((sentinel) => {
+          if (done) void sentinel.release()
+          else lock = sentinel
+        })
+        .catch(() => setOn(false))
+        .finally(() => {
+          asking = false
+        })
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') acquire()
+    }
+    acquire()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      done = true
+      document.removeEventListener('visibilitychange', onVisible)
+      void lock?.release()
+    }
+  }, [on])
+
+  if (!supported) return null
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => setOn(!on)}
+      className={`text-sm font-semibold underline decoration-line underline-offset-4 hover:decoration-pistachio ${on ? 'text-pistachio' : ''}`}
+    >
+      {on ? 'Screen stays on ✓' : 'Keep screen on'}
+    </button>
+  )
+}
+
+// ---------- ingredients and steps ----------
 
 function IngredientLine({ line }: { line: Line }) {
   return (

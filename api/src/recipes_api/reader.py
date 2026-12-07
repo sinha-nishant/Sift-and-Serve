@@ -17,20 +17,25 @@ Step text comes as parts: plain text, or a Reference's label with its kind, so t
 temperatures and times in bold without parsing anything.
 """
 
+import math
+import re
 from typing import Any
 from urllib.parse import urlparse
 
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe
 from recipes_api.recipe_view import (
+    SCALE_LABELS,
     _as_measure,
     amount_text,
     duration_text,
+    fraction_text,
     measure_text,
     pan_text,
     reference_labels,
     scale_view,
     temperature_text,
 )
+from recipes_api.revision_store import Revision, load_revisions
 from recipes_api.scales import load_scales
 from recipes_api.scaling import Amount, Pan, Scale
 from recipes_api.weight_lookups import USDA_NAME
@@ -44,8 +49,9 @@ Part = dict[str, Any]
 # ---------- amounts ----------
 
 
-def shown_kinds(line: dict[str, Any], amounts: dict[str, Amount]) -> list[str]:
-    """The measures a line shows, first one first: at most two, never grams with a spoon."""
+def shown_kinds(line: dict[str, Any], amounts: dict[str, Amount], grams: bool = True) -> list[str]:
+    """The measures a line shows, first one first: at most two, never grams with a spoon. With
+    grams off, no grams unless the line has nothing else to show."""
     if line["primary"] == "count":
         order = ["count", "weight", "volume"]
     elif line["liquid"]:
@@ -53,6 +59,8 @@ def shown_kinds(line: dict[str, Any], amounts: dict[str, Amount]) -> list[str]:
     else:
         order = ["weight", "volume", "count"]
     kinds = [k for k in order if k in amounts]
+    if not grams and len(kinds) > 1 and "weight" in kinds:
+        kinds.remove("weight")
     volume = amounts.get("volume")
     if volume is not None and volume.unit in SPOONS and "weight" in kinds:
         kinds.remove(max(("weight", "volume"), key=kinds.index))
@@ -63,15 +71,25 @@ def _text(kind: str, a: Amount) -> str:
     return measure_text(_as_measure(kind, a))
 
 
-def line_amount(line: dict[str, Any], amounts: dict[str, Amount], hint: str = "") -> str:
+def hint_without_grams(amounts: dict[str, Amount]) -> str:
+    """The fractional-egg hint for a page without grams: "whisk 2, use 1½ of them"."""
+    count = amounts["count"].min
+    return f"whisk {math.ceil(count)}, use {fraction_text(count)} of them"
+
+
+def line_amount(
+    line: dict[str, Any], amounts: dict[str, Amount], hint: str = "", grams: bool = True
+) -> str:
     """"260 g (2¼ cups)", "⅞ cup (214 g)", "1 tsp", "3 large"; "" for a line with no measure.
     An egg hint follows ("1½ large: whisk 2, use 75 g")."""
-    kinds = shown_kinds(line, amounts)
+    kinds = shown_kinds(line, amounts, grams)
     if not kinds:
         return ""
     text = _text(kinds[0], amounts[kinds[0]])
     if len(kinds) > 1:
         text += f" ({_text(kinds[1], amounts[kinds[1]])})"
+    if hint and not grams and "count" in amounts:
+        hint = hint_without_grams(amounts)
     return f"{text}: {hint}" if hint else text
 
 
@@ -100,9 +118,12 @@ def _value(scale: Scale, ref_id: str) -> Amount | None:
     return scale.references.get(ref_id, {}).get("")
 
 
-def labels_at(recipe: ParsedRecipe, scale: Scale) -> dict[str, dict[str, str]]:
-    """Each Reference's label at a scale, by placeholder ("r3" → {kind, label})."""
-    labels = reference_labels(recipe)
+def labels_at(
+    recipe: ParsedRecipe, scale: Scale, grams: bool = True, added: list[dict[str, Any]] | None = None
+) -> dict[str, dict[str, str]]:
+    """Each Reference's label at a scale, by placeholder ("r3" → {kind, label}), with a
+    Revision's own `added` References (Beginner's durations and sizes, which never scale)."""
+    labels = reference_labels({**recipe, "refs": [*recipe["refs"], *(added or [])]})
     lines = {line["id"]: line for g in recipe["groups"] for line in g["lines"]}
     equipment = {e["id"]: e for e in recipe["equipment"]}
     for ref in recipe["refs"]:
@@ -113,7 +134,7 @@ def labels_at(recipe: ParsedRecipe, scale: Scale) -> dict[str, dict[str, str]]:
             whole = abs(ref["fraction"] - 1) < 1e-9
             amounts = scale.measures.get(line["id"], {}) if whole else scale.references.get(ref_id, {})
             name = item_name(line, amounts).lower()
-            part = "" if whole else line_amount(line, amounts)
+            part = "" if whole else line_amount(line, amounts, grams=grams)
             label = f"{name} ({part})" if part else name
         elif kind == "equipment":
             item = equipment[ref["target"]]
@@ -158,10 +179,14 @@ def plain(text: str, labels: dict[str, dict[str, str]]) -> str:
 # ---------- "You'll need" ----------
 
 
-def needs(recipe: ParsedRecipe, scale: Scale) -> list[list[dict[str, str]]]:
-    """Each Step's "You'll need" chips (spec §8): an ingredient once, on the first Step naming
-    it; an ingredient never named in a Step on the first Step naming its group; group names
-    never; a fraction of a line at every Step that uses it, with its own amount."""
+def needs(
+    recipe: ParsedRecipe, scale: Scale, method: list[dict[str, Any]] | None = None, grams: bool = True
+) -> list[list[dict[str, str]]]:
+    """Each Step's "You'll need" chips (spec §8) for `method` (Hobbyist's by default): an
+    ingredient once, on the first Step naming it; an ingredient never named in a Step on the
+    first Step naming its group; group names never; a fraction of a line at every Step that
+    uses it, with its own amount."""
+    method = recipe["method"] if method is None else method
     refs = {r["id"]: r for r in recipe["refs"]}
     lines = {line["id"]: line for g in recipe["groups"] for line in g["lines"]}
     groups = {g["id"]: g for g in recipe["groups"]}
@@ -170,10 +195,10 @@ def needs(recipe: ParsedRecipe, scale: Scale) -> list[list[dict[str, str]]]:
         texts = [step["text"], *step["substeps"]]
         return [refs[f"r{n}"] for t in texts for n in PLACEHOLDER.findall(t) if f"r{n}" in refs]
 
-    named = {r["target"] for s in recipe["method"] for r in refs_in(s) if r["kind"] == "ingredient"}
+    named = {r["target"] for s in method for r in refs_in(s) if r["kind"] == "ingredient"}
     shown: set[str] = set()
     result = []
-    for step in recipe["method"]:
+    for step in method:
         chips: list[dict[str, str]] = []
 
         def add(line: dict[str, Any], amounts: dict[str, Amount], whole: bool) -> None:
@@ -182,7 +207,10 @@ def needs(recipe: ParsedRecipe, scale: Scale) -> list[list[dict[str, str]]]:
                     return
                 shown.add(line["id"])
             chips.append(
-                {"amount": line_amount(line, amounts), "item": line_name(line, amounts).lower()}
+                {
+                    "amount": line_amount(line, amounts, grams=grams),
+                    "item": line_name(line, amounts).lower(),
+                }
             )
 
         for ref in refs_in(step):
@@ -226,9 +254,51 @@ def line_sources(line: dict[str, Any], kinds: list[str]) -> list[dict[str, Any]]
 # ---------- the page ----------
 
 
-def recipe_page(recipe: ParsedRecipe, scale: Scale, slug: str) -> dict[str, Any]:
-    """The Recipe at one stored scale, Hobbyist Method, as the recipe page shows it."""
-    labels = labels_at(recipe, scale)
+SCALE_WORDS = {0.5: "half", 2.0: "double"}
+THERMOMETER = "food thermometer"
+
+
+def scale_choices(scales: dict[float, Scale]) -> list[dict[str, Any]]:
+    """The ½×/1×/2× control: each stored scale, and why one is unavailable."""
+    return [
+        {"factor": f, "label": SCALE_LABELS[f], "available": s.available, "reason": s.reason}
+        for f, s in sorted(scales.items())
+    ]
+
+
+def _a(noun: str) -> str:
+    """"a 9×13 pan", "an 8×8 pan", "an 11-inch tart pan"."""
+    return f"an {noun}" if re.match(r"(8|11|18)\b|[aeiou]", noun, re.IGNORECASE) else f"a {noun}"
+
+
+def untested_warning(scale: Scale) -> str:
+    """The untested-scale warning (spec §5), or "" when the scale's pan didn't change or the
+    Author overrode the scale (both stored as `untested_warning`)."""
+    size = SCALE_WORDS.get(scale.factor)
+    if not scale.untested_warning or scale.pan is None or size is None:
+        return ""
+    single = scale.pan.count == 1 and scale.pan.cups_used is None
+    pan = _a(pan_text(scale.pan)) if single else pan_text(scale.pan)
+    return (
+        f"Not tested at {size} size. This version uses {pan}"
+        " instead of the original. Watch the bake and check doneness early."
+    )
+
+
+def recipe_page(
+    recipe: ParsedRecipe,
+    scale: Scale,
+    slug: str,
+    *,
+    level: str = "hobbyist",
+    revision: Revision | None = None,
+    grams: bool = True,
+) -> dict[str, Any]:
+    """The Recipe at one stored scale, at `level` (a Beginner or Expert `revision`'s Method, or
+    Hobbyist's), with grams or without, as the recipe page shows it."""
+    assert (level == "hobbyist") == (revision is None)
+    method = recipe["method"] if revision is None else revision.method
+    labels = labels_at(recipe, scale, grams, None if revision is None else revision.new_refs)
     facts = scale_view(recipe, scale, None)
     sources = []
     groups = []
@@ -236,12 +306,12 @@ def recipe_page(recipe: ParsedRecipe, scale: Scale, slug: str) -> dict[str, Any]
         lines = []
         for line in g["lines"]:
             amounts = scale.measures.get(line["id"], {})
-            found = line_sources(line, shown_kinds(line, amounts))
+            found = line_sources(line, shown_kinds(line, amounts, grams))
             if found:
                 sources.append({"item": line["item"].lower(), "sources": found})
             lines.append(
                 {
-                    "amount": line_amount(line, amounts, scale.hints.get(line["id"], "")),
+                    "amount": line_amount(line, amounts, scale.hints.get(line["id"], ""), grams),
                     "item": line_name(line, amounts),
                     "brand": line["brand"],
                     "prep_note": plain(line["prep_note"], labels),
@@ -251,12 +321,16 @@ def recipe_page(recipe: ParsedRecipe, scale: Scale, slug: str) -> dict[str, Any]
                 }
             )
         groups.append({"name": g["name"], "lines": lines})
-    chips = needs(recipe, scale)
-    method = recipe["method"]
+    chips = needs(recipe, scale, method, grams)
+    beginner = level == "beginner"
     return {
         "slug": slug,
+        "level": level,
+        "factor": scale.factor,
+        "grams": grams,
         "title": recipe["title"],
-        "headnote": recipe["headnote"],
+        # Hidden at Expert; otherwise exactly as the Author wrote it.
+        "headnote": "" if level == "expert" else recipe["headnote"],
         "photo": None,
         "makes": facts["yield"],
         "pan": facts["pan"],
@@ -265,6 +339,9 @@ def recipe_page(recipe: ParsedRecipe, scale: Scale, slug: str) -> dict[str, Any]
         ],
         "groups": groups,
         "sources": sources,
+        "untested_warning": untested_warning(scale),
+        "thermometer_warning": beginner and any(e["name"].lower() == THERMOMETER for e in recipe["equipment"]),
+        "method_sources": revision.sources if beginner and revision is not None else [],
         "opening_note": scale.opening_note,
         "method": [
             {
@@ -291,9 +368,13 @@ def published_recipe_id(conn: Conn, slug: str) -> int | None:
     return None if row is None else int(row[0])
 
 
-def reader_recipe(conn: Conn, slug: str, factor: float = 1.0) -> dict[str, Any] | None:
-    """A published Recipe's page at `factor`, from its live content; None unless it is
-    published."""
+def reader_recipe(
+    conn: Conn, slug: str, factor: float = 1.0, level: str = "hobbyist", grams: bool = True
+) -> dict[str, Any] | None:
+    """A published Recipe's page at `factor` and `level`, from its live content, with the
+    scales and levels the Reader can pick. None unless it is published and has that scale
+    available and that level written (a Publish needs both Revisions, so only a bad request
+    misses)."""
     recipe_id = published_recipe_id(conn, slug)
     if recipe_id is None:
         return None
@@ -301,7 +382,25 @@ def reader_recipe(conn: Conn, slug: str, factor: float = 1.0) -> dict[str, Any] 
     if recipe is None:
         return None
     scales = load_scales(conn, recipe_id, LIVE)
-    if factor not in scales:
+    if factor not in scales or not scales[factor].available:
         return None
-    return recipe_page(recipe, scales[factor], slug)
+    revision = None
+    if level != "hobbyist":
+        revision = load_revisions(conn, recipe_id, LIVE).get(level)
+        if revision is None:
+            return None
+    page = recipe_page(recipe, scales[factor], slug, level=level, revision=revision, grams=grams)
+    return {**page, "scales": scale_choices(scales), "levels": written_levels(conn, recipe_id)}
+
+
+def written_levels(conn: Conn, recipe_id: int) -> list[str]:
+    """The levels a Reader can pick, in the control's order: Hobbyist, and each Revision the
+    live content has."""
+    rows = conn.execute(
+        "select r.level::text from method_revisions r join recipe_contents c on c.id = r.content_id"
+        " where c.recipe_id = %s and c.role = %s",
+        (recipe_id, LIVE),
+    ).fetchall()
+    written = {row[0] for row in rows}
+    return [level for level in ("beginner", "hobbyist", "expert") if level == "hobbyist" or level in written]
 

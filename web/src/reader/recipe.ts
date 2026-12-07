@@ -27,9 +27,19 @@ export type Step = {
   needs: Need[]
 }
 
+export type Level = 'beginner' | 'hobbyist' | 'expert'
+export type Factor = 0.5 | 1 | 2
+
+// One of the ½×/1×/2× choices; an unavailable one says why (spec §5).
+export type ScaleChoice = { factor: Factor; label: string; available: boolean; reason: string }
+
 export type ReaderRecipe = {
   slug: string
+  level: Level
+  factor: Factor
+  grams: boolean
   title: string
+  // Empty at Expert, where the Headnote is hidden.
   headnote: string
   photo: string | null
   makes: string
@@ -37,14 +47,41 @@ export type ReaderRecipe = {
   equipment: string[]
   groups: { name: string; lines: Line[] }[]
   sources: { item: string; sources: { name: string; url: string | null }[] }[]
+  scales: ScaleChoice[]
+  // The levels this Recipe has, in the control's order (a published one has all three).
+  levels: Level[]
+  // The untested-scale warning's text, or '' when this scale has none.
+  untested_warning: string
+  // At Beginner, when the Equipment includes a food thermometer.
+  thermometer_warning: boolean
+  // At Beginner, the pages its tips drew on.
+  method_sources: { url: string; title: string }[]
   opening_note: string
   method: Step[]
 }
 
+// What the Reader picked. Never remembered: every visit, and every shared link, opens these.
+export type Choices = { level: Level; factor: Factor; grams: boolean }
+export const DEFAULT_CHOICES: Choices = { level: 'hobbyist', factor: 1, grams: true }
+
+export function choicesQuery({ level, factor, grams }: Choices): string {
+  const query = new URLSearchParams()
+  if (level !== DEFAULT_CHOICES.level) query.set('level', level)
+  if (factor !== DEFAULT_CHOICES.factor) query.set('scale', String(factor))
+  if (!grams) query.set('grams', 'false')
+  const text = query.toString()
+  return text ? `?${text}` : ''
+}
+
 export type RecipeResult = { kind: 'found'; recipe: ReaderRecipe } | { kind: 'missing' }
 
-export async function fetchRecipe(slug: string, signal?: AbortSignal): Promise<RecipeResult> {
-  const response = await fetch(`${BASE_PATH}/api/recipes/${encodeURIComponent(slug)}`, { signal })
+export async function fetchRecipe(
+  slug: string,
+  choices: Choices = DEFAULT_CHOICES,
+  signal?: AbortSignal,
+): Promise<RecipeResult> {
+  const url = `${BASE_PATH}/api/recipes/${encodeURIComponent(slug)}${choicesQuery(choices)}`
+  const response = await fetch(url, { signal })
   if (response.status === 404) return { kind: 'missing' }
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   return { kind: 'found', recipe: (await response.json()) as ReaderRecipe }

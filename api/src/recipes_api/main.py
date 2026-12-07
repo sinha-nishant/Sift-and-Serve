@@ -18,6 +18,7 @@ import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, FastAPI, Request
@@ -70,13 +71,20 @@ def auth_config(request: Request) -> JSONResponse:
 
 
 @api.get("/recipes/{slug}")
-def published_recipe(slug: str, request: Request) -> JSONResponse:
-    """A published Recipe's page at 1× Hobbyist (spec §8), from its live content. A draft, an
-    unpublished or archived Recipe and an unknown slug are all simply not found."""
+def published_recipe(
+    slug: str,
+    request: Request,
+    level: Literal["hobbyist", "beginner", "expert"] = "hobbyist",
+    scale: Literal["0.5", "1", "2"] = "1",
+    grams: bool = True,
+) -> JSONResponse:
+    """A published Recipe's page (spec §8) at the Reader's choices, Hobbyist at 1× with grams
+    by default, from its live content. A draft, an unpublished or archived Recipe, an unknown
+    slug and an unavailable scale are all simply not found."""
     database: Database = request.app.state.database
     try:
         with database.connection() as conn:
-            page = reader_recipe(conn, slug)
+            page = reader_recipe(conn, slug, float(scale), level, grams)
     except psycopg.Error as exc:
         logger.warning("Recipe %r unreadable: %s", slug, type(exc).__name__)
         return JSONResponse({"detail": "Can't reach the database. Try again shortly."}, 503, headers={"Cache-Control": NO_STORE})

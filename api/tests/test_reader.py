@@ -1,13 +1,15 @@
 """The Reader's recipe page at 1× Hobbyist (spec §8): display rules, "You'll need" chips and
 Sources, worked out from the stored scale. Pure: the scale is `scale_recipe`'s, as stored."""
 
+from dataclasses import replace
 from typing import Any
 
-from fakes import parsed
+from fakes import brownie_revision, parsed
 
 from recipes_api.parse_checks import ParsedRecipe
-from recipes_api.reader import recipe_page
-from recipes_api.scaling import scale_recipe
+from recipes_api.reader import recipe_page, scale_choices, untested_warning
+from recipes_api.revision_store import Revision
+from recipes_api.scaling import Pan, scale_recipe
 
 
 def brownie() -> ParsedRecipe:
@@ -178,3 +180,142 @@ def test_a_king_arthur_value_names_the_chart() -> None:
     )
     [source] = page(recipe)["sources"]
     assert source["sources"][0]["name"] == "King Arthur Baking weight chart"
+
+
+# ---------- Reader choices (#51): Expertise Level, Scaling and grams ----------
+
+
+def beginner() -> Revision:
+    """A Beginner Revision of the brownie with one of Beginner's own References (r40, a
+    duration) and the pages its tips drew on."""
+    method = brownie_revision()
+    method[0]["text"] = "Line the {r4} with {r5}. Take {r40} over it."
+    new_ref = {"id": "r40", "kind": "duration", "target": "", "fraction": 0.0, "min": 2.0, "max": 3.0, "unit": "min", "convection": 0.0}
+    sources = [{"url": "https://example.com/brownie-mistakes", "title": "Brownie mistakes"}]
+    return Revision(method, "hash", new_refs=[new_ref], sources=sources)
+
+
+def at(recipe: ParsedRecipe, factor: float = 1.0, level: str = "hobbyist", grams: bool = True) -> dict[str, Any]:
+    revision = {"beginner": beginner(), "expert": Revision(brownie_revision(), "hash")}.get(level)
+    return recipe_page(recipe, scale_recipe(recipe, factor), "brownies", level=level, revision=revision, grams=grams)
+
+
+def test_beginner_shows_its_own_method_with_its_added_references_labelled() -> None:
+    view = at(brownie(), level="beginner")
+    assert view["level"] == "beginner"
+    assert view["method"][0]["parts"] == [
+        {"text": "Line the "},
+        {"text": "square pan", "kind": "equipment"},
+        {"text": " with "},
+        {"text": "parchment paper", "kind": "equipment"},
+        {"text": ". Take "},
+        {"text": "2–3 minutes", "kind": "duration"},
+        {"text": " over it."},
+    ]
+    assert "This is called blooming" in text(view["method"][3]["parts"])
+    assert at(brownie())["level"] == "hobbyist"
+
+
+def test_beginner_warns_about_the_thermometer_and_lists_its_sources() -> None:
+    view = at(brownie(), level="beginner")
+    assert view["thermometer_warning"] is True
+    assert view["method_sources"] == [{"url": "https://example.com/brownie-mistakes", "title": "Brownie mistakes"}]
+    for level in ("hobbyist", "expert"):
+        other = at(brownie(), level=level)
+        assert other["thermometer_warning"] is False
+        assert other["method_sources"] == []
+
+
+def test_no_thermometer_warning_without_a_food_thermometer() -> None:
+    recipe = brownie()
+    recipe["equipment"][2]["name"] = "hand mixer"
+    assert at(recipe, level="beginner")["thermometer_warning"] is False
+
+
+def test_the_headnote_is_hidden_at_expert_and_shown_unchanged_otherwise() -> None:
+    recipe = brownie()
+    recipe["headnote"] = "My 3 favourite brownies."
+    assert at(recipe)["headnote"] == "My 3 favourite brownies."
+    assert at(recipe, level="beginner")["headnote"] == "My 3 favourite brownies."
+    assert at(recipe, level="expert")["headnote"] == ""
+
+
+def test_double_shows_the_stored_scaled_amounts_yield_and_pan_with_the_untested_warning() -> None:
+    view = at(brownie(), 2.0)
+    assert view["factor"] == 2.0
+    assert view["makes"] == "32 brownies"
+    assert view["pan"] == "9×13 rectangular pan"
+    assert view["equipment"][0] == "9×13 rectangular pan"
+    assert amounts(view)["Granulated sugar"] == "300 g (1½ cups)"
+    assert view["untested_warning"] == (
+        "Not tested at double size. This version uses a 9×13 rectangular pan instead of the original."
+        " Watch the bake and check doneness early."
+    )
+    assert at(brownie())["untested_warning"] == ""
+
+
+def test_the_untested_warning_names_the_pan_with_the_right_article() -> None:
+    scale = scale_recipe(brownie(), 2.0)
+    one = replace(scale, pan=Pan("square pan", "8x8"))
+    assert "uses an 8×8 square pan instead" in untested_warning(one)
+    two = replace(scale, pan=Pan("square pan", "9x9", count=2))
+    assert "uses two 9×9 square pans instead" in untested_warning(two)
+
+
+def test_two_pans_read_in_the_plural_with_the_divide_note() -> None:
+    recipe = brownie()
+    recipe["equipment"][0]["size"] = "9x9"
+    view = at(recipe, 2.0)
+    assert view["pan"] == "two 9×9 square pans"
+    assert view["equipment"][0] == "two 9×9 square pans"
+    assert {"text": "two square pans", "kind": "equipment"} in view["method"][0]["parts"]
+    assert view["opening_note"] == "Divide the batter evenly between the two pans."
+    assert view["untested_warning"] == ""
+
+
+def test_the_scale_choices_name_an_unavailable_scale_and_its_reason() -> None:
+    recipe = brownie()
+    scales = {f: scale_recipe(recipe, f) for f in (2.0, 1.0, 0.5)}
+    assert scale_choices(scales) == [
+        {"factor": 0.5, "label": "½×", "available": False, "reason": "No standard pan fits half this recipe"},
+        {"factor": 1.0, "label": "1×", "available": True, "reason": ""},
+        {"factor": 2.0, "label": "2×", "available": True, "reason": ""},
+    ]
+
+
+def test_grams_off_hides_grams_everywhere() -> None:
+    view = at(brownie(), grams=False)
+    assert view["grams"] is False
+    shown = amounts(view)
+    assert shown["Granulated sugar"] == "¾ cup"
+    assert shown["Date syrup"] == "½ cup"
+    # A line weighed only in grams keeps them: it has nothing else to show.
+    assert shown["Dark chocolate"].endswith(" g")
+    chips = [c["amount"] for s in view["method"] for c in s["needs"]]
+    assert "150 g" not in chips and "¾ cup" in chips
+    assert not [c for c in chips if "(" in c]
+
+
+def test_grams_off_drops_the_sources_of_looked_up_grams() -> None:
+    recipe = parsed("pao-de-queijo")
+    milk = recipe["groups"][0]["lines"][6]
+    milk["measures"].append(
+        {
+            "kind": "weight", "min": 214, "max": 214, "unit": "g", "unit_plural": "g",
+            "source": "https://fdc.nal.usda.gov/food-details/746782/nutrients",
+            "source_note": "USDA FoodData Central, Milk, whole: 1 cup = 244 g",
+        }  # fmt: skip
+    )
+    view = recipe_page(recipe, scale_recipe(recipe, 1.0), "p", grams=False)
+    assert lines(view)["Whole milk"]["amount"] == "⅞ cup"
+    assert lines(view)["Whole milk"]["looked_up"] is False
+    assert view["sources"] == []
+
+
+def test_a_fractional_egg_hint_without_grams() -> None:
+    recipe = brownie()
+    recipe["equipment"][0]["size"] = "9x13"
+    half = scale_recipe(recipe, 0.5)
+    assert lines(recipe_page(recipe, half, "b"))["Eggs"]["amount"] == "1½ large: whisk 2, use 75 g"
+    no_grams = lines(recipe_page(recipe, half, "b", grams=False))["Eggs"]["amount"]
+    assert no_grams == "1½ large: whisk 2, use 1½ of them"
