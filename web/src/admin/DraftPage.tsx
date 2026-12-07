@@ -302,6 +302,14 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   return (
     <div className="space-y-6">
       <ErrorText error={error} />
+      {draft.recipe.first_published_at && (
+        <p className="text-sm">
+          <Link className="underline" to={`/admin/recipes/${id}/milestones`}>
+            Milestones
+          </Link>{' '}
+          <span className="text-stone-600">(each Publish that changed it; view or restore one)</span>
+        </p>
+      )}
       {draft.recipe.state === 'unpublished' && (
         <UnpublishedStep
           onEdit={pending ? undefined : () => void edit()}

@@ -16,7 +16,15 @@ from pydantic import BaseModel, Field, model_validator
 from recipes_api.auth import AuthorDep, require_author
 from recipes_api.categories import CategoryError, list_categories, rename_category
 from recipes_api.db import Database
-from recipes_api.pending import EditRefused, PublishChanges, discard, start_editing
+from recipes_api.milestones import list_milestones, milestone_view, restore_milestone
+from recipes_api.pending import (
+    REWRITING,
+    EditRefused,
+    PublishChanges,
+    discard,
+    has_working_copy,
+    start_editing,
+)
 from recipes_api.processing import AINotConfigured, Processing
 from recipes_api.publish import PublishRefused
 from recipes_api.rate_limit import count_publishing_run, publishing_refused
@@ -525,6 +533,96 @@ def paste_again(recipe_id: int, paste: Paste, request: Request) -> JSONResponse:
         return _database_unavailable()
     request.app.state.publish_changes.forget(recipe_id)
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
+
+
+# ---------- Milestones (spec §7) ----------
+
+UNREADABLE_MILESTONE = "This Milestone was saved in a shape this version of the app can't read."
+
+
+
+@admin.get("/recipes/{recipe_id}/milestones")
+def milestones(recipe_id: int, request: Request) -> JSONResponse:
+    """A Recipe's Milestones, newest first, with number and date; and whether it has pending
+    changes, which a restore would replace."""
+    try:
+        with request.app.state.database.connection() as conn:
+            recipe = get_recipe(conn, recipe_id)
+            if recipe is None:
+                return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+            listed = list_milestones(conn, recipe_id)
+            pending = recipe.state.value in ("published", "unpublished") and has_working_copy(conn, recipe_id)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s Milestones unreadable: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse(
+        {
+            "recipe": {
+                "id": recipe.id,
+                "title": recipe.title,
+                "slug": recipe.slug,
+                "state": recipe.state.value,
+                "pending_changes": pending,
+            },
+            "milestones": listed,
+        },
+        headers=NO_STORE,
+    )
+
+
+@admin.get("/recipes/{recipe_id}/milestones/{number}")
+def milestone(recipe_id: int, number: int, request: Request) -> JSONResponse:
+    """One Milestone in full: every Expertise Level, the scales and overrides, the Equipment,
+    the photo and the Category under its name now."""
+    try:
+        with request.app.state.database.connection() as conn:
+            view = milestone_view(conn, recipe_id, number, request.app.state.photo_store)
+    except (KeyError, TypeError, ValueError):
+        logger.exception("Recipe %s Milestone %s couldn't be shown", recipe_id, number)
+        return JSONResponse({"detail": UNREADABLE_MILESTONE}, 409, headers=NO_STORE)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s Milestone %s unreadable: %s", recipe_id, number, type(exc).__name__)
+        return _database_unavailable()
+    if view is None:
+        return JSONResponse({"detail": "No such Milestone."}, 404, headers=NO_STORE)
+    return JSONResponse(view, headers=NO_STORE)
+
+
+class RestoreRequest(BaseModel):
+    # The page warned "This replaces your pending changes" and the Author went on. Without it, a
+    # Recipe that has pending changes (made on another device meanwhile, say) refuses with 409.
+    replace_pending: bool = False
+
+
+@admin.post("/recipes/{recipe_id}/milestones/{number}/restore")
+def restore(recipe_id: int, number: int, request: Request, body: RestoreRequest | None = None) -> JSONResponse:
+    """Restore a Milestone as pending changes, replacing any already there once the Author has
+    been warned. Nothing goes live until "Publish changes", which saves a new Milestone. Refused
+    while "Publish changes" is rewriting (it would publish the restored content unreviewed).
+    Answers with the Recipe as `GET /recipes/<id>` shows it."""
+    database: Database = request.app.state.database
+    publish_changes: PublishChanges = request.app.state.publish_changes
+    if (publish_changes.status(recipe_id) or {}).get("state") == REWRITING:
+        return JSONResponse(
+            {"detail": "“Publish changes” is still rewriting. Wait for it, then restore."}, 409, headers=NO_STORE
+        )
+    try:
+        with database.connection() as conn:
+            try:
+                with conn.transaction():
+                    restore_milestone(conn, recipe_id, number, replace_pending=body is not None and body.replace_pending)
+            except EditRefused as exc:
+                return _edit_refused(exc)
+            except (KeyError, TypeError, ValueError):
+                logger.exception("Recipe %s Milestone %s couldn't be restored", recipe_id, number)
+                return JSONResponse({"detail": UNREADABLE_MILESTONE}, 409, headers=NO_STORE)
+            request.app.state.publish_changes.forget(recipe_id)
+            view = _view(request, conn, recipe_id)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s Milestone %s not restored: %s", recipe_id, number, type(exc).__name__)
+        return _database_unavailable()
+    logger.info("Recipe %s: Milestone %s restored as pending changes", recipe_id, number)
+    return JSONResponse(view, headers=NO_STORE)
 
 
 @admin.api_route("/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])
