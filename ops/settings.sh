@@ -9,3 +9,8 @@ PARAMETER_PATH=/recipes/dev
 AWS_REGION=us-east-1
 REGISTRY=682933273948.dkr.ecr.$AWS_REGION.amazonaws.com
 REPOSITORY=$REGISTRY/recipes
+
+# The hostname the site is served on: the daily certificate check (cert_days_left.py) measures
+# the certificate served for it. www.sinhanishant.com from cut-over, together with the
+# FullyQualifiedDomainName of the recipes-monitoring stack (infra/monitoring.yaml).
+SITE_HOSTNAME=next.sinhanishant.com

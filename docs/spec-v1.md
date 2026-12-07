@@ -360,11 +360,11 @@ Everything is enforced in FastAPI:
 - **Updates:** `unattended-upgrades` for security patches, with no automatic reboot; the Author reboots by hand.
 - **Monitoring:**
   - An AWS Route 53 HTTPS health check (about $1–2.75 a month) checks the FastAPI health endpoint from outside; a CloudWatch alarm on it emails the Author through SNS. One check covers both sites, since FastAPI serves both.
-  - A daily job logs the days left on the certificate; a CloudWatch alarm emails the Author only when 7 days or fewer remain (renewal normally happens at 30, so this means renewal has failed).
-  - A Lightsail alarm fires on low CPU burst credits.
+  - A daily job publishes the days left on the certificate as a custom CloudWatch metric; a CloudWatch alarm emails the Author only when 7 days or fewer remain (renewal normally happens at 30, so this means renewal has failed), or when the job has not reported for 2 days.
+  - A Lightsail alarm emails the Author (through a Lightsail contact method) on low CPU burst capacity.
 - **Logs:**
-  - journald on the server, plus the **CloudWatch agent** shipping them to CloudWatch Logs (us-east-1).
-  - The agent uses an IAM user with only `CloudWatchAgentServerPolicy`, with its key readable only by root.
+  - journald on the server, plus the **CloudWatch agent** reading journald and shipping the app's and the deploy scripts' entries to CloudWatch Logs (`/recipes/app`, us-east-1).
+  - The agent uses the Systems Manager hybrid role's temporary credentials, which the SSM Agent refreshes; no IAM user or access key. Not Docker's `awslogs` driver, which keeps expired credentials.
   - Retention: about 30 days, set at build time.
 - **AI spend:** a $10/month AI Gateway team budget. Credits were bought on 2026-12-05.
 
@@ -411,6 +411,7 @@ Everything is enforced in FastAPI:
 | Gateway web search | Free until 2027-01-31, then about $0.005 per search |
 | Route 53 HTTPS health check (uptime) | About $1–2.75 |
 | CloudWatch Logs | Likely $0 (expected well under the free tier; unconfirmed) |
+| CloudWatch alarms (2), custom metric (1), SNS email | $0 within the always-free tier (else about $0.50) |
 
 An AWS Budget, `recipes-monthly` (`infra/budget.yaml`), emails the Author when the whole account's actual spend passes 80% or 100% of $40 a month, or is forecast to pass $40. AWS has no hard cap; the budget only warns.
 

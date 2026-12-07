@@ -1,0 +1,53 @@
+{
+  "agent": {
+    "region": "us-east-1",
+    "run_as_user": "root",
+    "logfile": "/opt/aws/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log"
+  },
+  "logs": {
+    "logs_collected": {
+      "journald": {
+        "collect_list": [
+          {
+            "log_group_name": "/recipes/app",
+            "log_stream_name": "app",
+            "priority": "debug",
+            "matches": [
+              {
+                "CONTAINER_NAME": "recipes"
+              }
+            ],
+            "filters": [
+              {
+                "type": "exclude",
+                "expression": "GET /recipes/api/health HTTP/[0-9.]+[^ ]* 200 OK"
+              }
+            ]
+          },
+          {
+            "log_group_name": "/recipes/app",
+            "log_stream_name": "ops",
+            "priority": "debug",
+            "matches": [
+              {
+                "SYSLOG_IDENTIFIER": "recipes-deploy"
+              },
+              {
+                "SYSLOG_IDENTIFIER": "recipes-restart"
+              },
+              {
+                "SYSLOG_IDENTIFIER": "recipes-migrate"
+              },
+              {
+                "SYSLOG_IDENTIFIER": "recipes-certbot"
+              },
+              {
+                "SYSLOG_IDENTIFIER": "recipes-cert-metric"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

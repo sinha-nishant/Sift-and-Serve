@@ -14,7 +14,9 @@ reached only through Systems Manager (Run Command, and Session Manager for a she
 | `/opt/recipes/.env` | The app's environment, `recipes:recipes` mode 0600, rebuilt by every deploy from Parameter Store `/recipes/dev/` (`PARAMETER_PATH` in `settings.sh`; `/recipes/prod/` from launch) by `write_env.py`. Passed with `--env-file`. |
 | `/opt/recipes/tls/` | Copy of the certificate, `root:recipes`, dir 0750, files 0640, mounted read-only at `/tls`. Certbot's own `live/` and `archive/` stay root-only. |
 | `/opt/recipes/acme/` | Certbot's webroot, mounted read-only at `/acme`; FastAPI serves its `.well-known/acme-challenge/` files. |
-| `/opt/recipes/ops/` | `deploy.sh`, `settings.sh`, `write_env.py`, `restart.sh`, `migrate.sh`, `install-cert.sh` (certbot's deploy hook), `get-certificate.sh`. Replaced by every deploy. |
+| `/opt/recipes/ops/` | `deploy.sh`, `settings.sh`, `write_env.py`, `restart.sh`, `migrate.sh`, `install-cert.sh` (certbot's deploy hook), `get-certificate.sh`, `cert_days_left.py`, `cloudwatch-agent.json`. Replaced by every deploy. |
+| CloudWatch agent (`/opt/aws/amazon-cloudwatch-agent`) | Amazon's `.deb`, checked against Amazon's signing key (fingerprint `9376 16F3 450B 7D80 6CBD 9725 D581 6730 3B78 9C72`), installed once (again only if older than 1.300070.0). Runs as root in on-premises mode with `etc/recipes.json` (from `cloudwatch-agent.json`). Reads journald and sends the app container's entries (`CONTAINER_NAME=recipes`) to the log group `/recipes/app`, stream `app`, and these scripts' (`SYSLOG_IDENTIFIER` `recipes-deploy`, `-restart`, `-migrate`, `-certbot`, `-cert-metric`) to stream `ops`. Each event is the journald entry as JSON; Route 53's successful health checks are dropped. Credentials: `etc/common-config.toml` names `/root/.aws/credentials`, profile `default`, the SSM Agent's refreshed role credentials; the Region is in `/root/.aws/config`. Its own log: `/opt/aws/amazon-cloudwatch-agent/logs/amazon-cloudwatch-agent.log`. |
+| `recipes-cert-metric.timer` | Daily (random delay up to 30 min, catches up after downtime): `cert_days_left.py` reads the certificate the container serves on 127.0.0.1:443 for `SITE_HOSTNAME` (`settings.sh`) and publishes the days left as `Recipes/CertificateDaysLeft`. The alarm `recipes-certificate-expiring` (`infra/monitoring.yaml`) emails at 7 days or fewer, or after 2 days with no value. |
 | `/root/.docker/config.json` | Docker uses Ubuntu's `amazon-ecr-credential-helper` for our ECR registry. It and `write_env.py` (Ubuntu's `python3-boto3`) use the Systems Manager role's short-lived credentials in `/root/.aws/credentials`, which the SSM Agent refreshes. No stored registry password or AWS key. |
 | certbot (Ubuntu apt) | Webroot mode, no email. `certbot.timer` renews at 30 days left; the deploy hook copies the new certificate to `tls/` and calls `restart.sh`. |
 | unattended-upgrades | Security updates daily, `Automatic-Reboot "false"` (`/etc/apt/apt.conf.d/52recipes-unattended-upgrades`). The Author reboots by hand. |
@@ -45,8 +47,8 @@ GitHub signs in to AWS with OIDC as `recipes-github-deploy`: no AWS keys, SSH ke
 passwords are stored in GitHub. The document pulls the image, copies its `/app/ops` out and runs
 `deploy.sh <sha>` from that copy, so each commit deploys with its own scripts:
 
-0. `setup-server.sh`: packages, the credential helper, the scripts into `/opt/recipes/ops`
-   (idempotent).
+0. `setup-server.sh`: packages, the credential helper, the scripts into `/opt/recipes/ops`, the
+   CloudWatch agent and its config, the certificate metric timer (idempotent).
 1. Pull the commit's image from ECR.
 2. Rebuild `.env` from Parameter Store (`write_env.py`: all 7 names must be there; it writes a
    new 0600 file and renames it into place; it prints names only).
@@ -113,6 +115,9 @@ curl -I http://next.sinhanishant.com/recipes              # 301 to https
 sudo certbot renew --dry-run --run-deploy-hooks           # renewal through the webroot, and the hook
 sudo journalctl -t recipes-deploy -t recipes-certbot -t recipes-restart -t recipes-migrate   # the scripts' log lines
 sudo journalctl -t recipes -f                             # the app's log
+systemctl status amazon-cloudwatch-agent recipes-cert-metric.timer
+sudo systemctl start recipes-cert-metric.service          # publish the days left now
+aws logs tail /recipes/app --follow                       # from a laptop: the logs in CloudWatch
 ```
 
 Renewal waits a random few minutes when not run from a terminal; that is certbot's own spread.
