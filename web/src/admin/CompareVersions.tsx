@@ -37,7 +37,7 @@ export function CompareVersions({
   const label = started ? 'Write both versions again' : 'Write Beginner and Expert versions'
 
   return (
-    <section aria-label="Compare versions" className="space-y-4 rounded border border-stone-200 p-4">
+    <section id="section-revisions" aria-label="Compare versions" className="space-y-4 rounded border border-stone-200 p-4">
       <h2 className="font-semibold">Compare versions</h2>
       {!started && (
         <p className="text-sm text-stone-600">

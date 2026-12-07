@@ -579,6 +579,24 @@ def revision_view(level: str, revision: Revision, recipe: ParsedRecipe) -> dict[
     }
 
 
+def revision_issues(revisions: dict[str, dict[str, Any]]) -> list[Issue]:
+    """The Revisions' items for the Issues panel (spec §6), each linking to Compare versions:
+    a check still failing after its retry (Check), and a Revision the Hobbyist edits made
+    stale (FYI)."""
+    where = {"field": "revisions"}
+    issues = []
+    for level in LEVELS:
+        if level not in revisions:
+            continue
+        name = REVISION_NAMES[level]
+        issues += [Issue("check", f"{name} version: {item}", where) for item in revisions[level]["checks"]]
+        if revisions[level]["stale"]:
+            issues.append(
+                Issue("fyi", f"The {name} version was written before your latest step edits", where)
+            )
+    return issues
+
+
 def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
     """A Recipe as the Admin area's draft page shows it: the Recipe, its Processing and weight
     lookups stages, and the Working copy once Processing has filled it (the lookups add to it
@@ -609,16 +627,9 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
             live_checks(parsed),
             linked_from(conn, content[0]),
             lookups.state if lookups else None,
+            revision_issues(revisions),
         )
     )
-    if working_copy is not None:
-        # A Revision check still failing after its retry is a Check item (spec §6 Issues panel).
-        working_copy["issues"]["check"] += [
-            f"{REVISION_NAMES[level]} version: {item}"
-            for level in LEVELS
-            if level in revisions
-            for item in revisions[level]["checks"]
-        ]
     return {
         "recipe": {
             "id": recipe.id,

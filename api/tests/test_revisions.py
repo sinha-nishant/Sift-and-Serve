@@ -297,7 +297,7 @@ def test_the_revisions_are_stored_per_level_and_compare_versions_shows_them(
     # Hobbyist is untouched, and Beginner's new Reference isn't one of its own.
     assert shown["working_copy"]["method"][0]["text"] == "Line the {r4} with {r5}."
     assert new_ref not in shown["working_copy"]["references"]
-    assert not any("unused" in item.lower() for item in shown["working_copy"]["issues"]["check"])
+    assert not any("unused" in item["text"].lower() for item in shown["working_copy"]["issues"]["check"])
 
 
 def test_a_check_failing_after_the_retry_is_a_check_item(conn: Conn, recipe_id: int, client_for: Any) -> None:
@@ -310,7 +310,12 @@ def test_a_check_failing_after_the_retry_is_a_check_item(conn: Conn, recipe_id: 
     shown = draft(client, recipe_id)
     assert shown["expert"]["state"] == "done"
     assert shown["revisions"]["expert"]["checks"] == ["Missing links: square pan, parchment paper"]
-    assert "Expert version: Missing links: square pan, parchment paper" in shown["working_copy"]["issues"]["check"]
+    assert {
+        "text": "Expert version: Missing links: square pan, parchment paper",
+        "target": {"field": "revisions"},
+        "actions": [],
+        "name": "",
+    } in shown["working_copy"]["issues"]["check"]
 
 
 def test_if_one_revision_fails_the_other_is_kept_and_only_it_is_retried(
@@ -362,6 +367,10 @@ def test_editing_a_hobbyist_step_makes_the_revisions_stale(conn: Conn, recipe_id
     shown = draft(client, recipe_id)
     assert shown["revisions"]["beginner"]["stale"] is True
     assert shown["revisions"]["expert"]["stale"] is True
+    assert [i["text"] for i in shown["working_copy"]["issues"]["fyi"]] == [
+        "The Beginner version was written before your latest step edits",
+        "The Expert version was written before your latest step edits",
+    ]
 
 
 def test_rewriting_beginner_replaces_its_steps_and_its_own_references(conn: Conn, recipe_id: int, client_for: Any) -> None:

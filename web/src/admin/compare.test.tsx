@@ -31,7 +31,7 @@ vi.mock('./drafts', async (importOriginal) => ({
 const base = processedDraft()
 const reviewed: Draft = {
   ...base,
-  working_copy: { ...base.working_copy!, issues: { must_fix: [], check: [] } },
+  working_copy: { ...base.working_copy!, issues: { must_fix: [], check: [], fyi: [] } },
   beginner: null,
   expert: null,
   revisions: {},
@@ -75,7 +75,13 @@ const bothDone: Draft = {
   revisions: { beginner: beginnerRevision, expert: expertRevision },
   working_copy: {
     ...reviewed.working_copy!,
-    issues: { must_fix: [], check: ['Expert version: Missing links: none'] },
+    issues: {
+      must_fix: [],
+      check: [
+        { text: 'Expert version: Missing links: none', target: { field: 'revisions' }, actions: [], name: '' },
+      ],
+      fyi: [],
+    },
   },
 }
 
