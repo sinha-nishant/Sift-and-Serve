@@ -55,7 +55,7 @@ from recipes_api.ai import (
     with_retries,
 )
 from recipes_api.db import Database
-from recipes_api.parse_checks import ParsedRecipe, shape_errors
+from recipes_api.parse_checks import ParsedRecipe, review_issues, shape_errors
 from recipes_api.processing import AINotConfigured
 from recipes_api.progress import ProgressBatcher
 from recipes_api.recipe_view import reference_labels, render_text
@@ -122,6 +122,11 @@ class RevisionFailed(Exception):
 
 class NotReady(Exception):
     """Processing hasn't finished, so there is no Hobbyist Method to rewrite yet."""
+
+
+class MustFixRemains(Exception):
+    """The Working copy still has a Must fix item: no Revision is written (both, or a Rewrite of
+    one) until the Author has fixed them all."""
 
 
 # ---------- Beginner's research: a web search on common mistakes ----------
@@ -384,9 +389,10 @@ class Revisions:
     @staticmethod
     def _ready(conn: Conn, recipe_id: int) -> dict[str, Stage]:
         """The Recipe's stages by name, once Processing has filled the Working copy. Raises
-        NotReady before then. Locks the Recipe's row until the caller's transaction ends, so
-        two requests to write its Revisions (two tabs, say) can't both see them idle and both
-        queue a run."""
+        NotReady before then, and MustFixRemains while a Must fix item remains. Locks the
+        Recipe's row until the caller's transaction ends, so two requests to write its Revisions
+        (two tabs, say) can't both see them idle and both queue a run, and an edit can't add a
+        Must fix between the check and the queueing."""
         conn.execute("select 1 from recipes where id = %s for update", (recipe_id,))
         by_name = {s.stage: s for s in stages(conn, recipe_id)}
         processing = by_name.get(PROCESSING)
@@ -395,15 +401,17 @@ class Revisions:
         recipe = load_parsed(conn, recipe_id)
         if recipe is None or not has_content(recipe):
             raise NotReady()
+        if any(i.tier == "must_fix" for i in review_issues(recipe)):
+            raise MustFixRemains()
         return by_name
 
     def start(self, recipe_id: int) -> bool:
         """Write both Revisions in the background, in parallel (Phase 2, from Review). False
-        if either is already waiting or running. Raises NotReady, AINotConfigured, LookupError
-        for no such Recipe."""
-        self._configured()
+        if either is already waiting or running. Raises NotReady, MustFixRemains, AINotConfigured,
+        LookupError for no such Recipe."""
         with self._database.connection() as conn:
             by_name = self._ready(conn, recipe_id)
+            self._configured()
             if any(by_name[level].state in ("waiting", "running") for level in LEVELS if level in by_name):
                 return False
             for level in LEVELS:
@@ -417,11 +425,12 @@ class Revisions:
         background, with its checks. A non-blank `instruction` is saved as a Revision note for
         the level first, in the same transaction, so it is sent with this rewrite and every
         later one. False, saving nothing, if the level is already waiting or running. Raises
-        NotReady, AINotConfigured, LookupError for no such Recipe."""
+        NotReady, MustFixRemains (saving nothing), AINotConfigured, LookupError for no such
+        Recipe."""
         assert level in LEVELS
-        self._configured()
         with self._database.connection() as conn:
             by_name = self._ready(conn, recipe_id)
+            self._configured()
             if level in by_name and by_name[level].state in ("waiting", "running"):
                 return False
             if instruction.strip():

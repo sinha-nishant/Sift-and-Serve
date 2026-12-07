@@ -16,7 +16,6 @@ from pydantic import BaseModel, Field, model_validator
 from recipes_api.auth import AuthorDep, require_author
 from recipes_api.categories import CategoryError, list_categories, rename_category
 from recipes_api.db import Database
-from recipes_api.parse_checks import review_issues
 from recipes_api.pending import EditRefused, PublishChanges, discard, start_editing
 from recipes_api.processing import AINotConfigured, Processing
 from recipes_api.publish import PublishRefused
@@ -25,7 +24,7 @@ from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
 from recipes_api.review import ReviewError, apply_edit
 from recipes_api.revision_store import MAX_NOTE_CHARACTERS, edit_note, remove_note
-from recipes_api.revisions import BEGINNER, EXPERT, LEVEL_NAMES, NotReady, Revisions
+from recipes_api.revisions import BEGINNER, EXPERT, LEVEL_NAMES, MustFixRemains, NotReady, Revisions
 from recipes_api.scales import OverrideInput, UnknownPan, load_overrides, set_overrides
 from recipes_api.scaling import Pan
 from recipes_api.working_copy import (
@@ -141,6 +140,10 @@ def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
 
 
+def _fix_must_fix_first() -> JSONResponse:
+    return JSONResponse({"detail": "Fix the items marked “Must fix” first."}, 409, headers=NO_STORE)
+
+
 @admin.post("/recipes/{recipe_id}/revisions")
 def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
     """Phase 2, from Review (spec §6): the Beginner and Expert Revisions are written in the
@@ -152,11 +155,6 @@ def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
         with request.app.state.database.connection() as conn:
             if get_recipe(conn, recipe_id) is None:
                 return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
-            parsed = load_parsed(conn, recipe_id)
-            if parsed is not None and any(i.tier == "must_fix" for i in review_issues(parsed)):
-                return JSONResponse(
-                    {"detail": "Fix the items marked “Must fix” first."}, 409, headers=NO_STORE
-                )
         if not revisions.start(recipe_id):
             return JSONResponse(
                 {"detail": "The Beginner and Expert versions are already being written."}, 409, headers=NO_STORE
@@ -165,6 +163,8 @@ def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
         return JSONResponse(
             {"detail": "Processing hasn't finished, so there are no steps to rewrite yet."}, 409, headers=NO_STORE
         )
+    except MustFixRemains:
+        return _fix_must_fix_first()
     except AINotConfigured:
         logger.error("Revisions refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
@@ -183,7 +183,8 @@ class RewriteRequest(BaseModel):
 def rewrite_revision(recipe_id: int, level: str, body: RewriteRequest, request: Request) -> JSONResponse:
     """"Rewrite" on Beginner or Expert (spec §6 Review): only that level's stage runs again, in
     the background, with its checks. A non-blank instruction is saved as a Revision note for the
-    level, and sent with this rewrite and every later one. Answers 202 at once; the page checks
+    level, and sent with this rewrite and every later one. Refused (409, nothing queued or saved)
+    while a Must fix remains, as writing both is. Answers 202 at once; the page checks
     `GET /recipes/<id>` every 5 s."""
     if level not in (BEGINNER, EXPERT):
         return JSONResponse({"detail": "No such version."}, 404, headers=NO_STORE)
@@ -200,6 +201,8 @@ def rewrite_revision(recipe_id: int, level: str, body: RewriteRequest, request: 
         return JSONResponse(
             {"detail": "Processing hasn't finished, so there are no steps to rewrite yet."}, 409, headers=NO_STORE
         )
+    except MustFixRemains:
+        return _fix_must_fix_first()
     except AINotConfigured:
         logger.error("Rewrite refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
@@ -359,6 +362,8 @@ def publish_recipe(recipe_id: int, request: Request) -> JSONResponse:
             return JSONResponse(
                 {"detail": "Processing hasn't finished, so there are no steps to rewrite yet."}, 409, headers=NO_STORE
             )
+        except MustFixRemains:
+            return _fix_must_fix_first()
         except AINotConfigured:
             logger.error("Publish changes refused: OPENROUTER_KEY isn't set")
             return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)

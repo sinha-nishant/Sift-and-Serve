@@ -22,7 +22,7 @@ from test_revisions import (  # noqa: F401 (fixtures)
 
 from recipes_api.revision_prompt import AUTHOR_NOTES_HEADING
 from recipes_api.revisions import write_revision
-from recipes_api.working_copy import create_from_paste
+from recipes_api.working_copy import create_from_paste, save_parsed, stage_done, stage_running
 
 Conn = psycopg.Connection[Any]
 
@@ -173,6 +173,27 @@ def test_a_rewrite_already_under_way_isnt_started_again_and_its_instruction_isnt
     assert again.status_code == 409
     assert notes_of(draft(client, recipe_id), "beginner") == ["Don't sift."]
     assert len(queued) == 1
+
+
+def test_a_rewrite_is_refused_on_the_server_while_a_must_fix_remains(conn: Conn, client_for: Any) -> None:
+    recipe_id = create_from_paste(conn, "Brownies, pasted")
+    recipe = parsed("brownie")
+    recipe["category"] = {"name": f"Test category {recipe_id}", "is_new": True}
+    recipe["equipment"][0]["size"] = "8x8"  # The brownie as parsed has no Yield: a Must fix.
+    run = stage_running(conn, recipe_id)
+    save_parsed(conn, recipe_id, recipe)
+    stage_done(conn, recipe_id, run, [])
+    queued: list[Any] = []
+    client = client_for(revisions(conn, FakeAI([beginner()]), FakeAI([expert()]), queued=queued))
+
+    for level in ("beginner", "expert"):
+        response = rewrite(client, recipe_id, level, "Don't sift.")
+        assert response.status_code == 409
+        assert response.json()["detail"] == "Fix the items marked “Must fix” first."
+
+    assert queued == []
+    assert revision_states(conn, recipe_id) == {}
+    assert draft(client, recipe_id)["revision_notes"] == {"beginner": [], "expert": []}
 
 
 def test_rewrite_waits_for_processing_and_names_a_level(conn: Conn, client_for: Any) -> None:

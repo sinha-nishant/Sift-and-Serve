@@ -207,7 +207,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Hobbyist steps:**
   - Editable text, with references shown as coloured chips.
   - A chip's target and fraction can be changed.
-- **Beginner and Expert:** never typed by the Author. "Rewrite" asks that level's model again (Opus for Beginner, Sonnet for Expert), with an optional instruction, and reruns the checks. The instruction is saved as a **Revision note** for that level and shown as a list the Author can edit or remove; every later rewrite of that level includes them.
+- **Beginner and Expert:** never typed by the Author. "Rewrite" asks that level's model again (Opus for Beginner, Sonnet for Expert), with an optional instruction, and reruns the checks. The instruction is saved as a **Revision note** for that level and shown as a list the Author can edit or remove; every later rewrite of that level includes them. Like writing both, a Rewrite is refused on the server while a Must fix remains.
 
 **Issues panel:**
 - **Must fix**, which blocks Publish:
