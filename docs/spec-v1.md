@@ -404,6 +404,8 @@ Everything is enforced in FastAPI:
 | Item | Monthly |
 |---|---|
 | Lightsail $24 instance (static IP free while attached) | $24 |
+| Amazon ECR (last 10 images, about 130 MB each) | About $0.13 |
+| Systems Manager (Run Command about $0.002 per deploy, Session Manager about $0.05 per session) | Cents |
 | Supabase (free plan) | $0 |
 | AI Gateway: about $0.15–0.25 per publish (Beginner on Opus), plus about $0.002 per weight lookup; about 40 publishes or Beginner rewrites a month fit | Capped by the $10 budget |
 | Gateway web search | Free until 2027-01-31, then about $0.005 per search |
