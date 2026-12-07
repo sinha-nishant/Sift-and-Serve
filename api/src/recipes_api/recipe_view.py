@@ -11,7 +11,7 @@ from datetime import datetime
 from fractions import Fraction
 from typing import Any
 
-from recipes_api.ai import BUDGET_REACHED, GATEWAY_BILLING_URL
+from recipes_api.ai import BUDGET_REACHED, CREDITS_URL
 from recipes_api.parse_checks import (
     PLACEHOLDER,
     Issue,
@@ -493,9 +493,9 @@ def _seconds(start: datetime | None, end: datetime | None) -> int | None:
 
 
 def error_link(stage: Stage) -> dict[str, str] | None:
-    """A link to show with a failed stage's message: Gateway billing when the budget is spent."""
+    """A link to show with a failed stage's message: OpenRouter credits when they are spent."""
     if stage.state == "failed" and stage.error == BUDGET_REACHED:
-        return {"label": "Open AI Gateway billing", "url": GATEWAY_BILLING_URL}
+        return {"label": "Add OpenRouter credits", "url": CREDITS_URL}
     return None
 
 

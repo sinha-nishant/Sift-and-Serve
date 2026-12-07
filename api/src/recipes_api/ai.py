@@ -64,8 +64,6 @@ MAX_RETRY_AFTER = 30.0
 READ_TIMEOUT = 45.0
 # Where the Author adds OpenRouter credits.
 CREDITS_URL = "https://openrouter.ai/credits"
-# The name recipe_view.py imports it by.
-GATEWAY_BILLING_URL = CREDITS_URL
 UNAVAILABLE = "Couldn't reach the AI service."
 BUDGET_REACHED = "Out of AI credits: add credits on OpenRouter."
 # Error types OpenRouter can send in the middle of a stream that are worth another attempt

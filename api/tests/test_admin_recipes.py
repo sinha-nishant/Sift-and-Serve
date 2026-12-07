@@ -282,7 +282,7 @@ def test_spent_credits_link_to_openrouter_billing(conn: Conn, tmp_path: Path) ->
 
     failed = client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["processing"]
     assert failed["error"] == "Out of AI credits: add credits on OpenRouter."
-    assert failed["error_link"]["url"] == "https://openrouter.ai/credits"
+    assert failed["error_link"] == {"label": "Add OpenRouter credits", "url": "https://openrouter.ai/credits"}
     assert failed["can_retry"] is True
 
 

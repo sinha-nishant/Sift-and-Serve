@@ -270,11 +270,11 @@ test('Retry runs a failed stage again and the page follows it to the draft', asy
 })
 
 test('spent AI credits link to OpenRouter and still offer Retry', async () => {
-  const billing = { label: 'Open AI Gateway billing', url: 'https://openrouter.ai/credits' }
+  const billing = { label: 'Add OpenRouter credits', url: 'https://openrouter.ai/credits' }
   drafts = [unprocessed(stage('failed', '', 'Out of AI credits: add credits on OpenRouter.', billing))]
   renderAt('/recipes/admin/recipes/7')
   expect(await screen.findByText('Out of AI credits: add credits on OpenRouter.')).toBeInTheDocument()
-  const link = screen.getByRole('link', { name: 'Open AI Gateway billing' })
+  const link = screen.getByRole('link', { name: 'Add OpenRouter credits' })
   expect(link).toHaveAttribute('href', billing.url)
   expect(link).toHaveAttribute('target', '_blank')
   expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
