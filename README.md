@@ -5,7 +5,7 @@ A personal baking-recipe site served at https://www.sinhanishant.com/recipes.
 - [docs/spec-v1.md](docs/spec-v1.md): the v1 build spec.
 - [CONTEXT.md](CONTEXT.md): the domain glossary. Use its terms in code and docs.
 
-Layout: `api/` (FastAPI, serves everything), `web/` (React recipes app), `site/` (the personal site, not moved in yet), `ops/` (the server: Docker image, HTTPS, certbot; see [ops/README.md](ops/README.md)).
+Layout: `api/` (FastAPI, serves everything), `web/` (React recipes app), `site/` (the personal site at `/`, a static Vite + React build), `ops/` (the server: Docker image, HTTPS, certbot; see [ops/README.md](ops/README.md)).
 
 ## Local development
 
@@ -36,6 +36,10 @@ Open http://localhost:5173/recipes. The Vite dev server proxies `/recipes/api` t
 To run the production build the way the server does, `cd web && npm run build`, then start
 uvicorn as above and open http://127.0.0.1:8000/recipes. FastAPI serves `web/dist`
 (`WEB_DIST_DIR` overrides the path).
+
+The personal site works the same way: `cd site && npm ci && npm run build`, then open
+http://127.0.0.1:8000/. FastAPI serves `site/dist` at `/` (`SITE_DIST_DIR` overrides the path);
+without a build, `/` answers 503. `cd site && npm run dev` runs it on its own.
 
 ## Admin sign-in
 
@@ -72,4 +76,5 @@ Checks:
 ```sh
 cd api && uv run pytest && uv run mypy     # database tests use recipes-dev from .env, or skip
 cd web && npm test && npm run lint && npm run build
+cd site && npm run lint && npm run build
 ```

@@ -1,4 +1,4 @@
-# The production image (spec §14): FastAPI, the built recipes web app, the Supabase
+# The production image (spec §14): FastAPI, the built recipes web app and personal site, the Supabase
 # migrations with the CLI that applies them (ops/migrate.sh), and the deploy scripts (ops/).
 # Base images come from the ECR Public mirror of Docker's official images (no Docker Hub limits).
 
@@ -8,6 +8,14 @@ WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY web/ ./
+RUN npm run build
+
+# 1b. Build site/, the personal site at /, with Node.
+FROM public.ecr.aws/docker/library/node:22-slim AS site
+WORKDIR /src/site
+COPY site/package.json site/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY site/ ./
 RUN npm run build
 
 # 2. Install api/ and its packages into a virtualenv with uv.
@@ -34,7 +42,7 @@ ADD --checksum=sha256:d2f9dff3c7f26f90f886df4ea5d9c3db49a9695a4df9a43c3582542c8c
 RUN tar -xzf "/tmp/supabase_${TARGETARCH}.tar.gz" -C /usr/local/bin supabase \
  && supabase --version
 
-# 4. The runtime: slim Python, the virtualenv and web/dist, run as a non-root user.
+# 4. The runtime: slim Python, the virtualenv, web/dist and site/dist, run as a non-root user.
 FROM public.ecr.aws/docker/library/python:3.13-slim
 # The same uid/gid as the server's `recipes` user (ops/setup-server.sh), which owns .env and
 # can read the certificate copy.
@@ -42,6 +50,7 @@ RUN groupadd --gid 10001 recipes \
  && useradd --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin recipes
 COPY --from=api /app/.venv /app/.venv
 COPY --from=web /src/web/dist /app/web/dist
+COPY --from=site /src/site/dist /app/site/dist
 COPY --from=supabase-cli /usr/local/bin/supabase /usr/local/bin/supabase
 COPY supabase/config.jsonc supabase/apply-migrations.sh /app/supabase/
 COPY supabase/migrations /app/supabase/migrations
@@ -51,6 +60,7 @@ ENV PATH=/app/.venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     WEB_DIST_DIR=/app/web/dist \
+    SITE_DIST_DIR=/app/site/dist \
     ACME_WEBROOT=/acme \
     TLS_CERT_FILE=/tls/fullchain.pem \
     TLS_KEY_FILE=/tls/privkey.pem \

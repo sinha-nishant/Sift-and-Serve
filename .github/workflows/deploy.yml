@@ -93,7 +93,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            site/package-lock.json
       - name: Web types, lint and tests
         working-directory: web
         run: |
@@ -101,6 +103,12 @@ jobs:
           npm run typecheck
           npm run lint
           npm test
+      - name: Personal site lint and build (types are checked by its build)
+        working-directory: site
+        run: |
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm run build
       - name: Server scripts
         run: |
           shellcheck -x ops/*.sh supabase/*.sh

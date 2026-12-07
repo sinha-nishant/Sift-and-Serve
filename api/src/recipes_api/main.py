@@ -8,7 +8,9 @@ The routing table lives in `create_app`, in this order:
 
     /.well-known/acme-challenge/... -> certbot's webroot (also on port 80, see redirect.py)
 
-Later slices add `/`, `/sitemap.xml` and `/robots.txt` here too.
+    /                    -> the personal site, site/dist (site.py); mounted last
+
+Later slices add `/sitemap.xml` and `/robots.txt` here too.
 """
 
 import os
@@ -27,6 +29,7 @@ from recipes_api.ai import GatewayClient
 from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
 from recipes_api.processing import Processing
+from recipes_api.site import mount_site, site_dist_from_env
 
 # The repo root, from api/src/recipes_api/main.py.
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
@@ -79,6 +82,7 @@ def create_app(
     database: Database | None = None,
     auth: AdminAuth | None = None,
     processing: Processing | None = None,
+    site_dist: Path | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -141,6 +145,7 @@ def create_app(
             headers["X-Robots-Tag"] = "noindex"
         return FileResponse(index_html, headers=headers)
 
+    mount_site(app, site_dist if site_dist is not None else site_dist_from_env())
     return app
 
 

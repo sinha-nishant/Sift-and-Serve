@@ -33,8 +33,8 @@ them, so the process needs no `CAP_NET_BIND_SERVICE`. This replaces the spec's s
 
 Every push to `main` runs `.github/workflows/deploy.yml` (spec §14, Releases):
 
-1. **Test**: API `pytest` and `mypy`, web typecheck, lint and tests, `shellcheck` on these
-   scripts and `ops/tests` (`write_env.py`).
+1. **Test**: API `pytest` and `mypy`, web typecheck, lint and tests, the personal site's lint and
+   build, `shellcheck` on these scripts and `ops/tests` (`write_env.py`).
 2. **Build**: one `linux/amd64` image for the commit, pushed to ECR as `recipes:<full sha>`
    (`infra/deploy.yaml`; ECR keeps the last 10).
 3. **Deploy**: Run Command sends the `recipes-deploy` document to `recipes-web` with the SHA, waits
