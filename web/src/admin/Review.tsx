@@ -16,6 +16,7 @@ import {
   type Reference,
   type WorkingCopy,
 } from './drafts'
+import { CHIP_COLOURS } from './chipColours'
 import { buttonClass, ErrorText, inputClass, linkButtonClass } from './ui'
 
 // Review (spec §6 "Review: what the Author can edit"): the processed draft, editable. Every
@@ -27,18 +28,6 @@ export type Save = (edit: Edit) => Promise<Draft>
 const smallButtonClass =
   'rounded border border-stone-300 px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50'
 const PAN_TYPES = ['shaped_pan', 'counted']
-
-// References as coloured chips, one colour per kind.
-const CHIP_COLOURS: Record<string, string> = {
-  ingredient: 'bg-amber-100 text-amber-950',
-  group: 'bg-orange-100 text-orange-950',
-  equipment: 'bg-sky-100 text-sky-950',
-  temperature: 'bg-rose-100 text-rose-950',
-  duration: 'bg-violet-100 text-violet-950',
-  scaled_amount: 'bg-emerald-100 text-emerald-950',
-  fixed_amount: 'bg-stone-200 text-stone-900',
-  size: 'bg-teal-100 text-teal-950',
-}
 
 function kindName(kind: string) {
   return kind.replace('_', ' ')

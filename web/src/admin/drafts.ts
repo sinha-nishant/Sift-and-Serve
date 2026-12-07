@@ -174,6 +174,22 @@ export type Lists = {
   equipment: { id: number; name: string; type: string; sizes: string[] }[]
 }
 
+export type RevisionLevel = 'beginner' | 'expert'
+
+// A written Revision, for Compare versions. `references` labels only its own new References
+// (Beginner's added durations and sizes, listed in `new_references`); the rest are Hobbyist's.
+export type Revision = {
+  method: { number: number; text: string; substeps: string[] }[]
+  new_references: string[]
+  references: Record<string, Reference>
+  // The pages Beginner's tips drew on (its Sources line).
+  sources: { url: string; title: string }[]
+  // Revision checks failing now (still failing after the automatic retry).
+  checks: string[]
+  // The Hobbyist Steps changed since it was written.
+  stale: boolean
+}
+
 export type Draft = {
   recipe: { id: number; title: string; slug: string; state: string; slug_editable: boolean }
   // The Working copy's last save; the 5 s check compares it to spot another device's save.
@@ -184,6 +200,11 @@ export type Draft = {
   working_copy: WorkingCopy | null
   lists: Lists | null
   scales?: Scales | null
+  // Phase 2: the Beginner and Expert stages, null until first queued from Review.
+  beginner?: ProcessingStage | null
+  expert?: ProcessingStage | null
+  // The Revisions written so far, by level; null until Processing is done.
+  revisions?: Partial<Record<RevisionLevel, Revision>> | null
 }
 
 // The draft page checks the Working copy this often (spec §6): while a stage runs, and while
@@ -252,6 +273,39 @@ export async function retryStage(supabase: SupabaseClient, id: string, stage: st
     { method: 'POST' },
   )
   if (!response.ok) throw new Error(await detail(response))
+}
+
+// Phase 2 from Review: FastAPI starts writing the Beginner and Expert Revisions in the
+// background, in parallel, and answers at once.
+export async function writeRevisions(supabase: SupabaseClient, id: string): Promise<void> {
+  const response = await adminFetch(supabase, `/recipes/${encodeURIComponent(id)}/revisions`, {
+    method: 'POST',
+  })
+  if (!response.ok) throw new Error(await detail(response))
+}
+
+// What the 5 s check takes from FastAPI while the Author reviews: the Revision stages, the
+// Revisions and the issues (which list Revision checks). The rest of the Working copy stays as
+// shown, so nothing the Author is editing is replaced.
+export function withRevisions(current: Draft, next: Draft): Draft {
+  return {
+    ...current,
+    beginner: next.beginner,
+    expert: next.expert,
+    revisions: next.revisions,
+    working_copy:
+      current.working_copy && next.working_copy
+        ? { ...current.working_copy, issues: next.working_copy.issues }
+        : current.working_copy,
+  }
+}
+
+export function revisionsChanged(current: Draft, next: Draft): boolean {
+  // A running stage's elapsed_seconds moves on every check; its clock ticks on the page anyway.
+  const stage = (s: ProcessingStage | null | undefined) => s && { ...s, elapsed_seconds: null }
+  const part = (d: Draft) =>
+    JSON.stringify([stage(d.beginner), stage(d.expert), d.revisions, d.working_copy?.issues])
+  return part(current) !== part(next)
 }
 
 function stageFinished(stage: ProcessingStage | null): boolean {

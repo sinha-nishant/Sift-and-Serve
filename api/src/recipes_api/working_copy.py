@@ -286,7 +286,8 @@ def save_parsed(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> None:
     draft Recipe takes its title and a free slug from it. `recipe` must pass the structural
     parse checks (`parse_checks.is_storable`)."""
     content_id = _content_id(conn, recipe_id)
-    for table in ("recipe_references", "method_steps", "ingredient_groups", "recipe_equipment", "recipe_times"):
+    tables = ("method_revisions", "recipe_references", "method_steps", "ingredient_groups", "recipe_equipment", "recipe_times")
+    for table in tables:
         conn.execute(f"delete from {table} where content_id = %s", (content_id,))  # noqa: S608
 
     title = recipe["title"].strip()
@@ -525,11 +526,15 @@ def load_parsed(conn: Conn, recipe_id: int) -> ParsedRecipe | None:
     substeps = _rows(
         conn,
         "select s.* from method_substeps s join method_steps m on m.id = s.step_id"
-        " where m.content_id = %s order by s.position",
+        " where m.content_id = %s and m.level = 'hobbyist' order by s.position",
         (cid,),
     )
+    # Beginner's own new References belong to its Revision (revision_store.py), not Hobbyist.
     refs = _rows(
-        conn, "select * from recipe_references where content_id = %s order by ref_number", (cid,)
+        conn,
+        "select * from recipe_references where content_id = %s and added_by_level is null"
+        " order by ref_number",
+        (cid,),
     )
     times = _rows(
         conn,

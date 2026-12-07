@@ -33,6 +33,9 @@ logger = logging.getLogger("uvicorn.error")
 GATEWAY_BASE_URL = "https://ai-gateway.vercel.sh"
 API_KEY_ENV = "AI_GATEWAY_API_KEY"
 PROCESSING_MODEL = "anthropic/claude-haiku-5.5"
+# The Revisions (spec §4.3): Opus writes Beginner (and does its web search), Sonnet Expert.
+BEGINNER_MODEL = "anthropic/claude-opus-5.5"
+EXPERT_MODEL = "anthropic/claude-sonnet-5.5"
 MAX_TOKENS = 48_000
 EFFORT: Literal["low"] = "low"
 # Waits before the second and third attempts (spec §6: about 2 s, then 8 s).
@@ -52,6 +55,19 @@ _RETRYABLE_STREAM_ERRORS = {"overloaded_error", "api_error", "rate_limit_error",
 # Haiku 5.5 list prices, USD per token, for the spend estimate in the logs.
 HAIKU_PRICE_IN = 0.10 / 1_000_000
 HAIKU_PRICE_OUT = 0.50 / 1_000_000
+# List prices (in, out) per token by model, from the Gateway's model pages.
+PRICES = {
+    PROCESSING_MODEL: (HAIKU_PRICE_IN, HAIKU_PRICE_OUT),
+    EXPERT_MODEL: (2.0 / 1_000_000, 10.0 / 1_000_000),
+    BEGINNER_MODEL: (4.0 / 1_000_000, 20.0 / 1_000_000),
+}
+
+
+def estimated_cost(model: str, input_tokens: int, output_tokens: int) -> float:
+    if model not in PRICES:
+        logger.warning("No list price for %s: its spend is logged at Haiku's", model)
+    price_in, price_out = PRICES.get(model, PRICES[PROCESSING_MODEL])
+    return input_tokens * price_in + output_tokens * price_out
 
 
 @dataclass(frozen=True)
@@ -62,10 +78,11 @@ class AIResult:
     stop_reason: str | None
     input_tokens: int
     output_tokens: int
+    model: str = PROCESSING_MODEL
 
     @property
     def estimated_cost(self) -> float:
-        return self.input_tokens * HAIKU_PRICE_IN + self.output_tokens * HAIKU_PRICE_OUT
+        return estimated_cost(self.model, self.input_tokens, self.output_tokens)
 
 
 class AIError(Exception):
@@ -139,7 +156,7 @@ def _no_retry_listener(delay: float) -> None:
 
 
 class GatewayClient:
-    """The real client: Haiku through Vercel AI Gateway."""
+    """The real client: one model (Haiku unless named) through Vercel AI Gateway."""
 
     def __init__(
         self,
@@ -162,9 +179,9 @@ class GatewayClient:
         )
 
     @classmethod
-    def from_env(cls, env: Mapping[str, str]) -> "GatewayClient | None":
+    def from_env(cls, env: Mapping[str, str], model: str = PROCESSING_MODEL) -> "GatewayClient | None":
         key = env.get(API_KEY_ENV)
-        return cls(key) if key else None
+        return cls(key, model) if key else None
 
     def stream_json(
         self,
@@ -243,4 +260,5 @@ class GatewayClient:
             stop_reason=message.stop_reason,
             input_tokens=message.usage.input_tokens,
             output_tokens=message.usage.output_tokens,
+            model=self.model,
         )

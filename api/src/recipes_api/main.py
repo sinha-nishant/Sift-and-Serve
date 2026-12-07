@@ -25,10 +25,11 @@ from starlette.types import Scope
 
 from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
 from recipes_api.admin import admin
-from recipes_api.ai import GatewayClient
+from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, GatewayClient
 from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
 from recipes_api.processing import Processing
+from recipes_api.revisions import GatewayResearch, Revisions
 from recipes_api.site import mount_site, site_dist_from_env
 from recipes_api.weight_lookups import GatewaySearch
 
@@ -84,12 +85,20 @@ def create_app(
     auth: AdminAuth | None = None,
     processing: Processing | None = None,
     site_dist: Path | None = None,
+    revisions: Revisions | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
     if processing is None:
         processing = Processing(
             database, GatewayClient.from_env(os.environ), GatewaySearch.from_env(os.environ)
+        )
+    if revisions is None:
+        revisions = Revisions(
+            database,
+            GatewayClient.from_env(os.environ, BEGINNER_MODEL),
+            GatewayClient.from_env(os.environ, EXPERT_MODEL),
+            GatewayResearch.from_env(os.environ),
         )
     if auth is None:
         auth = AdminAuth.from_env(os.environ)
@@ -108,6 +117,7 @@ def create_app(
             yield
         finally:
             processing.shutdown()
+            revisions.shutdown()
             database.close()
 
     app = FastAPI(
@@ -116,6 +126,7 @@ def create_app(
     app.state.database = database
     app.state.auth = auth
     app.state.processing = processing
+    app.state.revisions = revisions
 
     app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(api, prefix="/recipes/api")

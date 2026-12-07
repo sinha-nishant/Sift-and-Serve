@@ -5,6 +5,7 @@ route runs, so a route can't be added without the check.
 """
 
 import logging
+from collections.abc import Callable
 from typing import Any, Literal
 
 import psycopg
@@ -18,6 +19,7 @@ from recipes_api.processing import AINotConfigured, Processing
 from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
 from recipes_api.review import ReviewError, apply_edit
+from recipes_api.revisions import BEGINNER, EXPERT, NotReady, Revisions
 from recipes_api.scales import OverrideInput, UnknownPan, load_overrides, set_overrides
 from recipes_api.scaling import Pan
 from recipes_api.working_copy import (
@@ -92,10 +94,16 @@ def recipe(recipe_id: int, request: Request) -> JSONResponse:
 def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
     """Retry a failed Publishing stage (spec §6, Failures): it goes back to waiting and runs
     again in the background, keeping the Working copy. Answers 202 at once; the page checks
-    `GET /recipes/<id>` again. Processing and the weight lookups so far; the Revisions slice adds
-    "beginner" and "expert" here."""
+    `GET /recipes/<id>` again. A failed Revision is retried on its own ("Retry Beginner",
+    "Retry Expert"): the other one is kept."""
     processing: Processing = request.app.state.processing
-    runners = {PROCESSING: processing.retry, WEIGHT_LOOKUPS: processing.retry_lookups}
+    revisions: Revisions = request.app.state.revisions
+    runners: dict[str, Callable[[int], bool]] = {
+        PROCESSING: processing.retry,
+        WEIGHT_LOOKUPS: processing.retry_lookups,
+        BEGINNER: lambda recipe_id: revisions.retry(recipe_id, BEGINNER),
+        EXPERT: lambda recipe_id: revisions.retry(recipe_id, EXPERT),
+    }
     if stage not in runners:
         return JSONResponse({"detail": "No such stage."}, 404, headers=NO_STORE)
     try:
@@ -112,6 +120,34 @@ def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
     except psycopg.Error as exc:
         logger.warning("Retry of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
+
+
+@admin.post("/recipes/{recipe_id}/revisions")
+def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
+    """Phase 2, from Review (spec §6): the Beginner and Expert Revisions are written in the
+    background, in parallel, from the Hobbyist Method as it is now. Answers 202 at once; the
+    page checks `GET /recipes/<id>` every 5 s. Also writes them again (both) once they have
+    finished."""
+    revisions: Revisions = request.app.state.revisions
+    try:
+        with request.app.state.database.connection() as conn:
+            if get_recipe(conn, recipe_id) is None:
+                return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+        if not revisions.start(recipe_id):
+            return JSONResponse(
+                {"detail": "The Beginner and Expert versions are already being written."}, 409, headers=NO_STORE
+            )
+    except NotReady:
+        return JSONResponse(
+            {"detail": "Processing hasn't finished, so there are no steps to rewrite yet."}, 409, headers=NO_STORE
+        )
+    except AINotConfigured:
+        logger.error("Revisions refused: AI_GATEWAY_API_KEY isn't set")
+        return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
+    except psycopg.Error as exc:
+        logger.warning("Revisions of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
 

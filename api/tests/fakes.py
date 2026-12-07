@@ -14,6 +14,7 @@ import psycopg
 
 from recipes_api.ai import AIError, AIResult, GatewayClient
 from recipes_api.db import Database
+from recipes_api.revisions import ResearchResult
 from recipes_api.weight_lookups import Density, SearchFailed
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -256,3 +257,43 @@ class OneConnectionDatabase(Database):
     def connection(self, timeout: float = 10.0) -> Iterator[psycopg.Connection[Any]]:
         with self.conn.transaction():
             yield self.conn
+
+
+def brownie_revision() -> list[dict[str, Any]]:
+    """The brownie's Hobbyist Method reworded so every Revision check passes (each sentence
+    over 25 words split)."""
+    method: list[dict[str, Any]] = json.loads(json.dumps(parsed("brownie")["method"]))
+    method[2]["substeps"][1] = "Add {r9} of water to a pot or saucepan. The bowl should sit on top of it without you holding it."
+    method[2]["substeps"][3] = (
+        "As soon as the {r7} has melted, take the bowl off the heat. A glass bowl holds more heat than"
+        " steel. Take it off {r10} earlier and keep mixing until melted."
+    )
+    method[2]["substeps"][4] = (
+        "If oil pools on the surface, take it off the heat. The {r7} has overheated. If you have a"
+        " {r12}, aim for {r11}. If you go over, take the bowl off and turn the stove down."
+    )
+    method[3]["text"] = (
+        "While the {r6} is warm, add your {r13} to the {r6} with the {r14}. This is called blooming."
+        " The {r3} brings out the {r7}. Mix to combine."
+    )
+    method[8]["text"] = (
+        "Make sure the {r6} is room temperature, at most lukewarm. Then gradually mix in the {r24}."
+        " If the {r6} is hot, the {r21} can curdle. You now have the {r6} (with the {r24}) and the {r15}."
+    )
+    method[9]["text"] = "Gradually fold the {r15} into the {r24}. Stop mixing as soon as faint streaks of {r17} remain."
+    return method
+
+
+class FakeResearch:
+    """Beginner's research: canned notes, or a failure."""
+
+    def __init__(self, notes: list[dict[str, str]] | None = None, error: Exception | None = None) -> None:
+        self._notes = notes or []
+        self._error = error
+        self.questions: list[str] = []
+
+    def notes(self, question: str, on_retry: Callable[[float], None] = lambda _: None) -> ResearchResult:
+        self.questions.append(question)
+        if self._error is not None:
+            raise self._error
+        return ResearchResult(self._notes, 0.1)

@@ -31,6 +31,8 @@ from recipes_api.review import (
     linked_from,
     live_checks,
 )
+from recipes_api.revision_checks import check_revision, failures
+from recipes_api.revision_store import LEVELS, Revision, hobbyist_hash, load_revisions
 from recipes_api.scales import load_overrides, load_scales, recompute_scales
 from recipes_api.scaling import Amount, Overrides, Pan, Scale, oven_refs
 from recipes_api.weight_lookups import needed_lookups
@@ -48,6 +50,12 @@ from recipes_api.working_copy import (
 PROCESSING_ESTIMATE_SECONDS = 60
 # A weight lookup takes about 5–10 s, and a recipe needs a few.
 WEIGHT_LOOKUPS_ESTIMATE_SECONDS = 20
+# Beginner is a research call with a web search and then the rewrite on Opus; Expert one rewrite
+# on Sonnet. On the brownie they took about 40 s and 6 s, in parallel (spec §6: at most 1.5–2 min).
+REVISION_ESTIMATE_SECONDS = {"beginner": 60, "expert": 20}
+REVISION_NAMES = {"beginner": "Beginner", "expert": "Expert"}
+# Checks whose findings are links: shown by what they render as.
+LINK_CHECKS = ("missing_links", "invented_links")
 
 _NICE = {
     Fraction(1, 8): "⅛",
@@ -537,6 +545,40 @@ def stage_view(stage: Stage | None, now: datetime, estimate_seconds: int) -> dic
     }
 
 
+def revision_checks(level: str, revision: Revision, recipe: ParsedRecipe) -> list[str]:
+    """The Revision checks failing now, one line each ("Missing links: square pan, sieve")."""
+    new = {r["id"]: r["kind"] for r in revision.new_refs}
+    labels = reference_labels(recipe)
+    found = failures(check_revision(level, revision.method, recipe["method"], new))
+    return [
+        f"{name.replace('_', ' ').capitalize()}: "
+        + (
+            ", ".join(render_text(f"{{{ref}}}", labels) for ref in items)
+            if name in LINK_CHECKS
+            else "; ".join(items)
+        )
+        for name, items in found.items()
+    ]
+
+
+def revision_view(level: str, revision: Revision, recipe: ParsedRecipe) -> dict[str, Any]:
+    """One Revision for Compare versions: its Steps, its own new References (Beginner's, which
+    the page highlights) with their labels, its sources, the checks failing now, and whether
+    Hobbyist has changed since it was written."""
+    new_labels = reference_labels({**recipe, "refs": revision.new_refs})
+    return {
+        "method": [
+            {"number": n, "text": s["text"], "substeps": s["substeps"]}
+            for n, s in enumerate(revision.method, 1)
+        ],
+        "new_references": [r["id"] for r in revision.new_refs],
+        "references": new_labels,
+        "sources": revision.sources,
+        "checks": revision_checks(level, revision, recipe),
+        "stale": revision.hobbyist_hash != hobbyist_hash(recipe["method"]),
+    }
+
+
 def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
     """A Recipe as the Admin area's draft page shows it: the Recipe, its Processing and weight
     lookups stages, and the Working copy once Processing has filled it (the lookups add to it
@@ -551,6 +593,32 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
     processed = stage is not None and stage.state == "done"
     parsed = load_parsed(conn, recipe_id) if processed else None
     content = content_row(conn, recipe_id)
+    revisions = (
+        {}
+        if parsed is None
+        else {
+            level: revision_view(level, revision, parsed)
+            for level, revision in load_revisions(conn, recipe_id).items()
+        }
+    )
+    working_copy = (
+        None
+        if parsed is None or stage is None or content is None
+        else working_copy_view(
+            parsed,
+            live_checks(parsed),
+            linked_from(conn, content[0]),
+            lookups.state if lookups else None,
+        )
+    )
+    if working_copy is not None:
+        # A Revision check still failing after its retry is a Check item (spec §6 Issues panel).
+        working_copy["issues"]["check"] += [
+            f"{REVISION_NAMES[level]} version: {item}"
+            for level in LEVELS
+            if level in revisions
+            for item in revisions[level]["checks"]
+        ]
     return {
         "recipe": {
             "id": recipe.id,
@@ -564,14 +632,14 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
         "version": None if content is None else content[1],
         "processing": stage_view(stage, now, PROCESSING_ESTIMATE_SECONDS),
         "weight_lookups": stage_view(lookups, now, WEIGHT_LOOKUPS_ESTIMATE_SECONDS),
-        "working_copy": None
-        if parsed is None or stage is None or content is None
-        else working_copy_view(
-            parsed,
-            live_checks(parsed),
-            linked_from(conn, content[0]),
-            lookups.state if lookups else None,
-        ),
+        "working_copy": working_copy,
+        # Phase 2: the Beginner and Expert stages (null until first queued) and the Revisions
+        # written so far, by level (null until Processing is done).
+        **{
+            level: stage_view(by_name.get(level), now, REVISION_ESTIMATE_SECONDS[level])
+            for level in LEVELS
+        },
+        "revisions": None if parsed is None else revisions,
         "lists": None
         if parsed is None
         else {"categories": category_list(conn), "equipment": equipment_list(conn)},

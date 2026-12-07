@@ -8,12 +8,16 @@ import {
   nextClock,
   POLL_MS,
   retryStage,
+  revisionsChanged,
   saveEdit,
+  withRevisions,
+  writeRevisions,
   type Draft,
   type Edit,
   type ProcessingStage,
   type StageClock,
 } from './drafts'
+import { CompareVersions } from './CompareVersions'
 import { ScalesStep } from './ScalesStep'
 import { PublishStep, ReviewView } from './Review'
 import { errorMessage } from './signIn'
@@ -81,6 +85,8 @@ function useDraft(supabase: SupabaseClient, id: string) {
         setClocks((previous) => ({
           processing: nextClock(previous.processing, next.processing, seenAt),
           weight_lookups: nextClock(previous.weight_lookups, next.weight_lookups ?? null, seenAt),
+          beginner: nextClock(previous.beginner, next.beginner ?? null, seenAt),
+          expert: nextClock(previous.expert, next.expert ?? null, seenAt),
         }))
         setError('')
         // A failed Processing stays failed until it is retried: nothing more to check.
@@ -94,6 +100,9 @@ function useDraft(supabase: SupabaseClient, id: string) {
           show(next)
         } else if (next.version !== current.version) {
           setStale(true)
+        } else if (revisionsChanged(current, next)) {
+          // Phase 2: the Revisions are written without touching the Working copy's version.
+          show(withRevisions(current, next))
         }
       } catch (err) {
         if (cancelled) return
@@ -146,6 +155,21 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   const { draft, clocks, error, setError, show, stale, save, reload, checkAgain, generation } =
     useDraft(supabase, id)
   const [retrying, setRetrying] = useState('')
+  const [writing, setWriting] = useState(false)
+  const [writeError, setWriteError] = useState('')
+
+  async function write() {
+    setWriting(true)
+    setWriteError('')
+    try {
+      await writeRevisions(supabase, id)
+      checkAgain()
+    } catch (err) {
+      setWriteError(errorMessage(err))
+    } finally {
+      setWriting(false)
+    }
+  }
 
   async function retry(stage: string) {
     setRetrying(stage)
@@ -190,6 +214,27 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
       {draft.working_copy && (
         <ReviewView key={generation} draft={draft} save={save} stale={stale} onReload={reload} />
       )}
+      {draft.working_copy &&
+        REVISION_STAGES.map(
+          ({ level, label, title, about }) =>
+            draft[level] && (
+              <StageRow
+                key={level}
+                stage={draft[level]}
+                clock={clocks[level]}
+                label={label}
+                title={title}
+                about={about}
+                placeholder="Starting…"
+                retryLabel={`Retry ${label.replace(' version', '')}`}
+                retrying={retrying === level}
+                onRetry={() => void retry(level)}
+              />
+            ),
+        )}
+      {draft.working_copy && (
+        <CompareVersions draft={draft} writing={writing} error={writeError} onWrite={() => void write()} />
+      )}
       {draft.scales && (
         <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={show} />
       )}
@@ -198,7 +243,23 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   )
 }
 
-type StageName = 'processing' | 'weight_lookups'
+type StageName = 'processing' | 'weight_lookups' | 'beginner' | 'expert'
+
+// Phase 2's two stages, written in parallel. A failed one offers its own Retry; the other is kept.
+const REVISION_STAGES = [
+  {
+    level: 'beginner',
+    label: 'Beginner version',
+    title: 'Writing the Beginner version',
+    about: 'Plainer words, techniques explained, doneness cues and common mistakes, from a web search.',
+  },
+  {
+    level: 'expert',
+    label: 'Expert version',
+    title: 'Writing the Expert version',
+    about: 'Short and direct, keeping every warning, cue and target you wrote.',
+  },
+] as const
 
 const STAGE_TEXT: Record<ProcessingStage['state'], string> = {
   waiting: 'Waiting to start',
@@ -237,6 +298,7 @@ function StageRow({
   title,
   about,
   placeholder,
+  retryLabel = 'Retry',
   retrying,
   onRetry,
 }: {
@@ -246,6 +308,7 @@ function StageRow({
   title: string
   about: string
   placeholder: string
+  retryLabel?: string
   retrying: boolean
   onRetry: () => void
 }) {
@@ -282,7 +345,7 @@ function StageRow({
           )}
           {stage.can_retry && (
             <button type="button" className={buttonClass} disabled={retrying} onClick={onRetry}>
-              {retrying ? 'Retrying…' : 'Retry'}
+              {retrying ? 'Retrying…' : retryLabel}
             </button>
           )}
         </div>

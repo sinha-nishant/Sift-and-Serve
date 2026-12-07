@@ -15,18 +15,22 @@ from recipes_api.ai import GATEWAY_BILLING_URL, AIBudgetReached, AIUnavailable
 from recipes_api.auth import AdminAuth, Author, require_author
 from recipes_api.db import Database
 from recipes_api.main import create_app
+from recipes_api.revisions import Revisions
 from recipes_api.processing import Processing
 from recipes_api.working_copy import INTERRUPTED, STUCK, stage_running
 
 Conn = psycopg.Connection[Any]
 
 
-def app_client(tmp_path: Path, database: Database, processing: Processing) -> TestClient:
+def app_client(
+    tmp_path: Path, database: Database, processing: Processing, revisions: Revisions | None = None
+) -> TestClient:
     app = create_app(
         web_dist=tmp_path,
         database=database,
         auth=AdminAuth(verifier=None, author_user_id=None),
         processing=processing,
+        revisions=revisions or Revisions(database, None, None, None, submit=lambda t: t()),
     )
     app.dependency_overrides[require_author] = lambda: Author("author", "author@example.com")
     return TestClient(app)

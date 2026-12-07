@@ -1,0 +1,518 @@
+"""The Revisions: Phase 2 of the Publishing flow (spec §4.3, §6 Phase 2).
+
+From Review, `Revisions.start` queues the Beginner and Expert Publishing stages and runs them as
+two background tasks **in parallel**, each from the Hobbyist Method with placeholders:
+
+- Beginner, on Opus: a research call with the Gateway's web search on common mistakes for the
+  item (`GatewayResearch`, Chat Completions), then the rewrite, which may add its own duration
+  and size References and cites the pages it used.
+- Expert, on Sonnet: the rewrite alone.
+
+Each answer is checked in code (`revision_checks.py`); a failing check is retried once with its
+errors fed back, the better of the two is kept, and what still fails is stored on the stage
+(`failed_checks`) for the Issues panel. An answer that can't be used at all (cut off, not the
+schema, a blank Step) is retried the same way, then fails the stage.
+
+The stages are independent: if one fails, the other is kept, and only the failed one offers
+Retry ("Retry Beginner" or "Retry Expert"). A run that was marked stuck or interrupted is
+superseded and stops at its next save, as in Processing.
+
+`write_revision` is the AI part on its own: calls, checks and the retry, with no database.
+"""
+
+import json
+import logging
+import threading
+import time
+from collections.abc import Callable, Iterator, Mapping
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Protocol
+
+import httpx2
+
+from recipes_api.ai import (
+    API_KEY_ENV,
+    BEGINNER_MODEL,
+    GATEWAY_BASE_URL,
+    RETRY_DELAYS,
+    AIBudgetReached,
+    AIClient,
+    AIError,
+    AIResult,
+    estimated_cost,
+    retry_after,
+)
+from recipes_api.db import Database
+from recipes_api.parse_checks import ParsedRecipe, shape_errors
+from recipes_api.processing import AINotConfigured
+from recipes_api.progress import ProgressBatcher
+from recipes_api.recipe_view import reference_labels, render_text
+from recipes_api.revision_checks import check_revision, failure_count, failures
+from recipes_api.revision_prompt import (
+    BEGINNER_SCHEMA,
+    BEGINNER_SYSTEM,
+    EXPERT_SCHEMA,
+    EXPERT_SYSTEM,
+    RESEARCH_SCHEMA,
+    RESEARCH_SYSTEM,
+    beginner_message,
+    expert_message,
+    research_message,
+    retry_message,
+)
+from recipes_api.revision_store import (
+    LEVELS,
+    Revision,
+    clean_method,
+    hobbyist_hash,
+    numbered,
+    save_revision,
+    storable,
+)
+from recipes_api.working_copy import (
+    PROCESSING,
+    Superseded,
+    has_content,
+    load_parsed,
+    stage_done,
+    stage_failed,
+    stage_progress,
+    stage_queue,
+    stage_retry,
+    stage_running,
+    stages,
+)
+
+logger = logging.getLogger("uvicorn.error")
+
+BEGINNER = "beginner"
+EXPERT = "expert"
+LEVEL_NAMES = {BEGINNER: "Beginner", EXPERT: "Expert"}
+UNEXPECTED_ERROR = "Something went wrong while writing this version."
+UNUSABLE_RESULT = "The AI's answer couldn't be used as a version of your steps."
+RESEARCHING = "Looking up common beginner mistakes for this recipe…"
+# The research call isn't streamed: while it runs, the stage's last-progress time is moved on
+# this often, so it never looks stuck (60 s without an update).
+HEARTBEAT_SECONDS = 5.0
+RESEARCH_TIMEOUT = 120.0
+RESEARCH_MAX_TOKENS = 16_000
+
+
+class RevisionFailed(Exception):
+    def __init__(self, message: str) -> None:
+        super().__init__(message)
+        self.message = message
+
+
+class NotReady(Exception):
+    """Processing hasn't finished, so there is no Hobbyist Method to rewrite yet."""
+
+
+# ---------- Beginner's research: a web search on common mistakes ----------
+
+
+class ResearchFailed(Exception):
+    pass
+
+
+class Research(Protocol):
+    def notes(self, question: str, on_retry: Callable[[float], None] = ...) -> "ResearchResult": ...
+
+
+@dataclass(frozen=True)
+class ResearchResult:
+    """The notes `{kind, point, url, title}` and what the call cost."""
+
+    notes: list[dict[str, str]]
+    cost: float = 0.0
+
+
+def _no_retry_listener(delay: float) -> None:
+    pass
+
+
+def research_answer(body: dict[str, Any]) -> ResearchResult:
+    """The notes from a Chat Completions answer (those with a page's URL; maybe none). Raises
+    ResearchFailed if the answer isn't notes at all."""
+    try:
+        content = body["choices"][0]["message"]["content"]
+        data = json.loads(content[content.index("{") : content.rindex("}") + 1])
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise ResearchFailed("the answer isn't the notes") from None
+    if shape_errors(data, RESEARCH_SCHEMA):
+        raise ResearchFailed("the notes aren't the schema")
+    notes = [p for p in data["points"] if p["url"].startswith(("http://", "https://"))]
+    usage = body.get("usage") or {}
+    cost = estimated_cost(BEGINNER_MODEL, usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0))
+    return ResearchResult(notes, cost)
+
+
+class GatewayResearch:
+    """The real research: Opus with the Gateway's `vercel:parallel_search` (`mode: "fast"`),
+    through Chat Completions, answering strict JSON notes. Timeouts, 429 and 5xx are retried
+    twice, as the AI client retries; a 402 is the budget, and fails the stage."""
+
+    def __init__(
+        self,
+        api_key: str,
+        http: httpx2.Client | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._key = api_key
+        self._http = http or httpx2.Client(timeout=httpx2.Timeout(RESEARCH_TIMEOUT, connect=10.0))
+        self._sleep = sleep
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "GatewayResearch | None":
+        key = env.get(API_KEY_ENV)
+        return cls(key) if key else None
+
+    def _request(self, question: str) -> dict[str, Any]:
+        return {
+            "model": BEGINNER_MODEL,
+            "max_tokens": RESEARCH_MAX_TOKENS,
+            "reasoning": {"effort": "low"},
+            "messages": [
+                {"role": "system", "content": RESEARCH_SYSTEM},
+                {"role": "user", "content": question},
+            ],
+            "tools": [{"type": "vercel:parallel_search", "config": {"mode": "fast"}}],
+            "tool_choice": "required",
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "notes", "strict": True, "schema": RESEARCH_SCHEMA},
+            },
+        }
+
+    def notes(self, question: str, on_retry: Callable[[float], None] = _no_retry_listener) -> ResearchResult:
+        for attempt in range(len(RETRY_DELAYS) + 1):
+            try:
+                response = self._http.post(
+                    f"{GATEWAY_BASE_URL}/v1/chat/completions",
+                    json=self._request(question),
+                    headers={"authorization": f"Bearer {self._key}"},
+                )
+            except httpx2.TransportError as exc:  # includes timeouts
+                logger.warning("Beginner research unreachable: %s", type(exc).__name__)
+                wait = None
+            except httpx2.HTTPError as exc:
+                raise ResearchFailed(type(exc).__name__) from None
+            else:
+                if response.status_code == 200:
+                    try:
+                        return research_answer(response.json())
+                    except ValueError:
+                        raise ResearchFailed("the answer isn't JSON") from None
+                status, wait = response.status_code, retry_after(response.headers)
+                # Status only: never the request, whose headers hold the key.
+                logger.warning("Beginner research answered %s", status)
+                if status == 402:
+                    raise AIBudgetReached()
+                if status != 429 and status < 500:
+                    raise ResearchFailed(f"HTTP {status}")
+            if attempt == len(RETRY_DELAYS):
+                break
+            delay = wait if wait is not None else RETRY_DELAYS[attempt]
+            on_retry(delay)
+            self._sleep(delay)
+            on_retry(0.0)
+        raise ResearchFailed("unavailable")
+
+
+# ---------- writing one Revision: calls, checks and the retry ----------
+
+
+@dataclass
+class Attempt:
+    result: AIResult
+    revision: Revision | None
+    checks: dict[str, list[str]] = field(default_factory=dict)
+    problem: str = ""
+
+    @property
+    def score(self) -> float:
+        return float("inf") if self.revision is None else failure_count(self.checks)
+
+
+@dataclass
+class Outcome:
+    revision: Revision
+    failed_checks: list[str]
+    cost: float
+
+
+def equipment_names(recipe: ParsedRecipe) -> list[str]:
+    return [e["name"] for e in recipe["equipment"]]
+
+
+def research_question(recipe: ParsedRecipe) -> str:
+    labels = reference_labels(recipe)
+    steps = [
+        render_text(text, labels)
+        for step in recipe["method"]
+        for text in [step["text"], *step["substeps"]]
+    ]
+    return research_message(recipe["title"], equipment_names(recipe), steps)
+
+
+def _attempt(
+    ai: AIClient, level: str, recipe: ParsedRecipe, user: str, progress: ProgressBatcher
+) -> Attempt:
+    started = time.monotonic()
+    system, schema = (BEGINNER_SYSTEM, BEGINNER_SCHEMA) if level == BEGINNER else (EXPERT_SYSTEM, EXPERT_SCHEMA)
+    try:
+        result = ai.stream_json(
+            system=system,
+            user=user,
+            schema=schema,
+            on_thinking=progress.thinking,
+            on_text=progress.json,
+            on_retry=progress.retrying,
+        )
+    except AIError as exc:
+        raise RevisionFailed(exc.message) from exc
+    progress.flush()
+    logger.info(
+        "%s call: %.0f s, %d in / %d out tokens, about $%.4f, stop_reason %s",
+        LEVEL_NAMES[level],
+        time.monotonic() - started,
+        result.input_tokens,
+        result.output_tokens,
+        result.estimated_cost,
+        result.stop_reason,
+    )
+    if result.stop_reason != "end_turn":
+        problems = {
+            "max_tokens": "The AI's answer was cut off.",
+            "refusal": "The AI declined to rewrite these steps.",
+        }
+        return Attempt(result, None, problem=problems.get(str(result.stop_reason), UNUSABLE_RESULT))
+    try:
+        data = json.loads(result.text)
+    except json.JSONDecodeError:
+        return Attempt(result, None, {"schema": ["the answer isn't valid JSON"]}, UNUSABLE_RESULT)
+    if errors := shape_errors(data, schema):
+        return Attempt(result, None, {"schema": errors[:20]}, UNUSABLE_RESULT)
+    method = clean_method(data["method"])
+    if not storable(method):
+        return Attempt(result, None, {"blank_text": ["a step has no text"]}, UNUSABLE_RESULT)
+    revision = Revision(
+        method,
+        hobbyist_hash(recipe["method"]),
+        data.get("new_refs", []),
+        data.get("sources", []),
+    )
+    # Checked as it will be stored: Beginner's declared new References numbered after the
+    # Hobbyist ones.
+    first = max((int(r["id"][1:]) for r in recipe["refs"]), default=0) + 1
+    stored, new_refs = numbered(revision, first) if level == BEGINNER else (method, {})
+    checks = check_revision(level, stored, recipe["method"], {k: v["kind"] for k, v in new_refs.items()})
+    return Attempt(result, revision, checks)
+
+
+def write_revision(
+    ai: AIClient,
+    level: str,
+    recipe: ParsedRecipe,
+    progress: ProgressBatcher,
+    notes: list[dict[str, str]] | None = None,
+) -> Outcome:
+    """Write `level`'s Revision of `recipe`'s Hobbyist Method. A failed check, or an unusable
+    answer, is retried once with what failed fed back; the better of the two is kept. Beginner's
+    sources are kept only when they are pages from `notes`. Raises RevisionFailed."""
+    labels = reference_labels(recipe)
+    if level == BEGINNER:
+        user = beginner_message(recipe["title"], equipment_names(recipe), notes or [], labels, recipe["method"])
+    else:
+        user = expert_message(recipe["title"], equipment_names(recipe), labels, recipe["method"])
+    first = _attempt(ai, level, recipe, user, progress)
+    attempts = [first]
+    if first.revision is None or failures(first.checks):
+        found = failures(first.checks) or {"answer": [first.problem]}
+        logger.info("%s checks failed, retrying once: %s", LEVEL_NAMES[level], ", ".join(found))
+        progress.start_attempt("Fixing what the checks found…")
+        try:
+            attempts.append(_attempt(ai, level, recipe, retry_message(user, found), progress))
+        except RevisionFailed as exc:
+            if first.revision is None:
+                raise
+            logger.warning("%s retry failed (%s); keeping the first answer", LEVEL_NAMES[level], exc.message)
+    best = attempts[-1] if attempts[-1].score <= first.score else first
+    cost = sum(a.result.estimated_cost for a in attempts)
+    if best.revision is None:
+        raise RevisionFailed(best.problem)
+    cited = {n["url"] for n in notes or []}
+    sources: dict[str, dict[str, str]] = {}
+    for s in best.revision.sources:
+        if s["url"] in cited:
+            sources.setdefault(s["url"], s)
+    best.revision.sources = list(sources.values())
+    return Outcome(best.revision, sorted(failures(best.checks)), cost)
+
+
+# ---------- running the stages ----------
+
+
+class Revisions:
+    """Starts and runs the Beginner and Expert stages. `submit` runs a task in the background:
+    a thread pool in the app (two at once, so the stages run in parallel), inline in tests."""
+
+    def __init__(
+        self,
+        database: Database,
+        beginner_ai: AIClient | None,
+        expert_ai: AIClient | None,
+        research: Research | None,
+        submit: Callable[[Callable[[], None]], object] | None = None,
+        clock: Callable[[], float] = time.monotonic,
+        heartbeat_seconds: float | None = HEARTBEAT_SECONDS,
+    ) -> None:
+        self._database = database
+        self._ai = {BEGINNER: beginner_ai, EXPERT: expert_ai}
+        self._research = research
+        self._executor: ThreadPoolExecutor | None = None
+        if submit is None:
+            self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="revisions")
+            submit = self._executor.submit
+        self._submit = submit
+        self._clock = clock
+        self._heartbeat_seconds = heartbeat_seconds
+
+    def shutdown(self) -> None:
+        if self._executor is not None:
+            self._executor.shutdown(wait=False, cancel_futures=True)
+
+    def _configured(self) -> None:
+        if any(ai is None for ai in self._ai.values()):
+            raise AINotConfigured()
+
+    def start(self, recipe_id: int) -> bool:
+        """Write both Revisions in the background, in parallel (Phase 2, from Review). False
+        if either is already waiting or running. Raises NotReady, AINotConfigured, LookupError
+        for no such Recipe."""
+        self._configured()
+        with self._database.connection() as conn:
+            by_name = {s.stage: s for s in stages(conn, recipe_id)}
+            processing = by_name.get(PROCESSING)
+            if processing is None or processing.state != "done":
+                raise NotReady()
+            recipe = load_parsed(conn, recipe_id)
+            if recipe is None or not has_content(recipe):
+                raise NotReady()
+            if any(by_name[level].state in ("waiting", "running") for level in LEVELS if level in by_name):
+                return False
+            for level in LEVELS:
+                stage_queue(conn, recipe_id, level)
+        for level in LEVELS:
+            self._submit(lambda level=level: self.run(recipe_id, level))  # type: ignore[misc]
+        return True
+
+    def retry(self, recipe_id: int, level: str) -> bool:
+        """Retry one failed Revision stage in the background; the other is untouched. False if
+        it isn't failed. Raises AINotConfigured."""
+        self._configured()
+        with self._database.connection() as conn:
+            if not stage_retry(conn, recipe_id, level):
+                return False
+        self._submit(lambda: self.run(recipe_id, level))
+        return True
+
+    def run(self, recipe_id: int, level: str) -> None:
+        """The background task for one level. Never raises: every way it ends is recorded on
+        the stage."""
+        run: datetime | None = None
+        try:
+            with self._database.connection() as conn:
+                run = stage_running(conn, recipe_id, level)
+            self._write(recipe_id, level, run)
+        except Superseded:
+            logger.info("%s for Recipe %s stopped: the stage was marked failed or retried", LEVEL_NAMES[level], recipe_id)
+        except RevisionFailed as exc:
+            self._fail(recipe_id, level, run, exc.message)
+        except AIError as exc:
+            self._fail(recipe_id, level, run, exc.message)
+        except Exception:
+            logger.exception("%s for Recipe %s failed", LEVEL_NAMES[level], recipe_id)
+            self._fail(recipe_id, level, run, UNEXPECTED_ERROR)
+
+    def _write(self, recipe_id: int, level: str, run: datetime) -> None:
+        ai = self._ai[level]
+        assert ai is not None
+        with self._database.connection() as conn:
+            recipe = load_parsed(conn, recipe_id)
+        if recipe is None or not has_content(recipe):
+            raise RevisionFailed("There are no processed steps to rewrite yet.")
+        save: Callable[[str], None] = lambda text: self._save_progress(recipe_id, level, run, text)  # noqa: E731
+        cost = 0.0
+        notes: list[dict[str, str]] = []
+        if level == BEGINNER and self._research is not None:
+            save(RESEARCHING)
+            try:
+                with self._heartbeat(lambda: save(RESEARCHING)):
+                    found = self._research.notes(research_question(recipe))
+                notes, cost = found.notes, found.cost
+                logger.info("Beginner research: %d notes, about $%.4f", len(notes), cost)
+            except ResearchFailed as exc:
+                # The rewrite goes ahead on the standing list of mistakes, with no sources.
+                logger.warning("Beginner research failed (%s); writing without notes", exc)
+        progress = ProgressBatcher(save, self._clock)
+        outcome = write_revision(ai, level, recipe, progress, notes)
+        cost += outcome.cost
+        with self._database.connection() as conn:
+            # First, so a superseded run rolls back before storing anything.
+            stage_done(conn, recipe_id, run, outcome.failed_checks, level)
+            save_revision(conn, recipe_id, level, outcome.revision)
+        logger.info(
+            "%s for Recipe %s done, about $%.4f; failing checks: %s",
+            LEVEL_NAMES[level],
+            recipe_id,
+            cost,
+            ", ".join(outcome.failed_checks) or "none",
+        )
+
+    @contextmanager
+    def _heartbeat(self, beat: Callable[[], None]) -> Iterator[None]:
+        """Calls `beat` every few seconds while the block runs (in a thread of its own)."""
+        if self._heartbeat_seconds is None:
+            yield
+            return
+        stop = threading.Event()
+        interval = self._heartbeat_seconds
+
+        def loop() -> None:
+            while not stop.wait(interval):
+                try:
+                    beat()
+                except Exception:
+                    # Superseded, say: the run stops at its own next save.
+                    return
+
+        thread = threading.Thread(target=loop, name="revisions-heartbeat", daemon=True)
+        thread.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            thread.join(timeout=interval)
+
+    def _save_progress(self, recipe_id: int, level: str, run: datetime, text: str) -> None:
+        try:
+            with self._database.connection() as conn:
+                stage_progress(conn, recipe_id, run, text, level)
+        except Superseded:
+            raise
+        except Exception as exc:
+            # A missed batch isn't worth stopping the call for; the next one tries again.
+            logger.warning("Couldn't save progress: %s", type(exc).__name__)
+
+    def _fail(self, recipe_id: int, level: str, run: datetime | None, message: str) -> None:
+        try:
+            with self._database.connection() as conn:
+                stage_failed(conn, recipe_id, run, message, level)
+        except Superseded:
+            logger.info("Recipe %s: its %s stage had already moved on", recipe_id, level)
+        except Exception:
+            logger.exception("Couldn't mark the %s stage of Recipe %s failed", level, recipe_id)
