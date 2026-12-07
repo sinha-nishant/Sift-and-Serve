@@ -8,11 +8,11 @@ Description: >-
 Parameters:
   ParameterPath:
     Type: String
-    Default: /recipes/dev
-    AllowedPattern: "^/recipes/[a-z]+$"
+    Default: /recipes/prod
+    AllowedPattern: "^/recipes/(dev|prod)$"
     Description: >-
-      The Parameter Store path the server's .env is built from (ops/settings.sh). recipes-dev
-      until launch, then /recipes/prod.
+      The Parameter Store path the server's .env is built from (ops/settings.sh). /recipes/prod
+      since launch (2026-12-07); /recipes/dev before it.
 
   MetricNamespace:
     Type: String
@@ -109,20 +109,21 @@ Resources:
                     kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
                   ForAnyValue:StringEquals:
                     kms:ResourceAliases: alias/aws/ssm
-              # AmazonSSMManagedInstanceCore allows ssm:GetParameter(s) on every name. While the
-              # server runs against recipes-dev, it may not read production's values at all.
-              - !If
-                - ReadsDev
-                - Effect: Deny
-                  Action:
-                    - ssm:GetParameter
-                    - ssm:GetParameters
-                    - ssm:GetParametersByPath
-                    - ssm:GetParameterHistory
-                  Resource:
-                    - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/recipes/prod
+              # AmazonSSMManagedInstanceCore allows ssm:GetParameter(s) on every name. The server
+              # may read only the environment it runs against: while it runs against recipes-dev,
+              # none of production's values; once it runs against production, none of recipes-dev's.
+              - Effect: Deny
+                Action:
+                  - ssm:GetParameter
+                  - ssm:GetParameters
+                  - ssm:GetParametersByPath
+                  - ssm:GetParameterHistory
+                Resource: !If
+                  - ReadsDev
+                  - - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/recipes/prod
                     - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/recipes/prod/*
-                - !Ref AWS::NoValue
+                  - - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/recipes/dev
+                    - !Sub arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/recipes/dev/*
       Tags:
         - Key: Project
           Value: recipes

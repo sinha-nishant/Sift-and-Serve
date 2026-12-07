@@ -78,11 +78,11 @@ ssh ... "sudo snap stop amazon-ssm-agent && sudo /snap/amazon-ssm-agent/current/
 
 The role may also call `cloudwatch:PutMetricData`, only for the namespace `Recipes` (condition `cloudwatch:namespace`, the `MetricNamespace` parameter), for the certificate metric.
 
-The role also lets the server pull the app image from the `recipes` ECR repository and read its `.env` from Parameter Store: `ssm:GetParametersByPath` on `/recipes/dev` only (the `ParameterPath` parameter; `/recipes/prod` from launch), and `kms:Decrypt` with the AWS managed key `aws/ssm`, only through Parameter Store. `AmazonSSMManagedInstanceCore` allows `ssm:GetParameter(s)` on every name, so while the path is `/recipes/dev` an explicit Deny blocks reading anything under `/recipes/prod`.
+The role also lets the server pull the app image from the `recipes` ECR repository and read its `.env` from Parameter Store: `ssm:GetParametersByPath` on `/recipes/prod` only (the `ParameterPath` parameter; `/recipes/dev` before launch on 2026-12-07), and `kms:Decrypt` with the AWS managed key `aws/ssm`, only through Parameter Store. `AmazonSSMManagedInstanceCore` allows `ssm:GetParameter(s)` on every name, so an explicit Deny blocks reading the other environment: anything under `/recipes/dev` now, and under `/recipes/prod` while the path was `/recipes/dev`.
 
 ```bash
-aws cloudformation deploy --stack-name recipes-ssm --template-file infra/ssm.yaml --capabilities CAPABILITY_NAMED_IAM --tags Project=recipes
-# at launch: ... --parameter-overrides ParameterPath=/recipes/prod   (and ops/settings.sh)
+aws cloudformation deploy --stack-name recipes-ssm --template-file infra/ssm.yaml --capabilities CAPABILITY_NAMED_IAM --tags Project=recipes --parameter-overrides ParameterPath=/recipes/prod
+# ParameterPath must match PARAMETER_PATH in ops/settings.sh
 ```
 
 ## Deploys from GitHub Actions (`deploy.yaml`, stack `recipes-deploy`)

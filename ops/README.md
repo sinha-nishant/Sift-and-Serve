@@ -11,7 +11,7 @@ reached only through Systems Manager (Run Command, and Session Manager for a she
 |---|---|
 | Docker container `recipes` | Image `recipes:current` (a tag on the deployed `…/recipes:<sha>` from ECR; the commit is the image label `org.opencontainers.image.revision`). Runs `python -m recipes_api.serve` as uid 10001 (`recipes`), read-only root filesystem, no capabilities. Host 443 → container 8443 (the app, HTTPS), host 80 → 8080 (301 to HTTPS, except `/.well-known/acme-challenge/`). Restart policy `unless-stopped`. Logs to journald, tag `recipes`. Two processes (below). |
 | Docker network `recipes` | Has IPv6 (`--ipv6`), so Docker NATs IPv6 like IPv4 and the app sees real client addresses on both (per-IP rate limits, spec §12). |
-| `/opt/recipes/.env` | The app's environment, `recipes:recipes` mode 0600, rebuilt by every deploy from Parameter Store `/recipes/dev/` (`PARAMETER_PATH` in `settings.sh`; `/recipes/prod/` from launch) by `write_env.py`. Passed with `--env-file`. |
+| `/opt/recipes/.env` | The app's environment, `recipes:recipes` mode 0600, rebuilt by every deploy from Parameter Store `/recipes/prod/` (`PARAMETER_PATH` in `settings.sh`; `/recipes/dev/` before launch) by `write_env.py`. Passed with `--env-file`. |
 | `/opt/recipes/tls/` | Copy of the certificate, `root:recipes`, dir 0750, files 0640, mounted read-only at `/tls`. Certbot's own `live/` and `archive/` stay root-only. |
 | `/opt/recipes/acme/` | Certbot's webroot, mounted read-only at `/acme`; FastAPI serves its `.well-known/acme-challenge/` files. |
 | `/opt/recipes/ops/` | `deploy.sh`, `settings.sh`, `write_env.py`, `restart.sh`, `migrate.sh`, `install-cert.sh` (certbot's deploy hook), `get-certificate.sh`, `cert_days_left.py`, `cloudwatch-agent.json`. Replaced by every deploy. |
@@ -88,8 +88,8 @@ and fix forward instead.
 redacts database URLs, and nothing runs under `set -x`. The Run Command output (and so the
 Actions log) is only these scripts' log lines and Docker's.
 
-The server's role can read `/recipes/dev/*` only (`infra/ssm.yaml`). At launch, change
-`PARAMETER_PATH` in `settings.sh` and the `ParameterPath` of the `recipes-ssm` stack together.
+The server's role can read `/recipes/prod/*` only (`infra/ssm.yaml`). `PARAMETER_PATH` in `settings.sh`
+and the `ParameterPath` of the `recipes-ssm` stack change together.
 
 ## Migrations
 
