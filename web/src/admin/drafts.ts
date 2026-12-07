@@ -10,6 +10,10 @@ export type ProcessingStage = {
   state: StageState
   progress: string
   error: string | null
+  // Shown with the error: Gateway billing when the AI budget is spent.
+  error_link: { label: string; url: string } | null
+  // Every failed stage offers Retry (spec §6, Failures).
+  can_retry: boolean
   elapsed_seconds: number | null
   estimate_seconds: number
 }
@@ -69,6 +73,17 @@ export async function fetchDraft(supabase: SupabaseClient, id: string): Promise<
   const response = await adminFetch(supabase, `/recipes/${encodeURIComponent(id)}`)
   if (!response.ok) throw new Error(await detail(response))
   return (await response.json()) as Draft
+}
+
+// Retry a failed Publishing stage: FastAPI puts it back to waiting and runs it again in the
+// background, keeping the Working copy.
+export async function retryStage(supabase: SupabaseClient, id: string, stage: string): Promise<void> {
+  const response = await adminFetch(
+    supabase,
+    `/recipes/${encodeURIComponent(id)}/stages/${encodeURIComponent(stage)}/retry`,
+    { method: 'POST' },
+  )
+  if (!response.ok) throw new Error(await detail(response))
 }
 
 export function isFinished(stage: ProcessingStage | null): boolean {

@@ -5,6 +5,7 @@ import {
   fetchDraft,
   isFinished,
   POLL_MS,
+  retryStage,
   splitReferences,
   type Draft,
   type ProcessingStage,
@@ -12,12 +13,13 @@ import {
   type WorkingCopy,
 } from './drafts'
 import { errorMessage } from './signIn'
-import { AdminFrame, ErrorText } from './ui'
+import { AdminFrame, buttonClass, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
 
 // `/recipes/admin/recipes/<id>`: a draft Recipe, by URL, so a reload or a closed tab comes back
 // to it. While Processing runs on the server, the page checks every 5 s and shows the stage's
-// state and its latest progress batch (spec §6); then it shows the processed draft.
+// state and its latest progress batch (spec §6); then it shows the processed draft. A failed
+// stage says what went wrong and offers Retry, which starts the checks again.
 export function DraftPage() {
   const { id = '' } = useParams()
   const author = useAuthor()
@@ -36,6 +38,8 @@ export function DraftPage() {
 function useDraft(supabase: SupabaseClient, id: string) {
   const [draft, setDraft] = useState<Draft>()
   const [error, setError] = useState('')
+  // Bumped after a Retry, so checking starts again after it stopped at a failed stage.
+  const [round, setRound] = useState(0)
 
   useEffect(() => {
     let cancelled = false
@@ -61,18 +65,34 @@ function useDraft(supabase: SupabaseClient, id: string) {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [supabase, id])
+  }, [supabase, id, round])
 
-  return { draft, error }
+  return { draft, error, setError, checkAgain: () => setRound((n) => n + 1) }
 }
 
 function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
-  const { draft, error } = useDraft(supabase, id)
+  const { draft, error, setError, checkAgain } = useDraft(supabase, id)
+  const [retrying, setRetrying] = useState(false)
+
+  async function retry() {
+    setRetrying(true)
+    try {
+      await retryStage(supabase, id, 'processing')
+      checkAgain()
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally {
+      setRetrying(false)
+    }
+  }
+
   if (!draft) return error ? <ErrorText error={error} /> : <p className="text-stone-600">Loading…</p>
   return (
     <div className="space-y-6">
       <ErrorText error={error} />
-      {draft.processing && <StageRow stage={draft.processing} />}
+      {draft.processing && (
+        <StageRow stage={draft.processing} retrying={retrying} onRetry={() => void retry()} />
+      )}
       {draft.working_copy && <WorkingCopyView draft={draft.working_copy} />}
     </div>
   )
@@ -85,7 +105,15 @@ const STAGE_TEXT: Record<ProcessingStage['state'], string> = {
   failed: 'Needs attention',
 }
 
-function StageRow({ stage }: { stage: ProcessingStage }) {
+function StageRow({
+  stage,
+  retrying,
+  onRetry,
+}: {
+  stage: ProcessingStage
+  retrying: boolean
+  onRetry: () => void
+}) {
   const seconds =
     stage.state === 'running' && stage.elapsed_seconds !== null
       ? ` · ${stage.elapsed_seconds} s of about ${stage.estimate_seconds} s`
@@ -100,7 +128,28 @@ function StageRow({ stage }: { stage: ProcessingStage }) {
         </span>
       </div>
       <p className="text-sm text-stone-600">Ingredients, steps and every link between them.</p>
-      {stage.state === 'failed' && <ErrorText error={stage.error ?? 'Processing failed.'} />}
+      {stage.state === 'failed' && (
+        <div className="mt-2 space-y-2">
+          <ErrorText error={stage.error ?? 'Processing failed.'} />
+          {stage.error_link && (
+            <p className="text-sm">
+              <a
+                className="underline"
+                href={stage.error_link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {stage.error_link.label}
+              </a>
+            </p>
+          )}
+          {stage.can_retry && (
+            <button type="button" className={buttonClass} disabled={retrying} onClick={onRetry}>
+              {retrying ? 'Retrying…' : 'Retry'}
+            </button>
+          )}
+        </div>
+      )}
       {stage.state === 'running' && (
         <p className="mt-2 border-l-2 border-stone-300 pl-3 text-sm italic text-stone-600">
           {stage.progress || 'Thinking it through…'}

@@ -27,10 +27,17 @@ vi.mock('./drafts', async (importOriginal) => ({
 }))
 
 const recipe = { id: 7, title: 'New recipe', slug: 'new-recipe-1a2b', state: 'draft' }
-const stage = (state: string, progress = '', error: string | null = null) => ({
+const stage = (
+  state: string,
+  progress = '',
+  error: string | null = null,
+  error_link: { label: string; url: string } | null = null,
+) => ({
   state,
   progress,
   error,
+  error_link,
+  can_retry: state === 'failed',
   elapsed_seconds: 12,
   estimate_seconds: 60,
 })
@@ -71,6 +78,7 @@ const processed: Draft = {
 
 let drafts: Draft[] = []
 const posted: unknown[] = []
+const retries: string[] = []
 const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer aal2-token')
   if (url === `${BASE_PATH}/api/admin/me`) {
@@ -78,6 +86,10 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   }
   if (url === `${BASE_PATH}/api/admin/recipes` && init?.method === 'POST') {
     posted.push(JSON.parse(String(init.body)))
+    return Promise.resolve(Response.json({ id: 7 }, { status: 202 }))
+  }
+  if (url === `${BASE_PATH}/api/admin/recipes/7/stages/processing/retry` && init?.method === 'POST') {
+    retries.push(url)
     return Promise.resolve(Response.json({ id: 7 }, { status: 202 }))
   }
   if (url === `${BASE_PATH}/api/admin/recipes/7`) {
@@ -90,6 +102,7 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
 beforeEach(() => {
   vi.clearAllMocks()
   posted.length = 0
+  retries.length = 0
   vi.stubGlobal('fetch', fetchMock)
 })
 
@@ -160,6 +173,46 @@ test('a failed stage says what went wrong and checking stops', async () => {
   expect(screen.getByTestId('stage-state')).toHaveTextContent('Needs attention')
   await new Promise((resolve) => setTimeout(resolve, 100))
   expect(draftChecks()).toBe(1)
+})
+
+test('Retry runs a failed stage again and the page follows it to the draft', async () => {
+  drafts = [
+    { recipe, processing: stage('failed', '', "Couldn't reach the AI service.") as Draft['processing'], working_copy: null },
+  ]
+  renderAt('/recipes/admin/recipes/7')
+  const retry = await screen.findByRole('button', { name: 'Retry' })
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  expect(draftChecks()).toBe(1) // stopped at the failed stage
+
+  drafts = [
+    { recipe, processing: stage('waiting') as Draft['processing'], working_copy: null },
+    { recipe, processing: stage('running', 'Reading the recipe.') as Draft['processing'], working_copy: null },
+    processed,
+  ]
+  fireEvent.click(retry)
+
+  expect(await screen.findByText('Reading the recipe.')).toBeInTheDocument()
+  expect(retries).toEqual([`${BASE_PATH}/api/admin/recipes/7/stages/processing/retry`])
+  expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
+  expect(screen.getByTestId('stage-state')).toHaveTextContent('Done')
+})
+
+test('a spent AI budget links to Gateway billing and still offers Retry', async () => {
+  const billing = { label: 'Open AI Gateway billing', url: 'https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai' }
+  drafts = [
+    {
+      recipe,
+      processing: stage('failed', '', 'AI budget reached for this month.', billing) as Draft['processing'],
+      working_copy: null,
+    },
+  ]
+  renderAt('/recipes/admin/recipes/7')
+  expect(await screen.findByText('AI budget reached for this month.')).toBeInTheDocument()
+  const link = screen.getByRole('link', { name: 'Open AI Gateway billing' })
+  expect(link).toHaveAttribute('href', billing.url)
+  expect(link).toHaveAttribute('target', '_blank')
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeEnabled()
 })
 
 test('an unknown draft says so', async () => {
