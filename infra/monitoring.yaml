@@ -1,0 +1,153 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Recipes project - uptime and certificate alarms that email the Author (spec 13), plus the
+  Lightsail alarm on low CPU burst capacity. A Route 53 HTTPS health check on the FastAPI
+  health endpoint, CloudWatch alarms on it and on the days left on the certificate, and the
+  SNS topic they send to.
+
+Metadata:
+  com.aws.cloudformation.Context:
+    must:
+      - The alert address is a parameter passed at deploy time; it is never stored in the repo.
+      - The Lightsail alarm needs a verified Lightsail Email contact method in us-east-1 first
+        (infra/lightsail-contact.sh).
+      - CertificateMetricNamespace must match the namespace the server publishes to
+        (ops/cert_days_left.py) and the one the recipes-ssm role may write (infra/ssm.yaml).
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Description: Address that receives the alerts (kept out of the repo; pass at deploy).
+    AllowedPattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+  FullyQualifiedDomainName:
+    Type: String
+    Default: next.sinhanishant.com
+    Description: The hostname the health check calls (www.sinhanishant.com from cut-over).
+  HealthCheckPath:
+    Type: String
+    Default: /recipes/api/health
+  CertificateDaysLeftThreshold:
+    Type: Number
+    Default: 7
+    MinValue: 0
+    Description: >-
+      Alarm when the certificate has this many days left or fewer. Certbot renews at 30, so
+      7 means renewal has failed for over three weeks.
+  CertificateMetricNamespace:
+    Type: String
+    Default: Recipes
+  LightsailInstanceName:
+    Type: String
+    Default: recipes-web
+  BurstCapacityPercentThreshold:
+    Type: Number
+    Default: 20
+    MinValue: 0
+    MaxValue: 100
+    Description: Lightsail alarm when the instance's CPU burst capacity is at or below this percentage.
+
+Resources:
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: recipes-alerts
+      DisplayName: Recipes alerts
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlertEmail
+      Tags:
+        - Key: Project
+          Value: recipes
+
+  HealthCheck:
+    Type: AWS::Route53::HealthCheck
+    Properties:
+      HealthCheckConfig:
+        Type: HTTPS
+        FullyQualifiedDomainName: !Ref FullyQualifiedDomainName
+        ResourcePath: !Ref HealthCheckPath
+        Port: 443
+        EnableSNI: true
+        RequestInterval: 30
+        FailureThreshold: 3
+      HealthCheckTags:
+        - Key: Name
+          Value: !Sub recipes-health-${FullyQualifiedDomainName}
+        - Key: Project
+          Value: recipes
+
+  # Route 53 publishes HealthCheckStatus (1 healthy, 0 unhealthy) once a minute, in us-east-1.
+  # The check itself turns unhealthy after 3 failed requests 30 s apart, so a deploy's few
+  # seconds of restart do not alarm. Missing data means Route 53 stopped reporting, which is
+  # treated as down.
+  SiteDownAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: recipes-site-down
+      AlarmDescription: !Sub >-
+        https://${FullyQualifiedDomainName}${HealthCheckPath} has failed the Route 53 HTTPS
+        health check for 2 minutes. See ops/README.md, Checks.
+      Namespace: AWS/Route53
+      MetricName: HealthCheckStatus
+      Dimensions:
+        - Name: HealthCheckId
+          Value: !Ref HealthCheck
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  # The server publishes CertificateDaysLeft once a day (ops/cert_days_left.py, systemd timer
+  # recipes-cert-metric). Two one-day periods, both must breach, and missing data counts as
+  # breaching: a run that is a few hours late does not alarm, but if the job stops reporting
+  # for two days (server down, timer broken, credentials broken) the Author hears about it,
+  # because otherwise an expiring certificate would go unnoticed.
+  CertificateExpiringAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: recipes-certificate-expiring
+      AlarmDescription: !Sub >-
+        The certificate served for ${FullyQualifiedDomainName} has
+        ${CertificateDaysLeftThreshold} days left or fewer, or the server has not reported
+        the days left for 2 days. Certbot renews at 30 days left, so renewal has failed. See
+        ops/README.md, Checks.
+      Namespace: !Ref CertificateMetricNamespace
+      MetricName: CertificateDaysLeft
+      Statistic: Minimum
+      Period: 86400
+      EvaluationPeriods: 2
+      DatapointsToAlarm: 2
+      Threshold: !Ref CertificateDaysLeftThreshold
+      ComparisonOperator: LessThanOrEqualToThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  # Lightsail metrics are not in CloudWatch, so this is a Lightsail alarm. It emails the
+  # Lightsail contact method (infra/lightsail-contact.sh), not the SNS topic. 3 of 3
+  # five-minute periods: 15 minutes at or below the threshold.
+  BurstCapacityAlarm:
+    Type: AWS::Lightsail::Alarm
+    Properties:
+      AlarmName: recipes-web-low-burst-capacity
+      MonitoredResourceName: !Ref LightsailInstanceName
+      MetricName: BurstCapacityPercentage
+      ComparisonOperator: LessThanOrEqualToThreshold
+      Threshold: !Ref BurstCapacityPercentThreshold
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      TreatMissingData: notBreaching
+      ContactProtocols: [Email]
+      NotificationTriggers: [ALARM, OK]
+      NotificationEnabled: true
+
+Outputs:
+  AlertTopicArn:
+    Value: !Ref AlertTopic
+  HealthCheckId:
+    Value: !Ref HealthCheck

@@ -72,9 +72,11 @@ read -r ID CODE < <(aws ssm create-activation --default-instance-name recipes-we
 ssh ... "sudo snap stop amazon-ssm-agent && sudo /snap/amazon-ssm-agent/current/amazon-ssm-agent -register -code '$CODE' -id '$ID' -region us-east-1 -y && sudo snap start amazon-ssm-agent"
 ```
 
-- The agent keeps short-lived credentials for the role in `/root/.aws/credentials` (profile `default`, root only) and refreshes them every 30 minutes. Docker's `awslogs` log driver picks them up with no extra settings.
+- The agent keeps short-lived credentials for the role in `/root/.aws/credentials` (profile `default`, root only) and refreshes them every 30 minutes. Docker's `awslogs` log driver is **not** used: dockerd reads them once at start and fails with `ExpiredTokenException` about an hour later (#64). The CloudWatch agent ships the logs instead (Monitoring, below).
 - Connect: Systems Manager console → Fleet Manager → `recipes-web` → Start terminal session (or `aws ssm start-session --target mi-0fea9be0353901e48` with the Session Manager plugin).
 - Docker: Ubuntu's `docker.io` package.
+
+The role may also call `cloudwatch:PutMetricData`, only for the namespace `Recipes` (condition `cloudwatch:namespace`, the `MetricNamespace` parameter), for the certificate metric.
 
 The role also lets the server pull the app image from the `recipes` ECR repository and read its `.env` from Parameter Store: `ssm:GetParametersByPath` on `/recipes/dev` only (the `ParameterPath` parameter; `/recipes/prod` from launch), and `kms:Decrypt` with the AWS managed key `aws/ssm`, only through Parameter Store. `AmazonSSMManagedInstanceCore` allows `ssm:GetParameter(s)` on every name, so while the path is `/recipes/dev` an explicit Deny blocks reading anything under `/recipes/prod`.
 
@@ -95,3 +97,43 @@ aws cloudformation deploy --stack-name recipes-deploy --template-file infra/depl
 ```
 
 Deploy `recipes-deploy` before `recipes-ssm` the first time (the server's pull rights name its repository).
+
+## Monitoring (`monitoring.yaml`, stack `recipes-monitoring`; spec §13)
+
+| Resource | What |
+|---|---|
+| SNS topic `recipes-alerts` | Emails the Author (subscription to the `AlertEmail` parameter, never stored in the repo). The subscription only works after its confirmation link is clicked. Not encrypted: CloudWatch can't publish to a topic encrypted with the AWS managed key, and the alerts hold nothing secret. |
+| Route 53 health check `recipes-health-next.sinhanishant.com` | HTTPS, SNI on, `https://<FullyQualifiedDomainName>/recipes/api/health` on port 443, every 30 s from Route 53's checkers, unhealthy after 3 failures in a row. The endpoint answers 200 only when the database is reachable. Change `FullyQualifiedDomainName` to `www.sinhanishant.com` at cut-over (with `SITE_HOSTNAME` in `ops/settings.sh`). |
+| CloudWatch alarm `recipes-site-down` | `AWS/Route53` `HealthCheckStatus` minimum < 1 for 2 of 2 minutes. Missing data counts as down. Emails on ALARM and on OK. |
+| CloudWatch alarm `recipes-certificate-expiring` | `Recipes` `CertificateDaysLeft` (no dimensions) minimum ≤ 7 (`CertificateDaysLeftThreshold`) in 2 of 2 one-day periods. **Missing data counts as breaching**: if the server stops reporting for two days (server down, timer or credentials broken), the Author is told, because otherwise an expiring certificate would go unnoticed. Two periods rather than one so a run a few hours late doesn't alarm. Certbot renews at 30 days left, so this firing means renewal has been failing for over three weeks. Emails on ALARM and on OK. |
+| Lightsail alarm `recipes-web-low-burst-capacity` | `BurstCapacityPercentage` of `recipes-web` ≤ 20% (`BurstCapacityPercentThreshold`) for 3 of 3 five-minute periods; emails on ALARM and OK. Lightsail metrics aren't in CloudWatch and Lightsail alarms can't send to SNS: they email the region's **Lightsail Email contact method**, which CloudFormation can't create, so `lightsail-contact.sh` makes it. A new instance starts with no burst capacity and gains about 4 points an hour, so expect one alarm (and OK) after a rebuild. |
+
+The server's half is in `ops/` (see `ops/README.md`): the CloudWatch agent ships the app's journald entries to `/recipes/app`, and a daily timer publishes `CertificateDaysLeft`.
+
+Deploy (first time: the contact method first, then click both confirmation emails, SNS's and Lightsail's):
+
+```bash
+infra/lightsail-contact.sh <address>      # once; Lightsail emails a verification link
+aws cloudformation deploy --stack-name recipes-monitoring --template-file infra/monitoring.yaml --tags Project=recipes --parameter-overrides AlertEmail=<address>
+```
+
+Later updates keep the address with `--parameter-overrides AlertEmail=<address>` again (or `ParameterKey=AlertEmail,UsePreviousValue=true` with `update-stack`).
+
+Test the certificate alarm by raising the threshold above the days left, then restoring it (each change sends an email once the subscription is confirmed):
+
+```bash
+aws cloudformation deploy ... --parameter-overrides AlertEmail=<address> CertificateDaysLeftThreshold=365   # ALARM
+aws cloudformation deploy ... --parameter-overrides AlertEmail=<address> CertificateDaysLeftThreshold=7     # back to OK
+```
+
+**Cost** (us-east-1 list prices, checked 2026-12-07 with the Price List API): the health check is 0.50 USD basic plus 1.00 USD for HTTPS if Route 53 counts the Lightsail IP as an AWS endpoint (the first 50 basic AWS-endpoint checks are free), or 0.75 + 2.00 USD if it counts as non-AWS: **1.00 to 2.75 USD/month** (not confirmed which; the first bill will show). Two CloudWatch alarms at 0.10 USD and one custom metric at 0.30 USD (all inside CloudWatch's always-free 10 alarms and 10 metrics). SNS email: the first 1,000 a month are free. Lightsail alarms: no separate charge listed. Logs: 0.50 USD/GB ingested, 0.03 USD/GB-month stored, after the always-free 5 GB.
+
+### Logs: the CloudWatch agent on a hybrid node
+
+The agent runs on the server in on-premises mode (`amazon-cloudwatch-agent-ctl -a fetch-config -m onPremise`), reads journald directly (its `logs.logs_collected.journald` input, agent 1.300070.0 or later) and signs in with the **Systems Manager role's temporary credentials**: `common-config.toml` points `shared_credential_file` at `/root/.aws/credentials` (profile `default`), which the SSM Agent refreshes every 30 minutes, and the Region comes from `/root/.aws/config` beside it. So there is no IAM user and no access key (#63 dropped). Each event is the journald entry as JSON (`body.MESSAGE` is the log line; Logs Insights can filter on any field). Route 53's successful health checks (about 30 a minute) are dropped on the server to keep the volume down; failed ones are kept.
+
+Docs used:
+- CloudWatch agent on premises (download, signature check, `common-config.toml`): https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/install-CloudWatch-Agent-on-premise.html and https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/verify-CloudWatch-Agent-Package-Signature.html
+- The journald input (`collect_list`, `matches`, `filters`, `priority`): https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch-Agent-Configuration-File-Details.html
+- Using the SSM Agent's temporary credentials on a hybrid node: https://repost.aws/knowledge-center/cloudwatch-on-premises-temp-credentials
+- Alarm period limits: https://docs.aws.amazon.com/AmazonCloudWatch/latest/APIReference/API_PutMetricAlarm.html

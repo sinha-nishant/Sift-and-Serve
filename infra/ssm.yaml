@@ -1,8 +1,9 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: >-
   Recipes project - IAM role for the Lightsail server as a Systems Manager hybrid node
-  (pulls the app image from ECR, reads its .env from Parameter Store), and the CloudWatch
-  log group it writes to.
+  (pulls the app image from ECR, reads its .env from Parameter Store, ships logs with the
+  CloudWatch agent, publishes the certificate metric), and the CloudWatch log group it
+  writes to.
 
 Parameters:
   ParameterPath:
@@ -12,6 +13,11 @@ Parameters:
     Description: >-
       The Parameter Store path the server's .env is built from (ops/settings.sh). recipes-dev
       until launch, then /recipes/prod.
+
+  MetricNamespace:
+    Type: String
+    Default: Recipes
+    Description: The only CloudWatch namespace the server may publish metrics to (infra/monitoring.yaml).
 
 Conditions:
   ReadsDev: !Equals [!Ref ParameterPath, /recipes/dev]
@@ -58,6 +64,18 @@ Resources:
                 Resource:
                   - !GetAtt AppLogGroup.Arn
                   - !Sub "${AppLogGroup.Arn}:log-stream:*"
+        # The daily certificate check (ops/cert_days_left.py) publishes CertificateDaysLeft.
+        # PutMetricData has no resource ARN; the namespace condition keeps it to ours.
+        - PolicyName: put-recipes-metrics
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    cloudwatch:namespace: !Ref MetricNamespace
         - PolicyName: pull-recipes-image
           PolicyDocument:
             Version: "2012-10-17"
