@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { CHIP_COLOURS } from './chipColours'
 import {
   splitReferences,
@@ -5,8 +6,9 @@ import {
   type Reference,
   type Revision,
   type RevisionLevel,
+  type RevisionNote,
 } from './drafts'
-import { buttonClass, ErrorText } from './ui'
+import { buttonClass, ErrorText, inputClass, linkButtonClass } from './ui'
 
 type Method = Revision['method']
 
@@ -14,23 +16,30 @@ type Method = Revision['method']
 // in parallel, then sees them beside Hobbyist. Every Reference Beginner added (a duration or a
 // size it needed for a cue) is highlighted, so the Author checks each one. The stages' own rows
 // (progress, Retry Beginner / Retry Expert) sit above this, on the draft page.
+//
+// The Author never types a Revision's text: "Rewrite" asks that level's model again, with an
+// optional instruction that is saved as a Revision note for the level. Its notes are listed under
+// it, to edit or remove, and every later rewrite of the level sends them all.
 export function CompareVersions({
   draft,
   writing,
   error,
   onWrite,
+  onRewrite,
+  onChangeNote,
 }: {
   draft: Draft
   writing: boolean
   error: string
   onWrite: () => void
+  onRewrite: (level: RevisionLevel, instruction: string) => Promise<void>
+  // Edit a note (text) or remove it (null).
+  onChangeNote: (noteId: number, text: string | null) => Promise<void>
 }) {
   const copy = draft.working_copy
   if (!copy) return null
   const revisions = draft.revisions ?? {}
-  const busy = [draft.beginner, draft.expert].some(
-    (stage) => stage?.state === 'waiting' || stage?.state === 'running',
-  )
+  const busy = isBusy(draft.beginner) || isBusy(draft.expert)
   const started = Boolean(draft.beginner || draft.expert)
   const blocked = copy.issues.must_fix.length > 0
   const stale = Object.values(revisions).some((revision) => revision?.stale)
@@ -68,16 +77,40 @@ export function CompareVersions({
       <ErrorText error={error} />
       {(revisions.beginner || revisions.expert) && (
         <div className="grid gap-4 lg:grid-cols-3">
-          <Column level="beginner" title="Beginner" revision={revisions.beginner} references={copy.references} />
+          <Column
+            level="beginner"
+            title="Beginner"
+            revision={revisions.beginner}
+            references={copy.references}
+            notes={draft.revision_notes?.beginner ?? []}
+            busy={isBusy(draft.beginner)}
+            blocked={blocked}
+            onRewrite={onRewrite}
+            onChangeNote={onChangeNote}
+          />
           <div className="rounded border border-stone-200 p-3">
             <h3 className="mb-2 font-semibold">Hobbyist (yours)</h3>
             <Steps method={copy.method} references={copy.references} newReferences={[]} />
           </div>
-          <Column level="expert" title="Expert" revision={revisions.expert} references={copy.references} />
+          <Column
+            level="expert"
+            title="Expert"
+            revision={revisions.expert}
+            references={copy.references}
+            notes={draft.revision_notes?.expert ?? []}
+            busy={isBusy(draft.expert)}
+            blocked={blocked}
+            onRewrite={onRewrite}
+            onChangeNote={onChangeNote}
+          />
         </div>
       )}
     </section>
   )
+}
+
+function isBusy(stage: Draft['beginner']): boolean {
+  return stage?.state === 'waiting' || stage?.state === 'running'
 }
 
 function Column({
@@ -85,11 +118,21 @@ function Column({
   title,
   revision,
   references,
+  notes,
+  busy,
+  blocked,
+  onRewrite,
+  onChangeNote,
 }: {
   level: RevisionLevel
   title: string
   revision: Revision | undefined
   references: Record<string, Reference>
+  notes: RevisionNote[]
+  busy: boolean
+  blocked: boolean
+  onRewrite: (level: RevisionLevel, instruction: string) => Promise<void>
+  onChangeNote: (noteId: number, text: string | null) => Promise<void>
 }) {
   return (
     <div className="rounded border border-stone-200 p-3" data-testid={`version-${level}`}>
@@ -130,6 +173,193 @@ function Column({
           )}
         </>
       )}
+      <Notes title={title} notes={notes} onChange={onChangeNote} />
+      {revision && !busy && (
+        <RewriteForm level={level} title={title} blocked={blocked} onRewrite={onRewrite} />
+      )}
+      {busy && <p className="mt-3 text-sm text-stone-600">Writing the {title} version…</p>}
+    </div>
+  )
+}
+
+const MAX_NOTE = 1000
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err)
+}
+
+// The level's Revision notes, each editable and removable.
+function Notes({
+  title,
+  notes,
+  onChange,
+}: {
+  title: string
+  notes: RevisionNote[]
+  onChange: (noteId: number, text: string | null) => Promise<void>
+}) {
+  if (notes.length === 0) return null
+  return (
+    <section aria-label={`${title} notes`} className="mt-3 border-t border-stone-200 pt-3">
+      <h4 className="text-sm font-semibold">Your notes for {title}</h4>
+      <p className="text-xs text-stone-600">Every rewrite of {title} follows these.</p>
+      <ul className="mt-2 space-y-2">
+        {notes.map((note) => (
+          <NoteItem key={note.id} note={note} onChange={onChange} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function NoteItem({
+  note,
+  onChange,
+}: {
+  note: RevisionNote
+  onChange: (noteId: number, text: string | null) => Promise<void>
+}) {
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(note.text)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+
+  async function change(next: string | null) {
+    setSaving(true)
+    setError('')
+    try {
+      await onChange(note.id, next)
+      setEditing(false)
+    } catch (err) {
+      setError(errorText(err))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <li className="text-sm">
+      {editing ? (
+        <div className="space-y-2">
+          <label className="block">
+            <span className="sr-only">Note</span>
+            <textarea
+              className={inputClass}
+              rows={2}
+              maxLength={MAX_NOTE}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </label>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              className={buttonClass}
+              disabled={saving || !text.trim()}
+              onClick={() => void change(text)}
+            >
+              {saving ? 'Saving…' : 'Save note'}
+            </button>
+            <button
+              type="button"
+              className={linkButtonClass}
+              onClick={() => {
+                setText(note.text)
+                setEditing(false)
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex items-start justify-between gap-2">
+          <span>{note.text}</span>
+          <span className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              className={linkButtonClass}
+              onClick={() => {
+                setText(note.text)
+                setEditing(true)
+              }}
+            >
+              Edit
+            </button>
+            <button
+              type="button"
+              className={linkButtonClass}
+              disabled={saving}
+              onClick={() => void change(null)}
+            >
+              Remove
+            </button>
+          </span>
+        </div>
+      )}
+      <ErrorText error={error} />
+    </li>
+  )
+}
+
+// "Rewrite Beginner" / "Rewrite Expert", with an optional instruction saved as a note.
+function RewriteForm({
+  level,
+  title,
+  blocked,
+  onRewrite,
+}: {
+  level: RevisionLevel
+  title: string
+  blocked: boolean
+  onRewrite: (level: RevisionLevel, instruction: string) => Promise<void>
+}) {
+  const [instruction, setInstruction] = useState('')
+  const [starting, setStarting] = useState(false)
+  const [error, setError] = useState('')
+
+  async function rewrite() {
+    setStarting(true)
+    setError('')
+    try {
+      await onRewrite(level, instruction)
+      // Stays "Starting…" until the check shows the level being written, which replaces this
+      // form, so a second click can't ask again.
+      setInstruction('')
+    } catch (err) {
+      setError(errorText(err))
+      setStarting(false)
+    }
+  }
+
+  return (
+    <div className="mt-3 space-y-2 border-t border-stone-200 pt-3">
+      <label className="block text-sm">
+        Instruction for the {title} rewrite (optional)
+        <textarea
+          className={inputClass}
+          rows={2}
+          maxLength={MAX_NOTE}
+          placeholder="Don't tell them to sift the flour."
+          value={instruction}
+          onChange={(e) => setInstruction(e.target.value)}
+        />
+      </label>
+      <p className="text-xs text-stone-600">
+        Saved as a note: every later rewrite of {title} follows it.
+      </p>
+      <button
+        type="button"
+        className={buttonClass}
+        disabled={starting || blocked}
+        onClick={() => void rewrite()}
+      >
+        {starting ? 'Starting…' : `Rewrite ${title}`}
+      </button>
+      {blocked && (
+        <p className="text-sm text-stone-600">Fix the items marked “Must fix” first.</p>
+      )}
+      <ErrorText error={error} />
     </div>
   )
 }

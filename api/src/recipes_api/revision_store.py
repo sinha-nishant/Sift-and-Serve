@@ -226,3 +226,48 @@ def load_revisions(conn: Conn, recipe_id: int) -> dict[str, Revision]:
             sources=[{"url": s["url"], "title": s["title"]} for s in sources if s["level"] == level],
         )
     return revisions
+
+
+# ---------- Revision notes: the Author's saved instructions for one level (#47) ----------
+
+MAX_NOTE_CHARACTERS = 1000
+
+
+def add_note(conn: Conn, recipe_id: int, level: str, text: str) -> int:
+    """Save `text` (stripped, not blank) as a Revision note for `level`. Returns its id."""
+    assert level in LEVELS and text.strip()
+    return _one(
+        conn,
+        "insert into revision_notes (recipe_id, level, text) values (%s, %s, %s) returning id",
+        (recipe_id, level, text.strip()),
+    )
+
+
+def edit_note(conn: Conn, recipe_id: int, note_id: int, text: str) -> bool:
+    """Replace a note's text (stripped, not blank). False if the Recipe has no such note."""
+    assert text.strip()
+    cursor = conn.execute(
+        "update revision_notes set text = %s, updated_at = now() where id = %s and recipe_id = %s",
+        (text.strip(), note_id, recipe_id),
+    )
+    return cursor.rowcount > 0
+
+
+def remove_note(conn: Conn, recipe_id: int, note_id: int) -> bool:
+    """False if the Recipe has no such note."""
+    cursor = conn.execute(
+        "delete from revision_notes where id = %s and recipe_id = %s", (note_id, recipe_id)
+    )
+    return cursor.rowcount > 0
+
+
+def load_notes(conn: Conn, recipe_id: int) -> dict[str, list[dict[str, Any]]]:
+    """Each level's notes `{id, text}`, in the order they were added."""
+    notes: dict[str, list[dict[str, Any]]] = {level: [] for level in LEVELS}
+    for row in _rows(
+        conn,
+        "select id, level::text, text from revision_notes where recipe_id = %s order by id",
+        (recipe_id,),
+    ):
+        notes[row["level"]].append({"id": row["id"], "text": row["text"]})
+    return notes

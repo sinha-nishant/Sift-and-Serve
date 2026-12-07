@@ -19,7 +19,8 @@ from recipes_api.processing import AINotConfigured, Processing
 from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
 from recipes_api.review import ReviewError, apply_edit
-from recipes_api.revisions import BEGINNER, EXPERT, NotReady, Revisions
+from recipes_api.revision_store import MAX_NOTE_CHARACTERS, edit_note, remove_note
+from recipes_api.revisions import BEGINNER, EXPERT, LEVEL_NAMES, NotReady, Revisions
 from recipes_api.scales import OverrideInput, UnknownPan, load_overrides, set_overrides
 from recipes_api.scaling import Pan
 from recipes_api.working_copy import (
@@ -150,6 +151,73 @@ def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
         logger.warning("Revisions of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
+
+
+class RewriteRequest(BaseModel):
+    instruction: str = Field(default="", max_length=MAX_NOTE_CHARACTERS)
+
+
+@admin.post("/recipes/{recipe_id}/revisions/{level}")
+def rewrite_revision(recipe_id: int, level: str, body: RewriteRequest, request: Request) -> JSONResponse:
+    """"Rewrite" on Beginner or Expert (spec §6 Review): only that level's stage runs again, in
+    the background, with its checks. A non-blank instruction is saved as a Revision note for the
+    level, and sent with this rewrite and every later one. Answers 202 at once; the page checks
+    `GET /recipes/<id>` every 5 s."""
+    if level not in (BEGINNER, EXPERT):
+        return JSONResponse({"detail": "No such version."}, 404, headers=NO_STORE)
+    revisions: Revisions = request.app.state.revisions
+    try:
+        with request.app.state.database.connection() as conn:
+            if get_recipe(conn, recipe_id) is None:
+                return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+        if not revisions.rewrite(recipe_id, level, body.instruction):
+            return JSONResponse(
+                {"detail": f"The {LEVEL_NAMES[level]} version is already being written."}, 409, headers=NO_STORE
+            )
+    except NotReady:
+        return JSONResponse(
+            {"detail": "Processing hasn't finished, so there are no steps to rewrite yet."}, 409, headers=NO_STORE
+        )
+    except AINotConfigured:
+        logger.error("Rewrite refused: AI_GATEWAY_API_KEY isn't set")
+        return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
+    except psycopg.Error as exc:
+        logger.warning("Rewrite of Recipe %s couldn't start: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
+
+
+class NoteText(BaseModel):
+    text: str = Field(max_length=MAX_NOTE_CHARACTERS)
+
+
+def _change_note(recipe_id: int, request: Request, change: Callable[[Any], bool]) -> JSONResponse:
+    """Edit or remove one Revision note, answering with the Recipe as `GET /recipes/<id>`
+    shows it."""
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            if not change(conn):
+                return JSONResponse({"detail": "No such note."}, 404, headers=NO_STORE)
+            view = admin_recipe(conn, recipe_id)
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s note not changed: %s", recipe_id, type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse(view, headers=NO_STORE)
+
+
+@admin.put("/recipes/{recipe_id}/revision-notes/{note_id}")
+def edit_revision_note(recipe_id: int, note_id: int, body: NoteText, request: Request) -> JSONResponse:
+    """Edit a Revision note (spec §6 Review); the next rewrite of its level sends the new text."""
+    if not body.text.strip():
+        return JSONResponse({"detail": "Write the note, or remove it."}, 422, headers=NO_STORE)
+    return _change_note(recipe_id, request, lambda conn: edit_note(conn, recipe_id, note_id, body.text))
+
+
+@admin.delete("/recipes/{recipe_id}/revision-notes/{note_id}")
+def remove_revision_note(recipe_id: int, note_id: int, request: Request) -> JSONResponse:
+    """Remove a Revision note; later rewrites of its level no longer send it."""
+    return _change_note(recipe_id, request, lambda conn: remove_note(conn, recipe_id, note_id))
 
 
 class PanChoice(BaseModel):

@@ -2,12 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import {
+  changeRevisionNote,
   clockSeconds,
   fetchDraft,
   isFinished,
   nextClock,
   POLL_MS,
   retryStage,
+  rewriteRevision,
   revisionsChanged,
   saveEdit,
   withRevisions,
@@ -15,6 +17,7 @@ import {
   type Draft,
   type Edit,
   type ProcessingStage,
+  type RevisionLevel,
   type StageClock,
 } from './drafts'
 import { CompareVersions } from './CompareVersions'
@@ -138,6 +141,24 @@ function useDraft(supabase: SupabaseClient, id: string) {
     [supabase, id, show],
   )
 
+  // Edit a Revision note (text) or remove it (null). Counted as a save, so a check that
+  // overlapped it doesn't put the old notes back; merged into what is shown now, so a section
+  // saved meanwhile is kept.
+  const changeNote = useCallback(
+    async (noteId: number, text: string | null): Promise<void> => {
+      saves.current += 1
+      pending.current += 1
+      try {
+        const next = await changeRevisionNote(supabase, id, noteId, text)
+        if (shown.current) show(withRevisions(shown.current, next))
+      } finally {
+        pending.current -= 1
+        saves.current += 1
+      }
+    },
+    [supabase, id, show],
+  )
+
   const reload = useCallback(() => {
     // Shown afresh: the forms start again from the saved draft.
     shown.current = undefined
@@ -148,12 +169,35 @@ function useDraft(supabase: SupabaseClient, id: string) {
 
   const checkAgain = useCallback(() => setRound((n) => n + 1), [])
 
-  return { draft, clocks, error, setError, show, stale, save, reload, checkAgain, generation }
+  return {
+    draft,
+    clocks,
+    error,
+    setError,
+    show,
+    stale,
+    save,
+    changeNote,
+    reload,
+    checkAgain,
+    generation,
+  }
 }
 
 function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
-  const { draft, clocks, error, setError, show, stale, save, reload, checkAgain, generation } =
-    useDraft(supabase, id)
+  const {
+    draft,
+    clocks,
+    error,
+    setError,
+    show,
+    stale,
+    save,
+    changeNote,
+    reload,
+    checkAgain,
+    generation,
+  } = useDraft(supabase, id)
   const [retrying, setRetrying] = useState('')
   const [writing, setWriting] = useState(false)
   const [writeError, setWriteError] = useState('')
@@ -169,6 +213,12 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
     } finally {
       setWriting(false)
     }
+  }
+
+  // Errors are shown by the form that asked; the check picks up the queued stage and the note.
+  async function rewrite(level: RevisionLevel, instruction: string) {
+    await rewriteRevision(supabase, id, level, instruction)
+    checkAgain()
   }
 
   async function retry(stage: string) {
@@ -233,7 +283,14 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
             ),
         )}
       {draft.working_copy && (
-        <CompareVersions draft={draft} writing={writing} error={writeError} onWrite={() => void write()} />
+        <CompareVersions
+          draft={draft}
+          writing={writing}
+          error={writeError}
+          onWrite={() => void write()}
+          onRewrite={rewrite}
+          onChangeNote={changeNote}
+        />
       )}
       {draft.scales && (
         <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={show} />

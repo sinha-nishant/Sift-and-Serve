@@ -205,7 +205,12 @@ export type Draft = {
   expert?: ProcessingStage | null
   // The Revisions written so far, by level; null until Processing is done.
   revisions?: Partial<Record<RevisionLevel, Revision>> | null
+  // The Author's saved instructions for each level, in the order added: every rewrite of that
+  // level sends them all.
+  revision_notes?: Record<RevisionLevel, RevisionNote[]>
 }
+
+export type RevisionNote = { id: number; text: string }
 
 // The draft page checks the Working copy this often (spec §6): while a stage runs, and while
 // the Author reviews, to spot a save from another device.
@@ -284,8 +289,46 @@ export async function writeRevisions(supabase: SupabaseClient, id: string): Prom
   if (!response.ok) throw new Error(await detail(response))
 }
 
+// "Rewrite" on one level: FastAPI saves the optional instruction as a Revision note for it and
+// starts writing only that level again, in the background.
+export async function rewriteRevision(
+  supabase: SupabaseClient,
+  id: string,
+  level: RevisionLevel,
+  instruction: string,
+): Promise<void> {
+  const response = await adminFetch(supabase, `/recipes/${encodeURIComponent(id)}/revisions/${level}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ instruction }),
+  })
+  if (!response.ok) throw new Error(await detail(response))
+}
+
+// Edit a Revision note (`text`), or remove it (null). Answers with the saved draft.
+export async function changeRevisionNote(
+  supabase: SupabaseClient,
+  id: string,
+  noteId: number,
+  text: string | null,
+): Promise<Draft> {
+  const response = await adminFetch(
+    supabase,
+    `/recipes/${encodeURIComponent(id)}/revision-notes/${noteId}`,
+    text === null
+      ? { method: 'DELETE' }
+      : {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text }),
+        },
+  )
+  if (!response.ok) throw new Error(await detail(response))
+  return (await response.json()) as Draft
+}
+
 // What the 5 s check takes from FastAPI while the Author reviews: the Revision stages, the
-// Revisions and the issues (which list Revision checks). The rest of the Working copy stays as
+// Revisions, their notes and the issues (which list Revision checks). The rest of the Working copy stays as
 // shown, so nothing the Author is editing is replaced.
 export function withRevisions(current: Draft, next: Draft): Draft {
   return {
@@ -293,6 +336,7 @@ export function withRevisions(current: Draft, next: Draft): Draft {
     beginner: next.beginner,
     expert: next.expert,
     revisions: next.revisions,
+    revision_notes: next.revision_notes,
     working_copy:
       current.working_copy && next.working_copy
         ? { ...current.working_copy, issues: next.working_copy.issues }
@@ -304,7 +348,13 @@ export function revisionsChanged(current: Draft, next: Draft): boolean {
   // A running stage's elapsed_seconds moves on every check; its clock ticks on the page anyway.
   const stage = (s: ProcessingStage | null | undefined) => s && { ...s, elapsed_seconds: null }
   const part = (d: Draft) =>
-    JSON.stringify([stage(d.beginner), stage(d.expert), d.revisions, d.working_copy?.issues])
+    JSON.stringify([
+      stage(d.beginner),
+      stage(d.expert),
+      d.revisions,
+      d.revision_notes,
+      d.working_copy?.issues,
+    ])
   return part(current) !== part(next)
 }
 

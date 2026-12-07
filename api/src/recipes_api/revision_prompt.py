@@ -14,9 +14,13 @@ nothing. On Sonnet; to be confirmed by its own eval (#67).
 Both get the Hobbyist Method with placeholders and what each placeholder renders as, and answer
 `method: [{text, substeps[]}]`. Schemas have no nullable or union fields and
 `additionalProperties: false` everywhere.
+
+Each level's Revision notes (the Author's saved instructions, #47) close its message, with every
+rewrite and its retry.
 """
 
 import json
+from collections.abc import Sequence
 from typing import Any
 
 
@@ -152,6 +156,11 @@ EXPERT_RULES = """Rewrite for an EXPERT: an experienced baker who wants the reci
 
 Step = dict[str, Any]
 
+AUTHOR_NOTES_HEADING = (
+    "The recipe's author has these instructions for this version. Follow every one, as long as"
+    " it doesn't break a hard rule above:"
+)
+
 
 def placeholder_table(labels: dict[str, dict[str, str]]) -> str:
     """"{r3} = kosher salt  [ingredient]", one line per Reference."""
@@ -174,23 +183,40 @@ def beginner_message(
     notes: list[dict[str, str]],
     labels: dict[str, dict[str, str]],
     hobbyist: list[Step],
+    author_notes: Sequence[str] = (),
 ) -> str:
     return (
         f"{BEGINNER_RULES}\n\nRecipe: {title}\nEquipment: {', '.join(equipment)}\n\n"
         f"Research notes:\n{json.dumps(notes, ensure_ascii=False, indent=1)}\n\n"
         f"What each placeholder renders as:\n{placeholder_table(labels)}\n\n"
         f"Original method (Hobbyist):\n{method_json(hobbyist)}"
+        f"{author_notes_section(author_notes)}"
     )
 
 
 def expert_message(
-    title: str, equipment: list[str], labels: dict[str, dict[str, str]], hobbyist: list[Step]
+    title: str,
+    equipment: list[str],
+    labels: dict[str, dict[str, str]],
+    hobbyist: list[Step],
+    author_notes: Sequence[str] = (),
 ) -> str:
     return (
         f"{EXPERT_RULES}\n\nRecipe: {title}\nEquipment: {', '.join(equipment)}\n\n"
         f"What each placeholder renders as:\n{placeholder_table(labels)}\n\n"
         f"Original method (Hobbyist):\n{method_json(hobbyist)}"
+        f"{author_notes_section(author_notes)}"
     )
+
+
+def author_notes_section(author_notes: Sequence[str]) -> str:
+    """The level's Revision notes (spec §4.3), last, so they read as the Author's word on this
+    version; '' when there are none. The hard rules still win: the checks run either way."""
+    if not author_notes:
+        return ""
+    # One line each, so a note written over several lines stays one bullet.
+    lines = "\n".join("- " + " ".join(note.split()) for note in author_notes)
+    return f"\n\n{AUTHOR_NOTES_HEADING}\n{lines}"
 
 
 def retry_message(message: str, failures: dict[str, list[str]]) -> str:

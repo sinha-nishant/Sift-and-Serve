@@ -32,7 +32,7 @@ from recipes_api.review import (
     live_checks,
 )
 from recipes_api.revision_checks import check_revision, failures
-from recipes_api.revision_store import LEVELS, Revision, hobbyist_hash, load_revisions
+from recipes_api.revision_store import LEVELS, Revision, hobbyist_hash, load_notes, load_revisions
 from recipes_api.scales import load_overrides, load_scales, recompute_scales
 from recipes_api.scaling import Amount, Overrides, Pan, Scale, oven_refs
 from recipes_api.weight_lookups import needed_lookups
@@ -651,6 +651,9 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
             for level in LEVELS
         },
         "revisions": None if parsed is None else revisions,
+        # The Author's saved instructions for each level, `{id, text}` in the order added: sent
+        # with every rewrite of that level.
+        "revision_notes": load_notes(conn, recipe_id),
         "lists": None
         if parsed is None
         else {"categories": category_list(conn), "equipment": equipment_list(conn)},

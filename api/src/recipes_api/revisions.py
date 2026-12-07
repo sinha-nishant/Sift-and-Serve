@@ -17,6 +17,10 @@ The stages are independent: if one fails, the other is kept, and only the failed
 Retry ("Retry Beginner" or "Retry Expert"). A run that was marked stuck or interrupted is
 superseded and stops at its next save, as in Processing.
 
+"Rewrite" on one level (#47) runs only that level's stage again. Its optional instruction is
+saved as a Revision note for the level (`revision_store`), and every run of a level, a Rewrite or
+both written again, sends all of the level's notes.
+
 `write_revision` is the AI part on its own: calls, checks and the retry, with no database.
 """
 
@@ -24,7 +28,7 @@ import json
 import logging
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -66,14 +70,18 @@ from recipes_api.revision_prompt import (
 from recipes_api.revision_store import (
     LEVELS,
     Revision,
+    add_note,
     clean_method,
     hobbyist_hash,
+    load_notes,
     numbered,
     save_revision,
     storable,
 )
 from recipes_api.working_copy import (
     PROCESSING,
+    Conn,
+    Stage,
     Superseded,
     has_content,
     load_parsed,
@@ -319,15 +327,18 @@ def write_revision(
     recipe: ParsedRecipe,
     progress: ProgressBatcher,
     notes: list[dict[str, str]] | None = None,
+    author_notes: Sequence[str] = (),
 ) -> Outcome:
-    """Write `level`'s Revision of `recipe`'s Hobbyist Method. A failed check, or an unusable
-    answer, is retried once with what failed fed back; the better of the two is kept. Beginner's
-    sources are kept only when they are pages from `notes`. Raises RevisionFailed."""
+    """Write `level`'s Revision of `recipe`'s Hobbyist Method, following the level's Revision
+    notes (`author_notes`). A failed check, or an unusable answer, is retried once with what
+    failed fed back; the better of the two is kept. Beginner's sources are kept only when they
+    are pages from the research `notes`. Raises RevisionFailed."""
     labels = reference_labels(recipe)
+    equipment = equipment_names(recipe)
     if level == BEGINNER:
-        user = beginner_message(recipe["title"], equipment_names(recipe), notes or [], labels, recipe["method"])
+        user = beginner_message(recipe["title"], equipment, notes or [], labels, recipe["method"], author_notes)
     else:
-        user = expert_message(recipe["title"], equipment_names(recipe), labels, recipe["method"])
+        user = expert_message(recipe["title"], equipment, labels, recipe["method"], author_notes)
     first = _attempt(ai, level, recipe, user, progress)
     attempts = [first]
     if first.revision is None or failures(first.checks):
@@ -389,25 +400,53 @@ class Revisions:
         if any(ai is None for ai in self._ai.values()):
             raise AINotConfigured()
 
+    @staticmethod
+    def _ready(conn: Conn, recipe_id: int) -> dict[str, Stage]:
+        """The Recipe's stages by name, once Processing has filled the Working copy. Raises
+        NotReady before then. Locks the Recipe's row until the caller's transaction ends, so
+        two requests to write its Revisions (two tabs, say) can't both see them idle and both
+        queue a run."""
+        conn.execute("select 1 from recipes where id = %s for update", (recipe_id,))
+        by_name = {s.stage: s for s in stages(conn, recipe_id)}
+        processing = by_name.get(PROCESSING)
+        if processing is None or processing.state != "done":
+            raise NotReady()
+        recipe = load_parsed(conn, recipe_id)
+        if recipe is None or not has_content(recipe):
+            raise NotReady()
+        return by_name
+
     def start(self, recipe_id: int) -> bool:
         """Write both Revisions in the background, in parallel (Phase 2, from Review). False
         if either is already waiting or running. Raises NotReady, AINotConfigured, LookupError
         for no such Recipe."""
         self._configured()
         with self._database.connection() as conn:
-            by_name = {s.stage: s for s in stages(conn, recipe_id)}
-            processing = by_name.get(PROCESSING)
-            if processing is None or processing.state != "done":
-                raise NotReady()
-            recipe = load_parsed(conn, recipe_id)
-            if recipe is None or not has_content(recipe):
-                raise NotReady()
+            by_name = self._ready(conn, recipe_id)
             if any(by_name[level].state in ("waiting", "running") for level in LEVELS if level in by_name):
                 return False
             for level in LEVELS:
                 stage_queue(conn, recipe_id, level)
         for level in LEVELS:
             self._submit(lambda level=level: self.run(recipe_id, level))  # type: ignore[misc]
+        return True
+
+    def rewrite(self, recipe_id: int, level: str, instruction: str = "") -> bool:
+        """"Rewrite" on one level (spec §6 Review): only that level's stage runs again, in the
+        background, with its checks. A non-blank `instruction` is saved as a Revision note for
+        the level first, in the same transaction, so it is sent with this rewrite and every
+        later one. False, saving nothing, if the level is already waiting or running. Raises
+        NotReady, AINotConfigured, LookupError for no such Recipe."""
+        assert level in LEVELS
+        self._configured()
+        with self._database.connection() as conn:
+            by_name = self._ready(conn, recipe_id)
+            if level in by_name and by_name[level].state in ("waiting", "running"):
+                return False
+            if instruction.strip():
+                add_note(conn, recipe_id, level, instruction)
+            stage_queue(conn, recipe_id, level)
+        self._submit(lambda: self.run(recipe_id, level))
         return True
 
     def retry(self, recipe_id: int, level: str) -> bool:
@@ -443,6 +482,7 @@ class Revisions:
         assert ai is not None
         with self._database.connection() as conn:
             recipe = load_parsed(conn, recipe_id)
+            author_notes = [n["text"] for n in load_notes(conn, recipe_id)[level]]
         if recipe is None or not has_content(recipe):
             raise RevisionFailed("There are no processed steps to rewrite yet.")
         save: Callable[[str], None] = lambda text: self._save_progress(recipe_id, level, run, text)  # noqa: E731
@@ -459,7 +499,7 @@ class Revisions:
                 # The rewrite goes ahead on the standing list of mistakes, with no sources.
                 logger.warning("Beginner research failed (%s); writing without notes", exc)
         progress = ProgressBatcher(save, self._clock)
-        outcome = write_revision(ai, level, recipe, progress, notes)
+        outcome = write_revision(ai, level, recipe, progress, notes, author_notes)
         cost += outcome.cost
         with self._database.connection() as conn:
             # First, so a superseded run rolls back before storing anything.
