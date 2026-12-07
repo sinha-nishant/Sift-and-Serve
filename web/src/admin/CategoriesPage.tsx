@@ -1,0 +1,165 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { fetchCategories, MAX_NAME_CHARACTERS, renameCategory, type Category } from './categories'
+import { errorMessage } from './signIn'
+import { AdminFrame, buttonClass, ErrorText, inputClass, linkButtonClass } from './ui'
+import { useAuthor } from './useAuthor'
+
+// `/recipes/admin/categories` (spec §10): every Category, where the Author renames one. None is
+// ever deleted. Recipes and Milestones hold a Category by id, so the new name shows everywhere.
+// A Category that Processing proposes joins this list only when its Recipe is published.
+export function CategoriesPage() {
+  const author = useAuthor()
+  return (
+    <AdminFrame title="Categories" wide>
+      <p>
+        <Link className="text-sm underline" to="/admin">
+          Admin
+        </Link>
+      </p>
+      {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
+      {author.kind === 'refused' && <ErrorText error={author.detail} />}
+      {author.kind === 'error' && <ErrorText error={author.message} />}
+      {author.kind === 'signed-in' && <CategoryList supabase={author.supabase} />}
+    </AdminFrame>
+  )
+}
+
+function recipesText({ recipes, published }: Category): string {
+  if (recipes === 0) return 'No recipes yet'
+  return `${recipes} ${recipes === 1 ? 'recipe' : 'recipes'}, ${published} published`
+}
+
+function CategoryList({ supabase }: { supabase: SupabaseClient }) {
+  const [categories, setCategories] = useState<Category[] | null>(null)
+  const [error, setError] = useState('')
+  const [editing, setEditing] = useState<number | null>(null)
+  const [saved, setSaved] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    fetchCategories(supabase).then(
+      (listed) => !cancelled && setCategories(listed),
+      (err: unknown) => !cancelled && setError(errorMessage(err)),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [supabase])
+
+  if (error) return <ErrorText error={error} />
+  if (categories === null) return <p className="text-stone-600">Loading…</p>
+  if (categories.length === 0) {
+    return (
+      <p className="text-stone-600">
+        No Categories yet. One joins the list when a Recipe in it is published.
+      </p>
+    )
+  }
+
+  const renamed = (category: Category) => {
+    setCategories((list) =>
+      (list ?? [])
+        .map((c) => (c.id === category.id ? category : c))
+        .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id - b.id),
+    )
+    setEditing(null)
+    setSaved(`Renamed to “${category.name}”. It shows everywhere, including Milestones.`)
+  }
+
+  return (
+    <>
+      <p className="text-sm text-stone-600">
+        A new Category joins the list when the Recipe that proposed it is published.
+      </p>
+      <p role="status" className="text-sm text-green-800">
+        {saved}
+      </p>
+      <ul className="divide-y divide-stone-200 border-y border-stone-200">
+        {categories.map((category) => (
+          <li key={category.id} className="py-3">
+            {editing === category.id ? (
+              <RenameForm
+                supabase={supabase}
+                category={category}
+                onSaved={renamed}
+                onCancel={() => setEditing(null)}
+              />
+            ) : (
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <div className="font-medium">{category.name}</div>
+                  <div className="text-sm text-stone-600">{recipesText(category)}</div>
+                </div>
+                <button
+                  className={linkButtonClass}
+                  onClick={() => {
+                    setSaved('')
+                    setEditing(category.id)
+                  }}
+                >
+                  Rename
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function RenameForm({
+  supabase,
+  category,
+  onSaved,
+  onCancel,
+}: {
+  supabase: SupabaseClient
+  category: Category
+  onSaved: (category: Category) => void
+  onCancel: () => void
+}) {
+  const [name, setName] = useState(category.name)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      onSaved(await renameCategory(supabase, category.id, name))
+    } catch (err) {
+      setError(errorMessage(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="space-y-2" onSubmit={(event) => void submit(event)}>
+      <label className="block">
+        <span className="sr-only">New name for {category.name}</span>
+        <input
+          className={inputClass}
+          name="name"
+          required
+          maxLength={Math.max(MAX_NAME_CHARACTERS, category.name.length)}
+          autoFocus
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </label>
+      <div className="flex items-center gap-3">
+        <button className={buttonClass} type="submit" disabled={busy || !name.trim()}>
+          Save
+        </button>
+        <button className={linkButtonClass} type="button" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+      <ErrorText error={error} />
+    </form>
+  )
+}

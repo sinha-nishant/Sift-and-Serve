@@ -1,0 +1,116 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { BASE_PATH } from '../basePath'
+import { routes } from '../routes'
+import type { Category } from './categories'
+
+// The Author is signed in with TOTP; FastAPI is a fake holding the Categories list.
+const fakeClient = {
+  auth: {
+    getSession: vi.fn(() =>
+      Promise.resolve({ data: { session: { access_token: 'aal2-token' } }, error: null }),
+    ),
+    onAuthStateChange: vi.fn(() => ({ data: { subscription: { unsubscribe: () => {} } } })),
+    mfa: {
+      getAuthenticatorAssuranceLevel: vi.fn(() =>
+        Promise.resolve({ data: { currentLevel: 'aal2', nextLevel: 'aal2' }, error: null }),
+      ),
+    },
+  },
+}
+vi.mock('./supabase', () => ({ getSupabase: () => Promise.resolve(fakeClient) }))
+
+let categories: Category[] = []
+const renames: unknown[] = []
+const fetchMock = vi.fn((url: string, init?: RequestInit) => {
+  expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer aal2-token')
+  if (url === `${BASE_PATH}/api/admin/me`) {
+    return Promise.resolve(Response.json({ user_id: 'author', email: 'author@example.com' }))
+  }
+  if (url === `${BASE_PATH}/api/admin/categories`) {
+    return Promise.resolve(Response.json({ categories }))
+  }
+  const rename = url.match(/\/api\/admin\/categories\/(\d+)$/)
+  if (rename && init?.method === 'PUT') {
+    const { name } = JSON.parse(String(init.body)) as { name: string }
+    renames.push({ id: Number(rename[1]), name })
+    if (categories.some((c) => c.name.toLowerCase() === name.trim().toLowerCase())) {
+      return Promise.resolve(
+        Response.json({ detail: `There's already a Category named “${name}”.` }, { status: 409 }),
+      )
+    }
+    const renamed = { ...categories.find((c) => c.id === Number(rename[1]))!, name: name.trim() }
+    categories = categories.map((c) => (c.id === renamed.id ? renamed : c))
+    return Promise.resolve(Response.json({ category: renamed }))
+  }
+  return Promise.resolve(Response.json({ detail: 'Not Found' }, { status: 404 }))
+})
+
+beforeEach(() => {
+  categories = [
+    { id: 1, name: 'Breads', recipes: 0, published: 0 },
+    { id: 2, name: 'Cookies', recipes: 3, published: 2 },
+  ]
+  renames.length = 0
+  vi.clearAllMocks()
+  vi.stubGlobal('fetch', fetchMock)
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+const row = async (name: string) => (await screen.findByText(name)).closest('li')!
+
+test('the Admin page links to the Categories list', async () => {
+  const router = renderAt('/recipes/admin')
+  fireEvent.click(await screen.findByRole('link', { name: 'Categories' }))
+  expect(await screen.findByRole('heading', { name: 'Categories' })).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/recipes/admin/categories')
+})
+
+test('the list shows every Category with its Recipes, and nothing deletes one', async () => {
+  renderAt('/recipes/admin/categories')
+
+  expect(within(await row('Breads')).getByText('No recipes yet')).toBeInTheDocument()
+  expect(within(await row('Cookies')).getByText('3 recipes, 2 published')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /delete|remove/i })).not.toBeInTheDocument()
+})
+
+test('the Author renames a Category and the list shows the new name', async () => {
+  renderAt('/recipes/admin/categories')
+
+  fireEvent.click(within(await row('Cookies')).getByRole('button', { name: 'Rename' }))
+  const field = screen.getByLabelText('New name for Cookies')
+  expect(field).toHaveValue('Cookies')
+  fireEvent.change(field, { target: { value: 'Bar cookies' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByText('Bar cookies')).toBeInTheDocument()
+  expect(screen.queryByText('Cookies')).not.toBeInTheDocument()
+  expect(renames).toEqual([{ id: 2, name: 'Bar cookies' }])
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'Renamed to “Bar cookies”. It shows everywhere, including Milestones.',
+  )
+})
+
+test('a refused rename keeps the form open with the reason', async () => {
+  renderAt('/recipes/admin/categories')
+
+  fireEvent.click(within(await row('Cookies')).getByRole('button', { name: 'Rename' }))
+  fireEvent.change(screen.getByLabelText('New name for Cookies'), { target: { value: 'breads' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent("There's already a Category named")
+  expect(screen.getByLabelText('New name for Cookies')).toHaveValue('breads')
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+  expect(screen.queryByLabelText('New name for Cookies')).not.toBeInTheDocument()
+  expect(screen.getByText('Cookies')).toBeInTheDocument()
+})

@@ -33,6 +33,11 @@ export function AdminPage() {
               New recipe
             </Link>
           </p>
+          <p>
+            <Link className="underline" to="/admin/categories">
+              Categories
+            </Link>
+          </p>
           <StorageUsed supabase={author.supabase} />
           {signOutButton}
         </>

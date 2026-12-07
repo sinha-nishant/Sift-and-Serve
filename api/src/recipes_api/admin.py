@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 
 from recipes_api.auth import AuthorDep, require_author
+from recipes_api.categories import CategoryError, list_categories, rename_category
 from recipes_api.db import Database
 from recipes_api.parse_checks import review_issues
 from recipes_api.processing import AINotConfigured, Processing
@@ -344,6 +345,46 @@ def publish_recipe(recipe_id: int, request: Request) -> JSONResponse:
         return _database_unavailable()
     logger.info("Recipe %s published as %s, Milestone %s", recipe_id, published.slug, published.milestone)
     return JSONResponse(view, headers=NO_STORE)
+
+
+@admin.get("/categories")
+def categories(request: Request) -> JSONResponse:
+    """The Categories list (spec §10): every Category, A to Z. There is no delete."""
+    try:
+        with request.app.state.database.connection() as conn:
+            listed = list_categories(conn)
+    except psycopg.Error as exc:
+        logger.warning("Categories unreadable: %s", type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse({"categories": listed}, headers=NO_STORE)
+
+
+class CategoryName(BaseModel):
+    # categories.py says what's too long, in words the page shows.
+    name: str
+
+
+@admin.put("/categories/{category_id}")
+def rename_a_category(category_id: int, body: CategoryName, request: Request) -> JSONResponse:
+    """Rename a Category. Everything holds it by id, so the new name shows everywhere,
+    Milestones included."""
+    try:
+        with request.app.state.database.connection() as conn:
+            try:
+                with conn.transaction():
+                    category = rename_category(conn, category_id, body.name)
+            except CategoryError as exc:
+                return JSONResponse({"detail": exc.detail}, exc.status, headers=NO_STORE)
+            except psycopg.errors.UniqueViolation:
+                # Another device took the name between the check and the update.
+                return JSONResponse(
+                    {"detail": "There's already a Category with that name."}, 409, headers=NO_STORE
+                )
+    except psycopg.Error as exc:
+        logger.warning("Category %s not renamed: %s", category_id, type(exc).__name__)
+        return _database_unavailable()
+    logger.info("Category %s renamed", category_id)
+    return JSONResponse({"category": category}, headers=NO_STORE)
 
 
 @admin.api_route("/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])

@@ -20,6 +20,10 @@ export const routes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./admin/DraftPage')).DraftPage }),
   },
   {
+    path: '/admin/categories',
+    lazy: async () => ({ Component: (await import('./admin/CategoriesPage')).CategoriesPage }),
+  },
+  {
     path: '/admin/login',
     lazy: async () => ({ Component: (await import('./admin/AdminLoginPage')).AdminLoginPage }),
   },
