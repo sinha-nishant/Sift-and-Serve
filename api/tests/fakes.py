@@ -123,7 +123,12 @@ def _message_start() -> dict[str, Any]:
         "content": [],
         "stop_reason": None,
         "stop_sequence": None,
-        "usage": {"input_tokens": 4583, "output_tokens": 1},
+        "usage": {
+            "input_tokens": 4583,
+            "output_tokens": 1,
+            "cache_read_input_tokens": 3500,
+            "cache_creation_input_tokens": 0,
+        },
     }
     return {"type": "message_start", "message": message}
 

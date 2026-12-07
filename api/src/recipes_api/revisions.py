@@ -47,6 +47,8 @@ from recipes_api.ai import (
     AIError,
     AIResult,
     answer_json,
+    cache_tokens,
+    cached_system,
     create_json,
     openrouter_sdk,
     page_key,
@@ -156,7 +158,8 @@ def research_answer(message: dict[str, Any]) -> ResearchResult:
     """The notes from a Messages answer: those whose page was one of the search results (#73),
     maybe none. Raises ResearchFailed if no search happened or the answer isn't notes at all."""
     cost = usage_cost(message.get("usage"))
-    logger.info("Beginner research call: about $%.4f", cost)
+    cache_read, cache_write = cache_tokens(message.get("usage"))
+    logger.info("Beginner research call: about $%.4f, prompt cache %d read / %d written", cost, cache_read, cache_write)
     results = {page_key(url) for url in search_result_urls(message)}
     if not results:
         raise ResearchFailed("no search results")
@@ -197,7 +200,7 @@ class OpenRouterResearch:
             self._client,
             model=BEGINNER_MODEL,
             max_tokens=RESEARCH_MAX_TOKENS,
-            system=RESEARCH_SYSTEM,
+            system=cached_system(RESEARCH_SYSTEM),
             messages=[{"role": "user", "content": question}],
             thinking={"type": "adaptive"},
             output_config={"effort": EFFORT, "format": {"type": "json_schema", "schema": RESEARCH_SCHEMA}},

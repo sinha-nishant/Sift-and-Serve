@@ -452,7 +452,7 @@ def test_the_search_request() -> None:
     assert body["provider"] == {"order": ["anthropic"], "allow_fallbacks": False}
     assert body["max_tokens"] >= 32_000
     assert "temperature" not in body
-    assert body["system"] == SEARCH_SYSTEM
+    assert body["system"] == [{"type": "text", "text": SEARCH_SYSTEM, "cache_control": {"type": "ephemeral"}}]
     assert body["messages"] == [{"role": "user", "content": "Whole milk"}]
 
 

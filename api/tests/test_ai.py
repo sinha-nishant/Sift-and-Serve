@@ -68,7 +68,10 @@ def test_the_call_streams_from_openrouter_with_the_spec_settings() -> None:
         "effort": "low",
         "format": {"type": "json_schema", "schema": {"type": "object"}},
     }
-    assert body["system"] == "sys"
+    # The system prompt is the stable prefix (with the schema): marked for OpenRouter's prompt
+    # caching on Anthropic, so repeat calls read it from the cache (#77).
+    assert body["system"] == [{"type": "text", "text": "sys", "cache_control": {"type": "ephemeral"}}]
+    assert "cache_control" not in body  # no automatic breakpoint at the end of the request
     assert body["messages"] == [{"role": "user", "content": "the recipe"}]
     # Pinned to Anthropic, so prompt caching works.
     assert body["provider"] == {"order": ["anthropic"], "allow_fallbacks": False}
@@ -79,6 +82,7 @@ def test_the_call_streams_from_openrouter_with_the_spec_settings() -> None:
     assert result.stop_reason == "end_turn"
     assert (result.input_tokens, result.output_tokens) == (4583, 8255)
     assert result.cost == 0.0123  # OpenRouter's usage.cost, from the stream's message_delta
+    assert (result.cache_read_tokens, result.cache_write_tokens) == (3500, 0)
     assert openrouter.waits == []
 
 

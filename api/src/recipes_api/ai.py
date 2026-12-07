@@ -9,10 +9,20 @@ same way: the `anthropic` SDK pointed at `https://openrouter.ai/api` (`openroute
 request is `POST /api/v1/messages`. OpenRouter's own Python SDK has no Messages resource (only
 Chat Completions and Responses), and the app relies on Messages features: adaptive thinking with
 streamed summaries, and `output_config`. OpenRouter's extras go in the body: `provider` pins every
-call to Anthropic with no fallback (`PROVIDER`), which keeps prompt caching possible (a call's
-own tool legs are cached; caching the app's repeated prompts would need `cache_control`), and
-the search and the research add their web search. What a call cost is OpenRouter's `usage.cost` (USD; on a stream,
+call to Anthropic with no fallback (`PROVIDER`), so prompt caching works, and the search and the
+research add their web search. What a call cost is OpenRouter's `usage.cost` (USD; on a stream,
 in the `message_delta`).
+
+Prompt caching (#77): every call sends its system prompt as one block marked
+`cache_control: {type: "ephemeral"}` (`cached_system`), Anthropic's explicit breakpoint, which
+OpenRouter passes through. The prefix it closes (the system prompt, with the call's schema and
+tools) is the same on every call of a kind, so a repeat within 5 minutes (another Recipe's
+Processing, a Revision's retry or Rewrite, an attempt after a 429) reads it at a tenth of the
+input price; the first one writes it at 1.25x. A table pick's schema lists the ingredient's own
+USDA rows, so only the same ingredient again (a retry, "Retry" on the weight lookups) reads it. The request itself (the user
+message) gets no breakpoint: it is rarely sent twice. A prefix under the model's minimum (512
+tokens for the 5.5 models) simply isn't cached. What was read and written is in the usage
+(`cache_read_input_tokens`, `cache_creation_input_tokens`), and `usage.cost` is the price paid.
 
 Every call: adaptive thinking, low effort, a strict `output_config.format` JSON schema, no
 `temperature`, and the caller checks `stop_reason`. The streamed one also has summarized
@@ -40,13 +50,14 @@ from typing import Any, Literal, Protocol, TypeVar
 from urllib.parse import urlsplit
 
 import anthropic
+from anthropic.types import CacheControlEphemeralParam, TextBlockParam
 
 logger = logging.getLogger("uvicorn.error")
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api"
 API_KEY_ENV = "OPENROUTER_KEY"
-# Every call runs on Anthropic itself, never another host of the model: prompt caching is only
-# possible there. The app sends no `cache_control` yet, so its repeated prompts aren't cached.
+# Every call runs on Anthropic itself, never another host of the model, where the system prompt
+# is cached (`cached_system`).
 PROVIDER: dict[str, Any] = {"order": ["anthropic"], "allow_fallbacks": False}
 PROCESSING_MODEL = "anthropic/claude-haiku-5.5"
 # The Revisions (spec §4.3): Opus writes Beginner (and does its web search), Sonnet Expert.
@@ -73,6 +84,25 @@ _RETRYABLE_STREAM_ERRORS = {"overloaded_error", "api_error", "rate_limit_error",
 _BILLING_ERRORS = {"billing_error", "payment_required"}
 
 T = TypeVar("T")
+
+# Anthropic's prompt-cache breakpoint, with its default 5-minute lifetime.
+CACHE_CONTROL: CacheControlEphemeralParam = {"type": "ephemeral"}
+
+
+def cached_system(system: str) -> list[TextBlockParam]:
+    """The system prompt as Messages `system` blocks, ending in a prompt-cache breakpoint."""
+    return [{"type": "text", "text": system, "cache_control": CACHE_CONTROL}]
+
+
+def cache_tokens(usage: object) -> tuple[int, int]:
+    """The input tokens a call read from the prompt cache and wrote to it, from a usage object or
+    dict (0 for what it didn't report)."""
+
+    def field(name: str) -> int:
+        value = usage.get(name) if isinstance(usage, Mapping) else getattr(usage, name, None)
+        return value if isinstance(value, int) and not isinstance(value, bool) else 0
+
+    return field("cache_read_input_tokens"), field("cache_creation_input_tokens")
 
 
 def usage_cost(usage: object) -> float:
@@ -121,8 +151,9 @@ def search_result_urls(message: Mapping[str, Any]) -> set[str]:
 
 @dataclass(frozen=True)
 class AIResult:
-    """One finished call: the JSON text, why it stopped, the tokens it used, and what it cost
-    (OpenRouter's `usage.cost`, USD)."""
+    """One finished call: the JSON text, why it stopped, the tokens it used (of the input, those
+    read from and written to the prompt cache too), and what it cost (OpenRouter's `usage.cost`,
+    USD)."""
 
     text: str
     stop_reason: str | None
@@ -130,6 +161,8 @@ class AIResult:
     output_tokens: int
     model: str = PROCESSING_MODEL
     cost: float = 0.0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 class AIError(Exception):
@@ -335,7 +368,7 @@ class OpenRouterClient:
         with self._client.messages.stream(
             model=self.model,
             max_tokens=MAX_TOKENS,
-            system=system,
+            system=cached_system(system),
             messages=[{"role": "user", "content": user}],
             thinking={"type": "adaptive", "display": "summarized"},
             output_config={
@@ -355,6 +388,9 @@ class OpenRouterClient:
             message = stream.get_final_message()
 
         text = "".join(block.text for block in message.content if block.type == "text")
+        cache_read, cache_write = cache_tokens(message.usage)
+        if cache_read or cache_write:
+            logger.info("%s prompt cache: %d tokens read, %d written", self.model, cache_read, cache_write)
         return AIResult(
             text=text,
             stop_reason=message.stop_reason,
@@ -362,4 +398,6 @@ class OpenRouterClient:
             output_tokens=message.usage.output_tokens,
             model=self.model,
             cost=usage_cost(final_usage),
+            cache_read_tokens=cache_read,
+            cache_write_tokens=cache_write,
         )

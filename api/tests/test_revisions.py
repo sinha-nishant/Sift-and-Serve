@@ -221,7 +221,7 @@ def test_the_research_asks_opus_with_openrouters_web_plugin() -> None:
     assert body["provider"] == {"order": ["anthropic"], "allow_fallbacks": False}
     assert body["output_config"] == {"effort": "low", "format": {"type": "json_schema", "schema": RESEARCH_SCHEMA}}
     assert body["thinking"] == {"type": "adaptive"}
-    assert body["system"] == RESEARCH_SYSTEM
+    assert body["system"] == [{"type": "text", "text": RESEARCH_SYSTEM, "cache_control": {"type": "ephemeral"}}]
     assert body["messages"] == [{"role": "user", "content": "Recipe: Brownies"}]
     assert "temperature" not in body
 

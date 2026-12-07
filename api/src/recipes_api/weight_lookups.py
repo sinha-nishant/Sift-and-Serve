@@ -47,6 +47,8 @@ from recipes_api.ai import (
     AIClient,
     AIError,
     answer_json,
+    cache_tokens,
+    cached_system,
     create_json,
     openrouter_sdk,
     search_result_urls,
@@ -233,7 +235,10 @@ SEARCH_TOOL = {"type": "openrouter:web_search", "parameters": {"engine": "parall
 def search_answer(message: dict[str, Any]) -> Density:
     """The search call's answer (a Messages answer), checked. A USDA FoodData Central answer
     must link USDA's own entry page, and its note names USDA and the entry. Raises SearchFailed."""
-    logger.info("Weight search call: about $%.4f", usage_cost(message.get("usage")))
+    usage = message.get("usage")
+    cost = usage_cost(usage)
+    cache_read, cache_write = cache_tokens(usage)
+    logger.info("Weight search call: about $%.4f, prompt cache %d read / %d written", cost, cache_read, cache_write)
     if message.get("stop_reason") != "end_turn":
         raise SearchFailed(f"stop_reason {message.get('stop_reason')}")
     if not search_result_urls(message):
@@ -254,7 +259,7 @@ def search_answer(message: dict[str, Any]) -> Density:
     if entry and not USDA_ENTRY_URL.match(url):
         raise SearchFailed("a USDA entry without its FoodData Central page")
     note = f"{USDA_NAME}, {entry}: {basis}" if entry else basis
-    return Density(grams, url, note, usage_cost(message.get("usage")))
+    return Density(grams, url, note, cost)
 
 
 class OpenRouterSearch:
@@ -282,7 +287,7 @@ class OpenRouterSearch:
             self._client,
             model=PROCESSING_MODEL,
             max_tokens=SEARCH_MAX_TOKENS,
-            system=SEARCH_SYSTEM,
+            system=cached_system(SEARCH_SYSTEM),
             messages=[{"role": "user", "content": item}],
             thinking={"type": "adaptive"},
             tool_choice={"type": "any"},
