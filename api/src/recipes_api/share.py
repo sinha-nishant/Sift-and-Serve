@@ -271,15 +271,38 @@ def sitemap_xml(entries: list[tuple[str, datetime | None]]) -> str:
     )
 
 
+# Crawlers that collect pages for AI training or AI answer engines. Search engines (Googlebot,
+# Bingbot) and fetches a person asks an assistant to make (ChatGPT-User, Claude-User) stay
+# allowed. Only crawlers that honour robots.txt are kept out by this.
+AI_CRAWLERS = (
+    "GPTBot",
+    "OAI-SearchBot",
+    "ClaudeBot",
+    "anthropic-ai",
+    "Claude-SearchBot",
+    "CCBot",
+    "Google-Extended",
+    "Applebot-Extended",
+    "PerplexityBot",
+    "Bytespider",
+    "Meta-ExternalAgent",
+    "Amazonbot",
+    "cohere-ai",
+    "Diffbot",
+)
+
+
 def robots_txt() -> str:
-    """Keeps crawlers out of the Admin area and the API (spec §11). `/recipes/admin$` and
-    `/recipes/admin/`, not the prefix `/recipes/admin`, so a Recipe like `administer-cake`
-    stays crawlable (`$` ends a path in Google's and Bing's robots.txt)."""
+    """Keeps crawlers out of the Admin area and the API (spec §11), and AI crawlers out of the whole
+    site. `/recipes/admin$` and `/recipes/admin/`, not the prefix `/recipes/admin`, so a Recipe
+    like `administer-cake` stays crawlable (`$` ends a path in Google's and Bing's robots.txt)."""
+    ai = "".join(f"User-agent: {name}\n" for name in AI_CRAWLERS)
     return (
         "User-agent: *\n"
         "Disallow: /recipes/admin$\n"
         "Disallow: /recipes/admin/\n"
         "Disallow: /recipes/api$\n"
         "Disallow: /recipes/api/\n"
+        f"\n{ai}Disallow: /\n"
         f"\nSitemap: {SITE}/sitemap.xml\n"
     )

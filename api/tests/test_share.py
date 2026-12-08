@@ -259,8 +259,9 @@ def test_the_sitemap_lists_each_url_with_when_it_last_went_live() -> None:
 
 
 def robots_allows(path: str) -> bool:
-    """Google's matching: the longest matching rule wins; `$` ends the path."""
-    rules = [line.split(": ", 1)[1] for line in robots_txt().splitlines() if line.startswith("Disallow: ")]
+    """Google's matching for the `*` group (the first one): `$` ends the path."""
+    group = robots_txt().split("\n\n", 1)[0]
+    rules = [line.split(": ", 1)[1] for line in group.splitlines() if line.startswith("Disallow: ")]
     for rule in rules:
         pattern = "^" + re.escape(rule.rstrip("$")) + ("$" if rule.endswith("$") else "")
         if re.match(pattern, path):
@@ -285,6 +286,15 @@ def robots_allows(path: str) -> bool:
 def test_robots_keeps_crawlers_out_of_the_admin_area_and_the_api(path: str, allowed: bool) -> None:
     assert robots_allows(path) is allowed
     assert "Sitemap: https://www.sinhanishant.com/sitemap.xml" in robots_txt()
+
+
+def test_robots_keeps_ai_crawlers_out_of_the_whole_site_but_not_search_engines() -> None:
+    groups = robots_txt().split("\n\n")
+    ai = groups[1].splitlines()
+    assert ai[-1] == "Disallow: /"
+    agents = {line.split(": ", 1)[1] for line in ai if line.startswith("User-agent: ")}
+    assert {"GPTBot", "ClaudeBot", "CCBot", "Google-Extended", "PerplexityBot"} <= agents
+    assert not {"*", "Googlebot", "Bingbot"} & agents
 
 
 # ---------- over HTTP ----------
