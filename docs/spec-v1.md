@@ -206,9 +206,10 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - "Add equipment…" offers the rest of the list, plus "New item for the list…".
   - × is disabled while any step at any level links to the item, and its tooltip names those steps.
   - The Base pan can be resized or switched to "No pan", but not removed otherwise.
-- **Ingredients:** amount, item and notes. Looked-up values show their source and can be changed.
+- **Ingredients:** amount, item and notes. Looked-up values show their source and can be changed. Notes are edited like steps, with chips.
 - **Hobbyist steps:**
-  - Editable text, with references shown as coloured chips.
+  - Editable text, with references shown as coloured chips, also while typing: the Author never sees `{rN}`.
+  - "@" or "/" (or "Add a link", for a phone) lists the Recipe's references by kind, in plain words ("260 g Tapioca flour", "9x13 pan", "350°F"); typing filters it, and Enter or a tap adds a chip. A chip is deleted whole, and clicking it says what it links to. Pasted text comes in plain. New references aren't made here.
   - A chip's target and fraction can be changed.
 - **Beginner and Expert:** never typed by the Author. "Rewrite" asks that level's model again (Opus for Beginner, Sonnet for Expert), with an optional instruction, and reruns the checks. The instruction is saved as a **Revision note** for that level and shown as a list the Author can edit or remove; every later rewrite of that level includes them. Like writing both, a Rewrite is refused on the server while a Must fix remains.
 

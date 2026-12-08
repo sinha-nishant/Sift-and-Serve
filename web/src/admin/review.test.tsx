@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import type { Editor } from '@tiptap/core'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
@@ -53,6 +54,12 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   return Promise.resolve(Response.json({ detail: 'Not Found' }, { status: 404 }))
 })
 
+// jsdom has no layout; ProseMirror and the picker's positioning ask for some.
+const noRects = () => Object.assign([] as unknown as DOMRectList, { item: () => null })
+Range.prototype.getClientRects = noRects
+Range.prototype.getBoundingClientRect = () => new DOMRect()
+document.elementFromPoint = () => null
+
 beforeEach(() => {
   vi.clearAllMocks()
   served = processedDraft()
@@ -75,6 +82,17 @@ async function openDraft() {
 }
 
 const section = (name: string) => within(screen.getByRole('region', { name }))
+
+// A field with links (prep note, Substitution note, step) is a TipTap editor, loaded on demand;
+// TipTap hangs its Editor on the element it edits.
+async function linkedField(scope: ReturnType<typeof within>, name: string) {
+  // The first load of TipTap takes a while in jsdom.
+  const element = await scope.findByRole('textbox', { name }, { timeout: 10_000 })
+  return { element, editor: (element as HTMLElement & { editor: Editor }).editor }
+}
+
+// What the Author typed, as the editor saw it ("{r1}" for a chip).
+const typed = (editor: Editor, text: string) => act(() => void editor.chain().focus('end').insertContent(text).run())
 
 // The basics show as they are until the Author opens them with Edit.
 function editBasics() {
@@ -278,7 +296,8 @@ test('a looked-up value shows its source, and an ingredient line is edited', asy
   // In the form, the looked-up value is marked until the Author changes it.
   expect(form.getByText('looked up: King Arthur weight chart')).toBeInTheDocument()
   fireEvent.change(form.getByLabelText('Weight (g), amount'), { target: { value: '250' } })
-  fireEvent.change(form.getByLabelText('Prep note (optional)'), { target: { value: 'sifted' } })
+  const prep = await linkedField(form, 'Prep note (optional)')
+  typed(prep.editor, 'sifted')
   fireEvent.click(form.getByRole('button', { name: 'Save ingredient' }))
 
   await waitFor(() => expect(edits).toHaveLength(1))
@@ -308,8 +327,13 @@ test('the ingredient form says which fields are required, and the amount placeho
   fireEvent.click(section('Ingredients').getByRole('button', { name: 'Edit Tapioca flour' }))
   const form = within(screen.getByRole('form', { name: 'Edit Tapioca flour' }))
   expect(form.getByLabelText('Item (required)')).toBeRequired()
-  for (const label of ['Brand', 'Prep note', 'Substitution note', 'Amount placeholder']) {
+  for (const label of ['Brand', 'Amount placeholder']) {
     expect(form.getByLabelText(`${label} (optional)`)).not.toBeRequired()
+  }
+  for (const label of ['Prep note', 'Substitution note']) {
+    const { element } = await linkedField(form, `${label} (optional)`)
+    expect(element).not.toBeRequired()
+    expect(element).toHaveAttribute('aria-multiline', 'false')
   }
   expect(form.queryByLabelText('Instead of an amount')).not.toBeInTheDocument()
 
@@ -374,7 +398,7 @@ test('a time chip’s value is changed', async () => {
   await waitFor(() => expect(edits).toEqual([{ op: 'reference', id: 'r3', min: 20, max: 22 }]))
 })
 
-test('step text is edited with its links shown, and a refused save says why', async () => {
+test('step text is edited with its links as chips, and a refused save says why', async () => {
   answer = (edit) =>
     String(edit.text).includes('{r99}')
       ? Response.json({ detail: 'That would break the recipe (undefined placeholders: r99).' }, { status: 422 })
@@ -385,19 +409,33 @@ test('step text is edited with its links shown, and a refused save says why', as
   await openDraft()
   fireEvent.click(section('Your steps (Hobbyist)').getByRole('button', { name: 'Edit step 1' }))
   const form = within(screen.getByRole('form', { name: 'Edit step 1' }))
-  expect(form.getByLabelText('Step 1')).toHaveValue('Whisk the {r1} into the {r2}.')
-  expect(form.getByText('{r1}')).toBeInTheDocument()
+  const step = await linkedField(form, 'Step 1')
+  // Chips, not "{r1}"; and no legend of placeholders.
+  expect(step.element).toHaveTextContent('Whisk the tapioca flour into the milk.')
+  expect(step.element.querySelectorAll('[data-type="reference"]')).toHaveLength(2)
+  expect(form.queryByText(/\{r\d+\}/)).not.toBeInTheDocument()
+  expect(form.queryByText(/Links:/)).not.toBeInTheDocument()
 
-  fireEvent.change(form.getByLabelText('Step 1'), { target: { value: 'Whisk {r99}.' } })
+  // Saved untouched, the text is exactly as it was.
   fireEvent.click(form.getByRole('button', { name: 'Save step' }))
-  expect(await form.findByRole('alert')).toHaveTextContent('undefined placeholders: r99')
+  await waitFor(() => expect(edits).toHaveLength(1))
+  expect(edits[0]).toEqual({ op: 'step', number: 1, text: 'Whisk the {r1} into the {r2}.', substeps: [] })
 
-  fireEvent.click(form.getByRole('button', { name: 'Add a sub-step' }))
-  fireEvent.change(form.getByLabelText('Step 1.1'), { target: { value: 'No lumps.' } })
-  fireEvent.change(form.getByLabelText('Step 1'), { target: { value: 'Whisk the {r1} 2 minutes.' } })
-  fireEvent.click(form.getByRole('button', { name: 'Save step' }))
-  await waitFor(() => expect(edits).toHaveLength(2))
-  expect(edits[1]).toEqual({
+  fireEvent.click(section('Your steps (Hobbyist)').getByRole('button', { name: 'Edit step 1' }))
+  const again = within(await screen.findByRole('form', { name: 'Edit step 1' }))
+  const editing = await linkedField(again, 'Step 1')
+  act(() => void editing.editor.commands.clearContent(true))
+  typed(editing.editor, 'Whisk {r99}.')
+  fireEvent.click(again.getByRole('button', { name: 'Save step' }))
+  expect(await again.findByRole('alert')).toHaveTextContent('undefined placeholders: r99')
+
+  fireEvent.click(again.getByRole('button', { name: 'Add a sub-step' }))
+  typed((await linkedField(again, 'Step 1.1')).editor, 'No lumps.')
+  act(() => void editing.editor.commands.clearContent(true))
+  typed(editing.editor, 'Whisk the {r1} 2 minutes.')
+  fireEvent.click(again.getByRole('button', { name: 'Save step' }))
+  await waitFor(() => expect(edits).toHaveLength(3))
+  expect(edits[2]).toEqual({
     op: 'step',
     number: 1,
     text: 'Whisk the {r1} 2 minutes.',
@@ -405,6 +443,94 @@ test('step text is edited with its links shown, and a refused save says why', as
   })
   // The checks reran on save.
   expect(await screen.findByText('Stray digits: step 1: Whisk 2 minutes')).toBeInTheDocument()
+})
+
+test('"@" lists the links by kind in plain words; typing filters, and Enter or a click adds a chip', async () => {
+  await openDraft()
+  fireEvent.click(section('Your steps (Hobbyist)').getByRole('button', { name: 'Edit step 2' }))
+  const form = within(screen.getByRole('form', { name: 'Edit step 2' }))
+  const { element, editor } = await linkedField(form, 'Step 2')
+
+  typed(editor, ' Cool on the @')
+  const list = await screen.findByRole('listbox', { name: 'Links' })
+  expect(within(list).getAllByRole('option').map((o) => o.textContent)).toEqual([
+    '260 g (2¼ cups) Tapioca flour',
+    '1 cup Milk',
+    '13x18 half sheet pan',
+    'parchment paper',
+    '15–18 minutes',
+  ])
+  for (const heading of ['Ingredients', 'Equipment', 'Times']) expect(within(list).getByText(heading)).toBeInTheDocument()
+
+  typed(editor, 'sheet')
+  await waitFor(() => expect(within(list).getAllByRole('option')).toHaveLength(1))
+  fireEvent.keyDown(element, { key: 'Enter' })
+  await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+
+  // "/" works too; a click picks.
+  typed(editor, 'for /')
+  fireEvent.click(await screen.findByRole('option', { name: '15–18 minutes' }))
+  await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+
+  // Nothing matches: the list says so, and that new links aren't made here.
+  typed(editor, '/zzz')
+  expect(await screen.findByText(/Nothing matches “zzz”/)).toBeInTheDocument()
+  fireEvent.keyDown(element, { key: 'Escape' })
+  await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+
+  fireEvent.click(form.getByRole('button', { name: 'Save step' }))
+  await waitFor(() => expect(edits).toHaveLength(1))
+  expect(edits[0].text).toBe(
+    'Bake on the {r4} lined with {r5} for {r3}, until lightly golden. Cool on the {r4} for {r3} /zzz',
+  )
+})
+
+test('a chip is one piece: Backspace takes it whole, a click says what it links to, and undo brings it back', async () => {
+  await openDraft()
+  fireEvent.click(section('Your steps (Hobbyist)').getByRole('button', { name: 'Edit step 1' }))
+  const form = within(screen.getByRole('form', { name: 'Edit step 1' }))
+  const { element, editor } = await linkedField(form, 'Step 1')
+  const chips = () => element.querySelectorAll('[data-type="reference"]')
+
+  fireEvent.click(element.querySelector('[data-id="r2"]')!)
+  expect(form.getByRole('status')).toHaveTextContent('milk links to 1 cup Milk (Ingredients)')
+  fireEvent.click(form.getByRole('button', { name: 'Close' }))
+  expect(form.queryByRole('status')).not.toBeInTheDocument()
+
+  let milk = -1
+  editor.state.doc.descendants((node, pos) => {
+    if (node.attrs.id === 'r2') milk = pos
+  })
+
+  // The cursor just after the milk chip; Backspace takes the whole chip.
+  act(() => void editor.commands.setTextSelection(milk + 1))
+  fireEvent.keyDown(element, { key: 'Backspace' })
+  expect(chips()).toHaveLength(1)
+  expect(element).toHaveTextContent('Whisk the tapioca flour into the .')
+  act(() => void editor.commands.undo())
+  expect(chips()).toHaveLength(2)
+
+  fireEvent.click(form.getByRole('button', { name: 'Save step' }))
+  await waitFor(() => expect(edits).toHaveLength(1))
+  expect(edits[0].text).toBe('Whisk the {r1} into the {r2}.')
+})
+
+test('pasted text comes in plain, its placeholders as chips; a note stays one line', async () => {
+  await openDraft()
+  fireEvent.click(section('Ingredients').getByRole('button', { name: 'Edit Milk' }))
+  const form = within(screen.getByRole('form', { name: 'Edit Milk' }))
+  const { editor } = await linkedField(form, 'Substitution note (optional)')
+  const paste = (text: string) =>
+    act(() => {
+      const event = { clipboardData: { getData: (type: string) => (type === 'text/plain' ? text : '<b>bold</b>') } }
+      editor.view.someProp('handlePaste', (f) => f(editor.view, event as unknown as ClipboardEvent, editor.state.selection.content()))
+    })
+  act(() => void editor.commands.focus('end'))
+  paste('or use {r1}\n and {r9}')
+  fireEvent.click(form.getByRole('button', { name: 'Save ingredient' }))
+  await waitFor(() => expect(edits).toHaveLength(1))
+  expect(edits[0].substitution_note).toBe('or use {r1} and {r9}')
+  expect(editor.getHTML()).not.toContain('<b>')
 })
 
 test('a "new" category that is on the list already shows as that Category once saved', async () => {
