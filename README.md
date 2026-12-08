@@ -58,6 +58,15 @@ FastAPI checks every `/recipes/api/admin/...` request itself (`api/src/recipes_a
 the token must verify against the project's JWKS (fetched over HTTPS, so step 2 of the setup
 above matters) and be the Author's at `aal2`. No token: 401; another user, or no TOTP yet: 403.
 
+**CAPTCHA (Cloudflare Turnstile):** optional. With `TURNSTILE_SITE_KEY` set, `auth-config` also
+gives `turnstileSiteKey`, and the sign-in and forgot-password forms show the Turnstile widget
+(managed mode) and send its token to Supabase Auth, which checks it when CAPTCHA is on for the
+project. Unset (recipes-dev, local development), there is no widget, no Cloudflare script and no
+token. To try the widget locally, put Cloudflare's always-pass test site key in `.env`:
+`TURNSTILE_SITE_KEY=1x00000000000000000000AA`. Its dummy token passes only because CAPTCHA is
+off on recipes-dev; never turn CAPTCHA on there with Cloudflare's test secret. Production setup:
+`ops/README.md`, "Turnstile (CAPTCHA on sign-in)".
+
 `api/tests/test_auth_supabase.py` checks this against recipes-dev with a throwaway user it
 creates with `SUPABASE_SECRET_KEY` and deletes at the end.
 

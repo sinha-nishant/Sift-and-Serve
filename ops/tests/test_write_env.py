@@ -66,6 +66,13 @@ class RenderTest(unittest.TestCase):
         self.assertIn("OPENROUTER_KEY", write_env.REQUIRED)
         self.assertNotIn("AI_GATEWAY_API_KEY", write_env.REQUIRED)
 
+    def test_the_turnstile_site_key_is_optional_and_passed_through(self):
+        # Without it the sign-in form shows no CAPTCHA (recipes-dev); with it, it reaches .env.
+        self.assertNotIn("TURNSTILE_SITE_KEY", write_env.REQUIRED)
+        write_env.render(ALL)
+        text = write_env.render({**ALL, "TURNSTILE_SITE_KEY": "0x4AAA"})
+        self.assertIn("TURNSTILE_SITE_KEY=0x4AAA", text.splitlines())
+
     def test_missing_or_empty_required_names_fail_by_name_only(self):
         params = {**ALL, "AUTHOR_USER_ID": ""}
         del params["SUPABASE_SECRET_KEY"]

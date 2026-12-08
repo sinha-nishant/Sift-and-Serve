@@ -126,6 +126,42 @@ the workflow. `get-certificate.sh <hostname>` does a staging dry run first (prot
 production rate limits), then the real certificate with the deploy hook; re-running keeps a
 valid certificate.
 
+## Turnstile (CAPTCHA on sign-in)
+
+Supabase Auth's built-in CAPTCHA, provider Cloudflare Turnstile, guards the Admin sign-in and
+forgot-password forms (`web/src/admin/Turnstile.tsx`). The site key is public: the app reads it
+from `TURNSTILE_SITE_KEY` in `.env` and serves it in `/recipes/api/auth-config`; unset, the forms
+show no widget and send no token. The secret key lives only in Supabase. Supabase checks the token
+on password sign-in and password-reset requests; the TOTP steps, token refreshes and the reset
+link need none. The app sets no Content-Security-Policy; if one is added, it must allow
+`https://challenges.cloudflare.com` in `script-src` and `frame-src`.
+
+Setup, by hand, **in this order** (CAPTCHA on in Supabase before the site key is deployed would
+refuse every sign-in, since the form wouldn't send a token):
+
+1. **Cloudflare:** Turnstile → Add widget. Hostname `www.sinhanishant.com` (add `localhost` too
+   to try the real widget locally), widget mode **Managed**. Copy the site key and the secret key.
+2. **Parameter Store:** add the site key as `/recipes/prod/TURNSTILE_SITE_KEY`. Like the other
+   names there it can be a SecureString (`write_env.py` reads every name under the path,
+   decrypted; a plain String works too, as the key is public). It's optional, so it isn't in
+   `REQUIRED`.
+   ```sh
+   aws ssm put-parameter --name /recipes/prod/TURNSTILE_SITE_KEY --type SecureString --value <site key>
+   ```
+3. **Deploy** (push to `main`, or run the workflow with an empty SHA): the deploy rebuilds `.env`
+   and restarts the container. Check
+   `curl -s https://www.sinhanishant.com/recipes/api/auth-config` shows `turnstileSiteKey`, and
+   that `/recipes/admin/login` shows the widget and still signs in (CAPTCHA is still off, so
+   Supabase ignores the token).
+4. **Supabase production:** Authentication → Bot and Abuse Protection → Enable CAPTCHA
+   protection, provider **Turnstile**, paste the **secret key**, Save. Then sign in again, and try
+   "Forgot your password?", to confirm both work.
+
+To turn it off again, reverse the order: disable CAPTCHA in Supabase first, then delete the
+parameter and deploy. recipes-dev keeps CAPTCHA off and has no `TURNSTILE_SITE_KEY`. Locally,
+Cloudflare's always-pass test site key `1x00000000000000000000AA` shows the widget (README.md,
+"Admin sign-in").
+
 ## Checks
 
 ```sh

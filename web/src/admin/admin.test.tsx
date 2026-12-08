@@ -73,7 +73,11 @@ const fakeClient = {
   },
 }
 
-vi.mock('./supabase', () => ({ getSupabase: () => Promise.resolve(fakeClient) }))
+vi.mock('./supabase', () => ({
+  getSupabase: () => Promise.resolve(fakeClient),
+  // No Turnstile site key: as on recipes-dev, no widget and no CAPTCHA token (captcha.test.tsx).
+  getTurnstileSiteKey: () => Promise.resolve(undefined),
+}))
 
 // FastAPI's /admin/me: accepts only the aal2 token.
 const fetchMock = vi.fn((url: string, init?: RequestInit) => {
