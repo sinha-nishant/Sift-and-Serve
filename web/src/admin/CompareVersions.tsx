@@ -138,48 +138,61 @@ function Column({
   return (
     <div className="rounded border border-stone-200 p-3" data-testid={`version-${level}`}>
       <h3 className="mb-2 font-semibold">{title}</h3>
-      {!revision ? (
-        <p className="text-sm text-stone-600">Not written yet.</p>
-      ) : (
-        <>
-          {revision.checks.length > 0 && (
-            <ul className="mb-2 list-disc pl-5 text-sm text-red-800">
-              {revision.checks.map((check) => (
-                <li key={check}>{check}</li>
-              ))}
-            </ul>
-          )}
-          {revision.new_references.length > 0 && (
-            <p className="mb-2 text-sm text-stone-700">
-              <NewMark /> marks a time or size {title} added. Check each one.
-            </p>
-          )}
-          <Steps
-            method={revision.method}
-            references={{ ...references, ...revision.references }}
-            newReferences={revision.new_references}
-          />
-          {revision.sources.length > 0 && (
-            <p className="mt-3 text-sm text-stone-600">
-              Sources:{' '}
-              {revision.sources.map((source, n) => (
-                <span key={source.url}>
-                  {n > 0 && ' · '}
-                  <a className="underline" href={source.url} target="_blank" rel="noopener noreferrer">
-                    {source.title || source.url}
-                  </a>
-                </span>
-              ))}
-            </p>
-          )}
-        </>
-      )}
+      <RevisionSteps title={title} revision={revision} references={references} />
       <Notes title={title} notes={notes} onChange={onChangeNote} />
       {revision && !busy && (
         <RewriteForm level={level} title={title} blocked={blocked} onRewrite={onRewrite} />
       )}
       {busy && <p className="mt-3 text-sm text-stone-600">Writing the {title} version…</p>}
     </div>
+  )
+}
+
+// One written Revision, read-only: its failing checks, its Steps with every Reference as words
+// (its own new ones marked) and its sources. The demo shows its levels with this too.
+export function RevisionSteps({
+  title,
+  revision,
+  references,
+}: {
+  title: string
+  revision: Revision | undefined
+  references: Record<string, Reference>
+}) {
+  if (!revision) return <p className="text-sm text-stone-600">Not written yet.</p>
+  return (
+    <>
+      {revision.checks.length > 0 && (
+        <ul className="mb-2 list-disc pl-5 text-sm text-red-800">
+          {revision.checks.map((check) => (
+            <li key={check}>{check}</li>
+          ))}
+        </ul>
+      )}
+      {revision.new_references.length > 0 && (
+        <p className="mb-2 text-sm text-stone-700">
+          <NewMark /> marks a time or size {title} added. Check each one.
+        </p>
+      )}
+      <Steps
+        method={revision.method}
+        references={{ ...references, ...revision.references }}
+        newReferences={revision.new_references}
+      />
+      {revision.sources.length > 0 && (
+        <p className="mt-3 text-sm text-stone-600">
+          Sources:{' '}
+          {revision.sources.map((source, n) => (
+            <span key={source.url}>
+              {n > 0 && ' · '}
+              <a className="underline" href={source.url} target="_blank" rel="noopener noreferrer">
+                {source.title || source.url}
+              </a>
+            </span>
+          ))}
+        </p>
+      )}
+    </>
   )
 }
 

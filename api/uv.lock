@@ -122,6 +122,15 @@ wheels = [
 ]
 
 [[package]]
+name = "cacheout"
+version = "0.17.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f0/51/128413a75730da7e7ea45c5d4062c9b53d622151fd228961a65ffa70b606/cacheout-0.17.0.tar.gz", hash = "sha256:38e6ead5828e718e8451029fe9b6c0c6f9ca351cf321c73f8e06b60e4af27ad1", size = 39020, upload-time = "2026-10-03T18:28:41.557Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/dc/8f/fd2133190b924467149fdf210220c98151c7af85211b8300a54e3f279c92/cacheout-0.17.0-py2.py3-none-any.whl", hash = "sha256:18e07127ae4e01fba6213a3310bb07cd7b800cac7d9c2cb7a4635e86f8e87ee0", size = 19742, upload-time = "2026-10-03T18:28:40.504Z" },
+]
+
+[[package]]
 name = "cffi"
 version = "2.1.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1112,6 +1121,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "anthropic" },
+    { name = "cacheout" },
     { name = "fastapi" },
     { name = "httpx2" },
     { name = "pillow" },
@@ -1132,6 +1142,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "anthropic", specifier = ">=2.17.0" },
+    { name = "cacheout", specifier = ">=0.17.0" },
     { name = "fastapi", specifier = ">=0.165.2" },
     { name = "httpx2", specifier = ">=2.18.0" },
     { name = "pillow", specifier = ">=13.0.0" },

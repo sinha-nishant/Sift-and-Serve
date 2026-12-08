@@ -1,8 +1,10 @@
+import type { Draft, Edit, Revision, RevisionLevel } from '../admin/drafts'
 import { BASE_PATH } from '../basePath'
 
 // The demo's API (api/src/recipes_api/demo.py, spec §6 Demo mode): its settings and the
-// visitor's runs today, starting a run, and a run as it goes. Nothing is saved: a run is kept
-// in the server's memory for an hour.
+// visitor's runs today, starting a run, a run as it goes, the visitor's edits to it and
+// "Rewrite with my edits". Nothing is saved: a run is kept in the server's memory for 30
+// minutes after the visitor last changed it.
 
 export type DemoConfig = {
   available: boolean
@@ -22,25 +24,12 @@ export type DemoStage = {
   estimate_seconds: number
 }
 
-export type DemoStep = { number: number; text: string; substeps: string[] }
-
-export type DemoRecipe = {
-  title: string
-  headnote: string
-  yield: string
-  category: string
-  equipment: string[]
-  groups: { name: string; lines: string[] }[]
-  method: DemoStep[]
-  issues: { must_fix: string[]; check: string[]; fyi: string[] }
-}
-
-export type DemoLevel = { method: DemoStep[]; sources: { url: string; title: string }[] }
-
-export type DemoRun = {
+// A run: its stages, and once Processing is done the recipe in the Admin area's draft shape
+// (the same Review view, lists and Revisions), so the demo shows the Author's own editor.
+export type DemoRun = Pick<Draft, 'working_copy' | 'lists'> & {
   stages: Record<StageName, DemoStage>
-  recipe: DemoRecipe | null
-  levels: Partial<Record<'beginner' | 'expert', DemoLevel>>
+  recipe: Draft['recipe'] | null
+  revisions: Partial<Record<RevisionLevel, Revision>> | null
 }
 
 const API = `${BASE_PATH}/api/demo`
@@ -90,6 +79,28 @@ export async function fetchDemoRun(id: string, signal?: AbortSignal): Promise<De
   const response = await fetch(`${API}/runs/${encodeURIComponent(id)}`, { signal })
   if (!response.ok) throw await failure(response, 'The demo run couldn’t be loaded.')
   return (await response.json()) as DemoRun
+}
+
+// One Review edit to the run's recipe: the run as it is now, or the Author's refusal in words.
+export async function editDemoRun(id: string, edit: Edit): Promise<DemoRun> {
+  const response = await fetch(`${API}/runs/${encodeURIComponent(id)}/edits`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(edit),
+  })
+  if (!response.ok) throw await failure(response, 'That edit couldn’t be saved. Try again.')
+  return (await response.json()) as DemoRun
+}
+
+// "Rewrite with my edits": Beginner and Expert again, from the edited recipe. Counts as a run.
+export async function rewriteDemoRun(id: string, captchaToken: string): Promise<DemoRun & { used: number }> {
+  const response = await fetch(`${API}/runs/${encodeURIComponent(id)}/rewrite`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ captchaToken }),
+  })
+  if (!response.ok) throw await failure(response, 'The rewrite couldn’t start. Try again.')
+  return (await response.json()) as DemoRun & { used: number }
 }
 
 export const STAGES: StageName[] = ['processing', 'beginner', 'expert']

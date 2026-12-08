@@ -58,7 +58,8 @@ from recipes_api.share import (
 )
 from recipes_api.site import mount_site, site_dist_from_env
 from recipes_api.weight_lookups import OpenRouterSearch
-from recipes_api.working_copy import category_names
+from recipes_api.recipe_model import Lists
+from recipes_api.working_copy import lists
 
 # The repo root, from api/src/recipes_api/main.py.
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
@@ -127,9 +128,10 @@ def published_recipe(
     return JSONResponse(page, headers={"Cache-Control": NO_STORE})
 
 
-def _category_names(database: Database) -> list[str]:
+def _lists(database: Database) -> Lists:
+    """The Category and Equipment lists, for the demo: a read, nothing written."""
     with database.connection() as conn:
-        return category_names(conn)
+        return lists(conn)
 
 
 def is_admin_page(path: str) -> bool:
@@ -184,7 +186,7 @@ def create_app(
     if renderer is None:
         renderer = renderer_from_env(os.environ)
     if demo is None:
-        demo = Demo.from_env(os.environ, lambda: _category_names(database))
+        demo = Demo.from_env(os.environ, lambda: _lists(database))
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:

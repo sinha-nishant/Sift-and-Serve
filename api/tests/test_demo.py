@@ -1,33 +1,61 @@
-"""Demo mode (spec §6): runs in memory, Turnstile on each, 5 per IP a day. No database."""
+"""Demo mode (spec §6): runs in memory, Turnstile on each, 5 per IP a day, and the Author's
+editor on the processed recipe. No database writes: the one read is the lists."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 import httpx2
+import psycopg
 import pytest
+from fakes import Answer, Clock, FakeAI, FakeResearch, brownie_revision, parsed, source
 from fastapi.testclient import TestClient
+from test_edits import LISTS
+from test_rate_limit import ReachableDatabase
 
 from recipes_api.ai import AIBudgetReached
+from recipes_api.db import Database
 from recipes_api.demo import (
     BUSY,
     CAPTCHA_FAILED,
     DAY_SECONDS,
+    EDITS_PER_MINUTE,
+    FIX_MUST_FIX,
+    IDLE_SECONDS,
+    MAX_AGE_SECONDS,
+    MAX_EDIT_CHARACTERS,
     MAX_RUNS_HELD,
+    NO_LISTS,
+    NO_SLUG,
+    NOT_PROCESSED,
     OUT_OF_CREDITS,
     PER_DAY,
-    RUN_TTL_SECONDS,
+    RUN_OVER,
     SITEVERIFY_URL,
+    STILL_WRITING,
     Demo,
     DemoRefused,
     TurnstileVerifier,
 )
+from recipes_api.edits import ReviewError
 from recipes_api.main import create_app
+from recipes_api.recipe_model import Lists
 from recipes_api.revisions import ResearchFailed
-from test_rate_limit import ReachableDatabase
-from fakes import Answer, Clock, FakeAI, FakeResearch, brownie_revision, parsed, source
+from recipes_api.working_copy import lists as read_lists
 
 SIZE = {"id": "n1", "kind": "size", "min": 1, "max": 2, "unit": "inch"}
+MINUTE = 60
+# What the brownie needs before a rewrite: its Must fix items filled in.
+FIXES: list[dict[str, Any]] = [
+    {
+        "op": "basics",
+        "yield": {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"},
+        "active_minutes": 20,
+        "total_minutes": 60,
+    },
+    {"op": "resize_equipment", "id": "e1", "size": "8x8"},
+]
 
 
 class FakeVerifier:
@@ -66,28 +94,33 @@ def make_demo(
     verifier: FakeVerifier | None = None,
     clock: Clock | None = None,
     submit_run: Callable[[Callable[[], None]], object] = inline,
-    categories: Callable[[], list[str]] = lambda: ["Bars"],
+    submit_level: Callable[[Callable[[], None]], object] = inline,
+    lists: Callable[[], Lists] = lambda: LISTS,
     site_key: str | None = "site-key",
 ) -> Demo:
     clock = clock or Clock()
     return Demo(
         FakeAI(processing if processing is not None else [Answer.of(parsed("brownie"))], clock),
         {
-            "beginner": FakeAI(beginner if beginner is not None else [beginner_answer()], clock),
-            "expert": FakeAI(expert if expert is not None else [expert_answer()], clock),
+            "beginner": FakeAI(beginner if beginner is not None else [beginner_answer()] * 3, clock),
+            "expert": FakeAI(expert if expert is not None else [expert_answer()] * 3, clock),
         },
         research if research is not None else FakeResearch(),
         verifier if verifier is not None else FakeVerifier(),
         site_key,
-        categories,
+        lists,
         submit_run=submit_run,
-        submit_level=inline,
+        submit_level=submit_level,
         clock=clock,
     )
 
 
+def started(demo: Demo, client: str = "1.2.3.4") -> str:
+    return demo.start(source("brownie"), "token", client, client)
+
+
 def run(demo: Demo, client: str = "1.2.3.4") -> dict[str, Any]:
-    view = demo.view(demo.start(source("brownie"), "token", client, client))
+    view = demo.view(started(demo, client))
     assert view is not None
     return view
 
@@ -103,22 +136,31 @@ def test_a_run_processes_then_writes_both_levels() -> None:
         "beginner": "done",
         "expert": "done",
     }
-    recipe = view["recipe"]
-    assert recipe["title"] == parsed("brownie")["title"]
-    assert recipe["groups"] and recipe["groups"][0]["lines"]
-    assert all("{r" not in step["text"] for step in recipe["method"])
-    assert set(recipe["issues"]) == {"must_fix", "check", "fyi"}
-    # The two times are the Author's to fill in: not the visitor's problem.
-    assert not any("time" in text.lower() for texts in recipe["issues"].values() for text in texts)
-    assert set(view["levels"]) == {"beginner", "expert"}
-    assert all("{" not in s["text"] for level in view["levels"].values() for s in level["method"])
+    # The Admin area's draft shape: the same Review view, lists and Revisions.
+    assert view["recipe"] == {
+        "id": 0,
+        "title": parsed("brownie")["title"],
+        "slug": "",
+        "state": "draft",
+        "slug_editable": False,
+    }
+    copy = view["working_copy"]
+    assert copy["title"] == parsed("brownie")["title"]
+    assert copy["groups"] and copy["groups"][0]["lines"]
+    must_fix = [x["text"] for x in copy["issues"]["must_fix"]]
+    assert "Missing yield" in must_fix and "Missing total time" in must_fix
+    assert view["lists"] == LISTS
+    assert set(view["revisions"]) == {"beginner", "expert"}
+    assert not view["revisions"]["expert"]["stale"]
 
 
-def test_beginner_new_references_read_as_words() -> None:
+def test_beginner_new_references_are_numbered_after_the_recipe_s() -> None:
     view = run(make_demo())
 
-    first = view["levels"]["beginner"]["method"][0]["text"]
-    assert first == "Line the square pan with parchment paper, leaving about 1–2″ hanging over the sides."
+    beginner = view["revisions"]["beginner"]
+    assert beginner["method"][0]["text"] == "Line the {r4} with {r5}, leaving about {r27} hanging over the sides."
+    assert beginner["new_references"] == ["r27"]
+    assert "r27" in beginner["references"]
 
 
 def test_beginner_researches_first_and_writes_without_notes_when_research_fails() -> None:
@@ -134,7 +176,7 @@ def test_a_failed_processing_skips_the_levels_and_says_why() -> None:
 
     assert view["stages"]["processing"] == {**view["stages"]["processing"], "state": "failed", "error": OUT_OF_CREDITS}
     assert view["stages"]["beginner"]["state"] == "skipped"
-    assert view["recipe"] is None
+    assert view["working_copy"] is None
 
 
 def test_a_failed_level_leaves_the_other() -> None:
@@ -145,11 +187,13 @@ def test_a_failed_level_leaves_the_other() -> None:
     assert view["stages"]["beginner"]["state"] == "done"
 
 
-def test_no_category_names_still_processes() -> None:
-    def broken() -> list[str]:
+def test_no_lists_still_processes() -> None:
+    def broken() -> Lists:
         raise OSError("no database")
 
-    assert run(make_demo(categories=broken))["stages"]["processing"]["state"] == "done"
+    view = run(make_demo(lists=broken))
+    assert view["stages"]["processing"]["state"] == "done"
+    assert view["lists"] == NO_LISTS
 
 
 def test_a_waiting_run_shows_every_stage_waiting() -> None:
@@ -160,34 +204,242 @@ def test_a_waiting_run_shows_every_stage_waiting() -> None:
 
     assert view is not None
     assert {s["state"] for s in view["stages"].values()} == {"waiting"}
+    assert view["working_copy"] is None
     assert len(tasks) == 1
+
+
+# ---------- the visitor's edits ----------
+
+
+def test_an_edit_is_made_by_the_author_s_rules_and_answers_the_run() -> None:
+    demo = make_demo()
+    run_id = started(demo)
+
+    view = demo.edit(run_id, {"op": "step", "number": 1, "text": "Line the {r4}."}, "a")
+
+    assert view["working_copy"]["method"][0]["text"] == "Line the {r4}."
+    assert demo.view(run_id) == view
+    # The levels were written from the step as it was.
+    assert view["revisions"]["expert"]["stale"]
+
+
+def test_a_refused_edit_says_why_in_the_author_s_words_and_changes_nothing() -> None:
+    demo = make_demo()
+    run_id = started(demo)
+    before = demo.view(run_id)
+
+    with pytest.raises(ReviewError) as refused:
+        demo.edit(run_id, {"op": "basics", "title": "  "}, "a")
+
+    assert (refused.value.status, refused.value.detail) == (422, "The title can't be empty.")
+    assert demo.view(run_id) == before
+
+
+def test_a_demo_recipe_has_no_slug() -> None:
+    demo = make_demo()
+    run_id = started(demo)
+
+    with pytest.raises(ReviewError) as refused:
+        demo.edit(run_id, {"op": "basics", "slug": "my-brownies"}, "a")
+    assert (refused.value.status, refused.value.detail) == (409, NO_SLUG)
+    # The page sends the empty slug it was given with every basics edit.
+    assert demo.edit(run_id, {"op": "basics", "slug": "", "title": "Mine"}, "a")["recipe"]["title"] == "Mine"
+
+
+def test_nothing_to_edit_before_processing_and_no_run_after_it_ends() -> None:
+    demo = make_demo(submit_run=held([]))
+    run_id = started(demo)
+
+    with pytest.raises(ReviewError) as refused:
+        demo.edit(run_id, {"op": "basics", "title": "Mine"}, "a")
+    assert (refused.value.status, refused.value.detail) == (409, NOT_PROCESSED)
+    with pytest.raises(DemoRefused) as over:
+        demo.edit("nope", {"op": "basics", "title": "Mine"}, "a")
+    assert (over.value.status, over.value.message) == (404, RUN_OVER)
+
+
+def test_edits_are_limited_per_address_and_in_size() -> None:
+    demo = make_demo()
+    run_id = started(demo)
+    for n in range(EDITS_PER_MINUTE):
+        demo.edit(run_id, {"op": "basics", "title": f"Title {n}"}, "a")
+
+    with pytest.raises(DemoRefused) as refused:
+        demo.edit(run_id, {"op": "basics", "title": "One more"}, "a")
+    assert refused.value.status == 429
+    with pytest.raises(DemoRefused) as too_long:
+        demo.edit(run_id, {"op": "basics", "headnote": "x" * MAX_EDIT_CHARACTERS}, "b")
+    assert too_long.value.status == 413
+
+
+# ---------- "Rewrite with my edits" ----------
+
+
+def fixed(demo: Demo) -> str:
+    run_id = started(demo)
+    for edit in FIXES:
+        demo.edit(run_id, edit, "a")
+    return run_id
+
+
+def test_a_rewrite_writes_both_levels_from_the_edited_recipe_and_counts_a_run() -> None:
+    verifier = FakeVerifier()
+    demo = make_demo(verifier=verifier)
+    run_id = fixed(demo)
+    demo.edit(run_id, {"op": "step", "number": 1, "text": "Line the {r4} with {r5}, then grease it."}, "a")
+
+    view = demo.rewrite(run_id, "token-2", "1.2.3.4", "1.2.3.4")
+
+    assert verifier.calls[-1] == ("token-2", "1.2.3.4")
+    assert demo.config("1.2.3.4")["used"] == 2
+    assert {view["stages"][level]["state"] for level in ("beginner", "expert")} == {"done"}
+    assert not view["revisions"]["expert"]["stale"]
+    assert not view["revisions"]["beginner"]["stale"]
+
+
+def test_a_rewrite_waits_for_every_must_fix_and_counts_nothing_till_then() -> None:
+    verifier = FakeVerifier()
+    demo = make_demo(verifier=verifier)
+    run_id = started(demo)
+
+    with pytest.raises(DemoRefused) as refused:
+        demo.rewrite(run_id, "token", "1.2.3.4", None)
+
+    assert (refused.value.status, refused.value.message) == (409, FIX_MUST_FIX)
+    assert demo.config("1.2.3.4")["used"] == 1
+    assert len(verifier.calls) == 1
+
+
+def test_a_rewrite_waits_for_the_levels_being_written() -> None:
+    tasks: list[Callable[[], None]] = []
+    demo = make_demo(submit_level=held(tasks))
+    run_id = fixed(demo)
+
+    with pytest.raises(DemoRefused) as refused:
+        demo.rewrite(run_id, "token", "1.2.3.4", None)
+    assert (refused.value.status, refused.value.message) == (409, STILL_WRITING)
+
+
+def test_a_rewrite_needs_a_run_left_today_and_a_passing_check() -> None:
+    verifier = FakeVerifier()
+    demo = make_demo(verifier=verifier)
+    run_id = fixed(demo)
+    verifier.passes = False
+    with pytest.raises(DemoRefused) as failed:
+        demo.rewrite(run_id, "bad", "1.2.3.4", None)
+    assert failed.value.message == CAPTCHA_FAILED
+    verifier.passes = True
+    for n in range(PER_DAY - 1):
+        demo.start("recipe", "token", "1.2.3.4", None)
+
+    with pytest.raises(DemoRefused) as capped:
+        demo.rewrite(run_id, "token", "1.2.3.4", None)
+    assert capped.value.status == 429
+
+
+# ---------- nothing written ----------
+
+
+class ReadOnlyConnection:
+    """Answers the lists' two reads; anything but a select fails the test."""
+
+    def __init__(self) -> None:
+        self.statements: list[str] = []
+
+    def execute(self, sql: str, params: object = None) -> list[tuple[Any, ...]]:
+        self.statements.append(sql)
+        assert sql.lstrip().lower().startswith("select"), f"the demo wrote to the database: {sql}"
+        if "from categories" in sql:
+            return [(c["id"], c["name"]) for c in LISTS["categories"]]
+        return [(e["id"], e["name"], e["type"], e["sizes"]) for e in LISTS["equipment"]]
+
+
+class ReadOnlyDatabase(Database):
+    def __init__(self) -> None:
+        super().__init__(None)
+        self.conn = ReadOnlyConnection()
+
+    @contextmanager
+    def connection(self, timeout: float = 10.0) -> Iterator[psycopg.Connection[Any]]:
+        yield self.conn  # type: ignore[misc]
+
+
+def test_a_run_its_edits_and_a_rewrite_only_read_the_lists() -> None:
+    database = ReadOnlyDatabase()
+
+    def lists() -> Lists:
+        with database.connection() as conn:
+            return read_lists(conn)
+
+    demo = make_demo(lists=lists)
+    run_id = fixed(demo)
+    demo.rewrite(run_id, "token", "1.2.3.4", None)
+
+    assert demo.view(run_id) is not None
+    assert len(database.conn.statements) == 2
 
 
 # ---------- what a run is kept for ----------
 
 
-def test_a_run_is_forgotten_after_an_hour() -> None:
+def test_an_idle_run_is_kept_for_30_minutes() -> None:
     clock = Clock()
     demo = make_demo(clock=clock)
-    run_id = demo.start("recipe", "token", "a", "a")
+    run_id = started(demo)
 
-    clock.now += RUN_TTL_SECONDS + 1
-
+    clock.now = IDLE_SECONDS - MINUTE
+    assert demo.view(run_id) is not None
+    clock.now = IDLE_SECONDS
     assert demo.view(run_id) is None
+
+
+def test_an_edit_keeps_a_run_30_minutes_more_but_reading_it_doesn_t() -> None:
+    clock = Clock()
+    demo = make_demo(clock=clock)
+    run_id = started(demo)
+
+    clock.now = 25 * MINUTE
+    demo.edit(run_id, {"op": "basics", "title": "Mine"}, "a")
+    clock.now = 54 * MINUTE
+    assert demo.view(run_id) is not None
+    clock.now = 55 * MINUTE
+    assert demo.view(run_id) is None
+
+
+def test_a_busy_run_is_gone_after_2_hours() -> None:
+    clock = Clock()
+    demo = make_demo(clock=clock)
+    run_id = started(demo)
+    for minute in range(10, 120, 10):
+        clock.now = minute * MINUTE
+        demo.edit(run_id, {"op": "basics", "title": f"Title {minute}"}, "a")
+
+    clock.now = MAX_AGE_SECONDS - 1
+    assert demo.view(run_id) is not None
+    clock.now = MAX_AGE_SECONDS
+    assert demo.view(run_id) is None
+    with pytest.raises(DemoRefused) as over:
+        demo.edit(run_id, {"op": "basics", "title": "Late"}, "a")
+    assert over.value.message == RUN_OVER
 
 
 def test_an_unknown_run_is_none() -> None:
     assert make_demo().view("nope") is None
 
 
-def test_too_many_runs_held_is_busy() -> None:
-    demo = make_demo(submit_run=held([]))
+def test_too_many_runs_held_is_busy_until_they_expire() -> None:
+    clock = Clock()
+    demo = make_demo(submit_run=held([]), clock=clock)
     for n in range(MAX_RUNS_HELD):
         demo.start("recipe", "token", f"client-{n}", None)
 
     with pytest.raises(DemoRefused) as refused:
         demo.start("recipe", "token", "another", None)
     assert (refused.value.status, refused.value.message) == (503, BUSY)
+
+    clock.now = IDLE_SECONDS
+    demo.start("recipe", "token", "another", None)
+    assert demo.held() == 1
 
 
 # ---------- Turnstile and the daily cap ----------
@@ -246,7 +498,7 @@ def test_off_without_a_site_key() -> None:
 
 
 def test_off_without_the_keys() -> None:
-    demo = Demo.from_env({}, lambda: [])
+    demo = Demo.from_env({}, lambda: NO_LISTS)
     try:
         assert not demo.available
     finally:
@@ -255,7 +507,7 @@ def test_off_without_the_keys() -> None:
 
 def test_on_with_every_key() -> None:
     env = {"OPENROUTER_KEY": "k", "TURNSTILE_SITE_KEY": "s", "TURNSTILE_SECRET_KEY": "t"}
-    demo = Demo.from_env(env, lambda: [])
+    demo = Demo.from_env(env, lambda: NO_LISTS)
     try:
         assert demo.available
         assert demo.config("a")["siteKey"] == "s"
@@ -350,7 +602,8 @@ def test_routes_refuse_an_empty_or_too_long_paste(tmp_path: Path) -> None:
 
 
 def test_an_unknown_run_is_404(tmp_path: Path) -> None:
-    assert client_for(make_demo(), tmp_path).get("/recipes/api/demo/runs/nope").status_code == 404
+    gone = client_for(make_demo(), tmp_path).get("/recipes/api/demo/runs/nope")
+    assert (gone.status_code, gone.json()["detail"]) == (404, RUN_OVER)
 
 
 def test_the_demo_page_is_the_web_app(tmp_path: Path) -> None:
@@ -358,3 +611,32 @@ def test_the_demo_page_is_the_web_app(tmp_path: Path) -> None:
 
     assert page.status_code == 200
     assert "<title>Recipes</title>" in page.text
+
+
+def test_routes_edit_a_run_and_answer_refusals_in_the_author_s_words(tmp_path: Path) -> None:
+    client = client_for(make_demo(), tmp_path)
+    run_id = client.post("/recipes/api/demo/runs", json={"text": source("brownie"), "captchaToken": "t"}).json()["id"]
+
+    edited = client.post(f"/recipes/api/demo/runs/{run_id}/edits", json={"op": "basics", "title": "Mine"})
+    assert edited.status_code == 200
+    assert edited.json()["working_copy"]["title"] == "Mine"
+
+    refused = client.post(f"/recipes/api/demo/runs/{run_id}/edits", json={"op": "step", "number": 99, "text": "x"})
+    assert (refused.status_code, refused.json()["detail"]) == (422, "There is no step 99.")
+    over = client.post("/recipes/api/demo/runs/nope/edits", json={"op": "basics", "title": "Mine"})
+    assert (over.status_code, over.json()["detail"]) == (404, RUN_OVER)
+
+
+def test_routes_rewrite_a_run(tmp_path: Path) -> None:
+    client = client_for(make_demo(), tmp_path)
+    run_id = client.post("/recipes/api/demo/runs", json={"text": source("brownie"), "captchaToken": "t"}).json()["id"]
+
+    refused = client.post(f"/recipes/api/demo/runs/{run_id}/rewrite", json={"captchaToken": "t"})
+    assert (refused.status_code, refused.json()["detail"]) == (409, FIX_MUST_FIX)
+
+    for edit in FIXES:
+        assert client.post(f"/recipes/api/demo/runs/{run_id}/edits", json=edit).status_code == 200
+    rewritten = client.post(f"/recipes/api/demo/runs/{run_id}/rewrite", json={"captchaToken": "t"})
+    assert rewritten.status_code == 202
+    assert rewritten.json()["used"] == 2
+    assert rewritten.json()["stages"]["beginner"]["state"] == "done"

@@ -1,20 +1,24 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
 import type { TurnstileApi } from '../admin/Turnstile'
+import { processedDraft } from '../admin/testDraft'
 import type { DemoConfig, DemoRun, DemoStage } from './demo'
 
-// /recipes/demo: the demo's settings, a Turnstile token per run, the x of 5 count, and a run
-// shown as it goes. `fetch` and `window.turnstile` are fakes.
+// /recipes/demo: the demo's settings, a Turnstile token per run and per rewrite, the x of 5
+// count, a run shown as it goes, the Author's editor on it, and "Rewrite with my edits".
+// `fetch` and `window.turnstile` are fakes.
 
 type Options = Parameters<TurnstileApi['render']>[1]
 let widget: Options | undefined
+let widgets: Options[] = []
 const turnstile = {
   render: vi.fn((_container: HTMLElement, options: Options) => {
     widget = options
-    return 'widget-1'
+    widgets.push(options)
+    return `widget-${widgets.length}`
   }),
   reset: vi.fn(),
   remove: vi.fn(),
@@ -29,29 +33,43 @@ const stage = (state: DemoStage['state'], extra: Partial<DemoStage> = {}): DemoS
   ...extra,
 })
 
-const finished: DemoRun = {
-  stages: { processing: stage('done'), beginner: stage('done'), expert: stage('failed', { error: 'No credits.' }) },
-  recipe: {
-    title: 'Fudgy brownies',
-    headnote: '',
-    yield: '16 brownies',
-    category: 'Bars',
-    equipment: ['8 by 8 inch square pan'],
-    groups: [{ name: '', lines: ['200 g dark chocolate, chopped'] }],
-    method: [{ number: 1, text: 'Melt the 200 g dark chocolate.', substeps: [] }],
-    issues: { must_fix: ['Step 2 names an ingredient that isn’t listed.'], check: [], fyi: [] },
-  },
-  levels: {
-    beginner: {
-      method: [{ number: 1, text: 'Break the chocolate into small pieces.', substeps: ['Use a knife.'] }],
-      sources: [{ url: 'https://example.com/a', title: 'Melting chocolate' }],
+// A finished run: the Admin area's draft shape, Beginner written, Expert failed.
+function finishedRun(): DemoRun {
+  const draft = processedDraft()
+  return {
+    stages: { processing: stage('done'), beginner: stage('done'), expert: stage('failed', { error: 'No credits.' }) },
+    recipe: { ...draft.recipe, id: 0, slug: '', slug_editable: false },
+    working_copy: draft.working_copy,
+    lists: draft.lists,
+    revisions: {
+      beginner: {
+        method: [{ number: 1, text: 'Break the {r1} up, then bake for {r6}.', substeps: ['Use a fork.'] }],
+        new_references: ['r6'],
+        references: {
+          r6: { kind: 'duration', label: '2–3 minutes', target: '', fraction: 0, min: 2, max: 3, convection: 0 },
+        },
+        sources: [{ url: 'https://example.com/a', title: 'Melting chocolate' }],
+        checks: [],
+        stale: false,
+      },
     },
-  },
+  }
 }
+
+// The same run with no Must fix left, so it can be rewritten.
+function fixedRun(): DemoRun {
+  const run = finishedRun()
+  run.working_copy!.issues.must_fix = []
+  return run
+}
+
+const finished = finishedRun()
 
 let config: DemoConfig
 let runs: DemoRun[]
 let startAnswer: { status: number; body: unknown }
+let editAnswer: { status: number; body: unknown }
+let rewriteAnswer: { status: number; body: unknown }
 const fetchMock = vi.fn()
 
 function json(body: unknown, status = 200) {
@@ -61,13 +79,18 @@ function json(body: unknown, status = 200) {
 beforeEach(() => {
   vi.clearAllMocks()
   widget = undefined
+  widgets = []
   window.turnstile = turnstile
   config = { available: true, siteKey: 'site-key', used: 1, limit: 5 }
   runs = [finished]
   startAnswer = { status: 201, body: { id: 'run-1', used: 2, limit: 5 } }
+  editAnswer = { status: 200, body: finished }
+  rewriteAnswer = { status: 202, body: { ...fixedRun(), used: 3, limit: 5 } }
   fetchMock.mockImplementation((url: string, init?: RequestInit) => {
     if (url === '/recipes/api/demo') return json(config)
     if (url === '/recipes/api/demo/runs' && init?.method === 'POST') return json(startAnswer.body, startAnswer.status)
+    if (url === '/recipes/api/demo/runs/run-1/edits') return json(editAnswer.body, editAnswer.status)
+    if (url === '/recipes/api/demo/runs/run-1/rewrite') return json(rewriteAnswer.body, rewriteAnswer.status)
     if (url === '/recipes/api/demo/runs/run-1') return json(runs.length > 1 ? runs.shift() : runs[0])
     return json({ detail: 'Not Found' }, 404)
   })
@@ -89,6 +112,19 @@ async function paste(text = 'Brownies\n200 g chocolate\nMelt it.') {
   fireEvent.change(await screen.findByLabelText('Your recipe'), { target: { value: text } })
 }
 
+async function startRun() {
+  renderDemo()
+  await paste()
+  await waitFor(() => expect(widget).toBeDefined())
+  await act(() => widget!.callback('token-1'))
+  fireEvent.click(screen.getByRole('button', { name: 'Run the demo' }))
+  await screen.findByRole('region', { name: 'Your recipe in the editor' })
+}
+
+const region = (name: string) => within(screen.getByRole('region', { name }))
+const posted = (url: string) =>
+  fetchMock.mock.calls.filter(([u]) => u === url).map(([, init]) => JSON.parse((init as RequestInit).body as string))
+
 test('a run needs a pasted recipe and a token, sends both, and shows the result', async () => {
   renderDemo()
   expect(await screen.findByTestId('demo-used')).toHaveTextContent('Demo runs used today: 1 of 5')
@@ -103,7 +139,8 @@ test('a run needs a pasted recipe and a token, sends both, and shows the result'
   expect(run).toBeEnabled()
   fireEvent.click(run)
 
-  expect(await screen.findByText('Fudgy brownies')).toBeInTheDocument()
+  const editor = within(await screen.findByRole('region', { name: 'Your recipe in the editor' }))
+  expect(editor.getByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
   const [, init] = fetchMock.mock.calls.find(([url]) => url === '/recipes/api/demo/runs')!
   expect(JSON.parse(init.body as string)).toEqual({
     text: 'Brownies\n200 g chocolate\nMelt it.',
@@ -112,11 +149,105 @@ test('a run needs a pasted recipe and a token, sends both, and shows the result'
   expect(screen.getByTestId('demo-used')).toHaveTextContent('Demo runs used today: 2 of 5')
   // Each token is used once.
   expect(turnstile.reset).toHaveBeenCalledWith('widget-1')
-  expect(screen.getByText('Step 2 names an ingredient that isn’t listed.')).toBeInTheDocument()
-  expect(screen.getByText('200 g dark chocolate, chopped')).toBeInTheDocument()
-  expect(screen.getByText('Break the chocolate into small pieces.')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Melting chocolate' })).toHaveAttribute('href', 'https://example.com/a')
-  expect(screen.getAllByText('No credits.').length).toBeGreaterThan(0)
+  // The Author's editor: its Issues panel and sections, with no slug.
+  expect(editor.getByText('Missing yield')).toBeInTheDocument()
+  expect(editor.getByText('Tapioca flour')).toBeInTheDocument()
+  expect(editor.queryByText('Slug')).not.toBeInTheDocument()
+  // The levels, References as words, the new one marked.
+  const beginner = region('For a beginner')
+  expect(beginner.getAllByRole('listitem')[0]).toHaveTextContent(/Break the tapioca flour up, then bake for ✦2–3 minutes\./)
+  expect(beginner.getByRole('link', { name: 'Melting chocolate' })).toHaveAttribute('href', 'https://example.com/a')
+  expect(region('For an expert').getByText('No credits.')).toBeInTheDocument()
+})
+
+test('the page says plainly it is a demo, that nothing is kept, and that publishing needs an account', async () => {
+  renderDemo()
+
+  expect(await screen.findByRole('heading', { name: 'Demo: try the recipe editor' })).toBeInTheDocument()
+  expect(screen.getByRole('note')).toHaveTextContent(
+    'This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30 minutes.',
+  )
+  expect(screen.getByText('Publishing your own recipes needs an account. Sign-up is coming.')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /sign up/i })).not.toBeInTheDocument()
+})
+
+test('an edit goes to the demo run and the page shows the recipe it answers', async () => {
+  await startRun()
+  const edited = finishedRun()
+  edited.working_copy!.title = 'Cheese Bread'
+  edited.recipe!.title = 'Cheese Bread'
+  editAnswer = { status: 200, body: edited }
+
+  const basics = region('Basics')
+  fireEvent.click(basics.getByRole('button', { name: 'Edit basics' }))
+  fireEvent.change(basics.getByLabelText('Title'), { target: { value: 'Cheese Bread' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+
+  expect(await screen.findByRole('heading', { name: 'Cheese Bread' })).toBeInTheDocument()
+  const [edit] = posted('/recipes/api/demo/runs/run-1/edits')
+  expect(edit).toMatchObject({ op: 'basics', title: 'Cheese Bread' })
+  expect(edit).not.toHaveProperty('slug')
+})
+
+test('a refused edit shows the server’s words and keeps the form open', async () => {
+  await startRun()
+  editAnswer = { status: 422, body: { detail: 'The title can’t be empty.' } }
+
+  const basics = region('Basics')
+  fireEvent.click(basics.getByRole('button', { name: 'Edit basics' }))
+  fireEvent.change(basics.getByLabelText('Title'), { target: { value: ' ' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+
+  expect(await basics.findByRole('alert')).toHaveTextContent('The title can’t be empty.')
+  expect(basics.getByLabelText('Title')).toBeInTheDocument()
+})
+
+test('a rewrite waits for every Must fix', async () => {
+  await startRun()
+
+  const levels = region('Rewritten steps')
+  expect(levels.getByText('Fix the items marked “Must fix” first.')).toBeInTheDocument()
+  expect(levels.getByRole('button', { name: 'Rewrite with my edits' })).toBeDisabled()
+})
+
+test('a rewrite takes its own token, counts a run and checks the run again', async () => {
+  runs = [fixedRun()]
+  await startRun()
+  await waitFor(() => expect(widgets).toHaveLength(2))
+  const levels = region('Rewritten steps')
+  const button = levels.getByRole('button', { name: 'Rewrite with my edits' })
+  expect(button).toBeDisabled()
+  await act(() => widgets[1].callback('token-2'))
+  const writing = fixedRun()
+  writing.stages.beginner = stage('running')
+  writing.stages.expert = stage('waiting')
+  rewriteAnswer = { status: 202, body: { ...writing, used: 3, limit: 5 } }
+  runs = [fixedRun()]
+
+  fireEvent.click(button)
+
+  expect(await levels.findAllByText('Being written…')).toHaveLength(2)
+  expect(posted('/recipes/api/demo/runs/run-1/rewrite')).toEqual([{ captchaToken: 'token-2' }])
+  expect(screen.getByTestId('demo-used')).toHaveTextContent('Demo runs used today: 3 of 5')
+  expect(turnstile.reset).toHaveBeenCalledWith('widget-2')
+  await waitFor(() => expect(levels.queryAllByText('Being written…')).toHaveLength(0), { timeout: 4000 })
+  expect(region('For a beginner').getAllByRole('listitem')[0]).toHaveTextContent('Break the tapioca flour up')
+})
+
+test('a run that is over says so', async () => {
+  runs = []
+  fetchMock.mockImplementation((url: string, init?: RequestInit) => {
+    if (url === '/recipes/api/demo') return json(config)
+    if (url === '/recipes/api/demo/runs' && init?.method === 'POST') return json(startAnswer.body, startAnswer.status)
+    return json({ detail: 'This demo run is over. Demo runs are kept for 30 minutes.' }, 404)
+  })
+  renderDemo()
+  await paste()
+  await waitFor(() => expect(widget).toBeDefined())
+  await act(() => widget!.callback('token-1'))
+  fireEvent.click(screen.getByRole('button', { name: 'Run the demo' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Demo runs are kept for 30 minutes.')
 })
 
 test('a running run shows its progress and is checked again', async () => {
@@ -124,7 +255,9 @@ test('a running run shows its progress and is checked again', async () => {
     {
       stages: { processing: stage('running', { progress: 'Reading the ingredients.' }), beginner: stage('waiting'), expert: stage('waiting') },
       recipe: null,
-      levels: {},
+      working_copy: null,
+      lists: null,
+      revisions: null,
     },
     finished,
   ]
@@ -136,7 +269,9 @@ test('a running run shows its progress and is checked again', async () => {
 
   expect(await screen.findByText('Reading the ingredients.')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Running…' })).toBeDisabled()
-  expect(await screen.findByText('Fudgy brownies', {}, { timeout: 4000 })).toBeInTheDocument()
+  expect(
+    await screen.findByRole('region', { name: 'Your recipe in the editor' }, { timeout: 4000 }),
+  ).toBeInTheDocument()
 })
 
 test('past the cap the server’s message shows and the count is full', async () => {

@@ -1,27 +1,32 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
+import { RevisionSteps } from '../admin/CompareVersions'
+import type { Edit } from '../admin/drafts'
+import { ReviewView, type ReviewDraft } from '../admin/Review'
 import { Turnstile, type TurnstileHandle } from '../admin/Turnstile'
 import { buttonClass } from '../buttons'
 import {
   DemoError,
+  editDemoRun,
   fetchDemoConfig,
   fetchDemoRun,
+  rewriteDemoRun,
   runFinished,
   startDemoRun,
   usedText,
   type DemoConfig,
-  type DemoLevel,
-  type DemoRecipe,
   type DemoRun,
   type DemoStage,
-  type DemoStep,
   type StageName,
 } from './demo'
 
 // `/recipes/demo` (spec §6 Demo mode): anyone pastes a recipe and watches it processed, then
-// rewritten for a Beginner and an Expert. No sign-in and no photo; nothing is saved. Each run
-// needs Turnstile's check, and an address gets 5 runs a day: the page says how many are used.
-// While a run goes, the page checks it every 2 s (well under the Reader API's 60 a minute).
+// rewritten for a Beginner and an Expert, and edits the processed recipe in the Author's own
+// Review editor (`ReviewView`). "Rewrite with my edits" writes both levels again from the
+// edited recipe. No sign-in and no photo; nothing is saved, and the page says so. Each run, and
+// each rewrite, needs Turnstile's check, and an address gets 5 a day: the page says how many
+// are used. While a stage runs, the page checks the run every 2 s (well under the Reader API's
+// 60 a minute).
 
 const POLL_MS = 2000
 const MAX_CHARACTERS = 50_000
@@ -50,10 +55,15 @@ export function DemoPage() {
             Recipes
           </Link>
         </p>
-        <h1 className="mt-3 font-display text-4xl leading-none sm:text-5xl">Try the recipe processor</h1>
+        <h1 className="mt-3 font-display text-4xl leading-none sm:text-5xl">Demo: try the recipe editor</h1>
         <p className="mt-3 max-w-2xl text-crumb">
-          Paste any recipe. It’s read into a structured recipe, checked for problems, then its steps are
-          rewritten twice: once for a beginner, once for an expert. Nothing you paste is saved.
+          Paste any recipe. It’s read into a structured recipe and checked for problems, and its steps
+          are rewritten twice: once for a beginner, once for an expert. Then edit it the way an author
+          does: its ingredients, its steps and the links between them.
+        </p>
+        <p role="note" className="mt-4 max-w-2xl rounded border-2 border-cocoa/40 bg-white/60 p-3 font-semibold">
+          This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30
+          minutes.
         </p>
       </header>
       <main className="mx-auto max-w-4xl px-5 pb-24">
@@ -69,6 +79,9 @@ export function DemoPage() {
         {config.kind === 'loaded' && config.config.available && config.config.siteKey && (
           <Demo config={config.config} siteKey={config.config.siteKey} />
         )}
+        <p className="mt-12 border-t border-cocoa/20 pt-6 text-crumb">
+          Publishing your own recipes needs an account. Sign-up is coming.
+        </p>
       </main>
     </div>
   )
@@ -82,6 +95,10 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
   const [error, setError] = useState('')
   const [runId, setRunId] = useState<string>()
   const [run, setRun] = useState<DemoRun>()
+  // Bumped by a rewrite, so the page checks the run again while the levels are written.
+  const [checks, setChecks] = useState(0)
+  // Counts saved edits: a check that went out before one answers with the recipe as it was.
+  const edits = useRef(0)
   const turnstile = useRef<TurnstileHandle>(null)
   const results = useRef<HTMLDivElement>(null)
 
@@ -93,8 +110,13 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined
     const check = () => {
+      const seen = edits.current
       fetchDemoRun(runId, controller.signal)
         .then((next) => {
+          if (edits.current !== seen) {
+            timer = setTimeout(check, 0)
+            return
+          }
           setRun(next)
           if (!runFinished(next)) timer = setTimeout(check, POLL_MS)
         })
@@ -110,7 +132,26 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [runId])
+  }, [runId, checks])
+
+  const save = useCallback(
+    async (edit: Edit): Promise<ReviewDraft> => {
+      if (runId === undefined) throw new Error('There is no demo run to edit.')
+      const next = await editDemoRun(runId, edit)
+      edits.current += 1
+      setRun(next)
+      if (!next.recipe) throw new Error('There is nothing to edit yet.')
+      return { recipe: next.recipe, working_copy: next.working_copy, lists: next.lists }
+    },
+    [runId],
+  )
+
+  function rewritten(next: DemoRun & { used: number }) {
+    edits.current += 1
+    setUsed(next.used)
+    setRun(next)
+    setChecks((n) => n + 1)
+  }
 
   async function start() {
     if (!token) return
@@ -169,7 +210,19 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
         )}
       </form>
       <div ref={results} className="scroll-mt-6">
-        {runId !== undefined && <RunView run={run} />}
+        {runId !== undefined && (
+          <RunView
+            run={run}
+            runId={runId}
+            siteKey={siteKey}
+            spent={spent}
+            save={save}
+            onRewritten={rewritten}
+            onRefused={(e) => {
+              if (e instanceof DemoError && e.used !== undefined) setUsed(e.used)
+            }}
+          />
+        )}
       </div>
     </>
   )
@@ -189,8 +242,25 @@ const STATE_TEXT: Record<DemoStage['state'], string> = {
   skipped: 'Not run',
 }
 
-function RunView({ run }: { run: DemoRun | undefined }) {
+function RunView({
+  run,
+  runId,
+  siteKey,
+  spent,
+  save,
+  onRewritten,
+  onRefused,
+}: {
+  run: DemoRun | undefined
+  runId: string
+  siteKey: string
+  spent: boolean
+  save: (edit: Edit) => Promise<ReviewDraft>
+  onRewritten: (next: DemoRun & { used: number }) => void
+  onRefused: (error: unknown) => void
+}) {
   if (run === undefined) return <p className="mt-10 text-crumb">Starting…</p>
+  const { recipe, working_copy: copy, lists } = run
   return (
     <div className="mt-10 space-y-10">
       <section aria-label="Progress" className="space-y-3">
@@ -198,17 +268,137 @@ function RunView({ run }: { run: DemoRun | undefined }) {
           <StageRow key={name} title={STAGE_TITLES[name]} stage={run.stages[name]} />
         ))}
       </section>
-      {run.recipe && <RecipeView recipe={run.recipe} />}
-      {(run.levels.beginner || run.levels.expert) && (
-        <section aria-label="Rewritten steps">
-          <h2 className="font-display text-3xl">The steps, rewritten</h2>
-          <div className="mt-4 grid gap-8 md:grid-cols-2">
-            <LevelView title="For a beginner" level={run.levels.beginner} stage={run.stages.beginner} />
-            <LevelView title="For an expert" level={run.levels.expert} stage={run.stages.expert} />
-          </div>
+      {recipe && copy && lists && (
+        <section aria-label="Your recipe in the editor" className="space-y-4">
+          <h2 className="font-display text-3xl">Your recipe, in the editor</h2>
+          <p className="max-w-2xl text-crumb">
+            Change anything: an ingredient’s amount, a step’s words, or what a highlighted link points
+            to. Each change is checked the way an author’s is.
+          </p>
+          <ReviewView draft={{ recipe, working_copy: copy, lists }} save={save} stale={false} onReload={() => {}} />
         </section>
       )}
+      {copy && (
+        <Levels
+          run={run}
+          runId={runId}
+          siteKey={siteKey}
+          spent={spent}
+          onRewritten={onRewritten}
+          onRefused={onRefused}
+        />
+      )}
     </div>
+  )
+}
+
+// The Beginner and Expert versions, and "Rewrite with my edits", which writes both again from
+// the edited recipe: its own Turnstile check, one of the day's runs, and only once no Must fix
+// remains (the Author's rule).
+function Levels({
+  run,
+  runId,
+  siteKey,
+  spent,
+  onRewritten,
+  onRefused,
+}: {
+  run: DemoRun
+  runId: string
+  siteKey: string
+  spent: boolean
+  onRewritten: (next: DemoRun & { used: number }) => void
+  onRefused: (error: unknown) => void
+}) {
+  const [token, setToken] = useState<string>()
+  const [rewriting, setRewriting] = useState(false)
+  const [error, setError] = useState('')
+  const turnstile = useRef<TurnstileHandle>(null)
+  const copy = run.working_copy!
+  const revisions = run.revisions ?? {}
+  const busy = !runFinished(run)
+  const blocked = copy.issues.must_fix.length > 0
+  const stale = Object.values(revisions).some((revision) => revision?.stale)
+
+  async function rewrite() {
+    if (!token) return
+    setRewriting(true)
+    setError('')
+    try {
+      onRewritten(await rewriteDemoRun(runId, token))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+      onRefused(e)
+    } finally {
+      setRewriting(false)
+      turnstile.current?.reset()
+    }
+  }
+
+  return (
+    <section id="section-revisions" aria-label="Rewritten steps" className="scroll-mt-6 space-y-4">
+      <h2 className="font-display text-3xl">The steps, rewritten</h2>
+      {stale && <p>You changed the steps after these versions were written.</p>}
+      <div className="grid gap-8 md:grid-cols-2">
+        <Level title="For a beginner" name="Beginner" stage={run.stages.beginner} run={run} level="beginner" />
+        <Level title="For an expert" name="Expert" stage={run.stages.expert} run={run} level="expert" />
+      </div>
+      {!busy && (
+        <div className="space-y-3 rounded border border-cocoa/20 p-4">
+          <p>
+            Edited the recipe? Have both versions written again from it. A rewrite counts as one of
+            today’s demo runs.
+          </p>
+          {blocked ? (
+            <p className="text-sm">Fix the items marked “Must fix” first.</p>
+          ) : (
+            !spent && <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />
+          )}
+          <button
+            type="button"
+            className={buttonClass}
+            disabled={blocked || spent || !token || rewriting}
+            onClick={() => void rewrite()}
+          >
+            {rewriting ? 'Starting…' : 'Rewrite with my edits'}
+          </button>
+          {error && (
+            <p role="alert" className="text-sm text-red-800">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function Level({
+  title,
+  name,
+  stage,
+  run,
+  level,
+}: {
+  title: string
+  name: string
+  stage: DemoStage
+  run: DemoRun
+  level: 'beginner' | 'expert'
+}) {
+  const revision = run.revisions?.[level]
+  const writing = stage.state === 'waiting' || stage.state === 'running'
+  return (
+    <section aria-label={title}>
+      <h3 className="mb-2 font-semibold">{title}</h3>
+      {writing ? (
+        <p className="text-sm text-crumb">Being written…</p>
+      ) : stage.state === 'failed' ? (
+        <p className="text-sm text-red-800">{stage.error}</p>
+      ) : (
+        <RevisionSteps title={name} revision={revision} references={run.working_copy?.references ?? {}} />
+      )}
+    </section>
   )
 }
 
@@ -231,114 +421,5 @@ function StageRow({ title, stage }: { title: string; stage: DemoStage }) {
         </p>
       )}
     </div>
-  )
-}
-
-const ISSUE_TIERS = [
-  ['must_fix', 'Must fix'],
-  ['check', 'Check'],
-  ['fyi', 'FYI'],
-] as const
-
-function RecipeView({ recipe }: { recipe: DemoRecipe }) {
-  const issues = ISSUE_TIERS.filter(([tier]) => recipe.issues[tier].length > 0)
-  return (
-    <article aria-label="Processed recipe">
-      <h2 className="font-display text-3xl">{recipe.title}</h2>
-      <p className="mt-1 text-sm text-crumb">
-        {[recipe.category, recipe.yield].filter(Boolean).join(', ')}
-      </p>
-      {recipe.headnote && <p className="mt-3 max-w-2xl">{recipe.headnote}</p>}
-      {issues.length > 0 && (
-        <section aria-label="Issues" className="mt-6 rounded border border-cocoa/20 p-4">
-          <h3 className="font-semibold">What the checks found</h3>
-          {issues.map(([tier, label]) => (
-            <div key={tier} className="mt-3">
-              <h4 className="text-sm font-semibold">{label}</h4>
-              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
-                {recipe.issues[tier].map((text, i) => (
-                  <li key={i}>{text}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-      )}
-      {recipe.equipment.length > 0 && (
-        <section className="mt-6">
-          <h3 className="font-semibold">Equipment</h3>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            {recipe.equipment.map((item, i) => (
-              <li key={i}>{item}</li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <section className="mt-6">
-        <h3 className="font-semibold">Ingredients</h3>
-        {recipe.groups.map((group, i) => (
-          <div key={i} className="mt-2">
-            {group.name && <h4 className="text-sm font-semibold">{group.name}</h4>}
-            <ul className="mt-1 list-disc space-y-1 pl-5">
-              {group.lines.map((line, j) => (
-                <li key={j}>{line}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
-      <section className="mt-6">
-        <h3 className="font-semibold">Method, as read</h3>
-        <Steps steps={recipe.method} />
-      </section>
-    </article>
-  )
-}
-
-function LevelView({ title, level, stage }: { title: string; level: DemoLevel | undefined; stage: DemoStage }) {
-  return (
-    <section aria-label={title}>
-      <h3 className="font-semibold">{title}</h3>
-      {level ? (
-        <>
-          <Steps steps={level.method} />
-          {level.sources.length > 0 && (
-            <div className="mt-4 text-sm">
-              <h4 className="font-semibold">Sources</h4>
-              <ul className="mt-1 list-disc space-y-1 pl-5">
-                {level.sources.map((s) => (
-                  <li key={s.url}>
-                    <a className="underline" href={s.url} target="_blank" rel="noopener noreferrer nofollow">
-                      {s.title || s.url}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
-      ) : (
-        <p className="mt-2 text-sm text-crumb">{stage.state === 'failed' ? stage.error : 'Not written yet.'}</p>
-      )}
-    </section>
-  )
-}
-
-function Steps({ steps }: { steps: DemoStep[] }) {
-  return (
-    <ol className="mt-2 list-decimal space-y-3 pl-5">
-      {steps.map((step) => (
-        <li key={step.number}>
-          {step.text}
-          {step.substeps.length > 0 && (
-            <ul className="mt-1 list-disc space-y-1 pl-5">
-              {step.substeps.map((sub, i) => (
-                <li key={i}>{sub}</li>
-              ))}
-            </ul>
-          )}
-        </li>
-      ))}
-    </ol>
   )
 }

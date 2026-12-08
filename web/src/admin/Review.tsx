@@ -29,7 +29,10 @@ import { ErrorText, inputClass } from './ui'
 // save is one small edit; FastAPI applies it, reruns the parse checks and answers with the
 // saved draft. The Author never types Beginner or Expert text.
 
-export type Save = (edit: Edit) => Promise<Draft>
+// What Review needs of a draft: the Admin area passes its whole draft, the demo its run's.
+export type ReviewDraft = Pick<Draft, 'recipe' | 'working_copy' | 'lists'>
+
+export type Save = (edit: Edit) => Promise<ReviewDraft>
 
 const PAN_TYPES = ['shaped_pan', 'counted', 'pot']
 
@@ -43,7 +46,7 @@ function useSaving(save: Save) {
   const [suggestion, setSuggestion] = useState<string>()
   const [busy, setBusy] = useState(false)
   // The saved draft, or undefined if the save was refused.
-  async function run(edit: Edit): Promise<Draft | undefined> {
+  async function run(edit: Edit): Promise<ReviewDraft | undefined> {
     setBusy(true)
     setError('')
     setSuggestion(undefined)
@@ -66,7 +69,7 @@ export function ReviewView({
   stale,
   onReload,
 }: {
-  draft: Draft
+  draft: ReviewDraft
   save: Save
   stale: boolean
   onReload: () => void
@@ -390,7 +393,7 @@ function pluralOf(word: string): string {
   return `${w}s`
 }
 
-type BasicsProps = { draft: Draft; copy: WorkingCopy; lists: Lists; save: Save }
+type BasicsProps = { draft: ReviewDraft; copy: WorkingCopy; lists: Lists; save: Save }
 
 function numberText(value: number | null): string {
   return value === null ? '' : String(value)
@@ -718,7 +721,7 @@ function EquipmentChip({
 }: {
   item: EquipmentItem
   sizes: string[]
-  run: (edit: Edit) => Promise<Draft | undefined>
+  run: (edit: Edit) => Promise<ReviewDraft | undefined>
   busy: boolean
 }) {
   const [size, setSize] = useState(item.size)
