@@ -13,7 +13,8 @@ import {
   type MilestoneList,
 } from './milestones'
 import { errorMessage } from './signIn'
-import { AdminFrame, buttonClass, ErrorText } from './ui'
+import { cardButtonClass } from '../buttons'
+import { AdminFrame, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
 
 // Milestones (spec §7): a Recipe's history, one saved copy per Publish that changed it. The
@@ -147,7 +148,7 @@ export function MilestonePage() {
               {recipe?.pending_changes && ` ${REPLACES_PENDING}`}
             </p>
             {restorable ? (
-              <button type="button" className={buttonClass} disabled={restoring || recipe === undefined} onClick={() => void restore()}>
+              <button type="button" className={cardButtonClass} disabled={restoring || recipe === undefined} onClick={() => void restore()}>
                 {restoring ? 'Restoring…' : 'Restore as pending changes'}
               </button>
             ) : (

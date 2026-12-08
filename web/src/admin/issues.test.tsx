@@ -80,6 +80,8 @@ async function openDraft() {
 
 const section = (name: string) => within(screen.getByRole('region', { name }))
 const NOTHING_BLOCKS = 'Nothing blocks Publish.'
+const REVIEW_CONVERSIONS =
+  'Review all ingredient conversions: each looked-up measurement is marked in the ingredients list'
 
 test('the panel lists Must fix, Check and FYI, and a Must fix disables Publish and says why', async () => {
   served.working_copy!.issues.fyi = [
@@ -98,6 +100,12 @@ test('the panel lists Must fix, Check and FYI, and a Must fix disables Publish a
 
   const publish = section('Publish')
   expect(publish.getByRole('button', { name: 'Publish' })).toBeDisabled()
+  // Inside a card, the black button is close to full width and centred.
+  expect(publish.getByRole('button', { name: 'Publish' }).className).toMatch(/\bw-11\/12\b.*\bmx-auto\b|\bmx-auto\b.*\bw-11\/12\b/)
+  // No button on the page is underlined: underlines are for links.
+  for (const button of screen.getAllByRole('button')) {
+    expect(button.className.split(/\s+/)).not.toContain('underline')
+  }
   expect(publish.getByText('Fix 1 Must fix item before publishing: Missing yield.')).toBeInTheDocument()
 })
 
@@ -111,7 +119,8 @@ test('with nothing to fix, nothing blocks Publish', async () => {
 test('each item takes the Author to the field or Step it concerns', async () => {
   served.working_copy!.issues.check.push(
     issue('Moved from the ingredient list to step 2: “sifted”', { field: 'step', number: 2 }),
-    issue('Looked up: Tapioca flour 2¼ cups (King Arthur weight chart)', { field: 'line', id: 'i1' }),
+    issue(REVIEW_CONVERSIONS, { field: 'ingredients' }),
+    issue('Tapioca flour is listed but no step uses it', { field: 'line', id: 'i1' }),
     issue('The Base pan (half sheet pan) has no size', { field: 'equipment', id: 'e1' }),
   )
   await openDraft()
@@ -127,7 +136,11 @@ test('each item takes the Author to the field or Step it concerns', async () => 
   fireEvent.click(panel.getByRole('button', { name: 'Moved from the ingredient list to step 2: “sifted”' }))
   expect(document.activeElement).toHaveAttribute('id', 'step-2')
 
-  fireEvent.click(panel.getByRole('button', { name: /^Looked up: Tapioca flour/ }))
+  // The one conversions item goes to the ingredients, where each looked-up value is marked.
+  fireEvent.click(panel.getByRole('button', { name: REVIEW_CONVERSIONS }))
+  expect(document.activeElement).toHaveAttribute('id', 'section-ingredients')
+
+  fireEvent.click(panel.getByRole('button', { name: 'Tapioca flour is listed but no step uses it' }))
   expect(document.activeElement).toHaveAttribute('id', 'line-i1')
 
   fireEvent.click(panel.getByRole('button', { name: 'The Base pan (half sheet pan) has no size' }))
@@ -154,6 +167,43 @@ test('"Remove from list" removes an ingredient no step uses, and "Edit steps" go
   await waitFor(() => expect(edits).toEqual([{ op: 'remove_line', id: 'i2' }]))
   expect(await section('Publish').findByText(NOTHING_BLOCKS)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Edit Milk' })).not.toBeInTheDocument()
+})
+
+test('"Accept" puts an unused ingredient into the step its suggestion names', async () => {
+  const text = 'Milk is listed but no step uses it. Suggestion for step 2: Whisk the milk in with the eggs'
+  served.working_copy!.issues.must_fix = [
+    issue(text, { field: 'line', id: 'i2' }, ['accept', 'edit_steps', 'remove_line']),
+  ]
+  answer = () => saved((d) => void (d.working_copy!.issues.must_fix = []))
+  await openDraft()
+  const panel = section('Issues')
+  // The suggestion is one line, and the item is a plain row, never underlined.
+  const item = panel.getByRole('button', { name: text })
+  expect(item.className).not.toMatch(/underline/)
+  expect(panel.getByRole('button', { name: 'Edit steps' })).toBeInTheDocument()
+  expect(panel.getByRole('button', { name: 'Remove from list' })).toBeInTheDocument()
+
+  fireEvent.click(panel.getByRole('button', { name: 'Accept' }))
+  await waitFor(() => expect(edits).toEqual([{ op: 'use_line', id: 'i2' }]))
+  expect(await section('Publish').findByText(NOTHING_BLOCKS)).toBeInTheDocument()
+})
+
+test('the conversions are reviewed as one Check item: Accept confirms them, Edit goes to the ingredients', async () => {
+  served.working_copy!.issues = {
+    must_fix: [],
+    check: [issue(REVIEW_CONVERSIONS, { field: 'ingredients' }, ['accept', 'edit_ingredients'])],
+    fyi: [],
+  }
+  answer = () => saved((d) => void (d.working_copy!.issues.check = []))
+  await openDraft()
+  const panel = section('Issues')
+
+  fireEvent.click(panel.getByRole('button', { name: 'Edit' }))
+  expect(document.activeElement).toHaveAttribute('id', 'section-ingredients')
+
+  fireEvent.click(panel.getByRole('button', { name: 'Accept' }))
+  await waitFor(() => expect(edits).toEqual([{ op: 'accept_conversions' }]))
+  expect(await panel.findByText('Nothing to fix or check.')).toBeInTheDocument()
 })
 
 test('a refused "Remove from list" says why', async () => {

@@ -3,7 +3,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { errorMessage, signInStep, verifyTotp } from './signIn'
 import { getSupabase } from './supabase'
-import { AdminFrame, buttonClass, CodeField, ErrorText, inputClass } from './ui'
+import { buttonClass } from '../buttons'
+import { AdminFrame, CodeField, ErrorText, inputClass } from './ui'
 
 type Step = 'loading' | 'expired' | 'verify' | 'new-password'
 

@@ -4,7 +4,8 @@ import { Link } from 'react-router'
 import { BASE_PATH } from '../basePath'
 import { pasteAgain, type Draft } from './drafts'
 import { errorMessage } from './signIn'
-import { buttonClass, ErrorText, linkButtonClass } from './ui'
+import { cardButtonClass, cardSecondaryButtonClass } from '../buttons'
+import { ErrorText } from './ui'
 
 // Pending changes (spec §7): a published Recipe's edits, kept apart from the live Recipe that
 // Readers keep seeing until "Publish changes". "Discard changes" drops them; "Paste" starts the
@@ -68,12 +69,12 @@ export function PendingChanges({
           ? 'once it is republished; these changes stay until then.'
           : 'until you choose "Publish changes".'}
       </p>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className={buttonClass} disabled={busy !== ''} onClick={() => void discard()}>
+      <div className="space-y-2">
+        <button type="button" className={cardButtonClass} disabled={busy !== ''} onClick={() => void discard()}>
           {busy === 'discard' ? 'Discarding…' : 'Discard changes'}
         </button>
         {!pasting && (
-          <button type="button" className={linkButtonClass} onClick={() => setPasting(true)}>
+          <button type="button" className={cardSecondaryButtonClass} onClick={() => setPasting(true)}>
             Paste new text
           </button>
         )}
@@ -91,11 +92,11 @@ export function PendingChanges({
               onChange={(event) => setText(event.target.value)}
             />
           </label>
-          <div className="flex gap-3">
-            <button type="submit" className={buttonClass} disabled={busy !== ''}>
+          <div className="space-y-2">
+            <button type="submit" className={cardButtonClass} disabled={busy !== ''}>
               {busy === 'paste' ? 'Sending…' : 'Process again'}
             </button>
-            <button type="button" className={linkButtonClass} onClick={() => setPasting(false)}>
+            <button type="button" className={cardSecondaryButtonClass} onClick={() => setPasting(false)}>
               Cancel
             </button>
           </div>

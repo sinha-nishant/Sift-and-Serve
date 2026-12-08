@@ -70,7 +70,7 @@ export function PhotoStep({
             type="file"
             accept={ACCEPT}
             disabled={uploading}
-            className="mt-1 block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-stone-900 file:px-3 file:py-2 file:text-white"
+            className="mt-1 block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-stone-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-stone-700"
             onChange={(event) => {
               const file = event.target.files?.[0]
               event.target.value = ''

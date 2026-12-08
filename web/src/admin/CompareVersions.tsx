@@ -8,7 +8,8 @@ import {
   type RevisionLevel,
   type RevisionNote,
 } from './drafts'
-import { buttonClass, ErrorText, inputClass, linkButtonClass } from './ui'
+import { cardButtonClass, cardSecondaryButtonClass, secondaryButtonClass } from '../buttons'
+import { ErrorText, inputClass } from './ui'
 
 type Method = Revision['method']
 
@@ -60,17 +61,17 @@ export function CompareVersions({
         </p>
       )}
       {!busy && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="space-y-2">
           <button
             type="button"
-            className={buttonClass}
+            className={cardButtonClass}
             disabled={writing || blocked}
             onClick={onWrite}
           >
             {writing ? 'Starting…' : label}
           </button>
           {blocked && (
-            <span className="text-sm text-stone-600">Fix the items marked “Must fix” first.</span>
+            <p className="text-center text-sm text-stone-600">Fix the items marked “Must fix” first.</p>
           )}
         </div>
       )}
@@ -251,10 +252,10 @@ function NoteItem({
               onChange={(e) => setText(e.target.value)}
             />
           </label>
-          <div className="flex gap-3">
+          <div className="space-y-2">
             <button
               type="button"
-              className={buttonClass}
+              className={cardButtonClass}
               disabled={saving || !text.trim()}
               onClick={() => void change(text)}
             >
@@ -262,7 +263,7 @@ function NoteItem({
             </button>
             <button
               type="button"
-              className={linkButtonClass}
+              className={cardSecondaryButtonClass}
               onClick={() => {
                 setText(note.text)
                 setEditing(false)
@@ -278,7 +279,7 @@ function NoteItem({
           <span className="flex shrink-0 gap-2">
             <button
               type="button"
-              className={linkButtonClass}
+              className={secondaryButtonClass}
               onClick={() => {
                 setText(note.text)
                 setEditing(true)
@@ -288,7 +289,7 @@ function NoteItem({
             </button>
             <button
               type="button"
-              className={linkButtonClass}
+              className={secondaryButtonClass}
               disabled={saving}
               onClick={() => void change(null)}
             >
@@ -350,7 +351,7 @@ function RewriteForm({
       </p>
       <button
         type="button"
-        className={buttonClass}
+        className={cardButtonClass}
         disabled={starting || blocked}
         onClick={() => void rewrite()}
       >

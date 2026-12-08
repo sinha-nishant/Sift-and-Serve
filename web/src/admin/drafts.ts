@@ -101,15 +101,17 @@ export type WorkingCopy = {
 // Where an Issues panel item can be fixed: a field ("yield", "total_time", "active_time",
 // "base_pan", "category", "basics"), an Equipment item or the Equipment section ("equipment", with or without `id`), an
 // Ingredient line ("line" with `id`), a Hobbyist Step ("step" with `number`) or the Steps
-// ("steps"). Later slices may name other sections ("revisions").
+// ("steps"), or the Ingredients section ("ingredients"). Later slices may name other sections
+// ("revisions").
 export type IssueTarget = { field: string; id?: string; number?: number }
 
-export type IssueAction = 'remove_line' | 'edit_steps' | 'add_to_list'
+export type IssueAction = 'accept' | 'remove_line' | 'edit_steps' | 'edit_ingredients' | 'add_to_list'
 
 export type Issue = {
   text: string
   target: IssueTarget
-  // One-click fixes besides the link; "add_to_list" adds `name` to the Equipment list.
+  // One-click fixes besides the link. "accept" applies the suggestion an unused line's item
+  // gives, or confirms the looked-up conversions; "add_to_list" adds `name` to the Equipment list.
   actions: IssueAction[]
   name: string
 }
