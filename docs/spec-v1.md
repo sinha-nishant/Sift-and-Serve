@@ -66,6 +66,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
 - **Category:** a list the Author grows and can rename; no deletes. A new Category is saved only when the Recipe that proposed it is published.
 - **Equipment:**
   - The predefined list: the Standard pans, plus muffin tin, cookie sheet, bundt, tube, springform, food scale, stand mixer, hand mixer, food processor (covers a spice grinder), food thermometer, sieve, cooling rack, parchment paper, rolling pin and pastry brush. A dough hook (part of the stand mixer) and knives stay plain words. The Author can add new items to the list.
+  - A pan is matched by its shape and size, never its material or the word for it: "9 by 7 glass pan", "9x7 glass baking dish" and "9 x 7 inch pan" are all the rectangular pan, size 9x7. The prompt says so, and code applies it to Processing's answer before the checks (`parse_cleanup.py`), writing sizes like the Standard sizes ("9x7", "9 inch").
   - Each item has a type: shaped pan, count-based or other.
   - A Recipe's items carry an optional size. A Recipe names one **Base pan** (a shaped pan, or a counted pan like a muffin tin, sized in cups) with a size; or, for a Recipe cooked on the stove (a halwa, a curd, a caramel), the **saucepan** or **pot** it cooks in, which needs no size; or is marked **No pan** (frosting, a no-bake mix).
   - A shaped pan the Author adds is its own one-size family for Scaling (§5).
@@ -164,7 +165,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Eggs:** a fractional count gets a hint ("1½ large eggs: whisk 2, use 75 g", about 50 g per egg). The hint is dropped when the Author's line already says what the rest is for.
 - **Pans:**
   - Families never cross:
-    - Rectangular: 8×8, 9×9, 9×13, 13×18 half sheet.
+    - Rectangular: 9×7, 8×8, 9×9, 9×13, 13×18 half sheet. A 9×7 Base pan scales from its area like the others, but Scaling never picks a 9×7 for another pan (half a 9×13 takes the 8×8, the commoner pan).
     - Round: 8", 9".
     - Loaf: 9×5.
   - A pan the Author added to the Equipment list is its own family of one size: 2× uses two of it with no warning, and ½× is unavailable ("No smaller pan of this kind") unless the Author overrides it.

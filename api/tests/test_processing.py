@@ -70,6 +70,25 @@ def test_one_call_when_every_check_passes() -> None:
     assert call.user.startswith("Existing Categories: Breads\n\nPasted recipe:\n\nPão de Queijo")
 
 
+def test_a_pan_named_by_its_material_is_matched_by_shape_and_size_with_no_retry() -> None:
+    answer = parsed("brownie")
+    answer["equipment"][0].update(name="glass baking dish", size="9 by 7 inch")
+    ai = FakeAI([Answer.of(answer)])
+
+    outcome = parse_recipe(ai, source("brownie"), [], batcher())
+
+    assert len(ai.calls) == 1
+    assert outcome.failed_checks == []
+    assert outcome.recipe["equipment"][0] == {"id": "e1", "name": "rectangular pan", "size": "9x7"}
+
+
+def test_grams_given_for_an_amount_under_a_tablespoon_are_dropped() -> None:
+    ai = FakeAI([Answer.of(parsed("nankhatai"))])
+    outcome = parse_recipe(ai, source("nankhatai"), ["Cookies"], batcher())
+    powder = next(ln for g in outcome.recipe["groups"] for ln in g["lines"] if ln["item"] == "Baking powder")
+    assert [m["kind"] for m in powder["measures"]] == ["volume"]
+
+
 def test_a_failed_check_is_retried_once_with_the_failures_fed_back() -> None:
     ai = FakeAI([Answer.of(with_stray_digit(parsed("brownie"))), Answer.of(parsed("brownie"))])
 

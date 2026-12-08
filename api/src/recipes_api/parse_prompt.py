@@ -18,7 +18,7 @@ from typing import Any
 # The Equipment list as Processing names it (seeded in the `equipment` table by the migration).
 PAN_SIZES: dict[str, list[str]] = {
     "square pan": ["8x8", "9x9"],
-    "rectangular pan": ["9x13"],
+    "rectangular pan": ["9x7", "9x13"],
     "half sheet pan": ["13x18"],
     "round pan": ["8 inch", "9 inch"],
     "loaf pan": ["9x5"],
@@ -193,6 +193,7 @@ EQUIPMENT — the predefined list only (use these exact names; size in "size", "
 - Pans: {_PANS}, "muffin tin" (size in cups, e.g. "12 cups").
 - Stovetop: "saucepan" (a saucepan or small pan the Recipe cooks in on the stove), "pot" (a pot, Dutch oven, kadai or wok it cooks in). Size only if the Author gives one ("3 quart"), else "".
 - A cookie sheet, baking sheet, baking tray, sheet pan, or a "baking pan" used to toast or bake small pieces IS the "half sheet pan", size "13x18".
+- Match a pan by its shape and size only, never its material: glass, Pyrex, ceramic, metal, dark or nonstick, a "pan", "dish", "baking dish" or "casserole" are all the same. "9 by 7 glass pan", "9x7 glass baking dish", "9 x 7 inch pan" → "rectangular pan" size "9x7"; "8x8 Pyrex dish" → "square pan" "8x8". Write sizes like the list: "9x7", "8x8", "9 inch" (no "inch" after two sides, no "by", no spaces round the "x").
 - Tools: {_TOOLS}. A spice grinder, or the word "pulse", means the "food processor". An "electric hand mixer" is the "hand mixer".
 - NOT Equipment (plain words in Steps, never References, never in missing): a dough hook (part of the stand mixer), knives, bowls, a pan used only for a side job on the stove (toasting nuts, melting butter) when another pan or pot holds the Recipe, whisks, spatulas, scoops, plastic wrap, towels, serving trays, the oven, the stove.
 - Any other tool that matters (kitchen torch, piping bag, bench scraper): plain words in the Step AND add "equipment not in list: <tool>" to missing.

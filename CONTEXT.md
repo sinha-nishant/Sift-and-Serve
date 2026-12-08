@@ -108,7 +108,7 @@ _Avoid_: "delete", "trash".
 Reader-selected ½× or 2× version of a Recipe (no other factors). Scaled versions are computed at publish by arithmetic, never AI, and stored. Amounts, yield, and Equipment change; temperatures and durations don't (unless the Author overrides them for that scale).
 
 **Standard pan**
-One of a fixed set of pan sizes Scaling may pick from: 8×8, 9×9, 9×13, 13×18 half sheet (a cookie sheet or baking sheet is a half sheet) (rectangular family); 8" and 9" round (round family); 9×5 loaf (loaf family). A scaled Recipe never changes pan family. A pan the Author adds to the Equipment list is a family of its own, with one size.
+One of a fixed set of pan sizes Scaling may pick from: 9×7 (a Base pan only: Scaling never picks it for another pan), 8×8, 9×9, 9×13, 13×18 half sheet (a cookie sheet or baking sheet is a half sheet) (rectangular family); 8" and 9" round (round family); 9×5 loaf (loaf family). A scaled Recipe never changes pan family. A pan is known by its shape and size, never its material: a 9×7 glass baking dish is the 9×7 rectangular pan. A pan the Author adds to the Equipment list is a family of its own, with one size.
 
 **Untested-scale warning**
 Notice shown to Readers on a scaled version whose pan changed, saying the Recipe wasn't tested at that scale. Suppressed when the Author has overridden that scale.
