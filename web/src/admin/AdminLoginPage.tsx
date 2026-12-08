@@ -1,9 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { BASE_PATH } from '../basePath'
 import { errorMessage, signInStep, verifyTotp } from './signIn'
-import { getSupabase } from './supabase'
+import { getSupabase, getTurnstileSiteKey } from './supabase'
+import { Turnstile, type TurnstileHandle } from './Turnstile'
 import { AdminFrame, buttonClass, CodeField, ErrorText, inputClass, linkButtonClass } from './ui'
 
 type Step = 'loading' | 'password' | 'enrol' | 'verify' | 'forgot' | 'forgot-sent'
@@ -12,6 +13,9 @@ type Enrolment = { factorId: string; qrCode: string; secret: string }
 
 // `/recipes/admin/login` (spec §10): email and password, then a TOTP code. On the first
 // sign-in, the Author sets up an authenticator app from a QR code instead. There is no sign-up.
+// Where the server gives a Turnstile site key, the password and forgot-password forms also need
+// a CAPTCHA token for Supabase Auth; the TOTP steps don't (Supabase checks CAPTCHA only on
+// password sign-in, sign-up, recovery and OTP requests, not on MFA).
 export function AdminLoginPage() {
   const navigate = useNavigate()
   const [supabase, setSupabase] = useState<SupabaseClient>()
@@ -22,6 +26,11 @@ export function AdminLoginPage() {
   const [password, setPassword] = useState('')
   const [code, setCode] = useState('')
   const [enrolment, setEnrolment] = useState<Enrolment>()
+  const [siteKey, setSiteKey] = useState<string>()
+  const [captchaToken, setCaptchaToken] = useState<string>()
+  const captcha = useRef<TurnstileHandle>(null)
+  // With no site key, nothing waits for a token and none is sent.
+  const needsCaptcha = siteKey !== undefined && !captchaToken
 
   const goToNextStep = useCallback(
     async (client: SupabaseClient) => {
@@ -37,7 +46,9 @@ export function AdminLoginPage() {
     let cancelled = false
     getSupabase()
       .then(async (client) => {
+        const turnstileSiteKey = await getTurnstileSiteKey()
         if (cancelled) return
+        setSiteKey(turnstileSiteKey)
         setSupabase(client)
         await goToNextStep(client)
       })
@@ -66,7 +77,14 @@ export function AdminLoginPage() {
   const signIn = (event: FormEvent) => {
     event.preventDefault()
     void run(async (client) => {
-      const { error } = await client.auth.signInWithPassword({ email, password })
+      // A token is good for one attempt, so the widget starts over whatever the outcome.
+      const token = captchaToken
+      captcha.current?.reset()
+      const { error } = await client.auth.signInWithPassword({
+        email,
+        password,
+        ...(token && { options: { captchaToken: token } }),
+      })
       if (error) throw error
       setPassword('')
       await goToNextStep(client)
@@ -124,8 +142,11 @@ export function AdminLoginPage() {
   const sendResetEmail = (event: FormEvent) => {
     event.preventDefault()
     void run(async (client) => {
+      const token = captchaToken
+      captcha.current?.reset()
       const { error } = await client.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}${BASE_PATH}/admin/reset-password`,
+        ...(token && { captchaToken: token }),
       })
       if (error) throw error
       setStep('forgot-sent')
@@ -170,7 +191,8 @@ export function AdminLoginPage() {
               onChange={(event) => setPassword(event.target.value)}
             />
           </label>
-          <button className={buttonClass} disabled={busy}>
+          {siteKey && <Turnstile ref={captcha} siteKey={siteKey} onToken={setCaptchaToken} />}
+          <button className={buttonClass} disabled={busy || needsCaptcha}>
             Sign in
           </button>
           <p>
@@ -238,7 +260,8 @@ export function AdminLoginPage() {
               onChange={(event) => setEmail(event.target.value)}
             />
           </label>
-          <button className={buttonClass} disabled={busy}>
+          {siteKey && <Turnstile ref={captcha} siteKey={siteKey} onToken={setCaptchaToken} />}
+          <button className={buttonClass} disabled={busy || needsCaptcha}>
             Email me a reset link
           </button>
           <p>
