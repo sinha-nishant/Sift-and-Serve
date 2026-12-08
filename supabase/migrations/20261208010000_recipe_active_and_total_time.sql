@@ -34,7 +34,7 @@ update public.recipe_milestones m
 set content = jsonb_set(
   m.content,
   '{recipe}',
-  (m.content -> 'recipe' - 'times') || jsonb_build_object(
+  ((m.content -> 'recipe') - 'times') || jsonb_build_object(
     'total_minutes', (
       select nullif(sum((t ->> 'max_minutes')::numeric), 0)
       from jsonb_array_elements(m.content -> 'recipe' -> 'times') t
