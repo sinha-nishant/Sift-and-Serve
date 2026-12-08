@@ -295,7 +295,7 @@ def save_parsed(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> None:
     draft Recipe takes its title and a free slug from it. `recipe` must pass the structural
     parse checks (`parse_checks.is_storable`)."""
     content_id = _content_id(conn, recipe_id)
-    tables = ("method_revisions", "recipe_references", "method_steps", "ingredient_groups", "recipe_equipment", "recipe_times")
+    tables = ("method_revisions", "recipe_references", "method_steps", "ingredient_groups", "recipe_equipment")
     for table in tables:
         conn.execute(f"delete from {table} where content_id = %s", (content_id,))  # noqa: S608
 
@@ -337,11 +337,13 @@ def save_parsed(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> None:
         (title, free_slug(conn, slugify(title), recipe_id), recipe_id),
     )
 
-    for t in recipe["times"]:
+    # The active and total times are the Author's (Review), never Processing's: a Processing
+    # result has none, so a new paste keeps the times already there. A Milestone restore brings
+    # back its own.
+    if "total_minutes" in recipe or "active_minutes" in recipe:
         conn.execute(
-            "insert into recipe_times (content_id, kind, min_minutes, max_minutes)"
-            " values (%s, %s, %s, %s)",
-            (content_id, t["kind"], t["min_minutes"], t["max_minutes"]),
+            "update recipe_contents set active_minutes = %s, total_minutes = %s where id = %s",
+            (recipe.get("active_minutes") or None, recipe.get("total_minutes") or None, content_id),
         )
 
     equipment_ids = {
@@ -546,13 +548,6 @@ def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> ParsedR
         " order by ref_number",
         (cid,),
     )
-    times = _rows(
-        conn,
-        "select kind::text, min_minutes, max_minutes from recipe_times where content_id = %s"
-        " order by array_position(array['prep','bake','rest','proof','chill']::time_kind[], kind)",
-        (cid,),
-    )
-
     def measure(m: dict[str, Any]) -> dict[str, Any]:
         return {
             "kind": m["kind"],
@@ -606,10 +601,9 @@ def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> ParsedR
             "name": c["category_name"] or c["proposed_category"] or "",
             "is_new": c["category_id"] is None and c["proposed_category"] is not None,
         },
-        "times": [
-            {"kind": t["kind"], "min_minutes": _num(t["min_minutes"]), "max_minutes": _num(t["max_minutes"])}
-            for t in times
-        ],
+        # The Author's, in minutes; None until they fill them in.
+        "active_minutes": None if c["active_minutes"] is None else _num(c["active_minutes"]),
+        "total_minutes": None if c["total_minutes"] is None else _num(c["total_minutes"]),
         "equipment": [
             {
                 "id": f"e{e['id']}",

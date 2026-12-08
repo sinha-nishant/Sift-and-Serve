@@ -63,7 +63,6 @@ STRUCTURAL = frozenset(
         "bad_measures",
         "equipment_name_not_in_list",
         "bad_base_pan",
-        "bad_times",
     }
 )
 
@@ -87,7 +86,6 @@ CHECK_TIERS: dict[str, Tier] = {
     "pan_size_not_standard": "check",
     "bad_base_pan": "must_fix",
     "moved_action_bad_step": "check",
-    "bad_times": "must_fix",
     "item_names_not_clean": "check",
     "markdown_emphasis": "check",
 }
@@ -273,14 +271,6 @@ def check_parse(recipe: ParsedRecipe, source: str) -> dict[str, list[str]]:
         if not (1 <= m["step_number"] <= n_steps and float(m["step_number"]).is_integer())
     ]
 
-    time_kinds = Counter(t["kind"] for t in recipe["times"])
-    bad_times = [f"{kind} listed {n} times" for kind, n in time_kinds.items() if n > 1]
-    bad_times += [
-        f"{t['kind']} {t['min_minutes']:g}–{t['max_minutes']:g}"
-        for t in recipe["times"]
-        if t["min_minutes"] < 0 or t["max_minutes"] < t["min_minutes"]
-    ]
-
     unclean = [
         line["item"]
         for line in lines
@@ -306,7 +296,6 @@ def check_parse(recipe: ParsedRecipe, source: str) -> dict[str, list[str]]:
         "pan_size_not_standard": bad_sizes,
         "bad_base_pan": bad_base,
         "moved_action_bad_step": bad_moves,
-        "bad_times": bad_times,
         "item_names_not_clean": unclean,
         "markdown_emphasis": emphasis,
     }
@@ -436,7 +425,8 @@ class Issue:
     """One item in Review's Issues panel (spec §6). Must fix blocks Publish; Check asks the
     Author to look; FYI informs.
 
-    `target` is where it can be fixed: {"field": "yield"}, {"field": "base_pan"},
+    `target` is where it can be fixed: {"field": "yield"}, {"field": "total_time"},
+    {"field": "active_time"}, {"field": "base_pan"},
     {"field": "category"}, {"field": "basics"}, {"field": "equipment"} (the section) or
     {"field": "equipment", "id": "e3"}, {"field": "line", "id": "i5"},
     {"field": "step", "number": 3} or {"field": "steps"}.
@@ -517,6 +507,11 @@ def review_issues(recipe: ParsedRecipe, checks: dict[str, list[str]] | None = No
 
     if not recipe["yield"]["quantity"] or not recipe["yield"]["unit"]:
         must.append(Issue("must_fix", "Missing yield", {"field": "yield"}))
+    # The Recipe's two times are the Author's own: Processing never fills them in.
+    if not recipe.get("total_minutes"):
+        must.append(Issue("must_fix", "Missing total time", {"field": "total_time"}))
+    if not recipe.get("active_minutes"):
+        must.append(Issue("must_fix", "Missing active time", {"field": "active_time"}))
     base_id = recipe["base_pan"]["equipment_id"]
     pan = equipment.get(base_id)
     if pan is not None and not pan["size"] and not _is_pot(pan):

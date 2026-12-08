@@ -11,18 +11,6 @@
   "name": "Breads",
   "is_new": false
  },
- "times": [
-  {
-   "kind": "prep",
-   "min_minutes": 15,
-   "max_minutes": 20
-  },
-  {
-   "kind": "bake",
-   "min_minutes": 15,
-   "max_minutes": 18
-  }
- ],
  "equipment": [
   {
    "id": "e1",

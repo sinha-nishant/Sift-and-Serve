@@ -1,6 +1,7 @@
 """The parse checks (spec §4.4) and Review issues (spec §6), on the four sample recipes."""
 
 import copy
+import json
 from typing import Any
 
 import pytest
@@ -132,7 +133,12 @@ def texts(issues: list[Issue], tier: str) -> list[str]:
 
 def test_review_issues_for_the_samples() -> None:
     issues = review_issues(parsed("brownie"))
-    assert texts(issues, "must_fix") == ["Missing yield", "The Base pan (square pan) has no size"]
+    assert texts(issues, "must_fix") == [
+        "Missing yield",
+        "Missing total time",
+        "Missing active time",
+        "The Base pan (square pan) has no size",
+    ]
     assert "Ingredient named without a reference: step 3.3: “oil”" in texts(issues, "check")
 
     issues = review_issues(parsed("pecan-sticky-buns"))
@@ -146,6 +152,8 @@ def test_each_issue_links_to_where_it_is_fixed() -> None:
     by_text = {x.text: x for x in review_issues(recipe)}
     pan = next(e for e in recipe["equipment"] if e["id"] == recipe["base_pan"]["equipment_id"])
     assert by_text["Missing yield"].target == {"field": "yield"}
+    assert by_text["Missing total time"].target == {"field": "total_time"}
+    assert by_text["Missing active time"].target == {"field": "active_time"}
     assert by_text["The Base pan (square pan) has no size"].target == {"field": "equipment", "id": pan["id"]}
     assert by_text["Ingredient named without a reference: step 3.3: “oil”"].target == {"field": "step", "number": 3}
 
@@ -157,6 +165,22 @@ def test_each_issue_links_to_where_it_is_fixed() -> None:
     assert peaches.actions == ("remove_line", "edit_steps")
     moved = next(x for x in by_text.values() if x.text.startswith("Moved from the ingredient list"))
     assert moved.target == {"field": "step", "number": 1}
+
+
+def test_the_times_are_a_must_fix_until_the_author_fills_them_in() -> None:
+    recipe = brownie()
+    recipe["total_minutes"] = 65
+    must = texts(review_issues(recipe), "must_fix")
+    assert "Missing total time" not in must and "Missing active time" in must
+    recipe["active_minutes"] = 35
+    assert not any("time" in x for x in texts(review_issues(recipe), "must_fix"))
+
+
+def test_processing_records_no_recipe_level_times() -> None:
+    # Bake and cook times and temperatures live only in the Steps; the two times are the Author's.
+    assert "times" not in RECIPE_SCHEMA["properties"]
+    assert "bake_time" not in json.dumps(RECIPE_SCHEMA)
+    assert "TIMES\n- Bake and cook times and oven temperatures belong only in the Steps" in SYSTEM_PROMPT
 
 
 def test_a_partly_used_line_is_not_flagged() -> None:

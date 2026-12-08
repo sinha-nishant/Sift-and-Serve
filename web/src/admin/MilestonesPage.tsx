@@ -219,9 +219,8 @@ function MilestoneView({ milestone }: { milestone: Milestone }) {
           <dd>{copy.category.name}</dd>
           <dt className="text-stone-600">Yield</dt>
           <dd>{copy.yield}</dd>
-          {copy.times.map((t) => (
-            <FragmentRow key={t.kind} label={t.kind} value={t.text} />
-          ))}
+          {copy.times.total.text && <FragmentRow label="Total time" value={copy.times.total.text} />}
+          {copy.times.active.text && <FragmentRow label="Active time" value={copy.times.active.text} />}
         </dl>
         {copy.headnote && <p className="whitespace-pre-line">{copy.headnote}</p>}
       </section>
@@ -307,7 +306,7 @@ function MilestoneView({ milestone }: { milestone: Milestone }) {
 function FragmentRow({ label, value }: { label: string; value: string }) {
   return (
     <>
-      <dt className="capitalize text-stone-600">{label}</dt>
+      <dt className="text-stone-600">{label}</dt>
       <dd>{value}</dd>
     </>
   )

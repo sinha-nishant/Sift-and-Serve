@@ -138,7 +138,7 @@ def copy_live_to_working_copy(conn: Conn, recipe_id: int) -> int:
     assert new is not None
     params["new"] = new
     own = {"content_id": "%(new)s"}
-    for table in ("recipe_times", "recipe_equipment", "ingredient_groups", "method_steps"):
+    for table in ("recipe_equipment", "ingredient_groups", "method_steps"):
         _copy(conn, table, f"{table} src where src.content_id = %(old)s", own, params)  # noqa: S608
     _copy(
         conn,

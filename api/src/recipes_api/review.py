@@ -177,8 +177,9 @@ def _group_id(conn: Conn, value: Any, content_id: int) -> int:
 
 
 def _basics(conn: Conn, recipe_id: int, content_id: int, edit: dict[str, Any]) -> None:
-    """Title, Yield, Headnote, Category and slug. Only the fields the edit names change; a
-    `yield` or `category` of null clears it."""
+    """Title, Yield, Headnote, the active and total times (minutes), Category and slug. Only
+    the fields the edit names change; a `yield`, `category`, `active_minutes` or
+    `total_minutes` of null clears it."""
     changes: dict[str, Any] = {}
     if "title" in edit:
         changes["title"] = _text(edit["title"], "The title", required=True).strip()
@@ -203,6 +204,24 @@ def _basics(conn: Conn, recipe_id: int, content_id: int, edit: dict[str, Any]) -
                 "yield_unit_plural": plural,
                 "yield_kind": y["kind"],
             }
+
+    times = {key: edit[key] for key in ("active_minutes", "total_minutes") if key in edit}
+    for key, value in times.items():
+        what = "The active time" if key == "active_minutes" else "The total time"
+        if value is not None:
+            value = _number(value, what)
+            if value <= 0:
+                raise _invalid(f"{what} must be more than 0 minutes.")
+        changes[key] = value
+    if times:
+        row = conn.execute(
+            "select active_minutes, total_minutes from recipe_contents where id = %s", (content_id,)
+        ).fetchone()
+        assert row is not None
+        active = changes.get("active_minutes", row[0])
+        total = changes.get("total_minutes", row[1])
+        if active is not None and total is not None and float(active) > float(total):
+            raise _invalid("The active time can't be longer than the total time.")
 
     if "category" in edit:
         category = edit["category"]

@@ -53,7 +53,6 @@ REFERENCE_KINDS = [
     "fixed_amount",
     "size",
 ]
-TIME_KINDS = ["prep", "bake", "rest", "proof", "chill"]
 YIELD_KINDS = ["pieces", "servings", "amount", "whole_items"]
 MEASURE_KINDS = ["weight", "volume", "count"]
 
@@ -87,9 +86,6 @@ RECIPE_SCHEMA: dict[str, Any] = _obj(
             {"quantity": _N, "unit": _S, "unit_plural": _S, "kind": _enum(*YIELD_KINDS)}
         ),
         "category": _obj({"name": _S, "is_new": _B}),
-        "times": _arr(
-            _obj({"kind": _enum(*TIME_KINDS), "min_minutes": _N, "max_minutes": _N})
-        ),
         # The name is checked in code: an enum here made the grammar too large (prototype).
         "equipment": _arr(_obj({"id": _S, "name": _S, "size": _S})),
         # Proposed iff added_words isn't "": a field more (a reason) made the grammar too large.
@@ -227,9 +223,8 @@ METHOD
 - A note on an Ingredient group heading ("do not mix the butter with the sugar yet!") is kept in the Step that first uses that group.
 - Notes and tips at the end of the text (storage, variations, serving ideas) become a final Step.
 
-TIMES (minutes; only kinds that apply; at most one entry per kind)
-- bake: the baking durations. proof: yeast dough rising. chill: refrigerating or freezing. rest: other passive waits (dough resting, standing, cooling or setting). prep: active hands-on work.
-- Fill bake, proof, chill and rest from the Steps' duration References (sum them when there are several; min with min, max with max). prep: the Author's stated prep time, else your estimate of the hands-on work, including the active Steps' durations.
+TIMES
+- Bake and cook times and oven temperatures belong only in the Steps, as duration and temperature References. The Recipe's active and total times are the Author's to fill in later: don't record them. A "Prep time", "Cook time" or "Total time" line in the pasted text is not a Step or a note.
 
 MISSING: "yield" if not stated; "equipment not in list: <tool>"; anything else the Author must supply.
 """

@@ -58,7 +58,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - `slug`: permanent, set at first publish and editable only before it; unique across every Recipe in every state (a clash suggests `brownies-2`)
   - `headnote` (optional free text, hidden at Expert; stored exactly as the Author wrote it, never touched by AI)
   - `yield` (required): quantity + unit word with plural; the unit is pieces, servings, an amount or whole items
-  - `times`: prep, bake, rest, proof, chill (optional, each a min–max in minutes). Proof, chill and rest are passive; Total time is the sum of all, active time the sum without the passive ones.
+  - `active_minutes` and `total_minutes`: the Recipe's active and Total time, entered by the Author (Processing leaves them empty; each is a Must fix until filled in, and active is at most total). Bake and cook times and oven temperatures are not Recipe-level fields: they live only in the Steps, as duration and temperature References.
   - `category` (one, from the Author's list)
   - `photo`: two file names
   - `state`: `draft | published | unpublished | archived`; Readers see only `published`

@@ -92,6 +92,26 @@ def test_the_basics_are_editable_and_the_yield_clears_its_must_fix(client: TestC
     assert after["version"] != before["version"]
 
 
+def test_the_author_fills_in_the_active_and_total_times(client: TestClient, recipe_id: int) -> None:
+    before = view(client, recipe_id)["working_copy"]
+    assert before["times"] == {"active": {"minutes": None, "text": ""}, "total": {"minutes": None, "text": ""}}
+    assert {"Missing total time", "Missing active time"} <= set(issue_texts(before["issues"]["must_fix"]))
+
+    after = edit(client, recipe_id, {"op": "basics", "active_minutes": 35, "total_minutes": 90})["working_copy"]
+    assert after["times"] == {
+        "active": {"minutes": 35, "text": "35 minutes"},
+        "total": {"minutes": 90, "text": "1½ hours"},
+    }
+    assert not any("time" in x for x in issue_texts(after["issues"]["must_fix"]))
+
+    # Active time is part of the total; a time is more than 0; null clears one.
+    edit(client, recipe_id, {"op": "basics", "active_minutes": 120}, status=422)
+    edit(client, recipe_id, {"op": "basics", "total_minutes": 0}, status=422)
+    edit(client, recipe_id, {"op": "basics", "total_minutes": "an hour"}, status=422)
+    cleared = edit(client, recipe_id, {"op": "basics", "active_minutes": None})["working_copy"]
+    assert "Missing active time" in issue_texts(cleared["issues"]["must_fix"])
+
+
 def test_a_category_is_picked_from_the_list_or_proposed_new(conn: Conn, client: TestClient, recipe_id: int) -> None:
     name = f"Test Bars {recipe_id}"
     [category_id] = conn.execute("insert into categories (name) values (%s) returning id", (name,)).fetchone() or []

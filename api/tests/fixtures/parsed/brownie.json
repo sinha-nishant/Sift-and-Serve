@@ -11,18 +11,6 @@
   "name": "Brownies & Bars",
   "is_new": false
  },
- "times": [
-  {
-   "kind": "prep",
-   "min_minutes": 25,
-   "max_minutes": 35
-  },
-  {
-   "kind": "bake",
-   "min_minutes": 27,
-   "max_minutes": 30
-  }
- ],
  "equipment": [
   {
    "id": "e1",

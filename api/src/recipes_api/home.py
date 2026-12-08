@@ -2,9 +2,8 @@
 Recipe, newest first by its first Publish, from its live content. Every number on a card is
 formatted here (spec §3); the web app only sorts A–Z and filters by Category.
 
-A card's time reads "About 4 hr (1 hr 15 min active)": Total time is the sum of all the
-Recipe's times, active time the sum without proof, chill and rest, each at its longest, and
-the active time shows only when the two read differently.
+A card's time reads "About 4 hr (1 hr 15 min active)": the Recipe's Total time and active time,
+both the Author's, and the active time shows only when the two read differently.
 """
 
 import logging
@@ -22,8 +21,6 @@ from recipes_api.working_copy import Conn
 
 logger = logging.getLogger("uvicorn.error")
 
-PASSIVE = ("proof", "chill", "rest")
-
 home = APIRouter()
 
 
@@ -37,15 +34,13 @@ def time_text(minutes: float) -> str:
     return f"{hours} hr {rest} min" if rest else f"{hours} hr"
 
 
-def times_text(times: list[dict[str, Any]]) -> str:
-    """Total time, with active time in brackets when they differ; "" with no times."""
-    total_minutes = sum(float(t["max_minutes"]) for t in times)
-    if total_minutes == 0:
+def times_text(active_minutes: float | None, total_minutes: float | None) -> str:
+    """Total time, with active time in brackets when they differ; "" with no Total time."""
+    if not total_minutes:
         return ""
-    total = time_text(total_minutes)
-    active_minutes = sum(float(t["max_minutes"]) for t in times if t["kind"] not in PASSIVE)
-    active = time_text(active_minutes)
-    if active_minutes == 0 or active == total:
+    total = time_text(float(total_minutes))
+    active = time_text(float(active_minutes)) if active_minutes else ""
+    if not active or active == total:
         return f"About {total}"
     return f"About {total} ({active} active)"
 
@@ -60,8 +55,8 @@ def _makes(lo: Any, hi: Any, unit: str | None, plural: str | None) -> str:
 def published_cards(conn: Conn) -> list[dict[str, Any]]:
     """Every published Recipe's card, newest first."""
     rows = conn.execute(
-        "select c.id, r.slug, c.title, s.yield_min, s.yield_max, c.yield_unit, c.yield_unit_plural,"
-        " cat.name, c.photo_small"
+        "select r.slug, c.title, s.yield_min, s.yield_max, c.yield_unit, c.yield_unit_plural,"
+        " cat.name, c.photo_small, c.active_minutes, c.total_minutes"
         " from recipes r"
         " join recipe_contents c on c.recipe_id = r.id and c.role = 'live'"
         " left join recipe_scales s on s.content_id = c.id and s.factor = 1"
@@ -69,13 +64,6 @@ def published_cards(conn: Conn) -> list[dict[str, Any]]:
         " where r.state = 'published'"
         " order by r.first_published_at desc, r.id desc"
     ).fetchall()
-    times: dict[int, list[dict[str, Any]]] = {}
-    for content_id, kind, lo, hi in conn.execute(
-        "select content_id, kind::text, min_minutes, max_minutes from recipe_times"
-        " where content_id = any(%s)",
-        ([row[0] for row in rows],),
-    ):
-        times.setdefault(content_id, []).append({"kind": kind, "min_minutes": lo, "max_minutes": hi})
     return [
         {
             "slug": slug,
@@ -83,10 +71,10 @@ def published_cards(conn: Conn) -> list[dict[str, Any]]:
             # The 600 px file's name, or None; the route makes it a URL (photos.py).
             "photo": photo,
             "makes": _makes(lo, hi, unit, plural),
-            "time": times_text(times.get(content_id, [])),
+            "time": times_text(active, total),
             "category": category,
         }
-        for content_id, slug, title, lo, hi, unit, plural, category, photo in rows
+        for slug, title, lo, hi, unit, plural, category, photo, active, total in rows
     ]
 
 

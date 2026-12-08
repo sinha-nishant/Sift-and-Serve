@@ -11,13 +11,6 @@
   "name": "Indian Sweets",
   "is_new": false
  },
- "times": [
-  {
-   "kind": "prep",
-   "min_minutes": 20,
-   "max_minutes": 20
-  }
- ],
  "equipment": [],
  "base_pan": {
   "equipment_id": "none",

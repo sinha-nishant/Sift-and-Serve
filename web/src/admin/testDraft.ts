@@ -41,7 +41,7 @@ export function processedDraft(version = 'v1'): Draft {
       yield: '',
       yield_value: null,
       category: { name: 'Breads', is_new: true },
-      times: [{ kind: 'bake', text: '15–18 minutes' }],
+      times: { active: { minutes: 20, text: '20 minutes' }, total: { minutes: 40, text: '40 minutes' } },
       equipment: [
         {
           id: 'e1',

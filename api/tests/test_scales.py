@@ -90,9 +90,9 @@ def test_overrides_survive_a_recompute_and_are_flagged_when_their_base_changed(c
     set_overrides(conn, recipe_id, 2, OverrideInput(bake_time=(35, 40)))
     assert load_scales(conn, recipe_id)[2].stale_overrides == ()
 
-    # An edit to the base bake time (as Review will make), then the recompute every edit runs.
+    # An edit to the base bake time in its Step ("Bake {r25}"), then the recompute every edit runs.
     conn.execute(
-        "update recipe_times set min_minutes = 25 where kind = 'bake' and content_id ="
+        "update recipe_references set min = 25 where ref_number = 25 and content_id ="
         " (select id from recipe_contents where recipe_id = %s)",
         (recipe_id,),
     )

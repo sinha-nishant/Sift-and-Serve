@@ -95,7 +95,7 @@ def shared(**changes: Any) -> dict[str, Any]:
     """The brownie as `share_recipe` reads it: the Hobbyist page at 1× and the rest."""
     recipe = {
         **page(brownie()),
-        "times": [{"kind": "prep", "max_minutes": 35.0}, {"kind": "bake", "max_minutes": 30.0}],
+        "total_minutes": 65.0,
         "category": "Brownies & Bars",
         "first_published_at": datetime(2026, 12, 7, 18, 30, tzinfo=timezone.utc),
     }
@@ -224,16 +224,15 @@ def test_an_ingredient_reads_amount_item_and_prep_note() -> None:
     assert ingredient_text(salt) == "Salt, to taste (optional)"
 
 
-def test_times_are_iso_8601_with_prep_and_cook_only_together() -> None:
+def test_the_total_time_is_iso_8601_and_there_is_no_prep_or_cook_time() -> None:
     assert iso_duration(45) == "PT45M"
     assert iso_duration(75) == "PT1H15M"
     assert iso_duration(120) == "PT2H"
     assert iso_duration(0) == "PT0M"
-    times = [{"kind": "prep", "max_minutes": 35.0}, {"kind": "bake", "max_minutes": 30.0}, {"kind": "chill", "max_minutes": 60.0}]
-    assert recipe_times(times) == {"prepTime": "PT35M", "cookTime": "PT30M", "totalTime": "PT2H5M"}
-    # Google: prepTime and cookTime always together, or totalTime alone.
-    assert recipe_times([{"kind": "prep", "max_minutes": 20.0}, {"kind": "chill", "max_minutes": 60.0}]) == {"totalTime": "PT1H20M"}
-    assert recipe_times([]) == {}
+    # Bake and cook times live only in the Steps; Google takes prepTime and cookTime only
+    # together, so neither is sent: totalTime alone, the Author's Total time.
+    assert recipe_times(125.0) == {"totalTime": "PT2H5M"}
+    assert recipe_times(None) == {}
 
 
 # ---------- 404, sitemap, robots ----------
@@ -352,7 +351,8 @@ def test_a_published_recipes_page_carries_its_tags(conn: Conn, client: TestClien
     data = head.json_ld[0]
     assert data["recipeCategory"] == f"Test category {recipe_id}"
     assert data["recipeYield"] == "16 brownies"
-    assert data["prepTime"] == "PT35M" and data["cookTime"] == "PT30M" and data["totalTime"] == "PT1H5M"
+    assert data["totalTime"] == "PT1H5M"
+    assert "prepTime" not in data and "cookTime" not in data
     assert data["datePublished"] == recipe_row(conn, recipe_id)[2].date().isoformat()
     # A trailing slash is the same page.
     assert client.get(f"/recipes/{slug}/").status_code == 200

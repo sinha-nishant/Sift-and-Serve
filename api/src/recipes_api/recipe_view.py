@@ -267,10 +267,12 @@ def working_copy_view(
         if y["quantity"]
         else None,
         "category": recipe["category"],
-        "times": [
-            {"kind": t["kind"], "text": duration_text(t["min_minutes"], t["max_minutes"])}
-            for t in recipe["times"]
-        ],
+        # The Author's two times, in minutes (null until filled in) and as words.
+        "times": {
+            key: {"minutes": minutes, "text": duration_text(minutes, minutes) if minutes else ""}
+            for key in ("active", "total")
+            for minutes in [recipe.get(f"{key}_minutes")]
+        },
         "equipment": [
             {
                 "id": e["id"],

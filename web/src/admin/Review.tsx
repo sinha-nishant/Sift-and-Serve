@@ -98,7 +98,8 @@ export function ReviewView({
           {copy.category.is_new && ' (new Category, proposed)'}
           {' · '}
           {copy.yield ? `Makes ${copy.yield}` : 'Yield missing'}
-          {copy.times.map((t) => ` · ${t.kind} ${t.text}`).join('')}
+          {copy.times.total.text && ` · Total time ${copy.times.total.text}`}
+          {copy.times.active.text && ` (${copy.times.active.text} active)`}
         </p>
       </header>
       <IssuesPanel issues={copy.issues} save={save} onAddToList={openNewItem} />
@@ -134,6 +135,10 @@ function targetIds(target: IssueTarget): string[] {
   switch (target.field) {
     case 'yield':
       return ['field-yield', 'edit-basics']
+    case 'total_time':
+      return ['field-total-time', 'edit-basics']
+    case 'active_time':
+      return ['field-active-time', 'edit-basics']
     case 'category':
       return ['field-category', 'edit-basics']
     case 'base_pan':
@@ -372,6 +377,10 @@ function pluralOf(word: string): string {
 
 type BasicsProps = { draft: Draft; copy: WorkingCopy; lists: Lists; save: Save }
 
+function numberText(value: number | null): string {
+  return value === null ? '' : String(value)
+}
+
 // Like an Ingredient line or a Step, the basics show as they are until the Author asks to edit.
 function Basics(props: BasicsProps) {
   const [editing, setEditing] = useState(false)
@@ -383,6 +392,8 @@ function Basics(props: BasicsProps) {
   const rows: [string, ReactNode][] = [
     ['Title', copy.title],
     ['Makes', copy.yield ? `${copy.yield}${kind ? ` (counts ${kind})` : ''}` : <em>Missing</em>],
+    ['Total time', copy.times.total.text || <em>Missing</em>],
+    ['Active time', copy.times.active.text || <em>Missing</em>],
     ['Headnote', copy.headnote || <span className="text-stone-500">None</span>],
     ['Category', category ?? <span className="text-stone-500">No category yet</span>],
     ...(draft.recipe.slug_editable ? [['Slug', draft.recipe.slug] as [string, ReactNode]] : []),
@@ -423,6 +434,8 @@ function BasicsForm({ draft, copy, lists, save, onDone }: BasicsProps & { onDone
   const [quantity, setQuantity] = useState(copy.yield_value ? String(copy.yield_value.quantity) : '')
   const [unit, setUnit] = useState(copy.yield_value?.unit ?? '')
   const [kind, setKind] = useState(copy.yield_value?.kind ?? 'pieces')
+  const [total, setTotal] = useState(numberText(copy.times.total.minutes))
+  const [active, setActive] = useState(numberText(copy.times.active.minutes))
   const [category, setCategory] = useState(categoryChoice(copy, lists))
   const [newCategory, setNewCategory] = useState('')
   const [slug, setSlug] = useState(draft.recipe.slug)
@@ -446,6 +459,9 @@ function BasicsForm({ draft, copy, lists, save, onDone }: BasicsProps & { onDone
       yield: quantity.trim()
         ? { quantity: Number(quantity), unit, unit_plural: plural || unit, kind }
         : null,
+      // Blank clears a time (a Must fix until it is filled in again).
+      total_minutes: total.trim() ? Number(total) : null,
+      active_minutes: active.trim() ? Number(active) : null,
       category: categoryEdit(),
       ...(draft.recipe.slug_editable ? { slug } : {}),
     })
@@ -486,6 +502,37 @@ function BasicsForm({ draft, copy, lists, save, onDone }: BasicsProps & { onDone
             ))}
           </select>
         </label>
+      </fieldset>
+      <fieldset className="grid grid-cols-2 gap-2 sm:col-span-2">
+        <legend>Times, in minutes (bake and cook times stay in the steps)</legend>
+        <label className="block text-sm">
+          Total time
+          <input
+            id="field-total-time"
+            className={inputClass}
+            type="number"
+            min="1"
+            step="any"
+            value={total}
+            onChange={(e) => setTotal(e.target.value)}
+          />
+        </label>
+        <label className="block text-sm">
+          Active time
+          <input
+            id="field-active-time"
+            className={inputClass}
+            type="number"
+            min="1"
+            step="any"
+            value={active}
+            onChange={(e) => setActive(e.target.value)}
+          />
+        </label>
+        <p className="col-span-2 text-xs text-stone-500">
+          Total time runs from start to finish, including proofing, chilling and resting. Active
+          time leaves those out.
+        </p>
       </fieldset>
       <label className="block sm:col-span-2">
         Headnote (optional, hidden at Expert)
