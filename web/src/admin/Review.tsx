@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BASE_PATH } from '../basePath'
 import {
@@ -21,6 +21,7 @@ import {
   type WorkingCopy,
 } from './drafts'
 import { CHIP_COLOURS } from './chipColours'
+import { pickerItems } from './refDoc'
 import { buttonClass, cardButtonClass, cardSecondaryButtonClass, secondaryButtonClass } from '../buttons'
 import { ErrorText, inputClass } from './ui'
 
@@ -880,7 +881,7 @@ function IngredientsEditor({ copy, save }: { copy: WorkingCopy; save: Save }) {
           {group.name && <h4 className="font-medium">{group.name}</h4>}
           <ul className="divide-y divide-stone-200">
             {group.lines.map((line) => (
-              <LineRow key={line.id} line={line} references={copy.references} save={save} />
+              <LineRow key={line.id} line={line} copy={copy} save={save} />
             ))}
           </ul>
         </div>
@@ -921,20 +922,13 @@ function LookedUpValues({ values }: { values: LookedUp[] }) {
   )
 }
 
-function LineRow({
-  line,
-  references,
-  save,
-}: {
-  line: Line
-  references: Record<string, Reference>
-  save: Save
-}) {
+function LineRow({ line, copy, save }: { line: Line; copy: WorkingCopy; save: Save }) {
   const [editing, setEditing] = useState(false)
+  const references = copy.references
   return (
     <li id={`line-${line.id}`} tabIndex={-1} className="py-2 outline-offset-2">
       {editing ? (
-        <LineForm line={line} references={references} save={save} onDone={() => setEditing(false)} />
+        <LineForm line={line} copy={copy} save={save} onDone={() => setEditing(false)} />
       ) : (
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -988,12 +982,12 @@ const MEASURE_ROWS: { kind: Measure['kind']; label: string }[] = [
 
 function LineForm({
   line,
-  references,
+  copy,
   save,
   onDone,
 }: {
   line: Line
-  references: Record<string, Reference>
+  copy: WorkingCopy
   save: Save
   onDone: () => void
 }) {
@@ -1062,7 +1056,6 @@ function LineForm({
     if (ok) onDone()
   }
 
-  const placeholders = [fields.prep_note, fields.substitution_note].join(' ')
   return (
     <form aria-label={`Edit ${line.item}`} className="space-y-3 text-sm" onSubmit={submit}>
       <fieldset className="space-y-2">
@@ -1184,16 +1177,23 @@ function LineForm({
             />
           )}
         </div>
-        <label className="block sm:col-span-2">
-          Prep note (optional)
-          <input className={inputClass} {...field('prep_note')} />
-        </label>
-        <label className="block sm:col-span-2">
-          Substitution note (optional)
-          <input className={inputClass} {...field('substitution_note')} />
-        </label>
+        <LinkedText
+          className="sm:col-span-2"
+          label="Prep note (optional)"
+          value={fields.prep_note}
+          onChange={(prep_note) => setFields((was) => ({ ...was, prep_note }))}
+          copy={copy}
+          singleLine
+        />
+        <LinkedText
+          className="sm:col-span-2"
+          label="Substitution note (optional)"
+          value={fields.substitution_note}
+          onChange={(substitution_note) => setFields((was) => ({ ...was, substitution_note }))}
+          copy={copy}
+          singleLine
+        />
       </div>
-      <LinkLegend text={placeholders} references={references} />
       <label className="flex items-center gap-2">
         <input type="checkbox" checked={optional} onChange={(e) => setOptional(e.target.checked)} />
         The reader can leave this ingredient out
@@ -1268,21 +1268,52 @@ function RefText({
   )
 }
 
-// While the Author types, a link is its placeholder ("{r4}"); this says what each one is.
-function LinkLegend({ text, references }: { text: string; references: Record<string, Reference> }) {
-  const used = [...new Set([...text.matchAll(/\{(r\d+)\}/g)].map((m) => m[1]))].filter(
-    (ref) => references[ref],
-  )
-  if (used.length === 0) return null
+// The editor for text with links (chips, and "@" to add one). TipTap loads only when a form
+// with one opens, never on Reader pages.
+const RefField = lazy(() => import('./RefField'))
+
+function LinkedText({
+  label,
+  value,
+  onChange,
+  copy,
+  singleLine = false,
+  className = '',
+}: {
+  label: string
+  value: string
+  onChange: (text: string) => void
+  copy: WorkingCopy
+  singleLine?: boolean
+  className?: string
+}) {
+  const labelId = useId()
   return (
-    <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-stone-600">
-      Links:
-      {used.map((ref) => (
-        <span key={ref}>
-          <code>{`{${ref}}`}</code> = <Chip reference={references[ref]} name={ref} />
-        </span>
-      ))}
-    </p>
+    <div className={`block ${className}`}>
+      {/* Like a <label>: a click on it goes to the field. */}
+      <span
+        id={labelId}
+        onClick={() => document.querySelector<HTMLElement>(`[aria-labelledby="${labelId}"]`)?.focus()}
+      >
+        {label}
+      </span>
+      <Suspense
+        fallback={
+          <div className={`${inputClass} text-stone-500`} aria-busy="true">
+            Loading…
+          </div>
+        }
+      >
+        <RefField
+          labelledBy={labelId}
+          value={value}
+          onChange={onChange}
+          references={copy.references}
+          items={pickerItems(copy)}
+          singleLine={singleLine}
+        />
+      </Suspense>
+    </div>
   )
 }
 
@@ -1339,7 +1370,7 @@ function StepRow({
       <span className="font-semibold text-stone-500">{step.number}</span>
       <div className="space-y-2">
         {editing ? (
-          <StepForm step={step} references={refs} save={save} onDone={() => setEditing(false)} />
+          <StepForm step={step} copy={copy} save={save} onDone={() => setEditing(false)} />
         ) : (
           <>
             <div className="flex items-start justify-between gap-3">
@@ -1386,61 +1417,64 @@ function StepRow({
 
 function StepForm({
   step,
-  references,
+  copy,
   save,
   onDone,
 }: {
   step: WorkingCopy['method'][number]
-  references: Record<string, Reference>
+  copy: WorkingCopy
   save: Save
   onDone: () => void
 }) {
   const { run, error, busy } = useSaving(save)
   const [text, setText] = useState(step.text)
-  const [substeps, setSubsteps] = useState(step.substeps)
+  // Each sub-step's editor keeps its own text, so a sub-step keeps its key when another goes.
+  const nextKey = useRef(step.substeps.length)
+  const [substeps, setSubsteps] = useState(() => step.substeps.map((text, key) => ({ key, text })))
   return (
     <form
       aria-label={`Edit step ${step.number}`}
       className="space-y-2 text-sm"
       onSubmit={async (event) => {
         event.preventDefault()
-        if (await run({ op: 'step', number: step.number, text, substeps })) onDone()
+        const subs = substeps.map((s) => s.text)
+        if (await run({ op: 'step', number: step.number, text, substeps: subs })) onDone()
       }}
     >
-      <label className="block">
-        {`Step ${step.number}`}
-        <textarea className={inputClass} rows={3} value={text} onChange={(e) => setText(e.target.value)} />
-      </label>
+      <LinkedText label={`Step ${step.number}`} value={text} onChange={setText} copy={copy} />
       {substeps.map((sub, n) => (
-        <div key={n} className="flex items-start gap-2 pl-4">
-          <label className="block flex-1">
-            {`Step ${step.number}.${n + 1}`}
-            <textarea
-              className={inputClass}
-              rows={2}
-              value={sub}
-              onChange={(e) => setSubsteps(substeps.map((s, m) => (m === n ? e.target.value : s)))}
-            />
-          </label>
+        <div key={sub.key} className="flex items-start gap-2 pl-4">
+          <LinkedText
+            className="flex-1"
+            label={`Step ${step.number}.${n + 1}`}
+            value={sub.text}
+            onChange={(text) =>
+              setSubsteps((was) => was.map((s) => (s.key === sub.key ? { ...s, text } : s)))
+            }
+            copy={copy}
+          />
           <button
             type="button"
-            className={`${secondaryButtonClass} mt-7`}
-            onClick={() => setSubsteps(substeps.filter((_, m) => m !== n))}
+            className={`${secondaryButtonClass} mt-6`}
+            aria-label={`Remove step ${step.number}.${n + 1}`}
+            onClick={() => setSubsteps((was) => was.filter((s) => s.key !== sub.key))}
           >
             Remove
           </button>
         </div>
       ))}
-      <LinkLegend text={[text, ...substeps].join(' ')} references={references} />
       <p className="text-xs text-stone-500">
-        Keep each <code>{'{rN}'}</code> where its link belongs: links carry every amount, time and
-        temperature, so type no numbers.
+        Links carry every amount, time and temperature, so type no numbers.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <button className={buttonClass} type="submit" disabled={busy}>
           Save step
         </button>
-        <button type="button" className={secondaryButtonClass} onClick={() => setSubsteps([...substeps, ''])}>
+        <button
+          type="button"
+          className={secondaryButtonClass}
+          onClick={() => setSubsteps((was) => [...was, { key: nextKey.current++, text: '' }])}
+        >
           Add a sub-step
         </button>
         <button type="button" className={secondaryButtonClass} onClick={onDone}>
