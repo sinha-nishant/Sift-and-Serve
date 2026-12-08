@@ -11,7 +11,7 @@ A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
 
 **In v1:** Author sign-in, Publishing, editing with pending changes and Milestones, unpublishing, the home page, Reader recipe pages, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
 
-**Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), cook mode, LLM cost tracking, "what can I make", evals, multiple Authors, moving the bare `sinhanishant.com` off Squarespace.
+**Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), cook mode, LLM cost tracking, "what can I make", evals, multiple Authors, sign-up so visitors can publish their own recipes (v2, with multiple Authors), moving the bare `sinhanishant.com` off Squarespace.
 
 ## 2. Architecture
 
@@ -211,6 +211,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - Editable text, with references shown as coloured chips, also while typing: the Author never sees `{rN}`.
   - "@" or "/" (or "Add a link", for a phone) lists the Recipe's references by kind, in plain words ("260 g Tapioca flour", "9x13 pan", "350°F"); typing filters it, and Enter or a tap adds a chip. A chip is deleted whole, and clicking it says what it links to. Pasted text comes in plain. New references aren't made here.
   - A chip's target and fraction can be changed.
+- **Every edit is checked on the server,** in plain Python on the recipe as read (`edits.py`), with a message saying what to fix: the target belongs to this Recipe, one Base pan, at most one weight, volume and count per line, ranges that go up, known units and kinds, no blank text, an active time no longer than the total, a yield filled in whole or not at all, an item from the list or proposed but not both. Only what changed is then written, so ids, References and a weight lookup still running survive the edit. The database's own constraints stay as a backstop: one firing means a rule is missing from `edits.py`, and is logged as an error (ADR 0001).
 - **Beginner and Expert:** never typed by the Author. "Rewrite" asks that level's model again (Opus for Beginner, Sonnet for Expert), with an optional instruction, and reruns the checks. The instruction is saved as a **Revision note** for that level and shown as a list the Author can edit or remove; every later rewrite of that level includes them. Like writing both, a Rewrite is refused on the server while a Must fix remains.
 
 **Issues panel:**
@@ -253,10 +254,13 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 ### Demo mode (decided 2026-12-08)
 
-`/recipes/demo` lets anyone, without signing in, paste a recipe and watch Processing and the two difficulty levels (Beginner and Expert) run on it, as the Author sees them. It is a look at the Publishing flow, not a way to add a Recipe:
-- **Nothing persists.** A demo run lives only in the server's memory, keyed by a random id, and is forgotten an hour after it started (or on restart). It never writes to the database (it only reads the Category names for the prompt), takes no photo, and has no Review edits, weight lookups, Scales or Publish.
-- **What runs:** Processing (`parse_recipe`), then Beginner (with its research) and Expert (`write_revision`) in parallel, on the processed Method, whatever Must fix items remain (the demo can't fix them). The page shows each stage's progress as the Author's page does (5 s windows), then the processed recipe (title, yield, equipment, ingredients, Method, Issues panel items read-only) and the levels' Steps (Beginner and Expert, beside the processed Method), with References as plain words. The Issues list leaves out the two times, which only the Author fills in.
-- **Limits:** Turnstile on every run (the token is checked server-side with Cloudflare's siteverify and the secret key `TURNSTILE_SECRET_KEY`); **5 runs per IP a day** (a sliding 24 h window, per IPv4 address or IPv6 /64, in memory like §12's limits). The page shows "Demo runs used today: x of 5"; past the cap the run is refused with a plain message saying when the next one is allowed. At most 2 demo runs process at once; more wait their turn. Paste up to 50,000 characters, as for the Author.
+`/recipes/demo` lets anyone, without signing in, paste a recipe, watch Processing and the two difficulty levels (Beginner and Expert) run on it, and try the Author's Review editor on the result. It is a look at the Publishing flow, not a way to add a Recipe:
+- **It says it is a demo.** The page is titled "Demo: try the recipe editor", and a box at the top says "This is a demo. Nothing you paste or change is saved; it's gone when you leave or after 30 minutes." Under the results: "Publishing your own recipes needs an account. Sign-up is coming." (no link until sign-up exists, v2).
+- **Nothing persists.** A demo run lives only in the server's memory, keyed by a random id. It is kept for 30 minutes after the visitor last started, edited or rewrote it (reading it doesn't count), and never more than 2 hours in all, or until a restart. There is no timer: an expired run can't be opened from the moment its time is up, and its data leaves memory the next time the demo's run cache is touched. A run never writes to the database (it only reads the Category and Equipment lists, kept for 10 minutes), takes no photo, and has no weight lookups, Scales, Revision notes, slug or Publish.
+- **What runs:** Processing (`parse_recipe`), then Beginner (with its research) and Expert (`write_revision`) in parallel, on the processed Method, whatever Must fix items remain. The page shows each stage's progress as the Author's page does (5 s windows), then the processed recipe in the Author's own Review editor (the same Issues panel, basics, equipment, ingredients and Hobbyist steps with chips and the "@" picker), and the levels' Steps, with References as words and Beginner's new ones marked.
+- **Edits** are made by the same code and rules as the Author's (§6 Review), on the run in memory, and a refused edit gets the Author's message word for word. A demo recipe has no slug, so a slug edit is refused. Limits: 120 edits a minute per address, 20,000 characters per edit, and 200,000 for the recipe.
+- **"Rewrite with my edits"** writes Beginner and Expert again from the edited recipe. Like the Author's, it is refused while a Must fix remains; it needs its own Turnstile check and counts as one of the day's 5 runs.
+- **Limits:** Turnstile on every run and every rewrite (the token is checked server-side with Cloudflare's siteverify and the secret key `TURNSTILE_SECRET_KEY`); **5 runs per IP a day**, rewrites included (a sliding 24 h window, per IPv4 address or IPv6 /64, in memory like §12's limits). The page shows "Demo runs used today: x of 5"; past the cap the run is refused with a plain message saying when the next one is allowed. At most 2 demo runs process at once; more wait their turn. Paste up to 50,000 characters, as for the Author.
 - **Off** unless both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set (and the AI key): then the page says the demo isn't available. Locally and on `recipes-dev`, Cloudflare's always-pass test keys turn it on.
 - **Cost:** a run costs about what a publish does (above), all on the shared OpenRouter key and its hard limit.
 
@@ -375,7 +379,7 @@ Everything is enforced in FastAPI:
   - Auth plus TOTP, with Supabase's built-in sign-in limits and CAPTCHA (Turnstile, §10).
   - Publishing capped at about 10 runs an hour.
   - Uploads capped as in §9.
-- **Demo mode** (§6): Turnstile on every run, 5 runs per IP a day, 2 at once.
+- **Demo mode** (§6): Turnstile on every run and rewrite, 5 runs (rewrites included) per IP a day, 2 at once, 120 edits a minute.
 - **Media input:** the Recipe photo (§9) is the only file, image, audio or video input anywhere on the site; a test guards it.
 - **Large floods:** an accepted v1 risk. The CPU-credit alarm (§13) flags them, and a CDN in front is the later fix.
 - **For the future Reader chat** (not built in v1; designs must not prevent it):
