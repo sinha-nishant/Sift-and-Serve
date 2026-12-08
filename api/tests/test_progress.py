@@ -1,7 +1,7 @@
-"""Processing's progress: one save per 5 s, the latest thinking sentence first, then counts
+"""Processing's progress: one save per 5 s, each window's finished thinking in full first, then counts
 (spec §6)."""
 
-from recipes_api.progress import MAX_CHARS, ProgressBatcher, json_counts, latest_sentence
+from recipes_api.progress import ProgressBatcher, json_counts, window_text
 
 
 class Clock:
@@ -18,7 +18,7 @@ def make() -> tuple[ProgressBatcher, Clock, list[str]]:
     return ProgressBatcher(saved.append, clock=clock), clock, saved
 
 
-def test_the_latest_finished_sentence_is_saved_once_every_five_seconds() -> None:
+def test_each_five_second_window_saves_all_of_its_finished_thinking() -> None:
     batcher, clock, saved = make()
 
     clock.now = 1.0
@@ -29,32 +29,27 @@ def test_the_latest_finished_sentence_is_saved_once_every_five_seconds() -> None
 
     clock.now = 5.2
     batcher.thinking("Next the")
-    assert saved == ["The flour is 260 grams."]
+    assert saved == ["I'm reading the ingredient list. The flour is 260 grams."]
 
     clock.now = 7.0
     batcher.thinking(" milk, 200 ml. ")
     clock.now = 10.3
     batcher.thinking("Then the eggs.")
-    assert saved[-1] == "Then the eggs."
+    assert saved[-1] == "Next the milk, 200 ml. Then the eggs."
     assert len(saved) == 2
 
 
-def test_latest_sentence_skips_blank_lines_and_headings_run_together() -> None:
-    assert latest_sentence("One. Two!\n\n") == "Two!"
-    assert latest_sentence("Reading the list\n\nThe salt is   Diamond Crystal.") == (
-        "The salt is Diamond Crystal."
+def test_window_text_keeps_every_paragraph_and_drops_blank_lines() -> None:
+    assert window_text("One. Two!\n\n") == "One. Two!"
+    assert window_text("Reading the list\n\nThe salt is   Diamond Crystal.") == (
+        "Reading the list\nThe salt is Diamond Crystal."
     )
-    assert latest_sentence("   ") == ""
+    assert window_text("   ") == ""
 
 
-def test_a_long_sentence_is_cut_at_a_word_boundary() -> None:
-    words = "The garlic is roasted in the milk and oil, which counts as a prep note" * 3 + "."
-    shown = latest_sentence(words)
-    assert len(shown) <= MAX_CHARS
-    assert shown.endswith("…")
-    assert words.startswith(shown[:-1])
-    assert words[len(shown) - 1] in " ,;:"  # the cut falls between words
-    assert MAX_CHARS - 20 < len(shown)
+def test_a_long_window_is_never_cut() -> None:
+    words = "The garlic is roasted in the milk and oil, which counts as a prep note. " * 10
+    assert window_text(words) == words.strip()
 
 
 def test_a_batch_ends_at_a_finished_sentence_and_the_rest_waits() -> None:
@@ -111,4 +106,4 @@ def test_a_retry_label_is_not_lost_in_the_next_thought() -> None:
     batcher.thinking(" Then the steps. And")
     clock.now = 5.0
     batcher.thinking(" more")
-    assert saved == ["Fixing what the checks found…", "Then the steps."]
+    assert saved == ["Fixing what the checks found…", "I need to re-check the refs. Then the steps."]

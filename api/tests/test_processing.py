@@ -238,9 +238,9 @@ def test_progress_shows_thinking_then_counts_in_schema_order() -> None:
 
     parse_recipe(ai, source("pao-de-queijo"), [], ProgressBatcher(saved.append, clock=clock))
 
-    # One save per 5 s: the latest thinking sentence, then counts as the JSON arrives.
-    assert saved[0] == "Thought number 5."
-    assert saved[1] == "Thought number 10."
+    # One save per 5 s: each window's finished thinking, then counts as the JSON arrives.
+    assert saved[0] == " ".join(f"Thought number {n}." for n in range(1, 6))
+    assert saved[1] == " ".join(f"Thought number {n}." for n in range(6, 11))
     counts = [s for s in saved if s.startswith("Ingredients")]
     assert counts, saved
     assert counts[-1] == "Ingredients: 11 · Links: 18 · Steps: 8"

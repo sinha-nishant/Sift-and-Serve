@@ -193,7 +193,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 **Running and progress:**
 - A publish runs as **one background task in FastAPI**, so it keeps going when the tab closes.
-- FastAPI streams the parse and, **every 5 s**, saves the latest finished sentence of Haiku's summarized thinking (at most about 120 characters, cut at a word) to the Publishing stage row.
+- FastAPI streams the parse and, **every 5 s**, saves all of the summarized thinking that finished in that 5 s window (whole sentences, never cut short; it replaces the last window's) to the Publishing stage row.
 - Once the JSON starts arriving, the progress shows counts in schema order: ingredients, links, steps.
 - The browser checks the working copy **every 5 s** and shows each stage's state: waiting, running with an estimate, done, or needs attention. While a stage waits or runs it shows a spinner (not animated under reduced motion), and its seconds clock ticks every second on the client from the stage's start time.
 - **One working copy, many devices:** the last save wins. If the 5 s check sees it was changed on another device, it shows "Changed on another device — reload". No merging.

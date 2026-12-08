@@ -594,7 +594,7 @@ function StageRow({
         </div>
       )}
       {stage.state === 'running' && (
-        <p className="mt-2 border-l-2 border-stone-300 pl-3 text-sm italic text-stone-600">
+        <p className="mt-2 whitespace-pre-line border-l-2 border-stone-300 pl-3 text-sm italic text-stone-600">
           {stage.progress || placeholder}
         </p>
       )}

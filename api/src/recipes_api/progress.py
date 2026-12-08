@@ -1,7 +1,8 @@
 """Processing's progress text, saved once every 5 s (spec §6, Running and progress).
 
-While Haiku thinks, its summarized thinking is collected, and each interval saves only the
-latest finished sentence, cut to about MAX_CHARS at a word boundary. Once the JSON starts
+While the model thinks, its summarized thinking is collected, and each interval saves all of
+the thinking that finished in that window (whole sentences, never cut short), in place of the
+last window's. An unfinished sentence waits for the next window. Once the JSON starts
 arriving, the progress shows counts in schema order: ingredients, links (References), steps.
 The browser checks every 5 s and shows the latest save.
 
@@ -19,9 +20,6 @@ from collections.abc import Callable
 from recipes_api.ai import UNAVAILABLE
 
 INTERVAL_SECONDS = 5.0
-# The longest thinking sentence shown, "…" included.
-MAX_CHARS = 120
-
 _INGREDIENT = re.compile(r'"item_plural"')
 _REFERENCE = re.compile(r'"convection"')
 _STEP = re.compile(r'"substeps"')
@@ -100,8 +98,8 @@ class ProgressBatcher:
             pending = "".join(self._pending)
             # Mid-call, a batch ends at the last finished sentence; the rest waits for the next.
             cut = len(pending) if whole else _last_sentence_end(pending)
-            if sentence := latest_sentence(pending[:cut]):
-                self.text = sentence
+            if window := window_text(pending[:cut]):
+                self.text = window
             self._pending = [pending[cut:]] if pending[cut:] else []
         self._last_save = self._clock()
         self._save(self.text)
@@ -115,15 +113,8 @@ def _last_sentence_end(text: str) -> int:
     return ends[-1] if ends else 0
 
 
-def latest_sentence(text: str) -> str:
-    """The last non-blank sentence of `text`, whitespace collapsed, and cut at a word boundary
-    with "…" when it is longer than MAX_CHARS."""
-    starts = [0, *(m.end() for m in _SENTENCE_END.finditer(text))]
-    sentences = (" ".join(text[a:b].split()) for a, b in zip(starts, [*starts[1:], len(text)]))
-    sentence = next((s for s in reversed(list(sentences)) if s), "")
-    if len(sentence) <= MAX_CHARS:
-        return sentence
-    head = sentence[: MAX_CHARS - 1]
-    if sentence[MAX_CHARS - 1] != " " and " " in head:
-        head = head.rsplit(" ", 1)[0]
-    return head.rstrip(" ,;:") + "…"
+def window_text(text: str) -> str:
+    """All of one window's thinking: each paragraph with its whitespace collapsed, blank lines
+    dropped, paragraphs on their own lines. Nothing is cut."""
+    paragraphs = (" ".join(line.split()) for line in text.split("\n"))
+    return "\n".join(p for p in paragraphs if p)
