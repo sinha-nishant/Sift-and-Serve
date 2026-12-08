@@ -2,7 +2,8 @@
 volumes, each with its source (spec §4.2, §3 Ingredient lines, §6 Phase 1).
 
 Which lines (`needed_lookups`):
-- a liquid with a volume and no weight gets grams;
+- a liquid with a volume and no weight gets grams, unless the volume is under 1 tbsp (a tsp or a
+  pinch is never shown in grams, so it isn't looked up);
 - a weighed ingredient with no volume (and no count) gets a volume;
 - a line with no measure ("to taste") gets nothing, and a value the Author wrote is never
   replaced: a lookup only adds the missing kind.
@@ -56,6 +57,7 @@ from recipes_api.ai import (
     with_retries,
 )
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe, lines_of
+from recipes_api.scaling import under_a_tablespoon
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -103,6 +105,8 @@ def needed_lookups(recipe: ParsedRecipe) -> list[Need]:
     for line in lines_of(recipe):
         by_kind = {m["kind"]: m for m in line["measures"]}
         if line["liquid"] and "volume" in by_kind and "weight" not in by_kind:
+            if under_a_tablespoon(line["measures"]):
+                continue
             needs.append(Need(line["id"], line["item"], describe(line), "weight", by_kind["volume"]))
         elif "weight" in by_kind and "volume" not in by_kind and "count" not in by_kind:
             needs.append(Need(line["id"], line["item"], describe(line), "volume", by_kind["weight"]))

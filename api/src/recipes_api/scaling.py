@@ -7,6 +7,7 @@ layer needs; the rounding helpers are public so their rules can be tested one by
 
 import math
 import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -17,6 +18,22 @@ from recipes_api.parse_prompt import COUNTED, PAN_SIZES, POTS
 TSP = {"tsp": 1.0, "tbsp": 3.0, "cup": 48.0}
 QUARTER_CUP = 12.0
 EPS = 1e-6
+# Counts that are spoon-sized amounts ("1 pinch of salt").
+SMALL_COUNT_UNITS = frozenset({"pinch", "pinches", "dash", "dashes", "smidgen", "smidgens", "drop", "drops"})
+
+
+def under_a_tablespoon(measures: Iterable[Mapping[str, Any]], factor: float = 1.0) -> bool:
+    """Whether a line's amount (times `factor`) is smaller than 1 tbsp: a volume under 1 tbsp, or
+    a pinch, dash or drop. Such an amount is never given in grams (spec §8), whatever Processing
+    or a weight lookup found: tsp, pinch and ½ tbsp read better than 1.4 g."""
+    for m in measures:
+        if m["kind"] == "volume" and m["unit"] in TSP:
+            largest = max(m["min"], m["max"] or 0) * factor * TSP[m["unit"]]
+            if largest < TSP["tbsp"] - EPS:
+                return True
+        if m["kind"] == "count" and str(m["unit"]).strip().lower() in SMALL_COUNT_UNITS:
+            return True
+    return False
 
 
 def _half_up(x: float) -> int:
@@ -98,6 +115,7 @@ def volume_range(
 _ROUND = {"8 inch": math.pi * 4**2, "9 inch": math.pi * 4.5**2}
 FAMILIES: dict[str, list[tuple[str, str, float]]] = {
     "rectangular": [
+        ("rectangular pan", "9x7", 63.0),
         ("square pan", "8x8", 64.0),
         ("square pan", "9x9", 81.0),
         ("rectangular pan", "9x13", 117.0),
@@ -107,6 +125,9 @@ FAMILIES: dict[str, list[tuple[str, str, float]]] = {
     "loaf": [("loaf pan", "9x5", 45.0)],
 }
 HALF_SHEET = ("half sheet pan", "13x18")
+# Pans a Recipe may bake in and scale from, that Scaling never picks for another Recipe: half a
+# 9×13 fits a 9×7 and an 8×8 alike, and the 8×8 is the pan more kitchens have.
+NEVER_PICKED = frozenset({("rectangular pan", "9x7")})
 # A pan scaled by area must land within this share of factor × base area.
 AREA_TOLERANCE = 0.10
 # Pans on the predefined list that come in Standard sizes.
@@ -193,7 +214,11 @@ def pan_at_scale(base: BasePan | None, factor: float) -> PanScale:
 
     base_area = next(area for n, s, area in family if (n, s) == (base.name, base.size))
     target = factor * base_area
-    fits = [m for m in family if abs(m[2] - target) <= AREA_TOLERANCE * target]
+    fits = [
+        m
+        for m in family
+        if abs(m[2] - target) <= AREA_TOLERANCE * target and (m[0], m[1]) not in NEVER_PICKED
+    ]
     if fits:
         name, size, _ = min(fits, key=lambda m: abs(m[2] - target))
         return PanScale(available=True, pan=Pan(name, size), changed=True)
@@ -364,6 +389,9 @@ def _scale_line(line: dict[str, Any], multiplier: float) -> dict[str, Amount]:
         if largest < QUARTER_CUP - EPS:
             # Under ¼ cup: spoons only, no grams.
             del amounts["weight"]
+    if "weight" in amounts and under_a_tablespoon(line["measures"], multiplier):
+        # A pinch or a dash: never in grams.
+        del amounts["weight"]
     return amounts
 
 

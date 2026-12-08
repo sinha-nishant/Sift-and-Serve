@@ -38,6 +38,7 @@ from recipes_api.parse_checks import (
     is_storable,
     shape_errors,
 )
+from recipes_api.parse_cleanup import clean_parsed
 from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT, retry_message, user_message
 from recipes_api.progress import ProgressBatcher
 from recipes_api.scales import recompute_scales
@@ -137,6 +138,7 @@ def _attempt(
         return Attempt(result, None, {"schema": ["the answer isn't valid JSON"]}, UNUSABLE_RESULT)
     if errors := shape_errors(data, RECIPE_SCHEMA):
         return Attempt(result, None, {"schema": errors[:20]}, UNUSABLE_RESULT)
+    data = clean_parsed(data)
     return Attempt(result, data, check_parse(data, source))
 
 

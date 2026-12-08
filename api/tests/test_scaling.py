@@ -17,6 +17,7 @@ from recipes_api.scaling import (
     opening_note,
     pan_at_scale,
     scale_recipe,
+    under_a_tablespoon,
     round_count,
     round_grams,
     round_volume,
@@ -185,6 +186,20 @@ def test_doubling_with_no_single_pan_match_uses_two_of_the_original_with_no_warn
     assert result.available
     assert result.pan == Pan(base.name, base.size, count=2)
     assert not result.changed
+
+
+def test_a_9x7_pan_doubles_to_a_9x13_and_cant_be_halved() -> None:
+    rect_9x7 = BasePan("rectangular pan", "9x7", "shaped_pan")
+    # 9×7 doubled is 126 in²: the 9×13 (117 in²) is within 10%.
+    double = pan_at_scale(rect_9x7, 2)
+    assert double.pan == Pan("rectangular pan", "9x13") and double.changed
+    half = pan_at_scale(rect_9x7, 0.5)
+    assert not half.available and half.reason == "No standard pan fits half this recipe"
+
+
+def test_scaling_never_picks_a_9x7_for_another_pan() -> None:
+    # Half a 9×13 (58.5 in²) is nearer a 9×7 (63 in²) than an 8×8 (64 in²); the 8×8 is picked.
+    assert pan_at_scale(RECT_9x13, 0.5).pan == Pan("square pan", "8x8")
 
 
 def test_families_never_cross() -> None:
@@ -374,6 +389,37 @@ def test_under_a_quarter_cup_a_line_shows_spoons_only_with_no_grams() -> None:
     # A line with only grams keeps them.
     yeast = line("i9", "yeast", measure("weight", 7))
     assert scale_recipe(recipe(yeast), 0.5).measures["i9"] == {"weight": Amount(3.5, None, "g", "g")}
+
+
+@pytest.mark.parametrize(
+    ("m", "factor", "small"),
+    [
+        ({"kind": "volume", "min": 1, "max": 1, "unit": "tsp"}, 1, True),
+        ({"kind": "volume", "min": 2.75, "max": 2.75, "unit": "tsp"}, 1, True),
+        ({"kind": "volume", "min": 0.5, "max": 0.5, "unit": "tbsp"}, 1, True),
+        ({"kind": "volume", "min": 0.125, "max": 0.125, "unit": "tsp"}, 1, True),
+        ({"kind": "volume", "min": 3, "max": 3, "unit": "tsp"}, 1, False),
+        ({"kind": "volume", "min": 1, "max": 1, "unit": "tbsp"}, 1, False),
+        ({"kind": "volume", "min": 1, "max": 1, "unit": "tbsp"}, 0.5, True),
+        ({"kind": "volume", "min": 2, "max": 4, "unit": "tsp"}, 1, False),
+        ({"kind": "volume", "min": 0.25, "max": 0.25, "unit": "cup"}, 1, False),
+        ({"kind": "count", "min": 1, "max": 1, "unit": "pinch"}, 1, True),
+        ({"kind": "count", "min": 2, "max": 2, "unit": "large"}, 1, False),
+        ({"kind": "weight", "min": 2, "max": 2, "unit": "g"}, 1, False),
+    ],
+)
+def test_under_a_tablespoon(m: dict[str, Any], factor: float, small: bool) -> None:
+    assert under_a_tablespoon([m], factor) is small
+
+
+def test_an_amount_under_a_tablespoon_never_shows_grams_even_when_given() -> None:
+    # The model gave grams for ½ tsp and for a pinch; neither scale shows them.
+    powder = line("i1", "baking powder", measure("volume", 0.5, unit="tsp", plural="tsp"), measure("weight", 2.5))
+    pinch = line("i2", "salt", measure("count", 1, unit="pinch", plural="pinches"), measure("weight", 0.4))
+    for factor in FACTORS:
+        scale = scale_recipe(recipe(powder, pinch), factor)
+        assert "weight" not in scale.measures["i1"]
+        assert "weight" not in scale.measures["i2"]
 
 
 def test_cups_under_a_quarter_cup_become_tablespoons() -> None:

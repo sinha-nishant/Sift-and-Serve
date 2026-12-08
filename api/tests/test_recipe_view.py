@@ -62,6 +62,23 @@ def test_line_amounts_show_the_primary_measure_first() -> None:
     assert line_amount(lines["Egg"], 0.5) == "¾ large"
 
 
+def test_an_amount_under_a_tablespoon_shows_no_grams() -> None:
+    lines = {line["item"]: line for g in parsed("nankhatai")["groups"] for line in g["lines"]}
+    # The Author wrote "½ tsp (2.5 g)": the Admin area shows the teaspoon only.
+    assert line_amount(lines["Baking powder"]) == "½ tsp"
+    flour = {
+        "primary": "weight",
+        "no_measure_phrase": "",
+        "measures": [
+            {"kind": "weight", "min": 12, "max": 12, "unit": "g", "unit_plural": "g"},
+            {"kind": "volume", "min": 1, "max": 1, "unit": "tbsp", "unit_plural": "tbsp"},
+        ],
+    }
+    assert line_amount(flour) == "12 g (1 tbsp)"
+    # Part of the line: half of it is ½ tbsp, so no grams.
+    assert line_amount(flour, 0.5) == "½ tbsp"
+
+
 def test_references_render_as_labels() -> None:
     recipe = parsed("pao-de-queijo")
     labels = reference_labels(recipe)

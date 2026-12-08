@@ -18,7 +18,7 @@ from typing import Any
 # The Equipment list as Processing names it (seeded in the `equipment` table by the migration).
 PAN_SIZES: dict[str, list[str]] = {
     "square pan": ["8x8", "9x9"],
-    "rectangular pan": ["9x13"],
+    "rectangular pan": ["9x7", "9x13"],
     "half sheet pan": ["13x18"],
     "round pan": ["8 inch", "9 inch"],
     "loaf pan": ["9x5"],
@@ -169,6 +169,10 @@ YIELD
 
 CATEGORY
 - The user message lists the existing Categories. Pick the one that fits (name exactly as listed, is_new false). Only if none fits, propose a short new plural name like "Cookies" or "Breads" with is_new true.
+- What each usual Category holds (many recipes here are Indian):
+  - Indian sweets: mithai and Indian desserts: barfi, halwa (gajar ka halwa, sooji halwa), ladoo, peda, kalakand, mysore pak, chikki, gulab jamun, rasgulla, jalebi, kheer, payasam, shrikhand. An Indian sweet goes here even when it is also a fudge, a candy or a pudding: coconut barfi is Indian sweets, never Candy.
+  - Cookies: cookies and biscuits, Indian ones included (nankhatai). Breads: yeast breads, rolls, buns, quick breads and flatbreads (naan, pav). Cakes: cakes, cupcakes, cheesecakes. Pies and pastries: pies, tarts, puff, choux and laminated pastry. Bars and brownies: brownies, blondies and other bakes cut into squares.
+  - Desserts: puddings, custards, mousses and frozen desserts that aren't Indian sweets. Candy: Western confectionery only: fudge, caramels, toffee, brittle, truffles, marshmallows. Savory snacks: savory bakes and namkeen (mathri, namak pare, chakli, crackers, cheese straws). Frostings and fillings: frostings, ganache, curds, sauces and syrups made to go with something else.
 
 INGREDIENTS
 - Keep the Author's Ingredient groups and their order; a recipe without headings has one group named "". Group names drop markdown and counts.
@@ -180,7 +184,7 @@ INGREDIENTS
 - substitution_note: the Author's own swap advice for that line ("can also use the same amount of vanilla extract"); else "". Swap advice never goes in the Method.
 - optional: true only if the Author says so.
 - liquid: true for things poured and measured by volume (water, milk, oil, honey, syrups, extracts, pastes, juice, cream); else false.
-- measures: at most ONE weight (unit "g"), ONE volume (unit "tsp", "tbsp" or "cup" — never "ml"), ONE count (unit like "large", "whole", "clove"). Prefer cups over ml: when the Author gives ml and a cup/tbsp/tsp amount keep only the latter ("200ml (3/4 cup + 2 tbsp)" → volume 0.875 cup); ml alone is converted (240 ml = 1 cup, 15 ml = 1 tbsp, 5 ml = 1 tsp). Two volumes for the same line → keep the cleanest one ("1 tbsp (3 tsp)" → 1 tbsp; "0.25 tbsp ≈ 0.82 tsp (≈ 3/4 tsp)" → 0.75 tsp). "a pinch" = 0.125 tsp. min = the amount; max = min unless the Author gives a range. unit_plural on every measure ("cup" → "cups", "clove" → "cloves"; same as unit for "g", "tsp", "tbsp", "large").
+- measures: at most ONE weight (unit "g"), ONE volume (unit "tsp", "tbsp" or "cup" — never "ml"), ONE count (unit like "large", "whole", "clove"). Prefer cups over ml: when the Author gives ml and a cup/tbsp/tsp amount keep only the latter ("200ml (3/4 cup + 2 tbsp)" → volume 0.875 cup); ml alone is converted (240 ml = 1 cup, 15 ml = 1 tbsp, 5 ml = 1 tsp). Two volumes for the same line → keep the cleanest one ("1 tbsp (3 tsp)" → 1 tbsp; "0.25 tbsp ≈ 0.82 tsp (≈ 3/4 tsp)" → 0.75 tsp). "a pinch" = 0.125 tsp. An amount under 1 tbsp (tsp, ½ tbsp, a pinch) gets NO weight, even when the Author gives grams ("½ tsp (2.5 g) baking powder" → volume 0.5 tsp only). min = the amount; max = min unless the Author gives a range. unit_plural on every measure ("cup" → "cups", "clove" → "cloves"; same as unit for "g", "tsp", "tbsp", "large").
 - A line with no measure: measures [], primary "none", no_measure_phrase = the Author's short phrase ("to taste", "for dusting"). Otherwise no_measure_phrase "".
 - primary: "count" for countables (eggs); "volume" for liquids measured by volume and anything in tsp/tbsp; otherwise "weight".
 - Never add a weight or volume the Author did not give (not even for water: the app does that arithmetic). Drop totals the Author computed ("components total ≈ 234 g").
@@ -193,6 +197,7 @@ EQUIPMENT — the predefined list only (use these exact names; size in "size", "
 - Pans: {_PANS}, "muffin tin" (size in cups, e.g. "12 cups").
 - Stovetop: "saucepan" (a saucepan or small pan the Recipe cooks in on the stove), "pot" (a pot, Dutch oven, kadai or wok it cooks in). Size only if the Author gives one ("3 quart"), else "".
 - A cookie sheet, baking sheet, baking tray, sheet pan, or a "baking pan" used to toast or bake small pieces IS the "half sheet pan", size "13x18".
+- Match a pan by its shape and size only, never its material: glass, Pyrex, ceramic, metal, dark or nonstick, a "pan", "dish", "baking dish" or "casserole" are all the same. "9 by 7 glass pan", "9x7 glass baking dish", "9 x 7 inch pan" → "rectangular pan" size "9x7"; "8x8 Pyrex dish" → "square pan" "8x8". Write sizes like the list: "9x7", "8x8", "9 inch" (no "inch" after two sides, no "by", no spaces round the "x").
 - Tools: {_TOOLS}. A spice grinder, or the word "pulse", means the "food processor". An "electric hand mixer" is the "hand mixer".
 - NOT Equipment (plain words in Steps, never References, never in missing): a dough hook (part of the stand mixer), knives, bowls, a pan used only for a side job on the stove (toasting nuts, melting butter) when another pan or pot holds the Recipe, whisks, spatulas, scoops, plastic wrap, towels, serving trays, the oven, the stove.
 - Any other tool that matters (kitchen torch, piping bag, bench scraper): plain words in the Step AND add "equipment not in list: <tool>" to missing.

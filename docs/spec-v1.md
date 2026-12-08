@@ -63,9 +63,10 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - `photo`: two file names
   - `state`: `draft | published | unpublished | archived`; Readers see only `published`
   - `first_published_at`: set once, at the first Publish; sorts "newest first" and survives unpublishing, archiving and unarchiving
-- **Category:** a list the Author grows and can rename; no deletes. A new Category is saved only when the Recipe that proposed it is published.
+- **Category:** a list the Author grows and can rename; no deletes. A new Category is saved only when the Recipe that proposed it is published. A migration seeds the starting list for a site with many Indian recipes: Cookies, Cakes, Breads, Pies and pastries, Bars and brownies, Desserts, Candy, Indian sweets, Savory snacks, Frostings and fillings. Processing's prompt says what each holds; an Indian sweet (barfi, halwa, ladoo) is Indian sweets even when it is also a fudge or a pudding, and nankhatai stays a cookie.
 - **Equipment:**
   - The predefined list: the Standard pans, plus muffin tin, cookie sheet, bundt, tube, springform, food scale, stand mixer, hand mixer, food processor (covers a spice grinder), food thermometer, sieve, cooling rack, parchment paper, rolling pin and pastry brush. A dough hook (part of the stand mixer) and knives stay plain words. The Author can add new items to the list.
+  - A pan is matched by its shape and size, never its material or the word for it: "9 by 7 glass pan", "9x7 glass baking dish" and "9 x 7 inch pan" are all the rectangular pan, size 9x7. The prompt says so, and code applies it to Processing's answer before the checks (`parse_cleanup.py`), writing sizes like the Standard sizes ("9x7", "9 inch").
   - Each item has a type: shaped pan, count-based or other.
   - A Recipe's items carry an optional size. A Recipe names one **Base pan** (a shaped pan, or a counted pan like a muffin tin, sized in cups) with a size; or, for a Recipe cooked on the stove (a halwa, a curd, a caramel), the **saucepan** or **pot** it cooks in, which needs no size; or is marked **No pan** (frosting, a no-bake mix).
   - A shaped pan the Author adds is its own one-size family for Scaling (§5).
@@ -121,7 +122,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
    - Takes about 40–80 s.
 2. **Weight lookups**, one call per ingredient that needs one, run after the parse:
    - Which ingredients:
-     - Liquids with a volume and no weight. Water is arithmetic.
+     - Liquids with a volume and no weight, from 1 tbsp up (smaller amounts never show grams). Water is arithmetic.
      - In reverse, weighed ingredients with no volume.
    - Never replaces a value the Author wrote.
    - Step 1, the bundled tables: King Arthur's weight chart and USDA FoodData Central's household measures (SR Legacy, public domain), both in the app. Haiku picks, by strict JSON, one row from the King Arthur chart and the USDA rows that share a word with the ingredient, or none. It prefers King Arthur, and takes USDA only when USDA's row is more specific for the same ingredient ("Milk, whole, 3.25% milkfat" for whole milk, where the chart has just "Milk"). It answers none when neither table lists the same ingredient. The source note names the table and the row, and a USDA row links its fdc.nal.usda.gov page.
@@ -164,7 +165,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Eggs:** a fractional count gets a hint ("1½ large eggs: whisk 2, use 75 g", about 50 g per egg). The hint is dropped when the Author's line already says what the rest is for.
 - **Pans:**
   - Families never cross:
-    - Rectangular: 8×8, 9×9, 9×13, 13×18 half sheet.
+    - Rectangular: 9×7, 8×8, 9×9, 9×13, 13×18 half sheet. A 9×7 Base pan scales from its area like the others, but Scaling never picks a 9×7 for another pan (half a 9×13 takes the 8×8, the commoner pan).
     - Round: 8", 9".
     - Loaf: 9×5.
   - A pan the Author added to the Equipment list is its own family of one size: 2× uses two of it with no warning, and ½× is unavailable ("No smaller pan of this kind") unless the Author overrides it.
@@ -304,6 +305,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Weighed solids:** grams first, volume in parentheses.
 - **Liquids:** volume first, grams in parentheses.
 - **tsp and tbsp:** never shown with grams.
+- **Under 1 tbsp** (tsp, ½ tbsp, a pinch): never has grams at all, anywhere (Reader pages and the Admin area). Processing drops grams the Author or the model gave for such an amount, and the weight lookups don't add them.
 - **Countables:** shown as a count.
 - **Volumes:** cups, tbsp and tsp, never ml.
 - **Temperatures:** stored in °F and always shown with °C, e.g. "350°F (180°C)". °C is not stored; FastAPI computes it from °F, with oven temperatures rounded to the nearest 10. No °F/°C switch.
