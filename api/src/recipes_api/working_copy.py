@@ -15,7 +15,7 @@ marked failed (interrupted). Functions take a connection and run in the caller's
 import re
 import secrets
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -29,6 +29,7 @@ from recipes_api.parse_checks import ParsedRecipe, lines_of, suggested_text
 from recipes_api.recipe_model import (
     BasePan,
     Equipment,
+    Group,
     Line,
     Lists,
     Measure,
@@ -325,7 +326,15 @@ def equipment_list(conn: Conn) -> list[dict[str, Any]]:
 
 def lists(conn: Conn) -> Lists:
     """The Category and Equipment lists, as Review shows them."""
-    return {"categories": category_list(conn), "equipment": equipment_list(conn)}
+    categories, equipment = rows_batch(
+        conn,
+        [
+            "select id, name from categories order by lower(name)",
+            "select id, name, type::text as type, standard_sizes as sizes from equipment order by id",
+        ],
+        (),
+    )
+    return {"categories": categories, "equipment": equipment}
 
 
 def save_parsed(conn: Conn, recipe_id: int, parsed: ParsedRecipe) -> None:
@@ -334,51 +343,64 @@ def save_parsed(conn: Conn, recipe_id: int, parsed: ParsedRecipe) -> None:
     parse checks (`parse_checks.is_storable`); a stored or snapshot Recipe may be saved too."""
     content_id = _content_id(conn, recipe_id)
     tables = ("method_revisions", "recipe_references", "method_steps", "ingredient_groups", "recipe_equipment")
-    for table in tables:
-        conn.execute(f"delete from {table} where content_id = %s", (content_id,))  # noqa: S608
+    _send(conn, [(f"delete from {table} where content_id = %s", (content_id,)) for table in tables])  # noqa: S608
 
     the_lists = lists(conn)
     recipe = normalize(parsed, the_lists)
     _update_content(conn, content_id, recipe, the_lists)
-    conn.execute("update recipe_contents set conversions_reviewed = false where id = %s", (content_id,))
-    conn.execute(
-        "update recipes set title = %s, slug = %s where id = %s and state = 'draft'",
-        (recipe["title"], free_slug(conn, slugify(recipe["title"]), recipe_id), recipe_id),
-    )
+    slug = free_slug(conn, slugify(recipe["title"]), recipe_id)
+    updates: list[Statement] = [
+        ("update recipe_contents set conversions_reviewed = false where id = %s", (content_id,)),
+        (
+            "update recipes set title = %s, slug = %s where id = %s and state = 'draft'",
+            (recipe["title"], slug, recipe_id),
+        ),
+    ]
     # The active and total times are the Author's (Review), never Processing's: a Processing
     # result has none, so a new paste keeps the times already there. A Milestone restore brings
     # back its own.
     if "total_minutes" in parsed or "active_minutes" in parsed:
-        conn.execute(
-            "update recipe_contents set active_minutes = %s, total_minutes = %s where id = %s",
-            (recipe["active_minutes"], recipe["total_minutes"], content_id),
+        updates.append(
+            (
+                "update recipe_contents set active_minutes = %s, total_minutes = %s where id = %s",
+                (recipe["active_minutes"], recipe["total_minutes"], content_id),
+            )
         )
+    _send(conn, updates)
 
-    equipment = {
-        item["id"]: _insert_equipment(conn, content_id, position, item, recipe["base_pan"], the_lists)
-        for position, item in enumerate(recipe["equipment"], 1)
-    }
-    groups: dict[str, int] = {}
-    lines: dict[str, int] = {}
-    for g_position, group in enumerate(recipe["groups"], 1):
-        groups[group["id"]] = _one(
-            conn,
-            "insert into ingredient_groups (content_id, position, name) values (%s, %s, %s)"
-            " returning id",
-            (content_id, g_position, group["name"]),
-        )
-        for l_position, line in enumerate(group["lines"], 1):
-            lines[line["id"]] = _insert_line(conn, groups[group["id"]], l_position, line)
-
+    # Inserted a level at a time, each level in one round trip: a row's parent ids come first.
+    items, groups_in, method = recipe["equipment"], recipe["groups"], recipe["method"]
     moved = {m["step_number"]: m["source_text"] for m in recipe["moved_actions"]}
-    for position, step in enumerate(recipe["method"], 1):
-        _insert_step(conn, content_id, position, step, moved.get(position))
+    first = _send_returning(
+        conn,
+        [
+            *(_equipment_insert(content_id, p, item, recipe["base_pan"], the_lists) for p, item in enumerate(items, 1)),
+            *(_group_insert(content_id, p, group) for p, group in enumerate(groups_in, 1)),
+            *(_step_insert(content_id, p, step, moved.get(p)) for p, step in enumerate(method, 1)),
+        ],
+    )
+    equipment = {item["id"]: id_ for item, id_ in zip(items, first, strict=False)}
+    groups = {g["id"]: id_ for g, id_ in zip(groups_in, first[len(items) :], strict=False)}
+    step_ids = first[len(items) + len(groups_in) :]
 
-    for s in recipe["unused_lines"]:
-        _set_suggestion(conn, lines[s["line_id"]], recipe, s)
+    all_lines = [(groups[g["id"]], p, line) for g in groups_in for p, line in enumerate(g["lines"], 1)]
+    line_ids = _send_returning(conn, [_line_insert(group_id, p, line) for group_id, p, line in all_lines])
+    lines = {line["id"]: id_ for (_, _, line), id_ in zip(all_lines, line_ids, strict=True)}
 
-    for ref in recipe["refs"]:
-        _insert_reference(conn, content_id, ref, {**lines, **groups, **equipment})
+    ids = {**lines, **groups, **equipment}
+    _send(
+        conn,
+        [
+            *(
+                _measure_insert(lines[line["id"]], m, line["primary"])
+                for _, _, line in all_lines
+                for m in line["measures"]
+            ),
+            *(st for step_id, step in zip(step_ids, method, strict=True) for st in _substep_inserts(step_id, step["substeps"])),
+            *(_suggestion_update(lines[s["line_id"]], recipe, s) for s in recipe["unused_lines"]),
+            *(_reference_insert(content_id, ref, ids) for ref in recipe["refs"]),
+        ],
+    )
 
 
 def write_changes(conn: Conn, content_id: int, before: Recipe, after: Recipe, the_lists: Lists) -> None:
@@ -568,13 +590,43 @@ def _update_content(conn: Conn, content_id: int, recipe: Recipe, the_lists: List
     )
 
 
-def _insert_equipment(
-    conn: Conn, content_id: int, position: int, item: Equipment, base: BasePan, the_lists: Lists
-) -> int:
+Statement = tuple[str, tuple[Any, ...]]
+
+
+def _send(conn: Conn, statements: Iterable[Statement]) -> None:
+    """Run statements that return nothing and don't depend on each other's results, in order,
+    in one round trip (pipeline mode)."""
+    todo = list(statements)
+    if not todo:
+        return
+    with conn.pipeline():
+        for sql, params in todo:
+            conn.execute(sql, params)
+
+
+def _send_returning(conn: Conn, statements: Iterable[Statement]) -> list[int]:
+    """Like `_send`, for inserts that each return one id: the ids, in order."""
+    cursors = []
+    with conn.pipeline():
+        for sql, params in statements:
+            cur = conn.cursor()
+            cur.execute(sql, params)
+            cursors.append(cur)
+    ids = []
+    for cur in cursors:
+        row = cur.fetchone()
+        assert row is not None
+        ids.append(int(row[0]))
+        cur.close()
+    return ids
+
+
+def _equipment_insert(
+    content_id: int, position: int, item: Equipment, base: BasePan, the_lists: Lists
+) -> Statement:
     is_base = item["id"] == base["equipment_id"]
     listed = None if item["new"] else by_name(the_lists["equipment"], item["name"])
-    return _one(
-        conn,
+    return (
         "insert into recipe_equipment (content_id, equipment_id, proposed_name, proposed_type,"
         " position, size, is_base_pan, base_pan_added_words) values (%s, %s, %s, %s, %s, %s, %s, %s)"
         " returning id",
@@ -591,9 +643,21 @@ def _insert_equipment(
     )
 
 
-def _insert_line(conn: Conn, group_id: int, position: int, line: Line) -> int:
-    line_id = _one(
-        conn,
+def _insert_equipment(
+    conn: Conn, content_id: int, position: int, item: Equipment, base: BasePan, the_lists: Lists
+) -> int:
+    return _one(conn, *_equipment_insert(content_id, position, item, base, the_lists))
+
+
+def _group_insert(content_id: int, position: int, group: Group) -> Statement:
+    return (
+        "insert into ingredient_groups (content_id, position, name) values (%s, %s, %s) returning id",
+        (content_id, position, group["name"]),
+    )
+
+
+def _line_insert(group_id: int, position: int, line: Line) -> Statement:
+    return (
         "insert into ingredient_lines (group_id, position, item, item_plural, brand,"
         " prep_note, substitution_note, optional, liquid, no_measure_phrase)"
         " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id",
@@ -610,15 +674,12 @@ def _insert_line(conn: Conn, group_id: int, position: int, line: Line) -> int:
             line["no_measure_phrase"],
         ),
     )
-    for m in line["measures"]:
-        _write_measure(conn, line_id, m, line["primary"])
-    return line_id
 
 
-def _write_measure(conn: Conn, line_id: int, m: Measure, primary: str, *, replace: bool = False) -> None:
+def _measure_insert(line_id: int, m: Measure, primary: str, *, replace: bool = False) -> Statement:
     """Insert a line's measure of its kind. With `replace`, it wins over one of that kind a
     weight lookup stored meanwhile; without, the table refuses a second one."""
-    conn.execute(
+    return (
         "insert into ingredient_measures (line_id, kind, min, max, unit, unit_plural, is_primary,"
         " source, source_note) values (%s, %s, %s, %s, %s, %s, %s, %s, %s)"
         + (
@@ -643,32 +704,41 @@ def _write_measure(conn: Conn, line_id: int, m: Measure, primary: str, *, replac
     )
 
 
-def _insert_step(conn: Conn, content_id: int, position: int, step: Step, moved: str | None) -> None:
-    step_id = _one(
-        conn,
+def _write_measure(conn: Conn, line_id: int, m: Measure, primary: str, *, replace: bool = False) -> None:
+    conn.execute(*_measure_insert(line_id, m, primary, replace=replace))
+
+
+def _step_insert(content_id: int, position: int, step: Step, moved: str | None) -> Statement:
+    return (
         "insert into method_steps (content_id, level, position, text,"
         " moved_from_ingredient_list) values (%s, 'hobbyist', %s, %s, %s) returning id",
         (content_id, position, step["text"], moved),
     )
-    _insert_substeps(conn, step_id, step["substeps"])
+
+
+def _substep_inserts(step_id: int, substeps: list[str]) -> list[Statement]:
+    return [
+        ("insert into method_substeps (step_id, position, text) values (%s, %s, %s)", (step_id, position, sub))
+        for position, sub in enumerate(substeps, 1)
+    ]
 
 
 def _insert_substeps(conn: Conn, step_id: int, substeps: list[str]) -> None:
-    for position, sub in enumerate(substeps, 1):
-        conn.execute(
-            "insert into method_substeps (step_id, position, text) values (%s, %s, %s)",
-            (step_id, position, sub),
-        )
+    _send(conn, _substep_inserts(step_id, substeps))
 
 
-def _set_suggestion(conn: Conn, line_id: int, recipe: Recipe, s: Suggestion | None) -> None:
+def _suggestion_update(line_id: int, recipe: Recipe, s: Suggestion | None) -> Statement:
     """Processing's suggestion for a line no Step uses, kept on the line with the Step text it
     was made for: `load_parsed` offers it until that Step changes. None clears it."""
     stored = None
     if s is not None:
         was = (suggested_text(recipe, s["step_number"], s["substep_number"]) or "").strip()
         stored = Jsonb({**{k: v for k, v in s.items() if k != "line_id"}, "was": was})
-    conn.execute("update ingredient_lines set use_suggestion = %s where id = %s", (stored, line_id))
+    return ("update ingredient_lines set use_suggestion = %s where id = %s", (stored, line_id))
+
+
+def _set_suggestion(conn: Conn, line_id: int, recipe: Recipe, s: Suggestion | None) -> None:
+    conn.execute(*_suggestion_update(line_id, recipe, s))
 
 
 def _ref_values(ref: Reference, ids: Mapping[str, int]) -> tuple[Any, ...]:
@@ -688,13 +758,17 @@ def _ref_values(ref: Reference, ids: Mapping[str, int]) -> tuple[Any, ...]:
     )
 
 
-def _insert_reference(conn: Conn, content_id: int, ref: Reference, ids: Mapping[str, int]) -> None:
-    conn.execute(
+def _reference_insert(content_id: int, ref: Reference, ids: Mapping[str, int]) -> Statement:
+    return (
         "insert into recipe_references (content_id, ref_number, kind, ingredient_line_id,"
         " ingredient_group_id, recipe_equipment_id, fraction, min, max, unit, convection)"
         " values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
         (content_id, int(ref["id"][1:]), ref["kind"], *_ref_values(ref, ids)),
     )
+
+
+def _insert_reference(conn: Conn, content_id: int, ref: Reference, ids: Mapping[str, int]) -> None:
+    conn.execute(*_reference_insert(content_id, ref, ids))
 
 
 # ---------- looked-up weights and volumes ----------
@@ -744,6 +818,24 @@ def _rows(conn: Conn, sql: str, params: tuple[Any, ...]) -> list[dict[str, Any]]
         return cur.fetchall()
 
 
+def rows_batch(
+    conn: Conn, queries: list[str], params: tuple[Any, ...] | dict[str, Any]
+) -> list[list[dict[str, Any]]]:
+    """Each query's rows, as `_rows` gives them, all sent in one round trip (pipeline mode):
+    for reads that don't depend on each other, each taking the same `params`."""
+    cursors = []
+    with conn.pipeline():
+        for sql in queries:
+            cur = conn.cursor(row_factory=dict_row)
+            cur.execute(sql, params)
+            cursors.append(cur)
+    try:
+        return [cur.fetchall() for cur in cursors]
+    finally:
+        for cur in cursors:
+            cur.close()
+
+
 def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> Recipe | None:
     """The Working copy in Processing's shape, or None if the Recipe has none (with `role`
     LIVE, the live content instead, the same way). Equipment items
@@ -761,49 +853,30 @@ def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> Recipe 
     c = contents[0]
     cid = c["id"]
 
-    equipment = _rows(
+    # One round trip for the rest: they all hang off the content row.
+    equipment, groups, lines, measures, steps, substeps, refs = rows_batch(
         conn,
-        "select re.*, coalesce(e.name, re.proposed_name) as name,"
-        " coalesce(e.type, re.proposed_type)::text as type from recipe_equipment re"
-        " left join equipment e on e.id = re.equipment_id where re.content_id = %s"
-        " order by position",
+        [
+            "select re.*, coalesce(e.name, re.proposed_name) as name,"
+            " coalesce(e.type, re.proposed_type)::text as type from recipe_equipment re"
+            " left join equipment e on e.id = re.equipment_id where re.content_id = %s"
+            " order by position",
+            "select * from ingredient_groups where content_id = %s order by position",
+            "select l.* from ingredient_lines l join ingredient_groups g on g.id = l.group_id"
+            " where g.content_id = %s order by l.position",
+            "select m.* from ingredient_measures m join ingredient_lines l on l.id = m.line_id"
+            " join ingredient_groups g on g.id = l.group_id where g.content_id = %s"
+            " order by array_position(array['weight','volume','count']::measure_kind[], m.kind)",
+            "select * from method_steps where content_id = %s and level = 'hobbyist' order by position",
+            "select s.* from method_substeps s join method_steps m on m.id = s.step_id"
+            " where m.content_id = %s and m.level = 'hobbyist' order by s.position",
+            # Beginner's own new References belong to its Revision (revision_store.py), not Hobbyist.
+            "select * from recipe_references where content_id = %s and added_by_level is null"
+            " order by ref_number",
+        ],
         (cid,),
     )
     base = next((e for e in equipment if e["is_base_pan"]), None)
-    groups = _rows(
-        conn, "select * from ingredient_groups where content_id = %s order by position", (cid,)
-    )
-    lines = _rows(
-        conn,
-        "select l.* from ingredient_lines l join ingredient_groups g on g.id = l.group_id"
-        " where g.content_id = %s order by l.position",
-        (cid,),
-    )
-    measures = _rows(
-        conn,
-        "select m.* from ingredient_measures m join ingredient_lines l on l.id = m.line_id"
-        " join ingredient_groups g on g.id = l.group_id where g.content_id = %s"
-        " order by array_position(array['weight','volume','count']::measure_kind[], m.kind)",
-        (cid,),
-    )
-    steps = _rows(
-        conn,
-        "select * from method_steps where content_id = %s and level = 'hobbyist' order by position",
-        (cid,),
-    )
-    substeps = _rows(
-        conn,
-        "select s.* from method_substeps s join method_steps m on m.id = s.step_id"
-        " where m.content_id = %s and m.level = 'hobbyist' order by s.position",
-        (cid,),
-    )
-    # Beginner's own new References belong to its Revision (revision_store.py), not Hobbyist.
-    refs = _rows(
-        conn,
-        "select * from recipe_references where content_id = %s and added_by_level is null"
-        " order by ref_number",
-        (cid,),
-    )
     def measure(m: dict[str, Any]) -> Measure:
         return {
             "kind": m["kind"],

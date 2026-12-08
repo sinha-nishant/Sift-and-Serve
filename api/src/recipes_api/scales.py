@@ -24,7 +24,15 @@ from recipes_api.scaling import (
     Scale,
     scale_recipe,
 )
-from recipes_api.working_copy import WORKING_COPY, Conn, _content_id, _rows, has_content, load_parsed
+from recipes_api.working_copy import (
+    WORKING_COPY,
+    Conn,
+    _content_id,
+    _rows,
+    has_content,
+    load_parsed,
+    rows_batch,
+)
 
 OVERRIDABLE_FACTORS = (0.5, 2.0)
 
@@ -136,27 +144,59 @@ def _db_id(prefixed: str) -> int:
     return int(prefixed[1:])
 
 
-def recompute_scales(conn: Conn, recipe_id: int) -> None:
+@dataclass(frozen=True)
+class _RowIds:
+    """Database ids the stored scales point at, looked up once per recompute."""
+
+    measures: dict[tuple[str, str], int]
+    references: dict[str, int]
+    equipment: dict[str, int]
+
+
+def recompute_scales(conn: Conn, recipe_id: int, recipe: ParsedRecipe | None = None) -> None:
     """Rewrite the Recipe's computed scales from its Working copy. Overrides are kept. Does
-    nothing until Processing has filled the Working copy."""
-    try:
-        content_id = _content_id(conn, recipe_id)
-    except LookupError:
-        return
+    nothing until Processing has filled the Working copy. `recipe` is the Working copy as
+    `load_parsed` gives it, when the caller already has it (it is loaded otherwise)."""
     # One recompute at a time per Working copy (two page loads may both find none stored).
-    conn.execute("select id from recipe_contents where id = %s for update", (content_id,))
-    recipe = load_parsed(conn, recipe_id)
-    assert recipe is not None
-    for table in ("scale_measures", "scale_references", "scale_equipment", "recipe_scales"):
-        conn.execute(f"delete from {table} where content_id = %s", (content_id,))  # noqa: S608
+    row = conn.execute(
+        "select id from recipe_contents where recipe_id = %s and role = %s for update",
+        (recipe_id, WORKING_COPY),
+    ).fetchone()
+    if row is None:
+        return
+    content_id: int = row[0]
+    if recipe is None:
+        recipe = load_parsed(conn, recipe_id)
+        assert recipe is not None
+    with conn.pipeline():
+        for table in ("scale_measures", "scale_references", "scale_equipment", "recipe_scales"):
+            conn.execute(f"delete from {table} where content_id = %s", (content_id,))  # noqa: S608
     if not has_content(recipe):
         return
     overrides = _overrides(conn, content_id)
-    for factor in FACTORS:
-        _store(conn, content_id, recipe, scale_recipe(recipe, factor, overrides.get(factor)))
+    measures, references, equipment = rows_batch(
+        conn,
+        [
+            "select 'i' || l.id as line_id, m.kind::text as kind, m.id from ingredient_measures m"
+            " join ingredient_lines l on l.id = m.line_id"
+            " join ingredient_groups g on g.id = l.group_id where g.content_id = %(content)s",
+            "select ref_number, id from recipe_references where content_id = %(content)s",
+            "select id, lower(name) as name from equipment",
+        ],
+        {"content": content_id},
+    )
+    ids = _RowIds(
+        {(m["line_id"], m["kind"]): m["id"] for m in measures},
+        {f"r{r['ref_number']}": r["id"] for r in references},
+        {e["name"]: e["id"] for e in equipment},
+    )
+    # The inserts don't wait on each other: sent together, one round trip.
+    with conn.pipeline():
+        for factor in FACTORS:
+            _store(conn, content_id, ids, scale_recipe(recipe, factor, overrides.get(factor)))
 
 
-def _store(conn: Conn, content_id: int, recipe: ParsedRecipe, scale: Scale) -> None:
+def _store(conn: Conn, content_id: int, ids: _RowIds, scale: Scale) -> None:
     factor = _dec(scale.factor)
     y, bake, o = scale.yield_amount, scale.bake_time, scale.overridable
     conn.execute(
@@ -184,15 +224,7 @@ def _store(conn: Conn, content_id: int, recipe: ParsedRecipe, scale: Scale) -> N
         ),
     )
 
-    measure_ids = {
-        (line_id, kind): mid
-        for line_id, kind, mid in conn.execute(
-            "select 'i' || l.id, m.kind::text, m.id from ingredient_measures m"
-            " join ingredient_lines l on l.id = m.line_id"
-            " join ingredient_groups g on g.id = l.group_id where g.content_id = %s",
-            (content_id,),
-        )
-    }
+    measure_ids = ids.measures
     with conn.cursor() as cur:
         cur.executemany(
             "insert into scale_measures (content_id, measure_id, factor, min, max, unit,"
@@ -213,12 +245,7 @@ def _store(conn: Conn, content_id: int, recipe: ParsedRecipe, scale: Scale) -> N
             ],
         )
 
-    ref_ids = {
-        f"r{n}": id_
-        for n, id_ in conn.execute(
-            "select ref_number, id from recipe_references where content_id = %s", (content_id,)
-        )
-    }
+    ref_ids = ids.references
     with conn.cursor() as cur:
         cur.executemany(
             "insert into scale_references (content_id, reference_id, factor, measure_kind, min,"
@@ -240,7 +267,7 @@ def _store(conn: Conn, content_id: int, recipe: ParsedRecipe, scale: Scale) -> N
             ],
         )
 
-    equipment_ids = _equipment_ids(conn)
+    equipment_ids = ids.equipment
     with conn.cursor() as cur:
         cur.executemany(
             "insert into scale_equipment (content_id, recipe_equipment_id, factor, equipment_id,"
@@ -279,43 +306,34 @@ def _amount(r: dict[str, Any]) -> Amount:
 def load_scales(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> dict[float, Scale]:
     """The stored scales by factor (empty until they are computed), of the Working copy or,
     with `role` LIVE, of the live content."""
-    content_id = _content_id(conn, recipe_id, role)
-    scales = _rows(conn, "select * from recipe_scales where content_id = %s", (content_id,))
-    measures = _rows(
-        conn,
-        "select s.*, 'i' || m.line_id as line_id, m.kind::text as kind from scale_measures s"
-        " join ingredient_measures m on m.id = s.measure_id where s.content_id = %s",
-        (content_id,),
-    )
-    lines = _rows(
-        conn,
-        "select 'i' || l.id as line_id from ingredient_lines l"
-        " join ingredient_groups g on g.id = l.group_id where g.content_id = %s",
-        (content_id,),
-    )
-    refs = _rows(
-        conn,
-        "select s.*, 'r' || r.ref_number as ref_id from scale_references s"
-        " join recipe_references r on r.id = s.reference_id where s.content_id = %s",
-        (content_id,),
-    )
-    # Ingredient References with no amount stored (the whole line, or a line with no measure).
-    ingredient_refs = _rows(
-        conn,
-        "select 'r' || ref_number as ref_id from recipe_references where content_id = %s"
-        " and kind = 'ingredient'",
-        (content_id,),
-    )
-    equipment = _rows(
-        conn,
-        "select s.*, e.name from scale_equipment s join equipment e on e.id = s.equipment_id"
-        " where s.content_id = %s",
-        (content_id,),
-    )
-    base_pan = conn.execute(
-        "select 'e' || id from recipe_equipment where content_id = %s and is_base_pan",
-        (content_id,),
+    row = conn.execute(
+        "select id, yield_unit, yield_unit_plural from recipe_contents where recipe_id = %s and role = %s",
+        (recipe_id, role),
     ).fetchone()
+    if row is None:
+        raise LookupError(f"Recipe {recipe_id} has no {role} content")
+    content_id, yield_unit, yield_unit_plural = row
+    # One round trip for the rest.
+    scales, measures, lines, refs, ingredient_refs, equipment, base_pans = rows_batch(
+        conn,
+        [
+            "select * from recipe_scales where content_id = %(content)s",
+            "select s.*, 'i' || m.line_id as line_id, m.kind::text as kind from scale_measures s"
+            " join ingredient_measures m on m.id = s.measure_id where s.content_id = %(content)s",
+            "select 'i' || l.id as line_id from ingredient_lines l"
+            " join ingredient_groups g on g.id = l.group_id where g.content_id = %(content)s",
+            "select s.*, 'r' || r.ref_number as ref_id from scale_references s"
+            " join recipe_references r on r.id = s.reference_id where s.content_id = %(content)s",
+            # Ingredient References with no amount stored (the whole line, or a line with no measure).
+            "select 'r' || ref_number as ref_id from recipe_references where content_id = %(content)s"
+            " and kind = 'ingredient'",
+            "select s.*, e.name from scale_equipment s join equipment e on e.id = s.equipment_id"
+            " where s.content_id = %(content)s",
+            "select 'e' || id as id from recipe_equipment where content_id = %(content)s and is_base_pan",
+        ],
+        {"content": content_id},
+    )
+    base_pan = base_pans[0]["id"] if base_pans else None
 
     result: dict[float, Scale] = {}
     for s in scales:
@@ -338,7 +356,7 @@ def load_scales(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> dict[fl
             factor=factor,
             available=s["available"],
             reason=s["unavailable_reason"],
-            pan=items.get(base_pan[0]) if base_pan and s["available"] else None,
+            pan=items.get(base_pan) if base_pan and s["available"] else None,
             untested_warning=s["untested_warning"],
             opening_note=s["opening_note"],
             yield_amount=None
@@ -346,7 +364,8 @@ def load_scales(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> dict[fl
             else Amount(
                 float(s["yield_min"]),
                 _float(s["yield_max"]),
-                *_yield_units(conn, content_id),
+                yield_unit,
+                yield_unit_plural,
             ),
             bake_time=None
             if bake is None
@@ -364,14 +383,6 @@ def load_scales(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> dict[fl
             stale_overrides=tuple(s["stale_overrides"]),
         )
     return result
-
-
-def _yield_units(conn: Conn, content_id: int) -> tuple[str, str]:
-    row = conn.execute(
-        "select yield_unit, yield_unit_plural from recipe_contents where id = %s", (content_id,)
-    ).fetchone()
-    assert row is not None
-    return row[0], row[1]
 
 
 def load_overrides(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> dict[float, Overrides]:

@@ -87,4 +87,4 @@ def apply_edit(conn: Conn, recipe_id: int, edit: dict[str, Any]) -> None:
         "update recipe_contents set updated_at = clock_timestamp() where id = %s", (content_id,)
     )
     # Scales are recomputed after every edit (spec §7); overrides are kept.
-    recompute_scales(conn, recipe_id)
+    recompute_scales(conn, recipe_id, after)

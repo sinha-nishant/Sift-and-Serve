@@ -28,7 +28,7 @@ from recipes_api.review import content_row
 from recipes_api.revision_checks import check_revision, failures
 from recipes_api.revision_store import LEVELS, Revision, hobbyist_hash, load_notes, load_revisions
 from recipes_api.scales import load_overrides, load_scales, recompute_scales
-from recipes_api.working_copy import category_list, equipment_list
+from recipes_api.working_copy import lists
 from recipes_api.scaling import Amount, Overrides, Pan, Scale, oven_refs, under_a_tablespoon
 from recipes_api.weight_lookups import needed_lookups
 from recipes_api.working_copy import (
@@ -639,7 +639,7 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
         "revision_notes": load_notes(conn, recipe_id),
         "lists": None
         if parsed is None
-        else {"categories": category_list(conn), "equipment": equipment_list(conn)},
+        else lists(conn),
         "scales": None
         if parsed is None or not has_content(parsed)
         else scales_view(conn, recipe_id, parsed),

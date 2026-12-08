@@ -340,18 +340,35 @@ def test_a_rewrite_needs_a_run_left_today_and_a_passing_check() -> None:
 # ---------- nothing written ----------
 
 
+class ReadOnlyCursor:
+    def __init__(self, statements: list[str]) -> None:
+        self.statements = statements
+        self.rows: list[dict[str, Any]] = []
+
+    def execute(self, sql: str, params: object = None) -> None:
+        self.statements.append(sql)
+        assert sql.lstrip().lower().startswith("select"), f"the demo wrote to the database: {sql}"
+        self.rows = [dict(row) for row in LISTS["categories" if "from categories" in sql else "equipment"]]
+
+    def fetchall(self) -> list[dict[str, Any]]:
+        return self.rows
+
+    def close(self) -> None:
+        pass
+
+
 class ReadOnlyConnection:
     """Answers the lists' two reads; anything but a select fails the test."""
 
     def __init__(self) -> None:
         self.statements: list[str] = []
 
-    def execute(self, sql: str, params: object = None) -> list[tuple[Any, ...]]:
-        self.statements.append(sql)
-        assert sql.lstrip().lower().startswith("select"), f"the demo wrote to the database: {sql}"
-        if "from categories" in sql:
-            return [(c["id"], c["name"]) for c in LISTS["categories"]]
-        return [(e["id"], e["name"], e["type"], e["sizes"]) for e in LISTS["equipment"]]
+    def cursor(self, row_factory: object = None) -> ReadOnlyCursor:
+        return ReadOnlyCursor(self.statements)
+
+    @contextmanager
+    def pipeline(self) -> Iterator[None]:
+        yield
 
 
 class ReadOnlyDatabase(Database):
