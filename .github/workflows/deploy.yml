@@ -31,8 +31,8 @@ env:
   ECR_REPOSITORY: recipes
   SSM_DOCUMENT: recipes-deploy
   MANAGED_NODE_ID: mi-0fea9be0353901e48 # recipes-web
-  HEALTH_URL: https://next.sinhanishant.com/recipes/api/health
-  SITE_URL: https://next.sinhanishant.com/
+  HEALTH_URL: https://www.sinhanishant.com/recipes/api/health
+  SITE_URL: https://www.sinhanishant.com/
 
 jobs:
   check:

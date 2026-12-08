@@ -2,6 +2,11 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.key
+
+# Claude Code's local worktrees (each may hold its own .env)
+.claude/
 
 # OS and editor
 .DS_Store

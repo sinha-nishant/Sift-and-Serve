@@ -51,7 +51,7 @@ Every push to `main` runs `.github/workflows/deploy.yml` (spec §14, Releases):
    (`infra/deploy.yaml`; ECR keeps the last 10).
 3. **Deploy**: Run Command sends the `recipes-deploy` document to `recipes-web` with the SHA, waits
    for the result and prints the script's output; the job fails if the deploy fails. Then it
-   checks `https://next.sinhanishant.com/recipes/api/health` from outside (200 with
+   checks `https://www.sinhanishant.com/recipes/api/health` from outside (200 with
    `"renderer":"ok"`).
 
 GitHub signs in to AWS with OIDC as `recipes-github-deploy`: no AWS keys, SSH keys or registry
@@ -116,7 +116,7 @@ tagged `recipes-restart` ("waiting for 1 running Publishing stage(s)").
 
 ```sh
 aws ssm start-session --target mi-0fea9be0353901e48       # or Fleet Manager in the console
-sudo /opt/recipes/ops/get-certificate.sh next.sinhanishant.com   # once per hostname
+sudo /opt/recipes/ops/get-certificate.sh next.sinhanishant.com www.sinhanishant.com   # every name, one certificate
 ```
 
 A new server needs, before its first deploy: Docker and the ECR credential helper, which
@@ -129,9 +129,9 @@ valid certificate.
 ## Checks
 
 ```sh
-curl -4 -I https://next.sinhanishant.com/recipes          # 200; also -6
-curl -I http://next.sinhanishant.com/recipes              # 301 to https
-curl -s https://next.sinhanishant.com/recipes/api/health  # "renderer":"ok" too
+curl -4 -I https://www.sinhanishant.com/recipes          # 200; also -6
+curl -I http://www.sinhanishant.com/recipes              # 301 to https
+curl -s https://www.sinhanishant.com/recipes/api/health  # "renderer":"ok" too
 sudo docker top recipes -o pid,rss,args                  # both processes and their memory (KB)
 sudo certbot renew --dry-run --run-deploy-hooks           # renewal through the webroot, and the hook
 sudo journalctl -t recipes-deploy -t recipes-certbot -t recipes-restart -t recipes-migrate   # the scripts' log lines

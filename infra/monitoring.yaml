@@ -21,8 +21,8 @@ Parameters:
     AllowedPattern: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
   FullyQualifiedDomainName:
     Type: String
-    Default: next.sinhanishant.com
-    Description: The hostname the health check calls (www.sinhanishant.com from cut-over).
+    Default: www.sinhanishant.com
+    Description: The hostname the health check calls (next.sinhanishant.com before the cut-over).
   HealthCheckPath:
     Type: String
     Default: /recipes/api/health

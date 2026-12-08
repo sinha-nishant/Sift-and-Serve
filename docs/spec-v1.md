@@ -410,8 +410,8 @@ Everything is enforced in FastAPI:
   - Rollback means running the previous commit's image.
 - **Cut-over:**
   1. The server serves both sites, tested on the temporary hostname `next.sinhanishant.com`.
-  2. A temporary Vercel redirect sends `www`'s `/.well-known/acme-challenge/*` to the server, so certbot gets the `www` certificate before DNS changes.
-  3. Point `www` A/AAAA at the static IP. Then remove the redirect and the `next` records.
+  2. Done 2026-12-07, with DNS first: a Vercel project route for `www`'s `/.well-known/acme-challenge/*` never reached the November 2025 deployment, so `www`'s A/AAAA records were pointed at the static IP and certbot then added `www` to the `next` certificate (one certificate for both names), leaving a few minutes of certificate errors on `www`.
+  3. Later: remove the `next` records and that name from the certificate.
   4. Retire the Vercel project `baking-streak` (the Author does this).
 - **Tracker:** the planning tickets move to GitHub Issues.
 
