@@ -120,12 +120,23 @@ def test_structural_failures_are_the_ones_the_tables_cant_store() -> None:
 def test_an_ingredient_named_without_a_reference_is_found() -> None:
     assert unreferenced_names(parsed("brownie")) == [
         "step 3.3: “oil”",
-        "step 3.3: “water”",
         "step 3.5: “oil”",
     ]
-    # The double boiler's "{r9} of water" names that fixed amount, not the Water line.
+    # The double boiler's "{r9} of water" names that fixed amount, not the Water line, and so
+    # does a later "the water" in the same Step.
     recipe = brownie()
-    assert not any("3.2" in x for x in unreferenced_names(recipe))
+    assert not any("water" in x for x in unreferenced_names(recipe))
+
+
+def test_a_fixed_amounts_word_is_skipped_only_after_it_in_its_own_step() -> None:
+    recipe = brownie()
+    step3 = recipe["method"][2]
+    step3["substeps"][0] += " Keep the water handy."
+    recipe["method"][11]["text"] += " Rinse the bowl with water."
+    assert [x for x in unreferenced_names(recipe) if "water" in x] == [
+        "step 12: “water”",
+        "step 3.1: “water”",
+    ]
 
 
 def texts(issues: list[Issue], tier: str) -> list[str]:

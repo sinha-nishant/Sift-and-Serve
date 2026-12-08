@@ -375,7 +375,8 @@ def _name_variants(recipe: ParsedRecipe) -> dict[str, set[str]]:
 def unreferenced_names(recipe: ParsedRecipe) -> list[str]:
     """Ingredients named in a Step or note as plain words. Skips Method headings (a short Step
     text over Sub-steps), a line's own notes, and the word after a fixed amount ("{r9} of
-    water" names that amount, not the Water line)."""
+    water" names that amount, not the Water line), along with that word later in the same Step
+    and its Sub-steps ("heat the water")."""
     refs = refs_by_id(recipe)
     variants = _name_variants(recipe)
     headings = {
@@ -389,15 +390,23 @@ def unreferenced_names(recipe: ParsedRecipe) -> list[str]:
         for key in ("prep_note", "substitution_note", "no_measure_phrase")
     }
     found = []
+    # The words fixed amounts have named so far, by Step: "step 3.2" and "step 3.3" share "3".
+    amount_words: dict[str, set[str]] = {}
+
+    def skip_amount(m: re.Match[str], step: str) -> str:
+        if refs.get(f"r{m[1]}", {}).get("kind") != "fixed_amount":
+            return m[0]
+        amount_words.setdefault(step, set()).add(m[2].lower())
+        return " "
+
     for where, text in all_texts(recipe):
         if text in headings:
             continue
-        text = re.sub(
-            r"\{r(\d+)\}\s+of\s+[\w-]+",
-            lambda m: " " if refs.get(f"r{m[1]}", {}).get("kind") == "fixed_amount" else m[0],
-            text,
-        )
+        step = where.split(".")[0] if where.startswith("step ") else ""
+        text = re.sub(r"\{r(\d+)\}\s+of\s+([\w-]+)", lambda m: skip_amount(m, step), text)
         plain = PLACEHOLDER.sub(" ", text).lower()
+        for word in amount_words.get(step, set()) if step else ():
+            plain = re.sub(rf"(?<![\w-]){re.escape(word)}(?![\w-])", " ", plain)
         for line_id, names in variants.items():
             if (line_id, text) in own_notes:
                 continue
