@@ -15,13 +15,14 @@ the same shape read back from the Working copy (`working_copy.load_parsed`). Ids
 
 import re
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from recipes_api.parse_prompt import COUNTED, EQUIPMENT_NAMES, PAN_SIZES, POTS
 
-ParsedRecipe = dict[str, Any]
+ParsedRecipe = Mapping[str, Any]
+RawRecipe = dict[str, Any]  # Processing's answer, before `recipe_model.normalize`
 
 PLACEHOLDER = re.compile(r"\{r(\d+)\}")
 REF_ID = re.compile(r"r([1-9]\d*)")

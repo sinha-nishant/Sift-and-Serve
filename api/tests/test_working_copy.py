@@ -9,7 +9,7 @@ from fakes import SOURCES, source
 from fakes import parsed as fixture
 from psycopg import errors
 
-from recipes_api.parse_checks import ParsedRecipe, check_parse, failures, review_issues
+from recipes_api.parse_checks import ParsedRecipe, RawRecipe, check_parse, failures, review_issues
 from recipes_api.recipes import RecipeState, get_recipe
 from recipes_api.working_copy import (
     INTERRUPTED,
@@ -37,16 +37,16 @@ Conn = psycopg.Connection[Any]
 SAMPLES = list(SOURCES)
 
 
-def parsed(name: str) -> ParsedRecipe:
+def parsed(name: str) -> RawRecipe:
     result = fixture(name)
     # A Category no test creates, so it is stored as proposed.
     result["category"] = {"name": f"Test category {name}", "is_new": True}
     return result
 
 
-def without_ids(recipe: ParsedRecipe) -> ParsedRecipe:
+def without_ids(recipe: ParsedRecipe) -> RawRecipe:
     """The recipe with every id replaced by its position, to compare a round trip."""
-    r = copy.deepcopy(recipe)
+    r = dict(copy.deepcopy(recipe))
     names: dict[str, str] = {}
     for n, g in enumerate(r["groups"]):
         names[g["id"]] = f"g{n}"

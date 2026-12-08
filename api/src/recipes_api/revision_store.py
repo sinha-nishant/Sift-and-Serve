@@ -13,6 +13,7 @@ Functions take a connection and run in the caller's transaction.
 import hashlib
 import json
 import re
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -25,7 +26,7 @@ UNITS = {"duration": "min", "size": "inch"}
 Step = dict[str, Any]
 
 
-def hobbyist_hash(method: list[Step]) -> str:
+def hobbyist_hash(method: Sequence[Mapping[str, Any]]) -> str:
     """The Hobbyist Method's fingerprint: text and Sub-steps, stripped as stored."""
     canonical = [
         {"text": s["text"].strip(), "substeps": [x.strip() for x in s["substeps"]]} for s in method

@@ -6,20 +6,20 @@ from typing import Any
 
 from fakes import brownie_revision, parsed
 
-from recipes_api.parse_checks import ParsedRecipe
+from recipes_api.parse_checks import RawRecipe
 from recipes_api.reader import line_amount, recipe_page, scale_choices, untested_warning
 from recipes_api.revision_store import Revision
 from recipes_api.scaling import Amount, Pan, scale_recipe
 
 
-def brownie() -> ParsedRecipe:
+def brownie() -> RawRecipe:
     recipe = parsed("brownie")
     recipe["equipment"][0]["size"] = "8x8"
     recipe["yield"] = {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}
     return recipe
 
 
-def page(recipe: ParsedRecipe) -> dict[str, Any]:
+def page(recipe: RawRecipe) -> dict[str, Any]:
     return recipe_page(recipe, scale_recipe(recipe, 1.0), "brownies")
 
 
@@ -213,7 +213,7 @@ def beginner() -> Revision:
     return Revision(method, "hash", new_refs=[new_ref], sources=sources)
 
 
-def at(recipe: ParsedRecipe, factor: float = 1.0, level: str = "hobbyist", grams: bool = True) -> dict[str, Any]:
+def at(recipe: RawRecipe, factor: float = 1.0, level: str = "hobbyist", grams: bool = True) -> dict[str, Any]:
     revision = {"beginner": beginner(), "expert": Revision(brownie_revision(), "hash")}.get(level)
     return recipe_page(recipe, scale_recipe(recipe, factor), "brownies", level=level, revision=revision, grams=grams)
 

@@ -12,7 +12,7 @@ import copy
 import re
 from typing import Any
 
-from recipes_api.parse_checks import ParsedRecipe, lines_of
+from recipes_api.parse_checks import ParsedRecipe, RawRecipe, lines_of
 from recipes_api.parse_prompt import COUNTED, EQUIPMENT_NAMES, PAN_SIZES, POTS, TOOLS
 from recipes_api.scaling import under_a_tablespoon
 
@@ -123,9 +123,9 @@ def match_pan(item: dict[str, Any]) -> None:
         item["size"] = "13x18"
 
 
-def clean_parsed(recipe: ParsedRecipe) -> ParsedRecipe:
+def clean_parsed(parsed: ParsedRecipe) -> RawRecipe:
     """A copy of Processing's answer with the rules above applied."""
-    recipe = copy.deepcopy(recipe)
+    recipe = dict(copy.deepcopy(parsed))
     for line in lines_of(recipe):
         drop_small_weights(line)
     for item in recipe["equipment"]:

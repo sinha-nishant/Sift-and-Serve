@@ -612,7 +612,7 @@ def processed(conn: Conn, name: str = "pao-de-queijo") -> int:
     return recipe_id
 
 
-def stored_lines(conn: Conn, recipe_id: int) -> dict[str, dict[str, Any]]:
+def stored_lines(conn: Conn, recipe_id: int) -> dict[str, Any]:
     recipe = load_parsed(conn, recipe_id)
     assert recipe is not None
     return {line["item"]: line for g in recipe["groups"] for line in g["lines"]}

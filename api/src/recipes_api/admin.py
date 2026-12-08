@@ -346,7 +346,8 @@ def edit_recipe(recipe_id: int, edit: dict[str, Any], request: Request) -> JSONR
             except ReviewError as exc:
                 return JSONResponse({"detail": exc.detail, **exc.extra}, exc.status, headers=NO_STORE)
             except (psycopg.errors.IntegrityError, psycopg.errors.DataError) as exc:
-                logger.info("Recipe %s edit refused by the database: %s", recipe_id, type(exc).__name__)
+                # The edit rules (`edits.py`) should have refused it first: a rule is missing there.
+                logger.error("Recipe %s edit refused by the database: %s", recipe_id, type(exc).__name__)
                 return JSONResponse({"detail": "That edit doesn't fit the recipe."}, 422, headers=NO_STORE)
             view = _view(request, conn, recipe_id)
     except psycopg.Error as exc:

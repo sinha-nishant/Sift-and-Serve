@@ -7,7 +7,8 @@ import pytest
 from fakes import SOURCES
 from test_working_copy import parsed
 
-from recipes_api.parse_checks import ParsedRecipe
+from recipes_api.parse_checks import RawRecipe
+from recipes_api.recipe_model import Recipe
 from recipes_api.scales import (
     OverrideInput,
     UnknownPan,
@@ -22,7 +23,7 @@ from recipes_api.working_copy import create_from_paste, load_parsed, save_parsed
 Conn = psycopg.Connection[Any]
 
 
-def stored(conn: Conn, name: str, edit: Any = None) -> tuple[int, ParsedRecipe]:
+def stored(conn: Conn, name: str, edit: Any = None) -> tuple[int, Recipe]:
     recipe_id = create_from_paste(conn, "the pasted text")
     sample = parsed(name)
     if edit:
@@ -34,7 +35,7 @@ def stored(conn: Conn, name: str, edit: Any = None) -> tuple[int, ParsedRecipe]:
     return recipe_id, loaded
 
 
-def eight_by_eight(sample: ParsedRecipe) -> None:
+def eight_by_eight(sample: RawRecipe) -> None:
     sample["equipment"][0]["size"] = "8x8"
     sample["yield"] = {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}
 

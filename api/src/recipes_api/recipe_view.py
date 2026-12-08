@@ -23,15 +23,12 @@ from recipes_api.parse_checks import (
 )
 from recipes_api.parse_prompt import PAN_SIZES
 from recipes_api.recipes import get_recipe
-from recipes_api.review import (
-    category_list,
-    content_row,
-    equipment_list,
-    linked_from,
-)
+from recipes_api.edits import linked_from
+from recipes_api.review import content_row
 from recipes_api.revision_checks import check_revision, failures
 from recipes_api.revision_store import LEVELS, Revision, hobbyist_hash, load_notes, load_revisions
 from recipes_api.scales import load_overrides, load_scales, recompute_scales
+from recipes_api.working_copy import category_list, equipment_list
 from recipes_api.scaling import Amount, Overrides, Pan, Scale, oven_refs, under_a_tablespoon
 from recipes_api.weight_lookups import needed_lookups
 from recipes_api.working_copy import (
@@ -246,7 +243,7 @@ def working_copy_view(
 ) -> dict[str, Any]:
     """The Working copy for Review. `checks` are the parse checks failing now
     (`parse_checks.live_checks`), each shown in its tier, `linked` where each Equipment item is
-    linked (`review.linked_from`), `lookups_state` the weight lookups' stage state, and `extra` any other Issues panel items
+    linked (`edits.linked_from`), `lookups_state` the weight lookups' stage state, and `extra` any other Issues panel items
     (the Revisions' failing checks and stale marks).
     Ids ("e12", "i5", "g3", "r4") are what Review's edits name."""
     labels = reference_labels(recipe)
@@ -593,13 +590,11 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
     processed = stage is not None and stage.state == "done"
     parsed = load_parsed(conn, recipe_id) if processed else None
     content = content_row(conn, recipe_id)
+    stored = {} if parsed is None else load_revisions(conn, recipe_id)
     revisions = (
         {}
         if parsed is None
-        else {
-            level: revision_view(level, revision, parsed)
-            for level, revision in load_revisions(conn, recipe_id).items()
-        }
+        else {level: revision_view(level, revision, parsed) for level, revision in stored.items()}
     )
     working_copy = (
         None
@@ -607,7 +602,7 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
         else working_copy_view(
             parsed,
             live_checks(parsed),
-            linked_from(conn, content[0]),
+            linked_from(parsed, stored),
             lookups.state if lookups else None,
             revision_issues(revisions),
         )

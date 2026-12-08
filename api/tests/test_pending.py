@@ -67,7 +67,7 @@ def problems(conn: Conn, recipe_id: int) -> dict[str, tuple[str, str]]:
     return revision_problems(recipe, load_revisions(conn, recipe_id), stage_states(conn, recipe_id))
 
 
-def chocolate_line(conn: Conn, recipe_id: int) -> dict[str, Any]:
+def chocolate_line(conn: Conn, recipe_id: int) -> Any:
     recipe = load_parsed(conn, recipe_id)
     assert recipe is not None
     return next(line for g in recipe["groups"] for line in g["lines"] if line["item"] == "Dark chocolate")

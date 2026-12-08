@@ -11,8 +11,19 @@ from fakes import OneConnectionDatabase, issue_texts, parsed
 from fastapi.testclient import TestClient
 from test_admin_recipes import app_client
 
+from recipes_api.edits import apply_edit as edit_recipe
 from recipes_api.processing import Processing
-from recipes_api.working_copy import add_looked_up_measure, create_from_paste, save_parsed, stage_done, stage_running
+from recipes_api.revision_store import load_revisions
+from recipes_api.working_copy import (
+    add_looked_up_measure,
+    create_from_paste,
+    lists,
+    load_parsed,
+    save_parsed,
+    stage_done,
+    stage_running,
+    write_changes,
+)
 
 Conn = psycopg.Connection[Any]
 
@@ -198,10 +209,14 @@ def test_a_link_at_another_level_also_keeps_equipment(conn: Conn, client: TestCl
         (content_id, int(rack["id"][1:])),
     ).fetchone() or []
     conn.execute(
-        "insert into method_steps (content_id, level, position, text) values (%s, 'beginner', 4, %s)",
+        "insert into method_revisions (content_id, level, hobbyist_hash) values (%s, 'beginner', repeat('0', 64))",
+        (content_id,),
+    )
+    conn.execute(
+        "insert into method_steps (content_id, level, position, text) values (%s, 'beginner', 1, %s)",
         (content_id, f"Cool on the {{r{ref}}}."),
     )
-    assert "Beginner step 4" in equipment(view(client, recipe_id), "cooling rack")["linked_from"]
+    assert "Beginner step 1" in equipment(view(client, recipe_id), "cooling rack")["linked_from"]
 
 
 def test_unlinked_equipment_is_added_and_removed(client: TestClient, recipe_id: int) -> None:
@@ -615,3 +630,65 @@ def test_the_scales_are_recomputed_after_an_edit(client: TestClient, recipe_id: 
     # An item proposed for the list has no scale row until Publish, and doesn't break them.
     proposed = edit(client, recipe_id, {"op": "add_equipment", "new": {"name": f"test scraper {recipe_id}", "type": "other"}})
     assert proposed["scales"] is not None
+
+
+# ---------- only what changed is written ----------
+
+
+def ids(draft: dict[str, Any]) -> dict[str, list[str]]:
+    copy = draft["working_copy"]
+    return {
+        "equipment": [e["id"] for e in copy["equipment"]],
+        "groups": [g["id"] for g in copy["groups"]],
+        "lines": [x["id"] for g in copy["groups"] for x in g["lines"]],
+    }
+
+
+def test_every_row_keeps_its_id_through_edits(client: TestClient, recipe_id: int) -> None:
+    before = view(client, recipe_id)
+    water = line(before, "Water")
+    edit(client, recipe_id, basics(title="Fudgy Brownies", category={"new": "Pies and things"}))
+    edit(client, recipe_id, {"op": "line", "id": water["id"], "item": "Hot water", "measures": water["measures"], "primary": "volume"})
+    edit(client, recipe_id, {"op": "step", "number": 1, "text": "Line the {r4} with {r5}, then wait.", "substeps": ["Done."]})
+    edit(client, recipe_id, {"op": "reference", "id": "r25", "min": 26})
+    no_pan = edit(client, recipe_id, {"op": "base_pan", "id": "none"})
+    assert ids(no_pan) == ids(before)
+    pan = equipment(before, "square pan")["id"]
+    assert equipment(edit(client, recipe_id, {"op": "base_pan", "id": pan}), "square pan")["is_base_pan"]
+
+
+def test_a_measure_a_lookup_stored_meanwhile_is_kept(conn: Conn, recipe_id: int) -> None:
+    before = load_parsed(conn, recipe_id)
+    assert before is not None
+    egg = next(x for g in before["groups"] for x in g["lines"] if x["item"] == "Egg")
+    # The lookup lands after the edit read the Working copy.
+    assert add_looked_up_measure(
+        conn, egg["id"], {"kind": "weight", "min": 50, "max": 50, "unit": "g", "unit_plural": "g"}, "USDA", "n"
+    )
+    body = {"op": "line", "id": egg["id"], "item": "Eggs", "measures": egg["measures"], "primary": "count"}
+    after = edit_recipe(before, load_revisions(conn, recipe_id), body, lists(conn))
+    [content_id] = conn.execute("select id from recipe_contents where recipe_id = %s", (recipe_id,)).fetchone() or []
+    write_changes(conn, content_id, before, after, lists(conn))
+    stored = load_parsed(conn, recipe_id)
+    assert stored is not None
+    eggs = next(x for g in stored["groups"] for x in g["lines"] if x["id"] == egg["id"])
+    assert eggs["item"] == "Eggs"
+    assert [(m["kind"], m["source"]) for m in eggs["measures"]] == [("weight", "USDA"), ("count", None)]
+
+
+def test_a_refused_edit_says_why_in_the_servers_own_words(client: TestClient, recipe_id: int) -> None:
+    # Each of these is also a database rule; the server refuses it first, saying why.
+    water = line(view(client, recipe_id), "Water")
+    cup = {"kind": "volume", "min": 1, "unit": "cup"}
+    refusals = [
+        {"op": "line", "id": water["id"], "item": "Water", "measures": [cup, cup]},
+        {"op": "line", "id": water["id"], "item": "Water", "measures": [{**cup, "max": 0.5}]},
+        {"op": "line", "id": water["id"], "item": " ", "measures": [cup]},
+        {"op": "reference", "id": "r25", "min": 40},
+        basics(active_minutes=90, total_minutes=30),
+        basics(**{"yield": {"quantity": 2, "unit": " ", "kind": "pieces"}}),
+        {"op": "step", "number": 1, "text": "x", "substeps": [" "]},
+    ]
+    for body in refusals:
+        detail = edit(client, recipe_id, body, status=422)["detail"]
+        assert detail != "That edit doesn't fit the recipe.", body
