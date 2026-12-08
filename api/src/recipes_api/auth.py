@@ -15,7 +15,9 @@ a token names a key it hasn't seen, which covers Supabase's key rotation. It is 
 the routes run in FastAPI's thread pool.
 
 Environment: SUPABASE_URL, AUTHOR_USER_ID, and SUPABASE_PUBLISHABLE_KEY (public by design; the
-web app gets it from `/recipes/api/auth-config`). The secret key is not used here.
+web app gets it from `/recipes/api/auth-config`). The secret key is not used here. Optional:
+TURNSTILE_SITE_KEY, the public Cloudflare Turnstile site key for Supabase Auth's CAPTCHA, also
+served by `/recipes/api/auth-config`; unset, the sign-in form shows no widget.
 """
 
 import logging
@@ -32,6 +34,7 @@ logger = logging.getLogger("uvicorn.error")
 SUPABASE_URL = "SUPABASE_URL"
 SUPABASE_PUBLISHABLE_KEY = "SUPABASE_PUBLISHABLE_KEY"
 AUTHOR_USER_ID = "AUTHOR_USER_ID"
+TURNSTILE_SITE_KEY = "TURNSTILE_SITE_KEY"
 
 ALGORITHMS = ["ES256"]
 AUDIENCE = "authenticated"
@@ -88,6 +91,7 @@ class AdminAuth:
     author_user_id: str | None
     supabase_url: str | None = None
     publishable_key: str | None = None
+    turnstile_site_key: str | None = None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "AdminAuth":
@@ -97,6 +101,7 @@ class AdminAuth:
             author_user_id=env.get(AUTHOR_USER_ID) or None,
             supabase_url=url,
             publishable_key=env.get(SUPABASE_PUBLISHABLE_KEY) or None,
+            turnstile_site_key=env.get(TURNSTILE_SITE_KEY) or None,
         )
 
 

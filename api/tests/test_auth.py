@@ -251,6 +251,37 @@ def test_auth_config_gives_the_web_app_the_project_url_and_publishable_key(
     }
 
 
+def test_auth_config_gives_the_turnstile_site_key_when_set(tmp_path: Path) -> None:
+    env = {
+        "SUPABASE_URL": SUPABASE_URL,
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_test",
+        "TURNSTILE_SITE_KEY": "1x00000000000000000000AA",
+    }
+    auth = AdminAuth.from_env(env)
+    client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+
+    response = client.get("/recipes/api/auth-config")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "supabaseUrl": SUPABASE_URL,
+        "supabasePublishableKey": "sb_publishable_test",
+        "turnstileSiteKey": "1x00000000000000000000AA",
+    }
+
+
+def test_auth_config_leaves_out_an_empty_turnstile_site_key(tmp_path: Path) -> None:
+    env = {
+        "SUPABASE_URL": SUPABASE_URL,
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_test",
+        "TURNSTILE_SITE_KEY": "",
+    }
+    auth = AdminAuth.from_env(env)
+    client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+
+    assert "turnstileSiteKey" not in client.get("/recipes/api/auth-config").json()
+
+
 def test_auth_config_is_503_when_not_configured(tmp_path: Path) -> None:
     auth = AdminAuth.from_env({})
     client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))

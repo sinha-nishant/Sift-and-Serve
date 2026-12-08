@@ -84,15 +84,17 @@ def health(request: Request) -> JSONResponse:
 
 @api.get("/auth-config")
 def auth_config(request: Request) -> JSONResponse:
-    """What the web app's Admin area needs to sign in with supabase-js. Both values are public
-    by design; served at run time so one build works with recipes-dev and production."""
+    """What the web app's Admin area needs to sign in with supabase-js. Every value is public
+    by design; served at run time so one build works with recipes-dev and production.
+    `turnstileSiteKey` is there only when TURNSTILE_SITE_KEY is set: then the sign-in and
+    forgot-password forms show the Turnstile widget and send its token to Supabase Auth."""
     auth: AdminAuth = request.app.state.auth
     if auth.supabase_url is None or auth.publishable_key is None:
         return JSONResponse({"detail": "Sign-in isn't configured on the server."}, 503)
-    return JSONResponse(
-        {"supabaseUrl": auth.supabase_url, "supabasePublishableKey": auth.publishable_key},
-        headers={"Cache-Control": NO_STORE},
-    )
+    config = {"supabaseUrl": auth.supabase_url, "supabasePublishableKey": auth.publishable_key}
+    if auth.turnstile_site_key is not None:
+        config["turnstileSiteKey"] = auth.turnstile_site_key
+    return JSONResponse(config, headers={"Cache-Control": NO_STORE})
 
 
 @api.get("/recipes/{slug}")
