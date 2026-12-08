@@ -288,6 +288,7 @@ def recipe_id(conn: Conn) -> int:
     # No Must fix items: the server refuses to write Revisions while one remains.
     recipe["equipment"][0]["size"] = "8x8"
     recipe["yield"] = {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}
+    recipe["active_minutes"], recipe["total_minutes"] = 65, 65
     run = stage_running(conn, recipe_id)
     save_parsed(conn, recipe_id, recipe)
     stage_done(conn, recipe_id, run, [])

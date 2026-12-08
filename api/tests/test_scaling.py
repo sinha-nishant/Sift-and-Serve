@@ -322,7 +322,6 @@ def recipe(
     pan: tuple[str, str] | None = ("square pan", "8x8"),
     equipment: list[tuple[str, str]] | None = None,
     yield_: tuple[float, str] = (16, "pieces"),
-    bake: tuple[float, float] | None = (27, 30),
     method: list[str] | None = None,
 ) -> ParsedRecipe:
     items = ([pan] if pan else []) + (equipment or [])
@@ -331,7 +330,8 @@ def recipe(
         "headnote": "",
         "yield": {"quantity": yield_[0], "unit": "piece", "unit_plural": "pieces", "kind": yield_[1]},
         "category": {"name": "Bars", "is_new": False},
-        "times": [] if bake is None else [{"kind": "bake", "min_minutes": bake[0], "max_minutes": bake[1]}],
+        "active_minutes": None,
+        "total_minutes": None,
         "equipment": [{"id": f"e{n}", "name": name, "size": size} for n, (name, size) in enumerate(items, 1)],
         "base_pan": {"equipment_id": "e1" if pan else "none", "added_words": ""},
         "groups": [{"id": "g1", "name": "", "lines": list(lines)}],
@@ -548,7 +548,7 @@ def test_an_unavailable_scale_has_its_reason() -> None:
 
 
 def test_no_pan_skips_the_pan_but_still_scales_amounts_and_yield() -> None:
-    frosting = recipe(FLOUR, pan=None, bake=None)
+    frosting = recipe(FLOUR, pan=None)
     half = scale_recipe(frosting, 0.5)
     assert half.available and half.pan is None and not half.untested_warning
     assert half.measures["i1"]["weight"] == Amount(130, None, "g", "g")
@@ -635,11 +635,26 @@ def test_a_bake_time_override_leaves_an_equal_duration_outside_the_oven() -> Non
     r = recipe(
         refs=[ref("r1", "duration", 30, unit="min"), ref("r2", "duration", 30, unit="min")],
         method=["Chill for {r1}.", "Bake for {r2}."],
-        bake=(30, 30),
     )
     double = scale_recipe(r, 2, Overrides(bake_time=(40, 40)))
     assert double.references["r1"] == {"": Amount(30, None, "min", "min")}
     assert double.references["r2"] == {"": Amount(40, None, "min", "min")}
+
+
+def test_the_bake_time_is_the_first_duration_in_a_step_that_bakes() -> None:
+    r = recipe(
+        refs=[
+            ref("r1", "temperature", 350, unit="F"),
+            ref("r2", "duration", 15, unit="min"),
+            ref("r3", "duration", 40, 45, unit="min"),
+        ],
+        method=["Preheat the oven to {r1} for {r2}.", "Bake for {r3} until golden."],
+    )
+    assert scale_recipe(r, 2).overridable.bake_time == (40, 45)
+    # With no Step that bakes, a duration in an oven Step; with none at all, no bake time.
+    oven_only = recipe(refs=[ref("r1", "duration", 20, unit="min")], method=["Leave in the oven for {r1}."])
+    assert scale_recipe(oven_only, 2).overridable.bake_time == (20, 20)
+    assert scale_recipe(recipe(), 2).bake_time is None
 
 
 def test_a_whole_item_yield_with_no_pan_scales_by_the_factor() -> None:
@@ -664,9 +679,10 @@ def test_an_override_is_flagged_when_the_value_it_overrides_changed() -> None:
     )
     assert scale_recipe(r, 2, fresh).stale_overrides == ()
 
-    # The Author then edits the base bake time, oven temperature and pan.
-    edited = oven_recipe(bake=(25, 28), pan=("square pan", "9x9"))
+    # The Author then edits the base bake time (in its Step), oven temperature and pan.
+    edited = oven_recipe(pan=("square pan", "9x9"))
     edited["refs"][0] = ref("r1", "temperature", 375, unit="F")
+    edited["refs"][2] = ref("r3", "duration", 25, 28, unit="min")
     assert scale_recipe(edited, 2, fresh).stale_overrides == ("pan", "bake_time", "oven_temperature")
 
 

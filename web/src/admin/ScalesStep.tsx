@@ -2,7 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 import { saveOverrides, type Draft, type Scale, type Scales, type ScaleOverrides } from './drafts'
 import { errorMessage } from './signIn'
-import { ErrorText, inputClass, linkButtonClass } from './ui'
+import { cardButtonClass, cardSecondaryButtonClass } from '../buttons'
+import { ErrorText, inputClass } from './ui'
 
 // The Scales step (spec §6): ½×, 1× and 2× as FastAPI computed them, by arithmetic, and the
 // Author's per-scale overrides for pan, bake time and oven temperature.
@@ -273,10 +274,10 @@ function OverridesForm({
         </label>
         {stale.has('oven_temperature') && <p className="text-amber-800">{STALE_TEXT}</p>}
         <ErrorText error={error} />
-        <div className="flex items-center gap-3">
+        <div className="space-y-2">
           <button
             type="submit"
-            className="rounded bg-stone-900 px-3 py-1 text-white disabled:opacity-50"
+            className={cardButtonClass}
             disabled={saving}
           >
             Save overrides
@@ -284,7 +285,7 @@ function OverridesForm({
           {isOverridden(scale) && (
             <button
               type="button"
-              className={linkButtonClass}
+              className={cardSecondaryButtonClass}
               disabled={saving}
               onClick={() => void save({ pan: null, bake_time: null, oven_temperature: null })}
             >

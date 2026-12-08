@@ -21,7 +21,8 @@ import {
   type WorkingCopy,
 } from './drafts'
 import { CHIP_COLOURS } from './chipColours'
-import { buttonClass, ErrorText, inputClass, linkButtonClass } from './ui'
+import { buttonClass, cardButtonClass, cardSecondaryButtonClass, secondaryButtonClass } from '../buttons'
+import { ErrorText, inputClass } from './ui'
 
 // Review (spec §6 "Review: what the Author can edit"): the processed draft, editable. Every
 // save is one small edit; FastAPI applies it, reruns the parse checks and answers with the
@@ -29,8 +30,6 @@ import { buttonClass, ErrorText, inputClass, linkButtonClass } from './ui'
 
 export type Save = (edit: Edit) => Promise<Draft>
 
-const smallButtonClass =
-  'rounded border border-stone-300 px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50'
 const PAN_TYPES = ['shaped_pan', 'counted', 'pot']
 
 function kindName(kind: string) {
@@ -86,7 +85,7 @@ export function ReviewView({
           className="flex items-center justify-between gap-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm"
         >
           <span>Changed on another device — reload</span>
-          <button type="button" className={smallButtonClass} onClick={onReload}>
+          <button type="button" className={secondaryButtonClass} onClick={onReload}>
             Reload
           </button>
         </div>
@@ -98,7 +97,8 @@ export function ReviewView({
           {copy.category.is_new && ' (new Category, proposed)'}
           {' · '}
           {copy.yield ? `Makes ${copy.yield}` : 'Yield missing'}
-          {copy.times.map((t) => ` · ${t.kind} ${t.text}`).join('')}
+          {copy.times.total.text && ` · Total time ${copy.times.total.text}`}
+          {copy.times.active.text && ` (${copy.times.active.text} active)`}
         </p>
       </header>
       <IssuesPanel issues={copy.issues} save={save} onAddToList={openNewItem} />
@@ -134,6 +134,10 @@ function targetIds(target: IssueTarget): string[] {
   switch (target.field) {
     case 'yield':
       return ['field-yield', 'edit-basics']
+    case 'total_time':
+      return ['field-total-time', 'edit-basics']
+    case 'active_time':
+      return ['field-active-time', 'edit-basics']
     case 'category':
       return ['field-category', 'edit-basics']
     case 'base_pan':
@@ -185,8 +189,13 @@ function IssuesPanel({
   const empty = TIERS.every(({ key }) => issues[key].length === 0)
 
   function act(action: IssueAction, item: Issue) {
-    if (action === 'remove_line') void run({ op: 'remove_line', id: item.target.id })
+    if (action === 'accept') {
+      // An unused line's suggestion goes into its Step; the conversions item is confirmed.
+      if (item.target.field === 'line') void run({ op: 'use_line', id: item.target.id })
+      else void run({ op: 'accept_conversions' })
+    } else if (action === 'remove_line') void run({ op: 'remove_line', id: item.target.id })
     else if (action === 'edit_steps') goTo({ field: 'steps' })
+    else if (action === 'edit_ingredients') goTo({ field: 'ingredients' })
     else onAddToList(item.name)
   }
 
@@ -198,27 +207,35 @@ function IssuesPanel({
         <div key={key} className="space-y-1">
           <h4 className={`font-semibold ${colour}`}>{title}</h4>
           <p className="text-xs text-stone-500">{about}</p>
-          <ul className="list-disc space-y-1 pl-5">
+          <ul className="space-y-2">
             {issues[key].map((item, n) => (
-              <li key={n}>
+              <li key={n} className="space-y-1">
+                {/* The item itself goes to where it is fixed: a row, not an underlined link. */}
                 <button
                   type="button"
-                  className="text-left underline decoration-stone-300 underline-offset-2 hover:decoration-stone-900"
+                  className="-mx-2 block w-[calc(100%+1rem)] rounded px-2 py-1 text-left hover:bg-stone-100 focus-visible:bg-stone-100"
                   onClick={() => goTo(item.target)}
                 >
                   {item.text}
+                  <span aria-hidden="true" className="ml-1 text-stone-400">
+                    →
+                  </span>
                 </button>
-                {item.actions.map((action) => (
-                  <button
-                    key={action}
-                    type="button"
-                    className={`${smallButtonClass} ml-2`}
-                    disabled={busy}
-                    onClick={() => act(action, item)}
-                  >
-                    {ACTION_LABELS[action]}
-                  </button>
-                ))}
+                {item.actions.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {item.actions.map((action) => (
+                      <button
+                        key={action}
+                        type="button"
+                        className={secondaryButtonClass}
+                        disabled={busy}
+                        onClick={() => act(action, item)}
+                      >
+                        {ACTION_LABELS[action]}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -230,8 +247,10 @@ function IssuesPanel({
 }
 
 const ACTION_LABELS: Record<IssueAction, string> = {
+  accept: 'Accept',
   remove_line: 'Remove from list',
   edit_steps: 'Edit steps',
+  edit_ingredients: 'Edit',
   add_to_list: 'Add to list',
 }
 
@@ -265,7 +284,7 @@ export function PublishStep({
     <section aria-label={action} className="space-y-2 rounded border border-stone-200 p-4 text-sm">
       <button
         type="button"
-        className={buttonClass}
+        className={cardButtonClass}
         disabled={blocked || publishing || rewriting}
         aria-describedby="publish-why"
         onClick={onPublish}
@@ -332,7 +351,7 @@ export function PublishedStep({
         .
       </p>
       {onEdit && (
-        <button type="button" className={buttonClass} disabled={editing} onClick={onEdit}>
+        <button type="button" className={cardButtonClass} disabled={editing} onClick={onEdit}>
           {editing ? 'Opening…' : 'Edit'}
         </button>
       )}
@@ -372,6 +391,10 @@ function pluralOf(word: string): string {
 
 type BasicsProps = { draft: Draft; copy: WorkingCopy; lists: Lists; save: Save }
 
+function numberText(value: number | null): string {
+  return value === null ? '' : String(value)
+}
+
 // Like an Ingredient line or a Step, the basics show as they are until the Author asks to edit.
 function Basics(props: BasicsProps) {
   const [editing, setEditing] = useState(false)
@@ -383,6 +406,8 @@ function Basics(props: BasicsProps) {
   const rows: [string, ReactNode][] = [
     ['Title', copy.title],
     ['Makes', copy.yield ? `${copy.yield}${kind ? ` (counts ${kind})` : ''}` : <em>Missing</em>],
+    ['Total time', copy.times.total.text || <em>Missing</em>],
+    ['Active time', copy.times.active.text || <em>Missing</em>],
     ['Headnote', copy.headnote || <span className="text-stone-500">None</span>],
     ['Category', category ?? <span className="text-stone-500">No category yet</span>],
     ...(draft.recipe.slug_editable ? [['Slug', draft.recipe.slug] as [string, ReactNode]] : []),
@@ -405,7 +430,7 @@ function Basics(props: BasicsProps) {
             type="button"
             id="edit-basics"
             data-opens=""
-            className={linkButtonClass}
+            className={secondaryButtonClass}
             aria-label="Edit basics"
             onClick={() => setEditing(true)}
           >
@@ -423,6 +448,8 @@ function BasicsForm({ draft, copy, lists, save, onDone }: BasicsProps & { onDone
   const [quantity, setQuantity] = useState(copy.yield_value ? String(copy.yield_value.quantity) : '')
   const [unit, setUnit] = useState(copy.yield_value?.unit ?? '')
   const [kind, setKind] = useState(copy.yield_value?.kind ?? 'pieces')
+  const [total, setTotal] = useState(numberText(copy.times.total.minutes))
+  const [active, setActive] = useState(numberText(copy.times.active.minutes))
   const [category, setCategory] = useState(categoryChoice(copy, lists))
   const [newCategory, setNewCategory] = useState('')
   const [slug, setSlug] = useState(draft.recipe.slug)
@@ -446,6 +473,9 @@ function BasicsForm({ draft, copy, lists, save, onDone }: BasicsProps & { onDone
       yield: quantity.trim()
         ? { quantity: Number(quantity), unit, unit_plural: plural || unit, kind }
         : null,
+      // Blank clears a time (a Must fix until it is filled in again).
+      total_minutes: total.trim() ? Number(total) : null,
+      active_minutes: active.trim() ? Number(active) : null,
       category: categoryEdit(),
       ...(draft.recipe.slug_editable ? { slug } : {}),
     })
@@ -486,6 +516,37 @@ function BasicsForm({ draft, copy, lists, save, onDone }: BasicsProps & { onDone
             ))}
           </select>
         </label>
+      </fieldset>
+      <fieldset className="grid grid-cols-2 gap-2 sm:col-span-2">
+        <legend>Times, in minutes (bake and cook times stay in the steps)</legend>
+        <label className="block text-sm">
+          Total time
+          <input
+            id="field-total-time"
+            className={inputClass}
+            type="number"
+            min="1"
+            step="any"
+            value={total}
+            onChange={(e) => setTotal(e.target.value)}
+          />
+        </label>
+        <label className="block text-sm">
+          Active time
+          <input
+            id="field-active-time"
+            className={inputClass}
+            type="number"
+            min="1"
+            step="any"
+            value={active}
+            onChange={(e) => setActive(e.target.value)}
+          />
+        </label>
+        <p className="col-span-2 text-xs text-stone-500">
+          Total time runs from start to finish, including proofing, chilling and resting. Active
+          time leaves those out.
+        </p>
       </fieldset>
       <label className="block sm:col-span-2">
         Headnote (optional, hidden at Expert)
@@ -536,12 +597,12 @@ function BasicsForm({ draft, copy, lists, save, onDone }: BasicsProps & { onDone
         <button className={buttonClass} type="submit" disabled={busy}>
           Save basics
         </button>
-        <button type="button" className={linkButtonClass} onClick={onDone}>
+        <button type="button" className={secondaryButtonClass} onClick={onDone}>
           Cancel
         </button>
         <ErrorText error={error} />
         {suggestion && (
-          <button type="button" className={linkButtonClass} onClick={() => setSlug(suggestion)}>
+          <button type="button" className={secondaryButtonClass} onClick={() => setSlug(suggestion)}>
             {`Use ${suggestion}`}
           </button>
         )}
@@ -797,11 +858,11 @@ function NewEquipmentForm({
         </label>
       )}
       <p className="text-xs text-stone-500">It joins your Equipment list when this Recipe is published.</p>
-      <div className="flex gap-3">
-        <button className={buttonClass} type="submit" disabled={busy || !name.trim() || !type}>
+      <div className="space-y-2">
+        <button className={cardButtonClass} type="submit" disabled={busy || !name.trim() || !type}>
           Add to this recipe
         </button>
-        <button type="button" className={linkButtonClass} onClick={onCancel}>
+        <button type="button" className={cardSecondaryButtonClass} onClick={onCancel}>
           Cancel
         </button>
       </div>
@@ -894,7 +955,7 @@ function LineRow({
           </div>
           <button
             type="button"
-            className={linkButtonClass}
+            className={secondaryButtonClass}
             aria-label={`Edit ${line.item}`}
             onClick={() => setEditing(true)}
           >
@@ -1141,7 +1202,7 @@ function LineForm({
         <button className={buttonClass} type="submit" disabled={busy}>
           Save ingredient
         </button>
-        <button type="button" className={linkButtonClass} onClick={onDone}>
+        <button type="button" className={secondaryButtonClass} onClick={onDone}>
           Cancel
         </button>
         <ErrorText error={error} />
@@ -1299,7 +1360,7 @@ function StepRow({
               </div>
               <button
                 type="button"
-                className={linkButtonClass}
+                className={secondaryButtonClass}
                 aria-label={`Edit step ${step.number}`}
                 onClick={() => setEditing(true)}
               >
@@ -1363,7 +1424,7 @@ function StepForm({
           </label>
           <button
             type="button"
-            className={`${linkButtonClass} mt-7`}
+            className={`${secondaryButtonClass} mt-7`}
             onClick={() => setSubsteps(substeps.filter((_, m) => m !== n))}
           >
             Remove
@@ -1379,10 +1440,10 @@ function StepForm({
         <button className={buttonClass} type="submit" disabled={busy}>
           Save step
         </button>
-        <button type="button" className={linkButtonClass} onClick={() => setSubsteps([...substeps, ''])}>
+        <button type="button" className={secondaryButtonClass} onClick={() => setSubsteps([...substeps, ''])}>
           Add a sub-step
         </button>
-        <button type="button" className={linkButtonClass} onClick={onDone}>
+        <button type="button" className={secondaryButtonClass} onClick={onDone}>
           Cancel
         </button>
         <ErrorText error={error} />
@@ -1508,13 +1569,13 @@ function ReferenceEditor({
         </label>
       )}
       <button
-        className={buttonClass}
+        className={cardButtonClass}
         type="submit"
         disabled={busy || (targets.length === 0 && !min.trim())}
       >
         Save link
       </button>
-      <button type="button" className={linkButtonClass} onClick={onDone}>
+      <button type="button" className={cardSecondaryButtonClass} onClick={onDone}>
         Close
       </button>
       <ErrorText error={error} />

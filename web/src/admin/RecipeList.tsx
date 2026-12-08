@@ -14,7 +14,8 @@ import {
   type RepublishChoice,
 } from './recipeStates'
 import { errorMessage } from './signIn'
-import { ErrorText, linkButtonClass } from './ui'
+import { cardButtonClass, cardSecondaryButtonClass, secondaryButtonClass } from '../buttons'
+import { ErrorText } from './ui'
 
 // The Admin recipe list (spec §6, §7): every Recipe with its state, a "Pending changes" mark and
 // where its Publishing flow stands. From here the Author unpublishes and republishes published
@@ -73,7 +74,7 @@ export function RecipeList({ supabase }: { supabase: SupabaseClient }) {
         <h2 className="text-lg font-semibold">{archived ? 'Archived recipes' : 'Recipes'}</h2>
         <button
           type="button"
-          className={linkButtonClass}
+          className={secondaryButtonClass}
           aria-pressed={archived}
           onClick={() => {
             setList(undefined)
@@ -183,7 +184,7 @@ function Row({
             <button
               key={move}
               type="button"
-              className={linkButtonClass}
+              className={secondaryButtonClass}
               disabled={busy !== ''}
               onClick={() => void run(move)}
             >
@@ -196,10 +197,10 @@ function Row({
         <div role="group" aria-label="Republish" className="space-y-2 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
           <p className="font-semibold">This Recipe has pending changes.</p>
           <p>Publish them, or republish what was last live and keep the changes pending?</p>
-          <div className="flex flex-wrap gap-3">
+          <div className="space-y-2">
             <button
               type="button"
-              className={linkButtonClass}
+              className={cardButtonClass}
               disabled={busy !== ''}
               onClick={() => void run('republish', 'changes')}
             >
@@ -207,13 +208,13 @@ function Row({
             </button>
             <button
               type="button"
-              className={linkButtonClass}
+              className={cardSecondaryButtonClass}
               disabled={busy !== ''}
               onClick={() => void run('republish', 'live')}
             >
               Republish what was last live
             </button>
-            <button type="button" className={linkButtonClass} onClick={() => setChoosing(false)}>
+            <button type="button" className={cardSecondaryButtonClass} onClick={() => setChoosing(false)}>
               Cancel
             </button>
           </div>

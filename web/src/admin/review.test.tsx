@@ -124,6 +124,8 @@ test('the basics are saved: title, yield, headnote, category and slug', async ()
     yield: { quantity: 24, unit: 'roll', unit_plural: 'rolls', kind: 'pieces' },
     category: { new: 'Snacks' },
     slug: 'cheese-bread',
+    total_minutes: 40,
+    active_minutes: 20,
   })
   // A saved edit closes the form.
   await waitFor(() => expect(basics.queryByLabelText('Title')).not.toBeInTheDocument())
@@ -134,6 +136,16 @@ test('the basics are saved: title, yield, headnote, category and slug', async ()
   fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
   await waitFor(() => expect(edits).toHaveLength(2))
   expect(edits[1].yield).toEqual({ quantity: 6, unit: 'pastry', unit_plural: 'pastries', kind: 'pieces' })
+})
+
+test('the total and active times are filled in with the basics; a blank one is sent as null', async () => {
+  await openDraft()
+  const basics = editBasics()
+  fireEvent.change(basics.getByLabelText('Total time'), { target: { value: '90' } })
+  fireEvent.change(basics.getByLabelText('Active time'), { target: { value: '' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+  await waitFor(() => expect(edits).toHaveLength(1))
+  expect(edits[0]).toMatchObject({ op: 'basics', total_minutes: 90, active_minutes: null })
 })
 
 test('a category is picked from the list, and the proposed one is kept as it is', async () => {

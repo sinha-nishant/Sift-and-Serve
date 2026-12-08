@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { processRecipe } from './drafts'
 import { errorMessage } from './signIn'
-import { AdminFrame, buttonClass, ErrorText } from './ui'
+import { buttonClass } from '../buttons'
+import { AdminFrame, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
 
 // `/recipes/admin/new` (spec §6): the Paste step. "Process my recipe" starts Processing on the

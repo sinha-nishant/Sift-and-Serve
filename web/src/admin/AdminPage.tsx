@@ -1,7 +1,8 @@
 import { Link, useNavigate } from 'react-router'
 import { RecipeList } from './RecipeList'
 import { StorageUsed } from './StorageUsed'
-import { AdminFrame, buttonClass, ErrorText } from './ui'
+import { buttonClass, secondaryButtonClass } from '../buttons'
+import { AdminFrame, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
 
 // `/recipes/admin` (spec §10): only the Author, signed in with password and TOTP. Anyone else
@@ -29,11 +30,11 @@ export function AdminPage() {
       {author.kind === 'signed-in' && (
         <>
           <p>Signed in as {author.email ?? 'the Author'}.</p>
-          <p className="flex gap-4">
-            <Link className="underline" to="/admin/new">
+          <p className="flex flex-wrap gap-3">
+            <Link className={buttonClass} to="/admin/new">
               New recipe
             </Link>
-            <Link className="underline" to="/admin/categories">
+            <Link className={secondaryButtonClass} to="/admin/categories">
               Categories
             </Link>
           </p>

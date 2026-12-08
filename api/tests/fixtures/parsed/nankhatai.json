@@ -11,23 +11,6 @@
   "name": "Cookies",
   "is_new": false
  },
- "times": [
-  {
-   "kind": "prep",
-   "min_minutes": 20,
-   "max_minutes": 25
-  },
-  {
-   "kind": "bake",
-   "min_minutes": 11,
-   "max_minutes": 17
-  },
-  {
-   "kind": "chill",
-   "min_minutes": 10,
-   "max_minutes": 10
-  }
- ],
  "equipment": [
   {
    "id": "e1",
@@ -490,5 +473,6 @@
   }
  ],
  "moved_actions": [],
+ "unused_lines": [],
  "missing": []
 }

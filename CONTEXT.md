@@ -53,7 +53,7 @@ _Avoid_: "the pan" on its own when the Base pan is meant.
 Optional introductory paragraph by the Author at the top of a Recipe. Free text, kept exactly as the Author wrote it: AI never corrects, rewrites or converts it, and its numbers never scale. Not a Step. Hidden at Expert level; shown unchanged at Hobbyist and Beginner.
 
 **Total time**
-How long a Recipe takes from start to finish, including proofing and chilling. Shown with the **active time** (the Total time minus proofing, chilling and resting, when the baker is free) in brackets when the two differ, e.g. "About 4 hr (1 hr 15 min active)".
+How long a Recipe takes from start to finish, including proofing and chilling. The Author fills it in, with the **active time** (the hands-on part, without proofing, chilling and resting when the baker is free); both are Must fixes until filled in, and Processing never proposes them. Shown with the active time in brackets when the two differ, e.g. "About 4 hr (1 hr 15 min active)". Bake and cook times and oven temperatures are not Recipe-level: they live only in the Steps, as References.
 
 **Expertise Level**
 The Reader-selected setting that controls how a Recipe's steps are worded. Same recipe, different verbosity — not a change in difficulty. One of:

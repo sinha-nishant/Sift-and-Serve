@@ -14,7 +14,7 @@ web app.
 
 The JSON-LD follows Google's recipe structured data guidelines: `name` and `image` are required
 (a Recipe without a photo has no `image`, so it isn't eligible for the recipe rich result until
-it gets one); `prepTime` and `cookTime` only together, `totalTime` always; ingredients and Steps
+it gets one); `totalTime` from the Author's Total time (no `prepTime` or `cookTime`); ingredients and Steps
 as plain text, with no "Step 1" labels.
 """
 
@@ -51,21 +51,20 @@ def share_recipe(conn: Conn, slug: str) -> dict[str, Any] | None:
     if page is None:
         return None
     row = conn.execute(
-        "select r.first_published_at, cat.name, c.id from recipes r"
+        "select r.first_published_at, cat.name, c.total_minutes from recipes r"
         " join recipe_contents c on c.recipe_id = r.id and c.role = %s"
         " left join categories cat on cat.id = r.category_id"
         " where r.slug = %s",
         (LIVE, slug),
     ).fetchone()
     assert row is not None
-    first_published_at, category, content_id = row
-    times = [
-        {"kind": kind, "max_minutes": float(hi)}
-        for kind, hi in conn.execute(
-            "select kind::text, max_minutes from recipe_times where content_id = %s", (content_id,)
-        )
-    ]
-    return {**page, "times": times, "category": category, "first_published_at": first_published_at}
+    first_published_at, category, total = row
+    return {
+        **page,
+        "total_minutes": None if total is None else float(total),
+        "category": category,
+        "first_published_at": first_published_at,
+    }
 
 
 # ---------- the page's head ----------
@@ -106,18 +105,11 @@ def iso_duration(minutes: float) -> str:
     return "PT" + (f"{hours}H" if hours else "") + (f"{mins}M" if mins or not hours else "")
 
 
-def recipe_times(times: list[dict[str, Any]]) -> dict[str, str]:
-    """`prepTime` and `cookTime` (bake) only together, as Google asks, and `totalTime` (every
-    time, each at its longest, as the home page's card counts it)."""
-    by_kind = {t["kind"]: t["max_minutes"] for t in times}
-    total = sum(by_kind.values())
-    out = {}
-    if by_kind.get("prep") and by_kind.get("bake"):
-        out["prepTime"] = iso_duration(by_kind["prep"])
-        out["cookTime"] = iso_duration(by_kind["bake"])
-    if total:
-        out["totalTime"] = iso_duration(total)
-    return out
+def recipe_times(total_minutes: float | None) -> dict[str, str]:
+    """`totalTime`, the Author's Total time. A Recipe has no Recipe-level prep or cook time
+    (those live in its Steps), and Google takes `prepTime` and `cookTime` only together, so
+    neither is sent."""
+    return {"totalTime": iso_duration(total_minutes)} if total_minutes else {}
 
 
 def json_ld(recipe: dict[str, Any], photo: str | None) -> dict[str, Any]:
@@ -137,7 +129,7 @@ def json_ld(recipe: dict[str, Any], photo: str | None) -> dict[str, Any]:
     published: datetime | None = recipe.get("first_published_at")
     if published is not None:
         data["datePublished"] = published.date().isoformat()
-    data.update(recipe_times(recipe.get("times", [])))
+    data.update(recipe_times(recipe.get("total_minutes")))
     if recipe["makes"]:
         data["recipeYield"] = recipe["makes"]
     if recipe.get("category"):
@@ -203,7 +195,7 @@ def recipe_html(index_html: str, recipe: dict[str, Any], photo: str | None) -> s
 # ---------- the page's body (#82) ----------
 
 # What `share_recipe` adds to the Reader API's page for the tags.
-_FOR_THE_TAGS = ("times", "category", "first_published_at")
+_FOR_THE_TAGS = ("total_minutes", "category", "first_published_at")
 
 # The <script> the web app reads the page from (web/src/reader/initialRecipe.ts).
 INITIAL_RECIPE_ID = "reader-recipe"

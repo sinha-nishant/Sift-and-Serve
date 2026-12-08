@@ -440,6 +440,20 @@ def oven_refs(recipe: ParsedRecipe, kind: str) -> list[str]:
     return list(dict.fromkeys(found))
 
 
+BAKE = re.compile(r"\b(bake|bakes|baking|roast|roasting)\b", re.I)
+
+
+def bake_refs(recipe: ParsedRecipe) -> list[str]:
+    """Duration References in a Step that bakes ("Bake for {r7}"), first one first: the bake
+    time, as opposed to preheating or chilling. Falls back to durations in any oven Step."""
+    durations = {r["id"] for r in recipe["refs"] if r["kind"] == "duration"}
+    found: list[str] = []
+    for text in _step_texts(recipe):
+        if BAKE.search(PLACEHOLDER.sub(" ", text)):
+            found += [f"r{n}" for n in PLACEHOLDER.findall(text) if f"r{n}" in durations]
+    return list(dict.fromkeys(found)) or oven_refs(recipe, "duration")
+
+
 def _yield(recipe: ParsedRecipe, factor: float, pan: Pan | None) -> Amount | None:
     y = recipe["yield"]
     if not y["quantity"] or not y["unit"].strip():
@@ -479,11 +493,12 @@ def scale_recipe(recipe: ParsedRecipe, factor: float, overrides: Overrides | Non
     if base is not None and overridden:
         pan = overrides.pan or computed.pan or Pan(base.name, base.size)
 
-    bake = next((t for t in recipe["times"] if t["kind"] == "bake"), None)
-    base_bake = None if bake is None else (bake["min_minutes"], bake["max_minutes"])
     oven_ids = oven_refs(recipe, "temperature")
-    bake_ids = oven_refs(recipe, "duration")
     refs = {r["id"]: r for r in recipe["refs"]}
+    # The bake time lives only in the Steps: the first duration in a Step that bakes. The
+    # Author's bake time override replaces it, and any later Reference with the same value.
+    bake_ids = bake_refs(recipe)
+    base_bake = (refs[bake_ids[0]]["min"], refs[bake_ids[0]]["max"]) if bake_ids else None
     # The first oven temperature is the one the Author overrides; later ones (a lowered oven)
     # keep their distance from it.
     base_oven = refs[oven_ids[0]]["min"] if oven_ids else None

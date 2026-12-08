@@ -32,7 +32,8 @@ import { PhotoStep } from './PhotoStep'
 import { ScalesStep } from './ScalesStep'
 import { PublishedStep, PublishStep, ReviewView } from './Review'
 import { errorMessage } from './signIn'
-import { AdminFrame, buttonClass, ErrorText } from './ui'
+import { cardButtonClass } from '../buttons'
+import { AdminFrame, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
 
 // `/recipes/admin/recipes/<id>`: a draft Recipe, by URL, so a reload or a closed tab comes back
@@ -449,7 +450,7 @@ function UnpublishedStep({
         </div>
       )}
       {onEdit && (
-        <button type="button" className={buttonClass} disabled={editing} onClick={onEdit}>
+        <button type="button" className={cardButtonClass} disabled={editing} onClick={onEdit}>
           {editing ? 'Opening…' : 'Edit'}
         </button>
       )}
@@ -576,17 +577,17 @@ function StageRow({
             </p>
           )}
           {stage.can_retry && (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="mt-3 space-y-2">
               <button
                 type="button"
-                className={buttonClass}
+                className={cardButtonClass}
                 disabled={retrying || blocked}
                 onClick={onRetry}
               >
                 {retrying ? 'Retrying…' : retryLabel}
               </button>
               {blocked && (
-                <span className="text-sm text-stone-600">Fix the items marked “Must fix” first.</span>
+                <p className="text-center text-sm text-stone-600">Fix the items marked “Must fix” first.</p>
               )}
             </div>
           )}

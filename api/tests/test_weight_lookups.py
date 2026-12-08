@@ -26,7 +26,7 @@ from fakes import (
 from recipes_api import processing as processing_module
 from recipes_api.ai import AIUnavailable
 from recipes_api.processing import LOOKUPS_FAILED, Processing
-from recipes_api.recipe_view import admin_recipe, working_copy_view
+from recipes_api.recipe_view import REVIEW_CONVERSIONS, admin_recipe, working_copy_view
 from recipes_api.weight_lookups import (
     KING_ARTHUR_CHART_URL,
     SEARCH_SCHEMA,
@@ -584,7 +584,15 @@ def test_looked_up_values_show_their_source_and_are_check_items() -> None:
     assert line["looked_up"] == [
         {"text": "214 g", "source": "https://example.com/milk", "note": "USDA: 1 cup = 244 g"}
     ]
-    assert "Looked up: Whole milk 214 g (USDA: 1 cup = 244 g)" in issue_texts(view["issues"]["check"])
+    # One Check item asks to review them all, at the ingredients, until the Author accepts.
+    [review] = [x for x in view["issues"]["check"] if x["text"] == REVIEW_CONVERSIONS]
+    assert review["target"] == {"field": "ingredients"}
+    assert review["actions"] == ["accept", "edit_ingredients"]
+    assert not any(x.startswith("Looked up:") for x in issue_texts(view["issues"]["check"]))
+    reviewed = working_copy_view({**recipe, "conversions_reviewed": True}, {}, lookups_state="done")
+    assert REVIEW_CONVERSIONS not in issue_texts(reviewed["issues"]["check"])
+    # Nothing looked up, nothing to review.
+    assert REVIEW_CONVERSIONS not in issue_texts(working_copy_view(parsed("pao-de-queijo"), {})["issues"]["check"])
     assert "No weight found for Olive oil; add it if you know it" in issue_texts(view["issues"]["check"])
     # Until the lookups finish, a missing weight isn't an issue yet.
     assert not any(x.startswith("No weight") for x in issue_texts(working_copy_view(recipe, {})["issues"]["check"]))
@@ -673,7 +681,9 @@ def test_processing_then_the_lookups_run_and_the_author_values_stay(conn: Conn) 
     view = admin_recipe(conn, recipe_id)
     assert view is not None
     assert view["weight_lookups"]["state"] == "done"
-    assert "Looked up: Whole milk 214 g (Whole milk: per cup)" in issue_texts(view["working_copy"]["issues"]["check"])
+    milk = next(x for g in view["working_copy"]["groups"] for x in g["lines"] if x["item"] == "Whole milk")
+    assert milk["looked_up"][0]["note"] == "Whole milk: per cup"
+    assert REVIEW_CONVERSIONS in issue_texts(view["working_copy"]["issues"]["check"])
 
 
 def test_a_failed_lookups_stage_keeps_the_processing_result_and_what_it_found(

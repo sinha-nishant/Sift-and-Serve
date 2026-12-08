@@ -67,7 +67,12 @@ def without_ids(recipe: ParsedRecipe) -> ParsedRecipe:
         line["measures"].sort(key=lambda m: ["weight", "volume", "count"].index(m["kind"]))
     r["base_pan"]["equipment_id"] = names.get(r["base_pan"]["equipment_id"], "none")
     r["refs"].sort(key=lambda ref: int(ref["id"][1:]))
-    r["times"].sort(key=lambda t: t["kind"])
+    # Processing records no times: the stored Recipe has the Author's, none yet.
+    for key in ("active_minutes", "total_minutes"):
+        r.setdefault(key, None)
+    r.setdefault("conversions_reviewed", False)
+    for s in r.get("unused_lines", []):
+        s["line_id"] = names[s["line_id"]]
     r.pop("pasted_text", None)
     return r
 

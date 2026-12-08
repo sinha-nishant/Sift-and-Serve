@@ -13,7 +13,8 @@ import {
   type MilestoneList,
 } from './milestones'
 import { errorMessage } from './signIn'
-import { AdminFrame, buttonClass, ErrorText } from './ui'
+import { cardButtonClass } from '../buttons'
+import { AdminFrame, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
 
 // Milestones (spec §7): a Recipe's history, one saved copy per Publish that changed it. The
@@ -147,7 +148,7 @@ export function MilestonePage() {
               {recipe?.pending_changes && ` ${REPLACES_PENDING}`}
             </p>
             {restorable ? (
-              <button type="button" className={buttonClass} disabled={restoring || recipe === undefined} onClick={() => void restore()}>
+              <button type="button" className={cardButtonClass} disabled={restoring || recipe === undefined} onClick={() => void restore()}>
                 {restoring ? 'Restoring…' : 'Restore as pending changes'}
               </button>
             ) : (
@@ -219,9 +220,8 @@ function MilestoneView({ milestone }: { milestone: Milestone }) {
           <dd>{copy.category.name}</dd>
           <dt className="text-stone-600">Yield</dt>
           <dd>{copy.yield}</dd>
-          {copy.times.map((t) => (
-            <FragmentRow key={t.kind} label={t.kind} value={t.text} />
-          ))}
+          {copy.times.total.text && <FragmentRow label="Total time" value={copy.times.total.text} />}
+          {copy.times.active.text && <FragmentRow label="Active time" value={copy.times.active.text} />}
         </dl>
         {copy.headnote && <p className="whitespace-pre-line">{copy.headnote}</p>}
       </section>
@@ -307,7 +307,7 @@ function MilestoneView({ milestone }: { milestone: Milestone }) {
 function FragmentRow({ label, value }: { label: string; value: string }) {
   return (
     <>
-      <dt className="capitalize text-stone-600">{label}</dt>
+      <dt className="text-stone-600">{label}</dt>
       <dd>{value}</dd>
     </>
   )

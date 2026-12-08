@@ -42,7 +42,7 @@ def write_revision(conn: Conn, recipe_id: int, level: str, method: list[dict[str
 
 
 def draft(conn: Conn, *, yield_: bool = True, revisions: bool = True) -> int:
-    """The brownie, processed and reviewed: a Yield and a Base pan size (its Must fix items),
+    """The brownie, processed and reviewed: a Yield, the times and a Base pan size (its Must fix items),
     a proposed Category, and both Revisions."""
     recipe_id = create_from_paste(conn, "Brownies, pasted")
     recipe = parsed("brownie")
@@ -50,6 +50,8 @@ def draft(conn: Conn, *, yield_: bool = True, revisions: bool = True) -> int:
     recipe["equipment"][0]["size"] = "8x8"
     if yield_:
         recipe["yield"] = {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}
+    # The Author's two times (Processing never fills them in).
+    recipe["active_minutes"], recipe["total_minutes"] = 65, 65
     run = stage_running(conn, recipe_id)
     save_parsed(conn, recipe_id, recipe)
     stage_done(conn, recipe_id, run, [])

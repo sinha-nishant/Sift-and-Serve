@@ -89,8 +89,13 @@ def test_references_render_as_labels() -> None:
 
 def test_the_view_lists_the_review_issues_with_placeholders_rendered() -> None:
     recipe = parsed("nankhatai")
+    recipe["active_minutes"], recipe["total_minutes"] = 30, 45
     view = working_copy_view(recipe, {"stray_digits": ["step 3: Bake 20 minutes"]})
     assert view["issues"]["must_fix"] == []
+    assert view["times"] == {
+        "active": {"minutes": 30, "text": "30 minutes"},
+        "total": {"minutes": 45, "text": "45 minutes"},
+    }
     assert view["issues"]["fyi"] == []
     proposed = (
         "No pan was named, so Processing proposed the half sheet pan 13x18 and added"

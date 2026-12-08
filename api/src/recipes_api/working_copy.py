@@ -22,8 +22,9 @@ from typing import Any
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 
-from recipes_api.parse_checks import ParsedRecipe, lines_of
+from recipes_api.parse_checks import ParsedRecipe, lines_of, suggested_text, use_suggestions
 
 Conn = psycopg.Connection[Any]
 
@@ -295,7 +296,7 @@ def save_parsed(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> None:
     draft Recipe takes its title and a free slug from it. `recipe` must pass the structural
     parse checks (`parse_checks.is_storable`)."""
     content_id = _content_id(conn, recipe_id)
-    tables = ("method_revisions", "recipe_references", "method_steps", "ingredient_groups", "recipe_equipment", "recipe_times")
+    tables = ("method_revisions", "recipe_references", "method_steps", "ingredient_groups", "recipe_equipment")
     for table in tables:
         conn.execute(f"delete from {table} where content_id = %s", (content_id,))  # noqa: S608
 
@@ -316,7 +317,7 @@ def save_parsed(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> None:
         "update recipe_contents set title = %s, headnote = %s, yield_quantity = %s,"
         " yield_unit = %s, yield_unit_plural = %s, yield_kind = %s, category_id = %s,"
         " proposed_category = %s, no_pan = %s, unlisted_equipment = %s, missing_notes = %s,"
-        " updated_at = now() where id = %s",
+        " conversions_reviewed = false, updated_at = now() where id = %s",
         (
             title,
             recipe["headnote"],
@@ -337,11 +338,13 @@ def save_parsed(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> None:
         (title, free_slug(conn, slugify(title), recipe_id), recipe_id),
     )
 
-    for t in recipe["times"]:
+    # The active and total times are the Author's (Review), never Processing's: a Processing
+    # result has none, so a new paste keeps the times already there. A Milestone restore brings
+    # back its own.
+    if "total_minutes" in recipe or "active_minutes" in recipe:
         conn.execute(
-            "insert into recipe_times (content_id, kind, min_minutes, max_minutes)"
-            " values (%s, %s, %s, %s)",
-            (content_id, t["kind"], t["min_minutes"], t["max_minutes"]),
+            "update recipe_contents set active_minutes = %s, total_minutes = %s where id = %s",
+            (recipe.get("active_minutes") or None, recipe.get("total_minutes") or None, content_id),
         )
 
     equipment_ids = {
@@ -423,6 +426,15 @@ def save_parsed(conn: Conn, recipe_id: int, recipe: ParsedRecipe) -> None:
                 (step_id, s_position, sub.strip()),
             )
 
+    # Processing's suggestion for each line no Step uses, kept on the line with the Step text it
+    # was made for: Review offers it until that Step changes (`review._use_line`).
+    for unused, s in use_suggestions(recipe).items():
+        was = (suggested_text(recipe, s["step_number"], s["substep_number"]) or "").strip()
+        conn.execute(
+            "update ingredient_lines set use_suggestion = %s where id = %s",
+            (Jsonb({**{k: v for k, v in s.items() if k != "line_id"}, "was": was}), lines[unused]),
+        )
+
     for ref in recipe["refs"]:
         kind = ref["kind"]
         has_value = kind not in ("ingredient", "group", "equipment")
@@ -470,6 +482,13 @@ def add_looked_up_measure(
             note,
         ),
     ).fetchone()
+    if added is not None:
+        # A new conversion to review: the Check item asking for it comes back.
+        conn.execute(
+            "update recipe_contents c set conversions_reviewed = false from ingredient_groups g"
+            " join ingredient_lines l on l.group_id = g.id where l.id = %s and c.id = g.content_id",
+            (int(line_id.removeprefix("i")),),
+        )
     return added is not None
 
 
@@ -546,13 +565,6 @@ def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> ParsedR
         " order by ref_number",
         (cid,),
     )
-    times = _rows(
-        conn,
-        "select kind::text, min_minutes, max_minutes from recipe_times where content_id = %s"
-        " order by array_position(array['prep','bake','rest','proof','chill']::time_kind[], kind)",
-        (cid,),
-    )
-
     def measure(m: dict[str, Any]) -> dict[str, Any]:
         return {
             "kind": m["kind"],
@@ -589,6 +601,10 @@ def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> ParsedR
             return f"e{ref['recipe_equipment_id']}"
         return ""
 
+    method = [
+        {"text": s["text"], "substeps": [x["text"] for x in substeps if x["step_id"] == s["id"]]}
+        for s in steps
+    ]
     missing = [] if c["yield_quantity"] is not None else ["yield"]
     missing += [f"equipment not in list: {tool}" for tool in c["unlisted_equipment"]]
     missing += c["missing_notes"]
@@ -606,10 +622,11 @@ def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> ParsedR
             "name": c["category_name"] or c["proposed_category"] or "",
             "is_new": c["category_id"] is None and c["proposed_category"] is not None,
         },
-        "times": [
-            {"kind": t["kind"], "min_minutes": _num(t["min_minutes"]), "max_minutes": _num(t["max_minutes"])}
-            for t in times
-        ],
+        # The Author's, in minutes; None until they fill them in.
+        "active_minutes": None if c["active_minutes"] is None else _num(c["active_minutes"]),
+        "total_minutes": None if c["total_minutes"] is None else _num(c["total_minutes"]),
+        # Whether the Author accepted the looked-up conversions (Review's one Check item).
+        "conversions_reviewed": c["conversions_reviewed"],
         "equipment": [
             {
                 "id": f"e{e['id']}",
@@ -645,17 +662,18 @@ def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> ParsedR
             }
             for r in refs
         ],
-        "method": [
-            {
-                "text": s["text"],
-                "substeps": [x["text"] for x in substeps if x["step_id"] == s["id"]],
-            }
-            for s in steps
-        ],
+        "method": method,
         "moved_actions": [
             {"source_text": s["moved_from_ingredient_list"], "step_number": s["position"]}
             for s in steps
             if s["moved_from_ingredient_list"] is not None
+        ],
+        # Suggestions for lines no Step uses, while their Step is as it was when they were made.
+        "unused_lines": [
+            {"line_id": f"i{row['id']}", **{k: v for k, v in s.items() if k != "was"}}
+            for row in lines
+            if (s := row["use_suggestion"])
+            and suggested_text({"method": method}, s["step_number"], s["substep_number"]) == s["was"]
         ],
         "missing": missing,
         "pasted_text": c["pasted_text"],

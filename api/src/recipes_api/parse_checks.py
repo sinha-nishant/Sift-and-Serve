@@ -63,7 +63,6 @@ STRUCTURAL = frozenset(
         "bad_measures",
         "equipment_name_not_in_list",
         "bad_base_pan",
-        "bad_times",
     }
 )
 
@@ -87,7 +86,6 @@ CHECK_TIERS: dict[str, Tier] = {
     "pan_size_not_standard": "check",
     "bad_base_pan": "must_fix",
     "moved_action_bad_step": "check",
-    "bad_times": "must_fix",
     "item_names_not_clean": "check",
     "markdown_emphasis": "check",
 }
@@ -273,14 +271,6 @@ def check_parse(recipe: ParsedRecipe, source: str) -> dict[str, list[str]]:
         if not (1 <= m["step_number"] <= n_steps and float(m["step_number"]).is_integer())
     ]
 
-    time_kinds = Counter(t["kind"] for t in recipe["times"])
-    bad_times = [f"{kind} listed {n} times" for kind, n in time_kinds.items() if n > 1]
-    bad_times += [
-        f"{t['kind']} {t['min_minutes']:g}–{t['max_minutes']:g}"
-        for t in recipe["times"]
-        if t["min_minutes"] < 0 or t["max_minutes"] < t["min_minutes"]
-    ]
-
     unclean = [
         line["item"]
         for line in lines
@@ -306,7 +296,6 @@ def check_parse(recipe: ParsedRecipe, source: str) -> dict[str, list[str]]:
         "pan_size_not_standard": bad_sizes,
         "bad_base_pan": bad_base,
         "moved_action_bad_step": bad_moves,
-        "bad_times": bad_times,
         "item_names_not_clean": unclean,
         "markdown_emphasis": emphasis,
     }
@@ -431,17 +420,70 @@ def _first_uses(recipe: ParsedRecipe) -> dict[str, tuple[int, int]]:
     return first
 
 
+NEW_PLACEHOLDER = "{new}"
+
+
+def suggested_text(recipe: ParsedRecipe, step_number: Any, substep_number: Any) -> str | None:
+    """The text a suggestion for an unused line rewrites: Step `step_number`'s own text, or its
+    Sub-step `substep_number` (1-based; 0 for the Step itself). None if there is no such text."""
+    def whole(n: Any) -> bool:
+        return isinstance(n, (int, float)) and not isinstance(n, bool) and float(n).is_integer()
+
+    if not (whole(step_number) and whole(substep_number) and 1 <= step_number <= len(recipe["method"])):
+        return None
+    step = recipe["method"][int(step_number) - 1]
+    if substep_number == 0:
+        text: str = step["text"]
+        return text
+    if 1 <= substep_number <= len(step["substeps"]):
+        sub: str = step["substeps"][int(substep_number) - 1]
+        return sub
+    return None
+
+
+def use_suggestions(recipe: ParsedRecipe) -> dict[str, dict[str, Any]]:
+    """Processing's suggestions for lines no Step uses (`unused_lines`), by line id: only those
+    that can be applied as they are. A usable one names a line and a Step (or Sub-step) that
+    exist, and its `step_text` is that text with `{new}` once where the line's Reference goes,
+    every other placeholder kept and no stray digits. The rest are dropped: the Author still
+    has Edit steps and Remove from list."""
+    lines = {line["id"] for line in lines_of(recipe)}
+    usable: dict[str, dict[str, Any]] = {}
+    for s in recipe.get("unused_lines", []):
+        if s.get("line_id") not in lines or s["line_id"] in usable or not s.get("suggestion", "").strip():
+            continue
+        current = suggested_text(recipe, s.get("step_number"), s.get("substep_number", 0))
+        step_text = s.get("step_text", "").strip()
+        if current is None or step_text.count(NEW_PLACEHOLDER) != 1:
+            continue
+        rest = step_text.replace(NEW_PLACEHOLDER, " ")
+        if sorted(PLACEHOLDER.findall(rest)) != sorted(PLACEHOLDER.findall(current)):
+            continue
+        if DIGIT.search(PLACEHOLDER.sub(" ", rest)) or "{" in PLACEHOLDER.sub(" ", rest):
+            continue
+        usable[s["line_id"]] = {
+            "line_id": s["line_id"],
+            "step_number": int(s["step_number"]),
+            "substep_number": int(s.get("substep_number", 0)),
+            "suggestion": " ".join(s["suggestion"].split()),
+            "step_text": step_text,
+        }
+    return usable
+
+
 @dataclass(frozen=True)
 class Issue:
     """One item in Review's Issues panel (spec §6). Must fix blocks Publish; Check asks the
     Author to look; FYI informs.
 
-    `target` is where it can be fixed: {"field": "yield"}, {"field": "base_pan"},
+    `target` is where it can be fixed: {"field": "yield"}, {"field": "total_time"},
+    {"field": "active_time"}, {"field": "base_pan"},
     {"field": "category"}, {"field": "basics"}, {"field": "equipment"} (the section) or
     {"field": "equipment", "id": "e3"}, {"field": "line", "id": "i5"},
-    {"field": "step", "number": 3} or {"field": "steps"}.
-    `actions` are one-click fixes besides the link: "remove_line", "edit_steps", and
-    "add_to_list" (with `name`, the item to add)."""
+    {"field": "step", "number": 3}, {"field": "steps"} or {"field": "ingredients"} (the section).
+    `actions` are one-click fixes besides the link: "accept" (apply the suggestion the text
+    gives, or confirm what it asks to review), "remove_line", "edit_steps", "edit_ingredients",
+    and "add_to_list" (with `name`, the item to add)."""
 
     tier: Tier
     text: str
@@ -517,6 +559,11 @@ def review_issues(recipe: ParsedRecipe, checks: dict[str, list[str]] | None = No
 
     if not recipe["yield"]["quantity"] or not recipe["yield"]["unit"]:
         must.append(Issue("must_fix", "Missing yield", {"field": "yield"}))
+    # The Recipe's two times are the Author's own: Processing never fills them in.
+    if not recipe.get("total_minutes"):
+        must.append(Issue("must_fix", "Missing total time", {"field": "total_time"}))
+    if not recipe.get("active_minutes"):
+        must.append(Issue("must_fix", "Missing active time", {"field": "active_time"}))
     base_id = recipe["base_pan"]["equipment_id"]
     pan = equipment.get(base_id)
     if pan is not None and not pan["size"] and not _is_pot(pan):
@@ -537,6 +584,7 @@ def review_issues(recipe: ParsedRecipe, checks: dict[str, list[str]] | None = No
         return min(uses, default=None)
 
     used_lines = {r["target"] for i, r in refs.items() if r["kind"] == "ingredient" and i in first}
+    suggestions = use_suggestions(recipe)
     for group in recipe["groups"]:
         group_use = first_use(group["id"], "group")
         direct = [u for u in (first_use(line["id"], "ingredient") for line in group["lines"]) if u]
@@ -550,7 +598,16 @@ def review_issues(recipe: ParsedRecipe, checks: dict[str, list[str]] | None = No
                 verb, pronoun = ("are", "them") if plural else ("is", "it")
                 text = f"{name}{where} {verb} listed but no step uses {pronoun}"
                 target = {"field": "line", "id": line["id"]}
-                must.append(Issue("must_fix", text, target, ("remove_line", "edit_steps")))
+                suggestion = suggestions.get(line["id"])
+                if suggestion is None:
+                    must.append(Issue("must_fix", text, target, ("remove_line", "edit_steps")))
+                    continue
+                # Processing's one-line suggestion: Accept puts the line into that Step.
+                where = f"{suggestion['step_number']}" + (
+                    f".{suggestion['substep_number']}" if suggestion["substep_number"] else ""
+                )
+                text += f". Suggestion for step {where}: {suggestion['suggestion']}"
+                must.append(Issue("must_fix", text, target, ("accept", "edit_steps", "remove_line")))
 
     for note in recipe["missing"]:
         if note.lower().startswith("equipment not in list"):

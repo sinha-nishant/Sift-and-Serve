@@ -79,13 +79,17 @@ export type YieldValue = { quantity: number; unit: string; unit_plural: string; 
 // page's URL, or null for water's arithmetic) and a line on where it came from.
 export type LookedUp = { text: string; source: string | null; note: string }
 
+export type RecipeTime = { minutes: number | null; text: string }
+
 export type WorkingCopy = {
   title: string
   headnote: string
   yield: string
   yield_value: YieldValue | null
   category: { name: string; is_new: boolean }
-  times: { kind: string; text: string }[]
+  // The Recipe's two times, both the Author's (minutes null until filled in). Bake and cook
+  // times and oven temperatures live only in the Steps.
+  times: { active: RecipeTime; total: RecipeTime }
   equipment: EquipmentItem[]
   no_pan: boolean
   groups: { id: string; name: string; lines: Line[] }[]
@@ -94,18 +98,20 @@ export type WorkingCopy = {
   issues: Issues
 }
 
-// Where an Issues panel item can be fixed: a field ("yield", "base_pan", "category",
-// "basics"), an Equipment item or the Equipment section ("equipment", with or without `id`), an
+// Where an Issues panel item can be fixed: a field ("yield", "total_time", "active_time",
+// "base_pan", "category", "basics"), an Equipment item or the Equipment section ("equipment", with or without `id`), an
 // Ingredient line ("line" with `id`), a Hobbyist Step ("step" with `number`) or the Steps
-// ("steps"). Later slices may name other sections ("revisions").
+// ("steps"), or the Ingredients section ("ingredients"). Later slices may name other sections
+// ("revisions").
 export type IssueTarget = { field: string; id?: string; number?: number }
 
-export type IssueAction = 'remove_line' | 'edit_steps' | 'add_to_list'
+export type IssueAction = 'accept' | 'remove_line' | 'edit_steps' | 'edit_ingredients' | 'add_to_list'
 
 export type Issue = {
   text: string
   target: IssueTarget
-  // One-click fixes besides the link; "add_to_list" adds `name` to the Equipment list.
+  // One-click fixes besides the link. "accept" applies the suggestion an unused line's item
+  // gives, or confirms the looked-up conversions; "add_to_list" adds `name` to the Equipment list.
   actions: IssueAction[]
   name: string
 }

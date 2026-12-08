@@ -1,5 +1,6 @@
 import { useContext, useEffect, useId, useState, useSyncExternalStore } from 'react'
 import { Link, useParams } from 'react-router'
+import { secondaryButtonClass } from '../buttons'
 import { InitialRecipe } from './initialRecipe'
 import { limitedMessage } from './limited'
 import {
@@ -170,7 +171,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             </div>
           )}
         </dl>
-        <nav className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+        <nav className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
           <a
             href="#method"
             className="text-sm font-semibold underline decoration-line underline-offset-4 hover:decoration-pistachio"
@@ -451,7 +452,7 @@ function AuthorEdit({ slug }: { slug: string }) {
   return (
     <Link
       to={`/admin/edit/${encodeURIComponent(slug)}`}
-      className="text-sm font-semibold underline decoration-line underline-offset-4 hover:decoration-pistachio"
+      className={secondaryButtonClass}
     >
       Edit
     </Link>
@@ -503,7 +504,7 @@ function KeepScreenOn() {
       type="button"
       aria-pressed={on}
       onClick={() => setOn(!on)}
-      className={`text-sm font-semibold underline decoration-line underline-offset-4 hover:decoration-pistachio ${on ? 'text-pistachio' : ''}`}
+      className={`${secondaryButtonClass} ${on ? 'text-pistachio' : ''}`}
     >
       {on ? 'Screen stays on ✓' : 'Keep screen on'}
     </button>

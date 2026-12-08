@@ -209,18 +209,16 @@ def looked_up(line: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
+REVIEW_CONVERSIONS = "Review all ingredient conversions: each looked-up measurement is marked in the ingredients list"
+
+
 def lookup_issues(recipe: ParsedRecipe, lookups_state: str | None) -> list[Issue]:
-    """Check items: each looked-up value, and, once the lookups have finished (or stopped),
-    each line still without one."""
-    items = [
-        Issue(
-            "check",
-            f"Looked up: {line['item']} {value['text']} ({value['note']})",
-            {"field": "line", "id": line["id"]},
-        )
-        for line in lines_of(recipe)
-        for value in looked_up(line)
-    ]
+    """Check items: one asking the Author to review the looked-up conversions, until they
+    accept them (each is marked in the ingredients list, so there is no item per value), and,
+    once the lookups have finished (or stopped), each line still without one."""
+    items = []
+    if not recipe.get("conversions_reviewed") and any(looked_up(line) for line in lines_of(recipe)):
+        items.append(Issue("check", REVIEW_CONVERSIONS, {"field": "ingredients"}, ("accept", "edit_ingredients")))
     missing = [need for need in needed_lookups(recipe) if not need.is_water]
     if lookups_state == "done":
         items += [
@@ -273,10 +271,12 @@ def working_copy_view(
         if y["quantity"]
         else None,
         "category": recipe["category"],
-        "times": [
-            {"kind": t["kind"], "text": duration_text(t["min_minutes"], t["max_minutes"])}
-            for t in recipe["times"]
-        ],
+        # The Author's two times, in minutes (null until filled in) and as words.
+        "times": {
+            key: {"minutes": minutes, "text": duration_text(minutes, minutes) if minutes else ""}
+            for key in ("active", "total")
+            for minutes in [recipe.get(f"{key}_minutes")]
+        },
         "equipment": [
             {
                 "id": e["id"],

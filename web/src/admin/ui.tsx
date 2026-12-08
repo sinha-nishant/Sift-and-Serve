@@ -22,9 +22,7 @@ export function AdminFrame({
 }
 
 export const inputClass = 'mt-1 block w-full rounded border border-stone-300 px-3 py-2'
-export const buttonClass =
-  'rounded bg-stone-900 px-4 py-2 text-white disabled:cursor-not-allowed disabled:opacity-50'
-export const linkButtonClass = 'text-sm text-stone-600 underline'
+// Buttons: the site's one style is in ../buttons.ts.
 
 export function ErrorText({ error }: { error: string }) {
   return error ? (

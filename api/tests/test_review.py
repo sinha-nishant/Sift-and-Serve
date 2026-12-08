@@ -12,7 +12,7 @@ from fastapi.testclient import TestClient
 from test_admin_recipes import app_client
 
 from recipes_api.processing import Processing
-from recipes_api.working_copy import create_from_paste, save_parsed, stage_done, stage_running
+from recipes_api.working_copy import add_looked_up_measure, create_from_paste, save_parsed, stage_done, stage_running
 
 Conn = psycopg.Connection[Any]
 
@@ -90,6 +90,26 @@ def test_the_basics_are_editable_and_the_yield_clears_its_must_fix(client: TestC
     assert issue_texts(draft["issues"]["fyi"]) == ["The headnote isn't word for word from the pasted recipe"]
     assert not any("headnote" in x for tier in ("must_fix", "check") for x in issue_texts(draft["issues"][tier]))
     assert after["version"] != before["version"]
+
+
+def test_the_author_fills_in_the_active_and_total_times(client: TestClient, recipe_id: int) -> None:
+    before = view(client, recipe_id)["working_copy"]
+    assert before["times"] == {"active": {"minutes": None, "text": ""}, "total": {"minutes": None, "text": ""}}
+    assert {"Missing total time", "Missing active time"} <= set(issue_texts(before["issues"]["must_fix"]))
+
+    after = edit(client, recipe_id, {"op": "basics", "active_minutes": 35, "total_minutes": 90})["working_copy"]
+    assert after["times"] == {
+        "active": {"minutes": 35, "text": "35 minutes"},
+        "total": {"minutes": 90, "text": "1½ hours"},
+    }
+    assert not any("time" in x for x in issue_texts(after["issues"]["must_fix"]))
+
+    # Active time is part of the total; a time is more than 0; null clears one.
+    edit(client, recipe_id, {"op": "basics", "active_minutes": 120}, status=422)
+    edit(client, recipe_id, {"op": "basics", "total_minutes": 0}, status=422)
+    edit(client, recipe_id, {"op": "basics", "total_minutes": "an hour"}, status=422)
+    cleared = edit(client, recipe_id, {"op": "basics", "active_minutes": None})["working_copy"]
+    assert "Missing active time" in issue_texts(cleared["issues"]["must_fix"])
 
 
 def test_a_category_is_picked_from_the_list_or_proposed_new(conn: Conn, client: TestClient, recipe_id: int) -> None:
@@ -256,6 +276,30 @@ def line(draft: dict[str, Any], item: str) -> dict[str, Any]:
     return next(x for g in draft["working_copy"]["groups"] for x in g["lines"] if x["item"] == item)
 
 
+def test_the_author_accepts_the_looked_up_conversions_once_until_a_new_one_lands(
+    conn: Conn, client: TestClient, recipe_id: int
+) -> None:
+    review = "Review all ingredient conversions: each looked-up measurement is marked in the ingredients list"
+    draft = view(client, recipe_id)
+    assert review not in issue_texts(draft["working_copy"]["issues"]["check"])
+    water = line(draft, "Water")
+    assert add_looked_up_measure(
+        conn, water["id"], {"kind": "weight", "min": 78, "max": 78, "unit": "g", "unit_plural": "g"},
+        "King Arthur weight chart", "water: 1 cup = 236 g",
+    )  # fmt: skip
+    [item] = [x for x in view(client, recipe_id)["working_copy"]["issues"]["check"] if x["text"] == review]
+    assert item == {"text": review, "target": {"field": "ingredients"}, "actions": ["accept", "edit_ingredients"], "name": ""}
+
+    after = edit(client, recipe_id, {"op": "accept_conversions"})
+    assert review not in issue_texts(after["working_copy"]["issues"]["check"])
+
+    egg = next(x for g in after["working_copy"]["groups"] for x in g["lines"] if x["item"] == "Egg")
+    assert add_looked_up_measure(
+        conn, egg["id"], {"kind": "weight", "min": 50, "max": 50, "unit": "g", "unit_plural": "g"}, None, "1 large egg = 50 g"
+    )
+    assert review in issue_texts(view(client, recipe_id)["working_copy"]["issues"]["check"])
+
+
 def test_an_ingredient_line_is_edited_and_a_looked_up_value_keeps_its_source_until_changed(
     conn: Conn, client: TestClient, recipe_id: int
 ) -> None:
@@ -333,6 +377,56 @@ def test_an_unused_line_is_a_must_fix_that_remove_from_list_clears(client: TestC
     glaze = next(g for g in after["working_copy"]["groups"] if g["name"] == "Glaze")
     assert "Peach" not in [x["item"] for x in glaze["lines"]]
     assert not any("Peaches" in x for x in issue_texts(after["working_copy"]["issues"]["must_fix"]))
+
+
+GLAZE = "In a small pot, combine {r24}, {r25}, and {r26}. Place on stove over medium heat, and stir until thoroughly combined."
+
+
+def buns_with_a_suggestion(conn: Conn) -> int:
+    recipe = parsed("pecan-sticky-buns")
+    recipe["unused_lines"] = [
+        {
+            "line_id": "i19",
+            "step_number": 5,
+            "substep_number": 1,
+            "suggestion": "Add the peach with the butter, sugar and honey",
+            "step_text": GLAZE.replace("and {r26}", "{r26} and {new}"),
+        }
+    ]
+    recipe_id = create_from_paste(conn, "Pecan sticky buns, pasted")
+    run = stage_running(conn, recipe_id)
+    save_parsed(conn, recipe_id, recipe)
+    stage_done(conn, recipe_id, run, [])
+    return recipe_id
+
+
+def test_accepting_the_suggestion_puts_the_unused_line_in_its_step(conn: Conn, client: TestClient) -> None:
+    recipe_id = buns_with_a_suggestion(conn)
+    draft = view(client, recipe_id)
+    peach = line(draft, "Peach")
+    [item] = [x for x in draft["working_copy"]["issues"]["must_fix"] if "Peaches" in x["text"]]
+    assert item["text"].endswith(". Suggestion for step 5.1: Add the peach with the butter, sugar and honey")
+    assert item["actions"] == ["accept", "edit_steps", "remove_line"]
+
+    after = edit(client, recipe_id, {"op": "use_line", "id": peach["id"]})
+    glaze = after["working_copy"]["method"][4]["substeps"][0]
+    new = max(after["working_copy"]["references"], key=lambda r: int(r[1:]))
+    assert glaze == GLAZE.replace("and {r26}", "{r26} and {" + new + "}")
+    assert after["working_copy"]["references"][new]["target"] == peach["id"]
+    assert after["working_copy"]["references"][new]["fraction"] == 1
+    assert not any("Peaches" in x for x in issue_texts(after["working_copy"]["issues"]["must_fix"]))
+    # Accepted once: there is no suggestion left.
+    edit(client, recipe_id, {"op": "use_line", "id": peach["id"]}, status=409)
+
+
+def test_a_suggestion_goes_once_its_step_changes(conn: Conn, client: TestClient) -> None:
+    recipe_id = buns_with_a_suggestion(conn)
+    peach = line(view(client, recipe_id), "Peach")
+    substeps = [GLAZE.replace("small pot", "pot"), *parsed("pecan-sticky-buns")["method"][4]["substeps"][1:]]
+    after = edit(client, recipe_id, {"op": "step", "number": 5, "text": "Glaze", "substeps": substeps})
+    [item] = [x for x in after["working_copy"]["issues"]["must_fix"] if "Peaches" in x["text"]]
+    assert item["actions"] == ["remove_line", "edit_steps"]
+    edit(client, recipe_id, {"op": "use_line", "id": peach["id"]}, status=409)
 
 
 def test_a_line_a_step_uses_cant_be_removed(client: TestClient, buns_id: int) -> None:

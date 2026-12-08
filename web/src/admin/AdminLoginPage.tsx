@@ -4,7 +4,8 @@ import { useNavigate } from 'react-router'
 import { BASE_PATH } from '../basePath'
 import { errorMessage, signInStep, verifyTotp } from './signIn'
 import { getSupabase } from './supabase'
-import { AdminFrame, buttonClass, CodeField, ErrorText, inputClass, linkButtonClass } from './ui'
+import { buttonClass, secondaryButtonClass } from '../buttons'
+import { AdminFrame, CodeField, ErrorText, inputClass } from './ui'
 
 type Step = 'loading' | 'password' | 'enrol' | 'verify' | 'forgot' | 'forgot-sent'
 
@@ -133,7 +134,7 @@ export function AdminLoginPage() {
   }
 
   const cancel = (
-    <button type="button" className={linkButtonClass} onClick={() => void startOver()}>
+    <button type="button" className={secondaryButtonClass} onClick={() => void startOver()}>
       Cancel and sign out
     </button>
   )
@@ -176,7 +177,7 @@ export function AdminLoginPage() {
           <p>
             <button
               type="button"
-              className={linkButtonClass}
+              className={secondaryButtonClass}
               onClick={() => {
                 setError('')
                 setStep('forgot')
@@ -242,7 +243,7 @@ export function AdminLoginPage() {
             Email me a reset link
           </button>
           <p>
-            <button type="button" className={linkButtonClass} onClick={() => setStep('password')}>
+            <button type="button" className={secondaryButtonClass} onClick={() => setStep('password')}>
               Back to sign-in
             </button>
           </p>

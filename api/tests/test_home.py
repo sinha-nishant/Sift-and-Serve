@@ -14,10 +14,6 @@ from recipes_api.publish import publish
 Conn = psycopg.Connection[Any]
 
 
-def times(*rows: tuple[str, float, float]) -> list[dict[str, Any]]:
-    return [{"kind": k, "min_minutes": lo, "max_minutes": hi} for k, lo, hi in rows]
-
-
 def test_a_time_reads_in_minutes_under_an_hour_and_hours_and_minutes_above() -> None:
     assert time_text(45) == "45 min"
     assert time_text(60) == "1 hr"
@@ -38,22 +34,18 @@ def test_a_time_is_rounded_up_to_5_minutes_under_an_hour_and_to_15_above() -> No
 
 def test_total_time_shows_active_time_in_brackets_when_they_differ() -> None:
     # The CONTEXT.md example: 1 hr 15 min of work, the rest proofing and chilling.
-    rows = times(("prep", 45, 45), ("bake", 30, 30), ("proof", 120, 120), ("chill", 45, 45))
-    assert times_text(rows) == "About 4 hr (1 hr 15 min active)"
+    assert times_text(75, 240) == "About 4 hr (1 hr 15 min active)"
 
 
-def test_total_time_alone_when_nothing_is_passive() -> None:
-    assert times_text(times(("prep", 25, 35), ("bake", 27, 30))) == "About 1 hr"
+def test_total_time_alone_when_the_two_read_the_same() -> None:
+    assert times_text(65, 65) == "About 1 hr"
+    assert times_text(58, 65) == "About 1 hr"
 
 
-def test_a_range_reads_as_its_longest_time() -> None:
-    assert times_text(times(("prep", 10, 10), ("bake", 10, 12), ("rest", 30, 60))) == "About 1 hr 15 min (25 min active)"
-
-
-def test_rest_counts_as_passive_and_no_times_reads_as_nothing() -> None:
-    assert times_text(times(("prep", 20, 20), ("rest", 60, 60))) == "About 1 hr 15 min (20 min active)"
-    assert times_text([]) == ""
-    assert times_text(times(("prep", 0, 0))) == ""
+def test_no_total_time_reads_as_nothing_and_no_active_time_as_the_total_alone() -> None:
+    assert times_text(None, None) == ""
+    assert times_text(20, None) == ""
+    assert times_text(None, 80) == "About 1 hr 15 min"
 
 
 def published(conn: Conn) -> tuple[int, str]:

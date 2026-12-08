@@ -91,11 +91,13 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
     assert draft["method"][0]["text"] == "Preheat oven to {r2}."
     assert draft["references"]["r2"]["kind"] == "temperature"
     assert draft["references"]["r2"]["label"] == "400°F (200°C)"
-    assert draft["times"] == [
-        {"kind": "prep", "text": "15–20 minutes"},
-        {"kind": "bake", "text": "15–18 minutes"},
-    ]
+    # The times are the Author's to fill in: Processing leaves them empty, a Must fix.
+    assert draft["times"] == {
+        "active": {"minutes": None, "text": ""},
+        "total": {"minutes": None, "text": ""},
+    }
     assert "Missing yield" in issue_texts(draft["issues"]["must_fix"])
+    assert "Missing total time" in issue_texts(draft["issues"]["must_fix"])
     # Then the weight lookups: the milk and oil get grams, with their sources.
     assert done["weight_lookups"]["state"] == "done"
     milk = draft["groups"][0]["lines"][6]

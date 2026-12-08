@@ -3,7 +3,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { fetchCategories, MAX_NAME_CHARACTERS, renameCategory, type Category } from './categories'
 import { errorMessage } from './signIn'
-import { AdminFrame, buttonClass, ErrorText, inputClass, linkButtonClass } from './ui'
+import { buttonClass, secondaryButtonClass } from '../buttons'
+import { AdminFrame, ErrorText, inputClass } from './ui'
 import { useAuthor } from './useAuthor'
 
 // `/recipes/admin/categories` (spec §10): every Category, where the Author renames one. None is
@@ -93,7 +94,7 @@ function CategoryList({ supabase }: { supabase: SupabaseClient }) {
                   <div className="text-sm text-stone-600">{recipesText(category)}</div>
                 </div>
                 <button
-                  className={linkButtonClass}
+                  className={secondaryButtonClass}
                   onClick={() => {
                     setSaved('')
                     setEditing(category.id)
@@ -155,7 +156,7 @@ function RenameForm({
         <button className={buttonClass} type="submit" disabled={busy || !name.trim()}>
           Save
         </button>
-        <button className={linkButtonClass} type="button" onClick={onCancel}>
+        <button className={secondaryButtonClass} type="button" onClick={onCancel}>
           Cancel
         </button>
       </div>

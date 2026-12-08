@@ -155,7 +155,8 @@ def test_scales_are_recomputed_after_an_edit_keeping_overrides_and_flagging_them
     recipe_id = published(conn, override=True)
     start_editing(conn, recipe_id)
     conn.execute(
-        "update recipe_times set min_minutes = 20 where kind = 'bake' and content_id ="
+        # The bake time lives in its Step: "Bake {r25}".
+        "update recipe_references set min = 20 where ref_number = 25 and content_id ="
         " (select id from recipe_contents where recipe_id = %s and role = 'working_copy')",
         (recipe_id,),
     )
