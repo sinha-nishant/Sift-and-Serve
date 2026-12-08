@@ -162,6 +162,22 @@ parameter and deploy. recipes-dev keeps CAPTCHA off and has no `TURNSTILE_SITE_K
 Cloudflare's always-pass test site key `1x00000000000000000000AA` shows the widget (README.md,
 "Admin sign-in").
 
+### The demo (`/recipes/demo`)
+
+The demo (spec §6, `api/src/recipes_api/demo.py`) checks each run's token itself, with
+Cloudflare's siteverify, so it needs the **secret key** in the app too. It's off (the page says
+it isn't available) unless `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and `OPENROUTER_KEY` are
+all set. After the steps above, add the same widget's secret key and deploy:
+
+```sh
+aws ssm put-parameter --name /recipes/prod/TURNSTILE_SECRET_KEY --type SecureString --value <secret key>
+```
+
+Check `curl -s https://www.sinhanishant.com/recipes/api/demo` shows `"available":true`. Locally
+and on dev, use Cloudflare's always-pass pair: site key `1x00000000000000000000AA`, secret key
+`1x0000000000000000000000000000000AA`. Each run costs real AI credits (about the same as
+Processing plus both Revisions); the cap is 5 runs per IP a day and 2 at once, counted in memory.
+
 ## Checks
 
 ```sh

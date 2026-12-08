@@ -190,9 +190,7 @@ GLAZE = "In a small pot, combine {r24}, {r25}, and {r26}. Place on stove over me
 def peach_suggestion(**fields: Any) -> dict[str, Any]:
     return {
         "line_id": "i19",
-        "step_number": 5,
-        "substep_number": 1,
-        "suggestion": "Add the  peach with the butter, sugar and honey",
+        "where": "5.1",
         "step_text": GLAZE.replace("and {r26}", "{r26} and {new}"),
         **fields,
     }
@@ -205,21 +203,38 @@ def test_an_unused_line_with_a_suggestion_offers_accept() -> None:
     [peaches] = [x for x in review_issues(buns) if x.text.startswith("Peaches")]
     assert peaches.text == (
         "Peaches (Glaze) are listed but no step uses them."
-        " Suggestion for step 5.1: Add the peach with the butter, sugar and honey"
+        " Suggestion for step 5.1: In a small pot, combine {r24}, {r25}, {r26} and peaches."
+        " Place on stove over medium heat, and stir until thoroughly combined."
     )
+    assert use_suggestions(buns)["i19"] == {
+        "line_id": "i19",
+        "step_number": 5,
+        "substep_number": 1,
+        "suggestion": peaches.text.split("step 5.1: ")[1],
+        "step_text": GLAZE.replace("and {r26}", "{r26} and {new}"),
+    }
     assert peaches.tier == "must_fix"
     assert peaches.target == {"field": "line", "id": "i19"}
     assert peaches.actions == ("accept", "edit_steps", "remove_line")
+
+
+def test_a_suggestion_for_a_step_itself() -> None:
+    buns = copy.deepcopy(parsed("pecan-sticky-buns"))
+    step = buns["method"][4]["text"]
+    buns["unused_lines"] = [peach_suggestion(where=" 5 ", step_text=f"{step} Add the {{new}}.")]
+    [suggestion] = use_suggestions(buns).values()
+    assert (suggestion["step_number"], suggestion["substep_number"]) == (5, 0)
 
 
 @pytest.mark.parametrize(
     "bad",
     [
         {"line_id": "i99"},
-        {"step_number": 99},
-        {"substep_number": 9},
-        {"step_number": 1.5},
-        {"suggestion": " "},
+        {"where": "99"},
+        {"where": "5.9"},
+        {"where": "step 5"},
+        {"where": ""},
+        {"where": "5.1.2"},
         # The new Reference must go in once, and nothing else may change but words.
         {"step_text": GLAZE},
         {"step_text": GLAZE.replace("and {r26}", "{new} and {new}")},
@@ -239,6 +254,8 @@ def test_a_suggestion_that_cant_be_applied_as_it_is_is_dropped(bad: dict[str, An
 
 def test_processing_suggests_where_an_unused_line_goes() -> None:
     assert "unused_lines" in RECIPE_SCHEMA["required"]
+    # A fourth field made OpenRouter refuse the schema (its grammar too large).
+    assert RECIPE_SCHEMA["properties"]["unused_lines"]["items"]["required"] == ["line_id", "where", "step_text"]
     assert "INGREDIENTS NO STEP USES" in SYSTEM_PROMPT
     assert "{new}" in SYSTEM_PROMPT
 

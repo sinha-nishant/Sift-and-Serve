@@ -5,6 +5,7 @@ The routing table lives in `create_app`, in this order:
     /recipes/api/...     -> API (JSON); /recipes/api/admin/... needs the Author (auth.py);
                             the rest, the Reader API, is limited per IP (rate_limit.py)
     /recipes/assets/...  -> React build, hashed files, cached 1 year
+    /recipes/demo        -> React index.html: the demo (demo.py)
     /recipes/...         -> React index.html, never cached; a Recipe's page gets its title,
                             sharing tags and JSON-LD filled in, and its body from the renderer
                             when it answers in time (renderer.py, #82); an unknown or
@@ -34,6 +35,7 @@ from recipes_api.admin import admin
 from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, OpenRouterClient
 from recipes_api.auth import AdminAuth
 from recipes_api.db import Database
+from recipes_api.demo import Demo, demo_api
 from recipes_api.home import home
 from recipes_api.photo_api import photo_admin
 from recipes_api.photos import PhotoStore, SupabaseStorage, photo_urls
@@ -56,6 +58,7 @@ from recipes_api.share import (
 )
 from recipes_api.site import mount_site, site_dist_from_env
 from recipes_api.weight_lookups import OpenRouterSearch
+from recipes_api.working_copy import category_names
 
 # The repo root, from api/src/recipes_api/main.py.
 DEFAULT_WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
@@ -64,6 +67,7 @@ logger = logging.getLogger("uvicorn.error")
 
 IMMUTABLE = "public, max-age=31536000, immutable"
 NO_STORE = "no-store"
+DEMO_PAGE = "demo"  # the demo's page, /recipes/demo (demo.py); never a Recipe's slug
 
 api = APIRouter()
 
@@ -123,6 +127,11 @@ def published_recipe(
     return JSONResponse(page, headers={"Cache-Control": NO_STORE})
 
 
+def _category_names(database: Database) -> list[str]:
+    with database.connection() as conn:
+        return category_names(conn)
+
+
 def is_admin_page(path: str) -> bool:
     return path == "admin" or path.startswith("admin/")
 
@@ -149,6 +158,7 @@ def create_app(
     photo_store: PhotoStore | None = None,
     publish_changes: PublishChanges | None = None,
     renderer: Renderer | None = None,
+    demo: Demo | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -173,6 +183,8 @@ def create_app(
         photo_store = SupabaseStorage.from_env(os.environ)
     if renderer is None:
         renderer = renderer_from_env(os.environ)
+    if demo is None:
+        demo = Demo.from_env(os.environ, lambda: _category_names(database))
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:
@@ -190,6 +202,7 @@ def create_app(
             processing.shutdown()
             revisions.shutdown()
             publish_changes.shutdown()
+            demo.shutdown()
             database.close()
 
     app = FastAPI(
@@ -201,6 +214,7 @@ def create_app(
     app.state.revisions = revisions
     app.state.publish_changes = publish_changes
     app.state.limits = limits
+    app.state.demo = demo
     # Spec §12: the Reader API is limited per IP (rate_limit.py); Publishing in its route.
     app.add_middleware(ReaderLimit, limit=limits.reader)
     app.state.photo_store = photo_store
@@ -211,6 +225,7 @@ def create_app(
     app.include_router(recipe_list_admin, prefix="/recipes/api/admin")
     app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(home, prefix="/recipes/api")
+    app.include_router(demo_api, prefix="/recipes/api")
     app.include_router(api, prefix="/recipes/api")
     app.include_router(acme_challenge_router(acme_webroot))
 
@@ -241,7 +256,7 @@ def create_app(
         if is_admin_page(path):
             # The Admin area is never indexed (spec §10); the page also has a robots meta tag.
             headers["X-Robots-Tag"] = "noindex"
-        if path == "" or is_admin_page(path):
+        if path == "" or is_admin_page(path) or path.removesuffix("/") == DEMO_PAGE:
             return FileResponse(index_html, headers=headers)
         # A Recipe's page, read on every request, so its tags change on the next request after
         # a Publish (spec §2, §11). Anything else under /recipes is not found.

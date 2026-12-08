@@ -45,6 +45,10 @@ export const routes: RouteObject[] = [
       Component: (await import('./admin/ResetPasswordPage')).ResetPasswordPage,
     }),
   },
+  {
+    path: '/demo',
+    lazy: async () => ({ Component: (await import('./demo/DemoPage')).DemoPage }),
+  },
   // A published Recipe; a draft or unknown slug shows its own not-found page.
   { path: '/:slug', element: <RecipePage /> },
   { path: '*', element: <NotFound /> },

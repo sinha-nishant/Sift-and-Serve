@@ -1,8 +1,9 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { secondaryButtonClass } from '../buttons'
 
-// Cloudflare Turnstile for Supabase Auth's CAPTCHA (spec §12). Only the sign-in page renders
-// this, and only when the server gives a site key, so the script never loads on Reader pages.
+// Cloudflare Turnstile (spec §12): Supabase Auth's CAPTCHA on the sign-in page, and the check on
+// each demo run (/recipes/demo, spec §6). Only those pages render this, and only when the server
+// gives a site key, so the script never loads on Reader pages.
 // Managed mode (set on the widget in Cloudflare): most visitors just see a tick.
 
 export const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
@@ -52,7 +53,7 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 export type TurnstileHandle = {
-  // Clears the widget for a new token: each token is good for one sign-in attempt only.
+  // Clears the widget for a new token: each token is good for one attempt only.
   reset: () => void
 }
 

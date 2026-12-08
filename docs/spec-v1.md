@@ -219,7 +219,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - a missing total time or active time (the Author's own; Processing never fills them in);
   - a Base pan without a size (unless it is a saucepan or pot, or the Recipe is marked No pan);
   - a step that puts anything in the oven while no Base pan is named;
-  - an ingredient listed but never used in a step: "Peaches are listed but no step uses them", with "Remove from list" and "Edit steps". A line only partly used (leftover butter) is fine and not flagged. The check is deterministic; Processing adds a one-line suggestion of which step should use it and how ("Suggestion for step 5.1: Add the peach with the butter, sugar and honey"), with the step's text rewritten to include it. "Accept" applies that text, linking the whole line; the suggestion is offered only while that step is as it was, and only if it keeps every other link and adds no digits.
+  - an ingredient listed but never used in a step: "Peaches are listed but no step uses them", with "Remove from list" and "Edit steps". A line only partly used (leftover butter) is fine and not flagged. The check is deterministic; Processing suggests which step should use it, with that step's text rewritten to include it, and the item shows that text ("Suggestion for step 5.1: In a small pot, combine butter, sugar, honey and peaches."). (A separate one-line "how" was dropped on 2026-12-08: a fourth field in Processing's schema made OpenRouter refuse it as too large a grammar.) "Accept" applies that text, linking the whole line; the suggestion is offered only while that step is as it was, and only if it keeps every other link and adds no digits.
   - a parse check that would put a Recipe live that can't be rendered or scaled: bad ids, blank text, undefined placeholders, bad reference targets or values, repeated or bad measures, and a bad Base pan (one that isn't a pan, or isn't in the Recipe's Equipment).
 - No check is hidden: every failing parse check (§4.4) is in one of the three tiers.
 - **Check:**
@@ -250,6 +250,15 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Admin recipe list:** shows each Recipe's state (draft, published, unpublished; archived behind a filter), a "Pending changes" mark, and the Publishing flow's progress: "Processing…", "Ready to review", "Ready to publish" or "Needs attention". No emails.
 
 **Expected cost and time:** about $0.15–0.25 per publish (Opus writing Beginner, with its search, is most of it; Expert on Sonnet adds about $0.03, and everything on Haiku about $0.01), and about 1.5–2 min. A rewrite of Beginner alone costs the same as its share.
+
+### Demo mode (decided 2026-12-08)
+
+`/recipes/demo` lets anyone, without signing in, paste a recipe and watch Processing and the two difficulty levels (Beginner and Expert) run on it, as the Author sees them. It is a look at the Publishing flow, not a way to add a Recipe:
+- **Nothing persists.** A demo run lives only in the server's memory, keyed by a random id, and is forgotten an hour after it started (or on restart). It never writes to the database (it only reads the Category names for the prompt), takes no photo, and has no Review edits, weight lookups, Scales or Publish.
+- **What runs:** Processing (`parse_recipe`), then Beginner (with its research) and Expert (`write_revision`) in parallel, on the processed Method, whatever Must fix items remain (the demo can't fix them). The page shows each stage's progress as the Author's page does (5 s windows), then the processed recipe (title, yield, equipment, ingredients, Method, Issues panel items read-only) and the levels' Steps (Beginner and Expert, beside the processed Method), with References as plain words. The Issues list leaves out the two times, which only the Author fills in.
+- **Limits:** Turnstile on every run (the token is checked server-side with Cloudflare's siteverify and the secret key `TURNSTILE_SECRET_KEY`); **5 runs per IP a day** (a sliding 24 h window, per IPv4 address or IPv6 /64, in memory like §12's limits). The page shows "Demo runs used today: x of 5"; past the cap the run is refused with a plain message saying when the next one is allowed. At most 2 demo runs process at once; more wait their turn. Paste up to 50,000 characters, as for the Author.
+- **Off** unless both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set (and the AI key): then the page says the demo isn't available. Locally and on `recipes-dev`, Cloudflare's always-pass test keys turn it on.
+- **Cost:** a run costs about what a publish does (above), all on the shared OpenRouter key and its hard limit.
 
 ## 7. Editing, unpublishing, Milestones
 
@@ -366,6 +375,8 @@ Everything is enforced in FastAPI:
   - Auth plus TOTP, with Supabase's built-in sign-in limits and CAPTCHA (Turnstile, §10).
   - Publishing capped at about 10 runs an hour.
   - Uploads capped as in §9.
+- **Demo mode** (§6): Turnstile on every run, 5 runs per IP a day, 2 at once.
+- **Media input:** the Recipe photo (§9) is the only file, image, audio or video input anywhere on the site; a test guards it.
 - **Large floods:** an accepted v1 risk. The CPU-credit alarm (§13) flags them, and a CDN in front is the later fix.
 - **For the future Reader chat** (not built in v1; designs must not prevent it):
   - 30 messages per IP a day.

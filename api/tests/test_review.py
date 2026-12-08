@@ -387,9 +387,7 @@ def buns_with_a_suggestion(conn: Conn) -> int:
     recipe["unused_lines"] = [
         {
             "line_id": "i19",
-            "step_number": 5,
-            "substep_number": 1,
-            "suggestion": "Add the peach with the butter, sugar and honey",
+            "where": "5.1",
             "step_text": GLAZE.replace("and {r26}", "{r26} and {new}"),
         }
     ]
@@ -405,7 +403,9 @@ def test_accepting_the_suggestion_puts_the_unused_line_in_its_step(conn: Conn, c
     draft = view(client, recipe_id)
     peach = line(draft, "Peach")
     [item] = [x for x in draft["working_copy"]["issues"]["must_fix"] if "Peaches" in x["text"]]
-    assert item["text"].endswith(". Suggestion for step 5.1: Add the peach with the butter, sugar and honey")
+    assert ". Suggestion for step 5.1: In a small pot, combine " in item["text"]
+    assert item["text"].endswith(" and peaches. Place on stove over medium heat, and stir until thoroughly combined.")
+    assert "{" not in item["text"]
     assert item["actions"] == ["accept", "edit_steps", "remove_line"]
 
     after = edit(client, recipe_id, {"op": "use_line", "id": peach["id"]})

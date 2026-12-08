@@ -441,18 +441,33 @@ def suggested_text(recipe: ParsedRecipe, step_number: Any, substep_number: Any) 
     return None
 
 
+_WHERE = re.compile(r"\s*(\d+)(?:\.(\d+))?\s*")
+
+
+def _suggested_place(s: dict[str, Any]) -> tuple[Any, Any]:
+    """The Step and Sub-step (0 for the Step itself) a suggestion names: Processing writes
+    `where` ("5" or "5.1"); a stored suggestion has the two numbers."""
+    if "where" not in s:
+        return s.get("step_number"), s.get("substep_number", 0)
+    m = _WHERE.fullmatch(str(s["where"]))
+    return (int(m[1]), int(m[2] or 0)) if m else (None, None)
+
+
 def use_suggestions(recipe: ParsedRecipe) -> dict[str, dict[str, Any]]:
     """Processing's suggestions for lines no Step uses (`unused_lines`), by line id: only those
     that can be applied as they are. A usable one names a line and a Step (or Sub-step) that
     exist, and its `step_text` is that text with `{new}` once where the line's Reference goes,
     every other placeholder kept and no stray digits. The rest are dropped: the Author still
-    has Edit steps and Remove from list."""
-    lines = {line["id"] for line in lines_of(recipe)}
+    has Edit steps and Remove from list. Each comes back as stored: `step_number`,
+    `substep_number`, and the `suggestion` the Issues panel shows, which is the new text with
+    the line's name in place of `{new}`."""
+    lines = {line["id"]: line for line in lines_of(recipe)}
     usable: dict[str, dict[str, Any]] = {}
     for s in recipe.get("unused_lines", []):
-        if s.get("line_id") not in lines or s["line_id"] in usable or not s.get("suggestion", "").strip():
+        if s.get("line_id") not in lines or s["line_id"] in usable:
             continue
-        current = suggested_text(recipe, s.get("step_number"), s.get("substep_number", 0))
+        step_number, substep_number = _suggested_place(s)
+        current = suggested_text(recipe, step_number, substep_number)
         step_text = s.get("step_text", "").strip()
         if current is None or step_text.count(NEW_PLACEHOLDER) != 1:
             continue
@@ -461,11 +476,16 @@ def use_suggestions(recipe: ParsedRecipe) -> dict[str, dict[str, Any]]:
             continue
         if DIGIT.search(PLACEHOLDER.sub(" ", rest)) or "{" in PLACEHOLDER.sub(" ", rest):
             continue
+        line = lines[s["line_id"]]
+        name = (line["item_plural"] if line["primary"] == "count" else line["item"]).lower()
+        suggestion = s["suggestion"] if "suggestion" in s else step_text.replace(NEW_PLACEHOLDER, name)
+        if not suggestion.strip():
+            continue
         usable[s["line_id"]] = {
             "line_id": s["line_id"],
-            "step_number": int(s["step_number"]),
-            "substep_number": int(s.get("substep_number", 0)),
-            "suggestion": " ".join(s["suggestion"].split()),
+            "step_number": int(step_number),
+            "substep_number": int(substep_number),
+            "suggestion": " ".join(suggestion.split()),
             "step_text": step_text,
         }
     return usable

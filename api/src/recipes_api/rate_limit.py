@@ -93,6 +93,12 @@ class Limit:
                 hits.append(now)
             return Verdict(True)
 
+    def used(self, key: str = "") -> int:
+        """How many hits the key has in the current window."""
+        with self._lock:
+            cutoff = self._clock() - self.window
+            return sum(1 for t in self._hits.get(key, ()) if t > cutoff)
+
     def tracked(self) -> int:
         """How many keys are held in memory."""
         with self._lock:

@@ -269,7 +269,7 @@ def test_the_background_task_goes_waiting_running_done_and_stores_the_draft(conn
     assert waiting.state == "waiting"
     assert {state for state, _ in seen} == {"running"}
     progress = list(dict.fromkeys(p for _, p in seen if p))
-    assert progress[0] == "Listing the ingredients."
+    assert progress[0] == "Reading the recipe. Listing the ingredients."  # the window's thinking, whole
     assert progress[-1].startswith("Ingredients: 11 · Links:")
     assert done.state == "done" and done.error is None
     assert done.progress == "Ingredients: 11 · Links: 18 · Steps: 8"
