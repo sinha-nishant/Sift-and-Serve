@@ -7,9 +7,9 @@ from typing import Any
 from fakes import brownie_revision, parsed
 
 from recipes_api.parse_checks import ParsedRecipe
-from recipes_api.reader import recipe_page, scale_choices, untested_warning
+from recipes_api.reader import line_amount, recipe_page, scale_choices, untested_warning
 from recipes_api.revision_store import Revision
-from recipes_api.scaling import Pan, scale_recipe
+from recipes_api.scaling import Amount, Pan, scale_recipe
 
 
 def brownie() -> ParsedRecipe:
@@ -63,6 +63,24 @@ def test_teaspoons_and_tablespoons_never_show_with_grams() -> None:
     assert dough["Instant dry yeast"] == "5 tsp"
     nankhatai = amounts(page(parsed("nankhatai")))
     assert nankhatai["Baking powder"] == "½ tsp"
+
+
+def test_an_amount_under_a_tablespoon_never_shows_grams() -> None:
+    # Even a stored scale holding grams beside a teaspoon or a pinch shows no grams, for a
+    # weighed solid (grams would come first) as for a liquid.
+    solid = {"primary": "weight", "liquid": False}
+    tsp = {"weight": Amount(2.5, None, "g", "g"), "volume": Amount(0.5, None, "tsp", "tsp")}
+    assert line_amount(solid, tsp) == "½ tsp"
+    assert line_amount({"primary": "volume", "liquid": True}, tsp) == "½ tsp"
+    half_tbsp = {"weight": Amount(7, None, "g", "g"), "volume": Amount(0.5, None, "tbsp", "tbsp")}
+    assert line_amount(solid, half_tbsp) == "½ tbsp"
+    pinch = {"weight": Amount(0.4, None, "g", "g"), "count": Amount(1, None, "pinch", "pinches")}
+    assert line_amount({"primary": "count", "liquid": False}, pinch) == "1 pinch"
+    # From 1 tbsp a weighed solid keeps its grams (spoons are never shown with grams).
+    tbsp = {"weight": Amount(12, None, "g", "g"), "volume": Amount(1, None, "tbsp", "tbsp")}
+    assert line_amount(solid, tbsp) == "12 g"
+    # A line with only grams keeps them: there is nothing else to show.
+    assert line_amount(solid, {"weight": Amount(2, None, "g", "g")}) == "2 g"
 
 
 def test_countables_show_a_count_with_the_plural_item() -> None:

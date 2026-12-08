@@ -7,6 +7,7 @@ layer needs; the rounding helpers are public so their rules can be tested one by
 
 import math
 import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -17,6 +18,22 @@ from recipes_api.parse_prompt import COUNTED, PAN_SIZES, POTS
 TSP = {"tsp": 1.0, "tbsp": 3.0, "cup": 48.0}
 QUARTER_CUP = 12.0
 EPS = 1e-6
+# Counts that are spoon-sized amounts ("1 pinch of salt").
+SMALL_COUNT_UNITS = frozenset({"pinch", "pinches", "dash", "dashes", "smidgen", "smidgens", "drop", "drops"})
+
+
+def under_a_tablespoon(measures: Iterable[Mapping[str, Any]], factor: float = 1.0) -> bool:
+    """Whether a line's amount (times `factor`) is smaller than 1 tbsp: a volume under 1 tbsp, or
+    a pinch, dash or drop. Such an amount is never given in grams (spec §8), whatever Processing
+    or a weight lookup found: tsp, pinch and ½ tbsp read better than 1.4 g."""
+    for m in measures:
+        if m["kind"] == "volume" and m["unit"] in TSP:
+            largest = max(m["min"], m["max"] or 0) * factor * TSP[m["unit"]]
+            if largest < TSP["tbsp"] - EPS:
+                return True
+        if m["kind"] == "count" and str(m["unit"]).strip().lower() in SMALL_COUNT_UNITS:
+            return True
+    return False
 
 
 def _half_up(x: float) -> int:
@@ -364,6 +381,9 @@ def _scale_line(line: dict[str, Any], multiplier: float) -> dict[str, Amount]:
         if largest < QUARTER_CUP - EPS:
             # Under ¼ cup: spoons only, no grams.
             del amounts["weight"]
+    if "weight" in amounts and under_a_tablespoon(line["measures"], multiplier):
+        # A pinch or a dash: never in grams.
+        del amounts["weight"]
     return amounts
 
 

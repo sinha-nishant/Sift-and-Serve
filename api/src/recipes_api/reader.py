@@ -8,7 +8,8 @@ the Recipe at one stored scale, with the Hobbyist Method.
 Display rules (spec §8):
 - weighed solids: grams first, the volume in brackets; liquids: the volume first, grams in
   brackets; countables: the count first;
-- tsp and tbsp never with grams (the line keeps whichever comes first for it);
+- tsp and tbsp never with grams (the line keeps whichever comes first for it), and an amount
+  under 1 tbsp (tsp, ½ tbsp, a pinch) never in grams at all;
 - at most two kinds of measure on a line; ranges only when the max differs (`recipe_view`);
 - a line with no measure reads "Salt, to taste";
 - temperatures "350°F (180°C)", oven °C to the nearest 10 (`recipe_view.temperature_text`).
@@ -38,7 +39,7 @@ from recipes_api.recipe_view import (
 )
 from recipes_api.revision_store import Revision, load_revisions
 from recipes_api.scales import load_scales
-from recipes_api.scaling import Amount, Pan, Scale
+from recipes_api.scaling import Amount, Pan, Scale, under_a_tablespoon
 from recipes_api.weight_lookups import USDA_NAME
 from recipes_api.working_copy import LIVE, Conn, load_parsed
 
@@ -51,8 +52,9 @@ Part = dict[str, Any]
 
 
 def shown_kinds(line: dict[str, Any], amounts: dict[str, Amount], grams: bool = True) -> list[str]:
-    """The measures a line shows, first one first: at most two, never grams with a spoon. With
-    grams off, no grams unless the line has nothing else to show."""
+    """The measures a line shows, first one first: at most two, never grams with a spoon, and
+    never grams for an amount under 1 tbsp. With grams off, no grams unless the line has nothing
+    else to show."""
     if line["primary"] == "count":
         order = ["count", "weight", "volume"]
     elif line["liquid"]:
@@ -60,6 +62,9 @@ def shown_kinds(line: dict[str, Any], amounts: dict[str, Amount], grams: bool = 
     else:
         order = ["weight", "volume", "count"]
     kinds = [k for k in order if k in amounts]
+    small = under_a_tablespoon(_as_measure(k, a) for k, a in amounts.items())
+    if small and len(kinds) > 1 and "weight" in kinds:
+        kinds.remove("weight")
     if not grams and len(kinds) > 1 and "weight" in kinds:
         kinds.remove("weight")
     volume = amounts.get("volume")

@@ -86,9 +86,21 @@ def test_lines_with_both_measures_a_count_or_no_measure_need_nothing() -> None:
     to_taste.update(id="i99", item="Flaky salt", measures=[], primary="none", no_measure_phrase="to taste")
     recipe["groups"][0]["lines"].append(to_taste)
     names = [n.item for n in needed_lookups(recipe)]
-    # Water and vanilla paste (liquids by volume) and the chocolate (weight only), nothing else:
-    # not the coconut oil or date syrup the Author weighed and measured, not the eggs, not the salt.
-    assert names == ["Water", "Dark chocolate", "Vanilla bean paste"]
+    # Water (a liquid by volume) and the chocolate (weight only), nothing else: not the coconut
+    # oil or date syrup the Author weighed and measured, not the eggs, not the salt, and not the
+    # ½ tbsp of vanilla paste (under 1 tbsp: never shown in grams).
+    assert names == ["Water", "Dark chocolate"]
+
+
+@pytest.mark.parametrize(
+    ("amount", "unit", "looked_up"),
+    [(0.5, "tbsp", False), (2, "tsp", False), (0.125, "tsp", False), (1, "tbsp", True), (2, "tbsp", True)],
+)
+def test_a_liquid_under_a_tablespoon_gets_no_grams(amount: float, unit: str, looked_up: bool) -> None:
+    recipe = parsed("brownie")
+    vanilla = lines(recipe)["i9"]
+    vanilla["measures"] = [{"kind": "volume", "min": amount, "max": amount, "unit": unit, "unit_plural": unit}]
+    assert ("Vanilla bean paste" in [n.item for n in needed_lookups(recipe)]) is looked_up
 
 
 def test_the_item_is_described_with_its_brand_and_prep_note() -> None:

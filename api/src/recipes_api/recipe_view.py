@@ -32,7 +32,7 @@ from recipes_api.review import (
 from recipes_api.revision_checks import check_revision, failures
 from recipes_api.revision_store import LEVELS, Revision, hobbyist_hash, load_notes, load_revisions
 from recipes_api.scales import load_overrides, load_scales, recompute_scales
-from recipes_api.scaling import Amount, Overrides, Pan, Scale, oven_refs
+from recipes_api.scaling import Amount, Overrides, Pan, Scale, oven_refs, under_a_tablespoon
 from recipes_api.weight_lookups import needed_lookups
 from recipes_api.working_copy import (
     PROCESSING,
@@ -101,13 +101,19 @@ def measure_text(m: dict[str, Any], factor: float = 1.0) -> str:
 
 
 def line_amount(line: dict[str, Any], factor: float = 1.0) -> str:
-    """The primary measure, then one other in brackets: "260 g (2¼ cups)"."""
+    """The primary measure, then one other in brackets: "260 g (2¼ cups)". An amount under
+    1 tbsp shows no grams: "½ tsp", not "½ tsp (2.5 g)"."""
     by_kind = {m["kind"]: m for m in line["measures"]}
-    primary = by_kind.get(line["primary"])
+    primary_kind = line["primary"]
+    if len(by_kind) > 1 and "weight" in by_kind and under_a_tablespoon(line["measures"], factor):
+        del by_kind["weight"]
+        if primary_kind == "weight":
+            primary_kind = "volume" if "volume" in by_kind else "count"
+    primary = by_kind.get(primary_kind)
     if primary is None:
         return str(line["no_measure_phrase"])
     text = measure_text(primary, factor)
-    other = next((m for k, m in by_kind.items() if k != line["primary"]), None)
+    other = next((m for k, m in by_kind.items() if k != primary_kind), None)
     return f"{text} ({measure_text(other, factor)})" if other else text
 
 
@@ -373,6 +379,8 @@ def scaled_line_amount(line: dict[str, Any], amounts: dict[str, Amount]) -> str:
     volume), then one other in brackets."""
     if not amounts:
         return str(line["no_measure_phrase"])
+    if len(amounts) > 1 and under_a_tablespoon(_as_measure(k, a) for k, a in amounts.items()):
+        amounts = {k: a for k, a in amounts.items() if k != "weight"}
     order = [line["primary"], "weight", "volume", "count"]
     primary = next(k for k in order if k in amounts)
     text = measure_text(_as_measure(primary, amounts[primary]))

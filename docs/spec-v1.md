@@ -121,7 +121,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
    - Takes about 40–80 s.
 2. **Weight lookups**, one call per ingredient that needs one, run after the parse:
    - Which ingredients:
-     - Liquids with a volume and no weight. Water is arithmetic.
+     - Liquids with a volume and no weight, from 1 tbsp up (smaller amounts never show grams). Water is arithmetic.
      - In reverse, weighed ingredients with no volume.
    - Never replaces a value the Author wrote.
    - Step 1, the bundled tables: King Arthur's weight chart and USDA FoodData Central's household measures (SR Legacy, public domain), both in the app. Haiku picks, by strict JSON, one row from the King Arthur chart and the USDA rows that share a word with the ingredient, or none. It prefers King Arthur, and takes USDA only when USDA's row is more specific for the same ingredient ("Milk, whole, 3.25% milkfat" for whole milk, where the chart has just "Milk"). It answers none when neither table lists the same ingredient. The source note names the table and the row, and a USDA row links its fdc.nal.usda.gov page.
@@ -304,6 +304,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Weighed solids:** grams first, volume in parentheses.
 - **Liquids:** volume first, grams in parentheses.
 - **tsp and tbsp:** never shown with grams.
+- **Under 1 tbsp** (tsp, ½ tbsp, a pinch): never has grams at all, anywhere (Reader pages and the Admin area). Processing drops grams the Author or the model gave for such an amount, and the weight lookups don't add them.
 - **Countables:** shown as a count.
 - **Volumes:** cups, tbsp and tsp, never ml.
 - **Temperatures:** stored in °F and always shown with °C, e.g. "350°F (180°C)". °C is not stored; FastAPI computes it from °F, with oven temperatures rounded to the nearest 10. No °F/°C switch.
