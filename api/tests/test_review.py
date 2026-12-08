@@ -2,6 +2,8 @@
 recipes-dev in a rolled-back transaction. The draft is the Brownie fixture, stored as Processing
 would store it."""
 
+import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +15,7 @@ from test_admin_recipes import app_client
 
 from recipes_api.edits import apply_edit as edit_recipe
 from recipes_api.processing import Processing
+from recipes_api.recipe_model import Recipe
 from recipes_api.revision_store import load_revisions
 from recipes_api.working_copy import (
     add_looked_up_measure,
@@ -74,72 +77,91 @@ def basics(**changes: Any) -> dict[str, Any]:
     }
 
 
-# ---------- Basics ----------
+# ---------- each kind of edit, saved ----------
 
 
-def test_the_basics_are_editable_and_the_yield_clears_its_must_fix(client: TestClient, recipe_id: int) -> None:
-    before = view(client, recipe_id)
-    assert "Missing yield" in issue_texts(before["working_copy"]["issues"]["must_fix"])
-
-    after = edit(
-        client,
-        recipe_id,
-        basics(
-            title="Fudgy Brownies",
-            headnote="My  favourite, 9 times out of 10.",
-            **{"yield": {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}},
-        ),
-    )
-
-    draft = after["working_copy"]
-    assert draft["title"] == after["recipe"]["title"] == "Fudgy Brownies"
-    assert draft["headnote"] == "My  favourite, 9 times out of 10."  # exactly as written
-    assert draft["yield"] == "16 brownies"
-    assert draft["yield_value"] == {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}
-    assert "Missing yield" not in issue_texts(draft["issues"]["must_fix"])
-    # The Author's headnote need not match the paste: it is only an FYI.
-    assert issue_texts(draft["issues"]["fyi"]) == ["The headnote isn't word for word from the pasted recipe"]
-    assert not any("headnote" in x for tier in ("must_fix", "check") for x in issue_texts(draft["issues"][tier]))
-    assert after["version"] != before["version"]
+Body = dict[str, Any] | Callable[[Recipe], dict[str, Any]]
 
 
-def test_the_author_fills_in_the_active_and_total_times(client: TestClient, recipe_id: int) -> None:
-    before = view(client, recipe_id)["working_copy"]
-    assert before["times"] == {"active": {"minutes": None, "text": ""}, "total": {"minutes": None, "text": ""}}
-    assert {"Missing total time", "Missing active time"} <= set(issue_texts(before["issues"]["must_fix"]))
-
-    after = edit(client, recipe_id, {"op": "basics", "active_minutes": 35, "total_minutes": 90})["working_copy"]
-    assert after["times"] == {
-        "active": {"minutes": 35, "text": "35 minutes"},
-        "total": {"minutes": 90, "text": "1½ hours"},
-    }
-    assert not any("time" in x for x in issue_texts(after["issues"]["must_fix"]))
-
-    # Active time is part of the total; a time is more than 0; null clears one.
-    edit(client, recipe_id, {"op": "basics", "active_minutes": 120}, status=422)
-    edit(client, recipe_id, {"op": "basics", "total_minutes": 0}, status=422)
-    edit(client, recipe_id, {"op": "basics", "total_minutes": "an hour"}, status=422)
-    cleared = edit(client, recipe_id, {"op": "basics", "active_minutes": None})["working_copy"]
-    assert "Missing active time" in issue_texts(cleared["issues"]["must_fix"])
+def named(recipe: Recipe, name: str) -> str:
+    return next(e["id"] for e in recipe["equipment"] if e["name"] == name)
 
 
-def test_a_category_is_picked_from_the_list_or_proposed_new(conn: Conn, client: TestClient, recipe_id: int) -> None:
-    name = f"Test Bars {recipe_id}"
-    [category_id] = conn.execute("insert into categories (name) values (%s) returning id", (name,)).fetchone() or []
+def test_each_kind_of_edit_is_saved_exactly_as_the_edit_made_it(conn: Conn, client: TestClient, recipe_id: int) -> None:
+    """Every edit kind through the endpoint: what is stored and read back is what `edits.apply_edit`
+    returned (its rules and messages are in test_edits.py). A few view facts are checked at the end."""
+    category = f"Test Bars {recipe_id}"
+    [category_id] = conn.execute("insert into categories (name) values (%s) returning id", (category,)).fetchone() or []
     draft = view(client, recipe_id)
-    assert {"id": category_id, "name": name} in draft["lists"]["categories"]
+    assert {"id": category_id, "name": category} in draft["lists"]["categories"]
+    listed = {e["name"]: e for e in draft["lists"]["equipment"]}
+    assert listed["square pan"]["sizes"] == ["8x8", "9x9"] and listed["pot"]["type"] == "pot"
+    water = line(draft, "Water")
+    sugar = line(draft, "Granulated sugar")
+    pan = equipment(draft, "square pan")["id"]
+    temperature = next(k for k, r in draft["working_copy"]["references"].items() if r["kind"] == "temperature" and r["min"] >= 300)
+    tart_pan = f"test tart pan {recipe_id}"
+    proposed = f"Test Squares {recipe_id}"
 
-    picked = edit(client, recipe_id, basics(category={"id": category_id}))
-    assert picked["working_copy"]["category"] == {"name": name, "is_new": False}
+    edits: list[Body] = [
+        basics(title="Fudgy Brownies", headnote="My  favourite.", **{"yield": {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}}),
+        {"op": "basics", "active_minutes": 35, "total_minutes": 90},
+        {"op": "basics", "category": {"id": category_id}},
+        {"op": "basics", "category": {"new": proposed}},
+        {"op": "basics", "active_minutes": None},
+        {"op": "resize_equipment", "id": pan, "size": "9x9"},
+        {"op": "add_equipment", "equipment_id": listed["stand mixer"]["id"]},
+        lambda r: {"op": "remove_equipment", "id": named(r, "stand mixer")},
+        {"op": "add_equipment", "new": {"name": tart_pan, "type": "shaped_pan", "size": "10 inch"}},
+        {"op": "add_equipment", "new": {"name": "Rolling Pin", "type": "other"}},
+        {"op": "base_pan", "id": "none"},
+        {"op": "add_equipment", "equipment_id": listed["pot"]["id"]},
+        lambda r: {"op": "base_pan", "id": named(r, "pot")},
+        {"op": "base_pan", "id": pan},
+        {"op": "line", "id": water["id"], "item": "Hot water", "item_plural": "Hot water", "prep_note": "Very hot", "measures": water["measures"], "primary": "volume"},
+        {"op": "step", "number": 1, "text": "Line the {r4}.", "substeps": ["Crease the corners."]},
+        {"op": "reference", "id": "r2", "target": sugar["id"], "fraction": 0.5},
+        {"op": "reference", "id": "r26", "target": pan},
+        {"op": "reference", "id": temperature, "min": 325, "max": 325, "convection": 0},
+        {"op": "reference", "id": "r25", "min": 25},
+        {"op": "accept_conversions"},
+    ]
+    for body in edits:
+        before = load_parsed(conn, recipe_id)
+        assert before is not None
+        made = body(before) if callable(body) else body
+        expected = edit_recipe(before, load_revisions(conn, recipe_id), made, lists(conn))
+        edit(client, recipe_id, made)
+        stored = load_parsed(conn, recipe_id)
+        assert stored is not None
+        # An item added to the Equipment gets its id from the database.
+        new_ids = {e["id"] for e in stored["equipment"]} - {e["id"] for e in before["equipment"]}
+        assert len(new_ids) <= 1
+        if new_ids:
+            [new_id] = new_ids
+            [planned] = {e["id"] for e in expected["equipment"]} - {e["id"] for e in before["equipment"]}
+            expected = json.loads(json.dumps(expected).replace(f'"{planned}"', f'"{new_id}"'))
+        assert stored == expected, made
 
-    proposed = edit(client, recipe_id, basics(category={"new": f"Test Squares {recipe_id}"}))
-    assert proposed["working_copy"]["category"] == {"name": f"Test Squares {recipe_id}", "is_new": True}
-    # It joins the list only at Publish.
-    assert not conn.execute("select 1 from categories where name = %s", (f"Test Squares {recipe_id}",)).fetchone()
+    # Proposed items join their lists only at Publish.
+    assert not conn.execute("select 1 from categories where name = %s", (proposed,)).fetchone()
+    assert not conn.execute("select 1 from equipment where name = %s", (tart_pan,)).fetchone()
 
-    # A "new" name that is on the list already (any case) is that Category.
-    same = edit(client, recipe_id, basics(category={"new": name.upper()}))
-    assert same["working_copy"]["category"] == {"name": name, "is_new": False}
+    after = view(client, recipe_id)
+    copy = after["working_copy"]
+    assert after["recipe"]["title"] == copy["title"] == "Fudgy Brownies"
+    assert copy["yield"] == "16 brownies" and copy["category"] == {"name": proposed, "is_new": True}
+    assert copy["times"]["total"] == {"minutes": 90, "text": "1½ hours"}
+    assert "Missing active time" in issue_texts(copy["issues"]["must_fix"])
+    assert "Missing yield" not in issue_texts(copy["issues"]["must_fix"])
+    assert copy["references"][temperature]["label"] == "325°F (160°C)"
+    assert copy["references"]["r25"]["label"] == "25–30 minutes"
+    assert equipment(after, "rolling pin")["new"] is False
+    assert equipment(after, "parchment paper")["linked_from"] == []
+    tart = equipment(after, tart_pan)
+    [check] = [x for x in copy["issues"]["check"] if tart_pan in x["text"]]
+    assert check["text"] == f"New item for the Equipment list: {tart_pan} (it joins the list at Publish)"
+    assert check["target"] == {"field": "equipment", "id": tart["id"]}
 
 
 def test_the_slug_is_editable_before_the_first_publish_and_a_clash_suggests_another(
@@ -163,125 +185,40 @@ def test_the_slug_is_editable_before_the_first_publish_and_a_clash_suggests_anot
     edit(client, recipe_id, basics(slug=f"{slug}-new"), status=409)
 
 
-def test_a_bad_edit_is_refused_and_changes_nothing(client: TestClient, recipe_id: int) -> None:
-    before = view(client, recipe_id)
-    edit(client, recipe_id, basics(title="  "), status=422)
-    edit(client, recipe_id, basics(**{"yield": {"quantity": 0, "unit": "x", "kind": "pieces"}}), status=422)
-    edit(client, recipe_id, {"op": "nonsense"}, status=422)
-    edit(client, recipe_id, basics(**{"yield": "lots"}), status=422)
-    assert view(client, recipe_id) == before
-
-
 # ---------- Equipment ----------
 
 
-def test_pans_are_resized_from_their_standard_sizes(client: TestClient, recipe_id: int) -> None:
+def test_equipment_says_where_it_is_linked_at_every_level_and_in_notes(
+    conn: Conn, client: TestClient, recipe_id: int
+) -> None:
     draft = view(client, recipe_id)
-    pan = equipment(draft, "square pan")
-    assert pan["is_base_pan"] and "The Base pan (square pan) has no size" in issue_texts(draft["working_copy"]["issues"]["must_fix"])
-    listed = next(e for e in draft["lists"]["equipment"] if e["name"] == "square pan")
-    assert listed["sizes"] == ["8x8", "9x9"]
+    assert equipment(draft, "parchment paper")["linked_from"] == ["Hobbyist step 1"]
+    [content_id] = conn.execute("select id from recipe_contents where recipe_id = %s", (recipe_id,)).fetchone() or []
 
-    after = edit(client, recipe_id, {"op": "resize_equipment", "id": pan["id"], "size": "9x9"})
-    assert equipment(after, "square pan")["size"] == "9x9"
-    assert not any("has no size" in x for x in issue_texts(after["working_copy"]["issues"]["must_fix"]))
+    def ref_of(name: str) -> int:
+        [ref] = conn.execute(
+            "select ref_number from recipe_references where content_id = %s and recipe_equipment_id = %s",
+            (content_id, int(equipment(draft, name)["id"][1:])),
+        ).fetchone() or []
+        return int(ref)
 
-    edit(client, recipe_id, {"op": "resize_equipment", "id": pan["id"], "size": "10x10"}, status=422)
-
-
-def test_linked_equipment_cant_be_removed_and_says_where_it_is_linked(client: TestClient, recipe_id: int) -> None:
-    draft = view(client, recipe_id)
-    parchment = equipment(draft, "parchment paper")
-    assert parchment["linked_from"] == ["Hobbyist step 1"]
-
-    refused = edit(client, recipe_id, {"op": "remove_equipment", "id": parchment["id"]}, status=409)
-    assert "Hobbyist step 1" in refused["detail"]
-
-
-def test_a_link_at_another_level_also_keeps_equipment(conn: Conn, client: TestClient, recipe_id: int) -> None:
-    # A Beginner step links the cooling rack too (Revisions arrive with #45).
-    rack = equipment(view(client, recipe_id), "cooling rack")
-    [content_id] = conn.execute(
-        "select id from recipe_contents where recipe_id = %s", (recipe_id,)
-    ).fetchone() or []
-    [ref] = conn.execute(
-        "select ref_number from recipe_references where content_id = %s and recipe_equipment_id = %s",
-        (content_id, int(rack["id"][1:])),
-    ).fetchone() or []
+    # A Beginner step links the cooling rack (Revisions arrive with #45).
     conn.execute(
         "insert into method_revisions (content_id, level, hobbyist_hash) values (%s, 'beginner', repeat('0', 64))",
         (content_id,),
     )
     conn.execute(
         "insert into method_steps (content_id, level, position, text) values (%s, 'beginner', 1, %s)",
-        (content_id, f"Cool on the {{r{ref}}}."),
+        (content_id, f"Cool on the {{r{ref_of('cooling rack')}}}."),
     )
-    assert "Beginner step 1" in equipment(view(client, recipe_id), "cooling rack")["linked_from"]
-
-
-def test_unlinked_equipment_is_added_and_removed(client: TestClient, recipe_id: int) -> None:
-    draft = view(client, recipe_id)
-    mixer = next(e for e in draft["lists"]["equipment"] if e["name"] == "stand mixer")
-
-    added = edit(client, recipe_id, {"op": "add_equipment", "equipment_id": mixer["id"]})
-    item = equipment(added, "stand mixer")
-    assert item["linked_from"] == [] and item["new"] is False
-    edit(client, recipe_id, {"op": "add_equipment", "equipment_id": mixer["id"]}, status=409)
-
-    removed = edit(client, recipe_id, {"op": "remove_equipment", "id": item["id"]})
-    assert "stand mixer" not in [e["name"] for e in removed["working_copy"]["equipment"]]
-
-
-def test_a_new_item_for_the_list_stays_on_the_working_copy(conn: Conn, client: TestClient, recipe_id: int) -> None:
-    name = f"test tart pan {recipe_id}"
-    edit(client, recipe_id, {"op": "add_equipment", "new": {"name": name, "type": "shaped_pan"}}, status=422)
-
-    added = edit(client, recipe_id, {"op": "add_equipment", "new": {"name": name, "type": "shaped_pan", "size": "10 inch"}})
-    item = equipment(added, name)
-    assert (item["new"], item["type"], item["size"]) == (True, "shaped_pan", "10 inch")
-    assert not conn.execute("select 1 from equipment where name = %s", (name,)).fetchone()
-    [proposed] = [x for x in added["working_copy"]["issues"]["check"] if name in x["text"]]
-    assert proposed["text"] == f"New item for the Equipment list: {name} (it joins the list at Publish)"
-    assert proposed["target"] == {"field": "equipment", "id": item["id"]}
-
-    tool = edit(client, recipe_id, {"op": "add_equipment", "new": {"name": f"test bench scraper {recipe_id}", "type": "other"}})
-    assert equipment(tool, f"test bench scraper {recipe_id}")["type"] == "other"
-
-    # A "new" item that is on the list already is that item.
-    listed = edit(client, recipe_id, {"op": "add_equipment", "new": {"name": "Rolling Pin", "type": "other"}})
-    assert equipment(listed, "rolling pin")["new"] is False
-
-
-def test_the_base_pan_can_be_switched_to_no_pan_but_not_removed(client: TestClient, recipe_id: int) -> None:
-    pan = equipment(view(client, recipe_id), "square pan")
-    refused = edit(client, recipe_id, {"op": "remove_equipment", "id": pan["id"]}, status=409)
-    assert "Base pan" in refused["detail"]
-
-    no_pan = edit(client, recipe_id, {"op": "base_pan", "id": "none"})
-    assert no_pan["working_copy"]["no_pan"] is True
-    assert not equipment(no_pan, "square pan")["is_base_pan"]
-    # The Brownie bakes, so No pan is a Must fix.
-    assert any("uses the oven, but no Base pan" in x for x in issue_texts(no_pan["working_copy"]["issues"]["must_fix"]))
-
-    back = edit(client, recipe_id, {"op": "base_pan", "id": pan["id"]})
-    assert equipment(back, "square pan")["is_base_pan"] and not back["working_copy"]["no_pan"]
-
-    sieve = equipment(back, "sieve")
-    edit(client, recipe_id, {"op": "base_pan", "id": sieve["id"]}, status=422)
-
-
-def test_a_saucepan_or_pot_can_be_the_base_pan(conn: Conn, client: TestClient, recipe_id: int) -> None:
-    [(pot_id, pot_type)] = conn.execute("select id, type::text from equipment where name = 'pot'").fetchall()
-    assert pot_type == "pot"
-    added = edit(client, recipe_id, {"op": "add_equipment", "equipment_id": pot_id})
-    pot = equipment(added, "pot")
-    stove = edit(client, recipe_id, {"op": "base_pan", "id": pot["id"]})
-    assert equipment(stove, "pot")["is_base_pan"]
-    # A pot needs no size.
-    assert not [x for x in issue_texts(stove["working_copy"]["issues"]["must_fix"]) if "has no size" in x]
-
-    saucepan = edit(client, recipe_id, {"op": "add_equipment", "new": {"name": f"test sauté pan {recipe_id}", "type": "pot"}})
-    assert equipment(saucepan, f"test sauté pan {recipe_id}")["type"] == "pot"
+    # An ingredient's no-measure phrase links the sieve.
+    conn.execute(
+        "update ingredient_lines set no_measure_phrase = %s where id = %s",
+        (f"enough to dust the {{r{ref_of('sieve')}}}", int(line(draft, "Kosher salt")["id"][1:])),
+    )
+    after = view(client, recipe_id)
+    assert "Beginner step 1" in equipment(after, "cooling rack")["linked_from"]
+    assert "the note on Kosher salt" in equipment(after, "sieve")["linked_from"]
 
 
 # ---------- Ingredients ----------
@@ -444,15 +381,6 @@ def test_a_suggestion_goes_once_its_step_changes(conn: Conn, client: TestClient)
     edit(client, recipe_id, {"op": "use_line", "id": peach["id"]}, status=409)
 
 
-def test_a_line_a_step_uses_cant_be_removed(client: TestClient, buns_id: int) -> None:
-    pecans = line(view(client, buns_id), "Pecans")
-    refused = edit(client, buns_id, {"op": "remove_line", "id": pecans["id"]}, status=409)
-    assert refused["detail"].startswith("Pecans is used by Hobbyist step ")
-    assert refused["detail"].endswith(". Edit those steps first.")
-    assert line(view(client, buns_id), "Pecans")["id"] == pecans["id"]
-    edit(client, buns_id, {"op": "remove_line", "id": "i0"}, status=422)
-
-
 def test_removing_a_groups_last_line_removes_the_group(conn: Conn, client: TestClient, buns_id: int) -> None:
     draft = view(client, buns_id)
     glaze = next(g for g in draft["working_copy"]["groups"] if g["name"] == "Glaze")
@@ -464,74 +392,6 @@ def test_removing_a_groups_last_line_removes_the_group(conn: Conn, client: TestC
     )
     after = edit(client, buns_id, {"op": "remove_line", "id": peach["id"]})
     assert "Glaze" not in [g["name"] for g in after["working_copy"]["groups"]]
-
-
-def test_a_note_cant_link_to_a_reference_that_doesnt_exist(client: TestClient, recipe_id: int) -> None:
-    water = line(view(client, recipe_id), "Water")
-    refused = edit(
-        client,
-        recipe_id,
-        {"op": "line", "id": water["id"], "item": "Water", "prep_note": "{r999}", "measures": water["measures"], "primary": "volume"},
-        status=422,
-    )
-    assert "r999" in refused["detail"]
-
-
-# ---------- Hobbyist Steps and References ----------
-
-
-def test_step_text_is_edited_and_the_checks_rerun(client: TestClient, recipe_id: int) -> None:
-    step = view(client, recipe_id)["working_copy"]["method"][0]
-    assert step == {"number": 1, "text": "Line the {r4} with {r5}.", "substeps": []}
-
-    after = edit(
-        client,
-        recipe_id,
-        {"op": "step", "number": 1, "text": "Line the {r4} with {r5}, leaving 2 inches over.", "substeps": ["Crease the corners."]},
-    )
-    assert after["working_copy"]["method"][0]["substeps"] == ["Crease the corners."]
-    # A typed number isn't a Reference: a Check item, not a refusal.
-    assert any(x.startswith("Stray digits: step 1:") for x in issue_texts(after["working_copy"]["issues"]["check"]))
-
-    # Dropping a chip leaves its Reference unused (a Check item); the parchment is free to go.
-    dropped = edit(client, recipe_id, {"op": "step", "number": 1, "text": "Line the {r4}.", "substeps": []})
-    assert "Unused references: r5" in issue_texts(dropped["working_copy"]["issues"]["check"])
-    assert equipment(dropped, "parchment paper")["linked_from"] == []
-
-    refused = edit(client, recipe_id, {"op": "step", "number": 1, "text": "Line the {r77}.", "substeps": []}, status=422)
-    assert "r77" in refused["detail"]
-    edit(client, recipe_id, {"op": "step", "number": 1, "text": " ", "substeps": []}, status=422)
-    edit(client, recipe_id, {"op": "step", "number": 99, "text": "x", "substeps": []}, status=422)
-
-
-def test_a_references_target_and_fraction_are_changed(client: TestClient, recipe_id: int) -> None:
-    draft = view(client, recipe_id)["working_copy"]
-    ref = draft["references"]["r2"]
-    assert ref["kind"] == "ingredient" and ref["fraction"] == 1
-    sugar = line(view(client, recipe_id), "Granulated sugar")
-
-    after = edit(client, recipe_id, {"op": "reference", "id": "r2", "target": sugar["id"], "fraction": 0.5})
-    changed = after["working_copy"]["references"]["r2"]
-    assert changed["target"] == sugar["id"] and changed["fraction"] == 0.5
-    assert changed["label"].startswith("granulated sugar (")
-
-    edit(client, recipe_id, {"op": "reference", "id": "r2", "fraction": 1.5}, status=422)
-    edit(client, recipe_id, {"op": "reference", "id": "r2", "target": "g1"}, status=422)
-
-    pan = equipment(after, "square pan")
-    rack = equipment(after, "cooling rack")
-    moved = edit(client, recipe_id, {"op": "reference", "id": "r26", "target": pan["id"]})
-    assert moved["working_copy"]["references"]["r26"]["target"] == pan["id"]
-    assert equipment(moved, "cooling rack")["id"] == rack["id"]
-    assert equipment(moved, "cooling rack")["linked_from"] == []
-
-
-def test_a_temperature_or_time_value_is_changed(client: TestClient, recipe_id: int) -> None:
-    draft = view(client, recipe_id)["working_copy"]
-    temperature = next(k for k, r in draft["references"].items() if r["kind"] == "temperature" and r["min"] >= 300)
-    after = edit(client, recipe_id, {"op": "reference", "id": temperature, "min": 325, "max": 325, "convection": 0})
-    assert after["working_copy"]["references"][temperature]["label"] == "325°F (160°C)"
-    edit(client, recipe_id, {"op": "reference", "id": temperature, "min": 350, "max": 300}, status=422)
 
 
 # ---------- one Working copy, many devices ----------
@@ -551,69 +411,6 @@ def test_editing_waits_for_processing(conn: Conn, client: TestClient) -> None:
     recipe_id = create_from_paste(conn, "x")
     edit(client, recipe_id, basics(), status=409)
     edit(client, -1, basics(), status=404)
-
-
-# ---------- edge cases ----------
-
-
-def test_a_basics_edit_changes_only_the_fields_it_names(client: TestClient, recipe_id: int) -> None:
-    edit(
-        client,
-        recipe_id,
-        basics(**{"yield": {"quantity": 9, "unit": "square", "unit_plural": "squares", "kind": "pieces"}}),
-    )
-    edit(client, recipe_id, {"op": "basics", "category": {"new": f"Test category {recipe_id}"}})
-    after = edit(client, recipe_id, {"op": "basics", "title": "Only the title"})
-    assert after["working_copy"]["title"] == "Only the title"
-    assert after["working_copy"]["yield"] == "9 squares"
-    assert after["working_copy"]["category"]["name"] == f"Test category {recipe_id}"
-
-
-def test_an_edit_is_refused_only_for_what_it_breaks(conn: Conn, client: TestClient, recipe_id: int) -> None:
-    # Processing left a placeholder with no Reference; the draft can still be edited.
-    conn.execute(
-        "update method_steps set text = 'Line the {r4} with {r5}, {r90}.' where position = 1"
-        " and content_id = (select id from recipe_contents where recipe_id = %s)",
-        (recipe_id,),
-    )
-    assert edit(client, recipe_id, basics(title="Still editable"))["working_copy"]["title"] == "Still editable"
-
-
-def test_a_value_edit_keeps_its_range_unless_told(client: TestClient, recipe_id: int) -> None:
-    after = edit(client, recipe_id, {"op": "reference", "id": "r25", "min": 25})
-    assert after["working_copy"]["references"]["r25"]["label"] == "25–30 minutes"
-    single = edit(client, recipe_id, {"op": "reference", "id": "r25", "min": 28, "max": None})
-    assert single["working_copy"]["references"]["r25"]["label"] == "28 minutes"
-    edit(client, recipe_id, {"op": "reference", "id": "r25", "min": 0}, status=422)
-
-
-def test_new_equipment_keeps_its_spelling_and_a_listed_name_is_size_checked(
-    client: TestClient, recipe_id: int
-) -> None:
-    name = f"KitchenAid Bowl {recipe_id}"
-    added = edit(client, recipe_id, {"op": "add_equipment", "new": {"name": name, "type": "other"}})
-    assert equipment(added, name)["new"] is True
-    edit(
-        client,
-        recipe_id,
-        {"op": "add_equipment", "new": {"name": "Round pan", "type": "shaped_pan", "size": "7 inch"}},
-        status=422,
-    )
-    edit(client, recipe_id, {"op": "add_equipment", "equipment_id": {}}, status=422)
-    edit(client, recipe_id, basics(category={"id": [1]}), status=422)
-
-
-def test_equipment_linked_from_a_no_measure_phrase_is_kept(conn: Conn, client: TestClient, recipe_id: int) -> None:
-    draft = view(client, recipe_id)
-    sieve = equipment(draft, "sieve")
-    [ref] = conn.execute(
-        "select ref_number from recipe_references where recipe_equipment_id = %s", (int(sieve["id"][1:]),)
-    ).fetchone() or []
-    conn.execute(
-        "update ingredient_lines set no_measure_phrase = %s where id = %s",
-        (f"enough to dust the {{r{ref}}}", int(line(draft, "Kosher salt")["id"][1:])),
-    )
-    assert "the note on Kosher salt" in equipment(view(client, recipe_id), "sieve")["linked_from"]
 
 
 def test_the_scales_are_recomputed_after_an_edit(client: TestClient, recipe_id: int) -> None:
@@ -676,19 +473,32 @@ def test_a_measure_a_lookup_stored_meanwhile_is_kept(conn: Conn, recipe_id: int)
     assert [(m["kind"], m["source"]) for m in eggs["measures"]] == [("weight", "USDA"), ("count", None)]
 
 
-def test_a_refused_edit_says_why_in_the_servers_own_words(client: TestClient, recipe_id: int) -> None:
-    # Each of these is also a database rule; the server refuses it first, saying why.
-    water = line(view(client, recipe_id), "Water")
+def test_a_refused_edit_says_why_in_the_servers_own_words_and_changes_nothing(client: TestClient, recipe_id: int) -> None:
+    # Many of these are also database rules; the server refuses each first, saying why.
+    before = view(client, recipe_id)
+    water = line(before, "Water")
+    parchment = equipment(before, "parchment paper")
+    pan = equipment(before, "square pan")
     cup = {"kind": "volume", "min": 1, "unit": "cup"}
-    refusals = [
-        {"op": "line", "id": water["id"], "item": "Water", "measures": [cup, cup]},
-        {"op": "line", "id": water["id"], "item": "Water", "measures": [{**cup, "max": 0.5}]},
-        {"op": "line", "id": water["id"], "item": " ", "measures": [cup]},
-        {"op": "reference", "id": "r25", "min": 40},
-        basics(active_minutes=90, total_minutes=30),
-        basics(**{"yield": {"quantity": 2, "unit": " ", "kind": "pieces"}}),
-        {"op": "step", "number": 1, "text": "x", "substeps": [" "]},
+    refusals: list[tuple[dict[str, Any], int, str]] = [
+        ({"op": "line", "id": water["id"], "item": "Water", "measures": [cup, cup]}, 422, ""),
+        ({"op": "line", "id": water["id"], "item": "Water", "measures": [{**cup, "max": 0.5}]}, 422, ""),
+        ({"op": "line", "id": water["id"], "item": " ", "measures": [cup]}, 422, ""),
+        ({"op": "line", "id": water["id"], "item": "Water", "prep_note": "{r999}", "measures": water["measures"], "primary": "volume"}, 422, "r999"),
+        ({"op": "reference", "id": "r25", "min": 40}, 422, ""),
+        (basics(active_minutes=90, total_minutes=30), 422, ""),
+        (basics(**{"yield": {"quantity": 2, "unit": " ", "kind": "pieces"}}), 422, ""),
+        (basics(**{"yield": {"quantity": 0, "unit": "x", "kind": "pieces"}}), 422, ""),
+        (basics(**{"yield": "lots"}), 422, ""),
+        (basics(title="  "), 422, ""),
+        ({"op": "nonsense"}, 422, ""),
+        ({"op": "step", "number": 1, "text": "x", "substeps": [" "]}, 422, ""),
+        ({"op": "step", "number": 1, "text": "Line the {r77}.", "substeps": []}, 422, "r77"),
+        ({"op": "remove_equipment", "id": parchment["id"]}, 409, "Hobbyist step 1"),
+        ({"op": "remove_equipment", "id": pan["id"]}, 409, "Base pan"),
     ]
-    for body in refusals:
-        detail = edit(client, recipe_id, body, status=422)["detail"]
+    for body, status, says in refusals:
+        detail = edit(client, recipe_id, body, status=status)["detail"]
         assert detail != "That edit doesn't fit the recipe.", body
+        assert says in detail, body
+    assert view(client, recipe_id) == before
