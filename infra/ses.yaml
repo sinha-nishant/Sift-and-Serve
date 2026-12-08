@@ -1,0 +1,58 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Recipes project - Amazon SES sending identity for sinhanishant.com, used for Supabase Auth
+  emails (sign-up confirmation, password reset). Easy DKIM with 2048-bit keys, and a custom
+  MAIL FROM subdomain so SPF aligns without touching the root domain's records (its MX and SPF
+  belong to Mailgun).
+
+Parameters:
+  DomainName:
+    Type: String
+    Default: sinhanishant.com
+  MailFromSubdomain:
+    Type: String
+    Default: mail
+    Description: The bounce (Return-Path) subdomain; it gets its own MX and SPF records.
+
+Resources:
+  DomainIdentity:
+    Type: AWS::SES::EmailIdentity
+    Properties:
+      EmailIdentity: !Ref DomainName
+      DkimAttributes:
+        SigningEnabled: true
+      DkimSigningAttributes:
+        NextSigningKeyLength: RSA_2048_BIT
+      FeedbackAttributes:
+        EmailForwardingEnabled: true
+      MailFromAttributes:
+        MailFromDomain: !Sub "${MailFromSubdomain}.${DomainName}"
+        BehaviorOnMxFailure: USE_DEFAULT_VALUE
+      ConfigurationSetAttributes:
+        ConfigurationSetName: !Ref AuthEmails
+
+  AuthEmails:
+    Type: AWS::SES::ConfigurationSet
+    Properties:
+      Name: recipes-auth-emails
+      ReputationOptions:
+        ReputationMetricsEnabled: true
+      SendingOptions:
+        SendingEnabled: true
+      SuppressionOptions:
+        SuppressedReasons:
+          - BOUNCE
+          - COMPLAINT
+
+Outputs:
+  DkimRecord1:
+    Description: CNAME name -> value
+    Value: !Sub "${DomainIdentity.DkimDNSTokenName1} CNAME ${DomainIdentity.DkimDNSTokenValue1}"
+  DkimRecord2:
+    Value: !Sub "${DomainIdentity.DkimDNSTokenName2} CNAME ${DomainIdentity.DkimDNSTokenValue2}"
+  DkimRecord3:
+    Value: !Sub "${DomainIdentity.DkimDNSTokenName3} CNAME ${DomainIdentity.DkimDNSTokenValue3}"
+  MailFromMx:
+    Value: !Sub "${MailFromSubdomain}.${DomainName} MX 10 feedback-smtp.${AWS::Region}.amazonses.com"
+  MailFromSpf:
+    Value: !Sub '${MailFromSubdomain}.${DomainName} TXT "v=spf1 include:amazonses.com ~all"'

@@ -56,6 +56,17 @@ A 40 USD/month cost budget for the whole account (`recipes-monthly`). It emails 
 aws cloudformation deploy --stack-name recipes-budget --template-file infra/budget.yaml --tags Project=recipes --parameter-overrides AlertEmail=<address>
 ```
 
+## Email sending (`ses.yaml`, stack `recipes-ses`)
+
+The SES domain identity `sinhanishant.com` sends Supabase Auth emails (sign-up confirmation, password reset). It uses Easy DKIM with 2048-bit keys, and the configuration set `recipes-auth-emails` (reputation metrics, account-level suppression of bounces and complaints). The bounce (MAIL FROM) domain is `mail.sinhanishant.com`, so the root domain's MX and SPF records stay with Mailgun. The DNS records to publish are the stack's outputs:
+
+```bash
+aws cloudformation deploy --stack-name recipes-ses --template-file infra/ses.yaml --tags Project=recipes
+aws cloudformation describe-stacks --stack-name recipes-ses --query 'Stacks[0].Outputs[].OutputValue' --output text
+```
+
+New accounts start in the SES sandbox, where SES delivers only to verified addresses (200 a day). Contributors' sign-ups need production access, which is requested separately.
+
 ## Changing the plan
 
 `BundleId` is create-only, and the instance name is fixed, so CloudFormation can't replace the instance in place. While the server holds nothing, delete the stack and deploy again (the static IP changes). Once it holds data: snapshot it, create the larger instance from the snapshot, then move the static IP.
