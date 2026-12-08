@@ -335,6 +335,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - No token or an invalid one gets 401; a valid `aal1` token or another user's gets 403.
 - **Web app:** supabase-js, loaded only by Admin pages. It gets the project URL and publishable key from `/recipes/api/auth-config` at run time, so one build serves `recipes-dev` and production.
 - **Supabase settings:** the Site URL is `https://www.sinhanishant.com/recipes`. Password reset uses Supabase's built-in email.
+- **CAPTCHA:** Supabase Auth's built-in CAPTCHA with Cloudflare Turnstile (managed mode) on the sign-in and forgot-password forms. The public site key comes from `/recipes/api/auth-config` (`turnstileSiteKey`, from the optional `TURNSTILE_SITE_KEY`); without one, as on `recipes-dev`, the forms show no widget and send no token. Cloudflare's script loads only on the sign-in page. Setup order: `ops/README.md`.
 
 ## 11. Sharing and search
 
@@ -358,7 +359,7 @@ FastAPI also generates `sitemap.xml` (home plus published Recipes). `robots.txt`
 Everything is enforced in FastAPI:
 - **Reader API:** about 60 requests a minute per IP, with 429 beyond. Static files and photos aren't counted.
 - **Admin:**
-  - Auth plus TOTP, with Supabase's built-in sign-in limits.
+  - Auth plus TOTP, with Supabase's built-in sign-in limits and CAPTCHA (Turnstile, §10).
   - Publishing capped at about 10 runs an hour.
   - Uploads capped as in §9.
 - **Large floods:** an accepted v1 risk. The CPU-credit alarm (§13) flags them, and a CDN in front is the later fix.
