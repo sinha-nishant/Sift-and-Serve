@@ -214,16 +214,17 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 **Issues panel:**
 - **Must fix**, which blocks Publish:
   - missing yield;
+  - a missing total time or active time (the Author's own; Processing never fills them in);
   - a Base pan without a size (unless it is a saucepan or pot, or the Recipe is marked No pan);
   - a step that puts anything in the oven while no Base pan is named;
-  - an ingredient listed but never used in a step: "Peaches are listed but no step uses them", with "Remove from list" and "Edit steps". A line only partly used (leftover butter) is fine and not flagged.
-  - a parse check that would put a Recipe live that can't be rendered or scaled: bad ids, blank text, undefined placeholders, bad reference targets or values, repeated or bad measures, bad times, and a bad Base pan (one that isn't a pan, or isn't in the Recipe's Equipment).
+  - an ingredient listed but never used in a step: "Peaches are listed but no step uses them", with "Remove from list" and "Edit steps". A line only partly used (leftover butter) is fine and not flagged. The check is deterministic; Processing adds a one-line suggestion of which step should use it and how ("Suggestion for step 5.1: Add the peach with the butter, sugar and honey"), with the step's text rewritten to include it. "Accept" applies that text, linking the whole line; the suggestion is offered only while that step is as it was, and only if it keeps every other link and adds no digits.
+  - a parse check that would put a Recipe live that can't be rendered or scaled: bad ids, blank text, undefined placeholders, bad reference targets or values, repeated or bad measures, and a bad Base pan (one that isn't a pan, or isn't in the Recipe's Equipment).
 - No check is hidden: every failing parse check (§4.4) is in one of the three tiers.
 - **Check:**
   - equipment not on the list (with "Add to list")
   - an action moved from the ingredient list into the steps
   - words Processing added to a Step for a proposed Base pan
-  - looked-up weights
+  - looked-up weights and volumes, as one item: "Review all ingredient conversions", which goes to the ingredients, where each looked-up value is marked. "Accept" confirms them all; "Edit" goes to the ingredients. A new looked-up value, or a new Processing result, asks again.
   - an ingredient named without a reference: in the editor, plain words matching an ingredient's name are underlined with a one-click "Link". Never a Must fix, and never a reason to retry Processing.
   - a new item for the Equipment list proposed in Review (it joins the list at Publish)
   - words Processing added for a proposed Base pan that are no longer in any Step

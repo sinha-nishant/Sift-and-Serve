@@ -70,6 +70,9 @@ def without_ids(recipe: ParsedRecipe) -> ParsedRecipe:
     # Processing records no times: the stored Recipe has the Author's, none yet.
     for key in ("active_minutes", "total_minutes"):
         r.setdefault(key, None)
+    r.setdefault("conversions_reviewed", False)
+    for s in r.get("unused_lines", []):
+        s["line_id"] = names[s["line_id"]]
     r.pop("pasted_text", None)
     return r
 

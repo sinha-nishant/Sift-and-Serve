@@ -141,6 +141,9 @@ RECIPE_SCHEMA: dict[str, Any] = _obj(
         ),
         "method": _arr(_obj({"text": _S, "substeps": _arr(_S)})),
         "moved_actions": _arr(_obj({"source_text": _S, "step_number": _N})),
+        "unused_lines": _arr(
+            _obj({"line_id": _S, "step_number": _N, "substep_number": _N, "suggestion": _S, "step_text": _S})
+        ),
         "missing": _arr(_S),
     }
 )
@@ -225,6 +228,10 @@ METHOD
 
 TIMES
 - Bake and cook times and oven temperatures belong only in the Steps, as duration and temperature References. The Recipe's active and total times are the Author's to fill in later: don't record them. A "Prep time", "Cook time" or "Total time" line in the pasted text is not a Step or a note.
+
+INGREDIENTS NO STEP USES
+- When an Ingredient line is listed but no Step uses it (no Reference to the line, nor to its group), leave the Method as the Author wrote it and record the line in unused_lines; otherwise unused_lines is [].
+- line_id: the line. step_number: the 1-based Step that most likely uses it; substep_number: the 1-based Sub-step of that Step, or 0 for the Step's own text. suggestion: one short line saying how, in plain words ("Whisk the salt in with the flour"). step_text: that Step's (or Sub-step's) text exactly as you wrote it in method, with the ingredient added in as few words as possible, written {{new}} where its Reference goes ("Whisk the {{r3}} and {{r4}}." → "Whisk the {{r3}}, {{r4}} and {{new}}."). Keep every other word and placeholder.
 
 MISSING: "yield" if not stated; "equipment not in list: <tool>"; anything else the Author must supply.
 """

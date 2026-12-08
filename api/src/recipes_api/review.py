@@ -19,7 +19,7 @@ Ingredient line, "g<id>" for a group, "r<N>" for a Reference; Steps go by their 
 import re
 from typing import Any
 
-from recipes_api.parse_checks import PLACEHOLDER, check_parse
+from recipes_api.parse_checks import NEW_PLACEHOLDER, PLACEHOLDER, check_parse
 from recipes_api.recipes import get_recipe
 from recipes_api.scales import recompute_scales
 from recipes_api.working_copy import RESERVED_SLUGS, Conn, _one, free_slug, load_parsed
@@ -497,6 +497,52 @@ def _remove_line(conn: Conn, content_id: int, edit: dict[str, Any]) -> None:
     )
 
 
+def _use_line(conn: Conn, content_id: int, edit: dict[str, Any]) -> None:
+    """Accept Processing's suggestion for a line no step uses (an Issues panel Must fix): its
+    Step (or Sub-step) takes the suggested text, with a new Reference to the whole line where
+    `{new}` was. Refused once that text has changed since the suggestion was made."""
+    line = _line_id(conn, edit.get("id"), content_id)
+    row = conn.execute("select use_suggestion from ingredient_lines where id = %s", (line,)).fetchone()
+    suggestion = row[0] if row else None
+    if not suggestion:
+        raise ReviewError(409, "There is no suggestion for that line any more. Edit the steps instead.")
+    step_number, substep_number = suggestion["step_number"], suggestion["substep_number"]
+    if substep_number:
+        found = conn.execute(
+            "select x.id, x.text from method_substeps x join method_steps s on s.id = x.step_id"
+            " where s.content_id = %s and s.level = 'hobbyist' and s.position = %s and x.position = %s",
+            (content_id, step_number, substep_number),
+        ).fetchone()
+        table, where = "method_substeps", f"{step_number}.{substep_number}"
+    else:
+        found = conn.execute(
+            "select id, text from method_steps where content_id = %s and level = 'hobbyist' and position = %s",
+            (content_id, step_number),
+        ).fetchone()
+        table, where = "method_steps", f"{step_number}"
+    if found is None or found[1] != suggestion["was"]:
+        raise ReviewError(409, f"Step {where} has changed since the suggestion. Edit the steps instead.")
+    number = _one(
+        conn,
+        "select coalesce(max(ref_number), 0) + 1 from recipe_references where content_id = %s",
+        (content_id,),
+    )
+    conn.execute(
+        "insert into recipe_references (content_id, ref_number, kind, ingredient_line_id, fraction)"
+        " values (%s, %s, 'ingredient', %s, 1)",
+        (content_id, number, line),
+    )
+    text = suggestion["step_text"].replace(NEW_PLACEHOLDER, f"{{r{number}}}")
+    conn.execute(f"update {table} set text = %s where id = %s", (text, found[0]))  # noqa: S608
+    conn.execute("update ingredient_lines set use_suggestion = null where id = %s", (line,))
+
+
+def _accept_conversions(conn: Conn, content_id: int, edit: dict[str, Any]) -> None:
+    """Accept for "Review all ingredient conversions" (a Check item): the Author has looked at
+    the looked-up measurements marked in the ingredients list. A new lookup asks again."""
+    conn.execute("update recipe_contents set conversions_reviewed = true where id = %s", (content_id,))
+
+
 def _step(conn: Conn, content_id: int, edit: dict[str, Any]) -> None:
     number = edit.get("number")
     row = conn.execute(
@@ -582,6 +628,8 @@ OPERATIONS = {
     "base_pan": _base_pan,
     "line": _line,
     "remove_line": _remove_line,
+    "use_line": _use_line,
+    "accept_conversions": _accept_conversions,
     "step": _step,
     "reference": _reference,
 }

@@ -18,6 +18,7 @@ from recipes_api.parse_checks import (
     review_issues,
     shape_errors,
     unreferenced_names,
+    use_suggestions,
 )
 from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT
 
@@ -181,6 +182,65 @@ def test_processing_records_no_recipe_level_times() -> None:
     assert "times" not in RECIPE_SCHEMA["properties"]
     assert "bake_time" not in json.dumps(RECIPE_SCHEMA)
     assert "TIMES\n- Bake and cook times and oven temperatures belong only in the Steps" in SYSTEM_PROMPT
+
+
+GLAZE = "In a small pot, combine {r24}, {r25}, and {r26}. Place on stove over medium heat, and stir until thoroughly combined."
+
+
+def peach_suggestion(**fields: Any) -> dict[str, Any]:
+    return {
+        "line_id": "i19",
+        "step_number": 5,
+        "substep_number": 1,
+        "suggestion": "Add the  peach with the butter, sugar and honey",
+        "step_text": GLAZE.replace("and {r26}", "{r26} and {new}"),
+        **fields,
+    }
+
+
+def test_an_unused_line_with_a_suggestion_offers_accept() -> None:
+    buns = copy.deepcopy(parsed("pecan-sticky-buns"))
+    assert buns["method"][4]["substeps"][0] == GLAZE
+    buns["unused_lines"] = [peach_suggestion()]
+    [peaches] = [x for x in review_issues(buns) if x.text.startswith("Peaches")]
+    assert peaches.text == (
+        "Peaches (Glaze) are listed but no step uses them."
+        " Suggestion for step 5.1: Add the peach with the butter, sugar and honey"
+    )
+    assert peaches.tier == "must_fix"
+    assert peaches.target == {"field": "line", "id": "i19"}
+    assert peaches.actions == ("accept", "edit_steps", "remove_line")
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"line_id": "i99"},
+        {"step_number": 99},
+        {"substep_number": 9},
+        {"step_number": 1.5},
+        {"suggestion": " "},
+        # The new Reference must go in once, and nothing else may change but words.
+        {"step_text": GLAZE},
+        {"step_text": GLAZE.replace("and {r26}", "{new} and {new}")},
+        {"step_text": GLAZE.replace("and {r26}", "and {new}")},
+        {"step_text": GLAZE.replace("and {r26}", "{r26} and {r99} {new}")},
+        {"step_text": GLAZE.replace("and {r26}", "{r26} and 2 {new}")},
+    ],
+)
+def test_a_suggestion_that_cant_be_applied_as_it_is_is_dropped(bad: dict[str, Any]) -> None:
+    buns = copy.deepcopy(parsed("pecan-sticky-buns"))
+    buns["unused_lines"] = [peach_suggestion(**bad)]
+    assert use_suggestions(buns) == {}
+    [peaches] = [x for x in review_issues(buns) if x.text.startswith("Peaches")]
+    assert peaches.text == "Peaches (Glaze) are listed but no step uses them"
+    assert peaches.actions == ("remove_line", "edit_steps")
+
+
+def test_processing_suggests_where_an_unused_line_goes() -> None:
+    assert "unused_lines" in RECIPE_SCHEMA["required"]
+    assert "INGREDIENTS NO STEP USES" in SYSTEM_PROMPT
+    assert "{new}" in SYSTEM_PROMPT
 
 
 def test_a_partly_used_line_is_not_flagged() -> None:
