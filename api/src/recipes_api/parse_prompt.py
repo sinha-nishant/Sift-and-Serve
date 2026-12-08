@@ -169,6 +169,10 @@ YIELD
 
 CATEGORY
 - The user message lists the existing Categories. Pick the one that fits (name exactly as listed, is_new false). Only if none fits, propose a short new plural name like "Cookies" or "Breads" with is_new true.
+- What each usual Category holds (many recipes here are Indian):
+  - Indian sweets: mithai and Indian desserts: barfi, halwa (gajar ka halwa, sooji halwa), ladoo, peda, kalakand, mysore pak, chikki, gulab jamun, rasgulla, jalebi, kheer, payasam, shrikhand. An Indian sweet goes here even when it is also a fudge, a candy or a pudding: coconut barfi is Indian sweets, never Candy.
+  - Cookies: cookies and biscuits, Indian ones included (nankhatai). Breads: yeast breads, rolls, buns, quick breads and flatbreads (naan, pav). Cakes: cakes, cupcakes, cheesecakes. Pies and pastries: pies, tarts, puff, choux and laminated pastry. Bars and brownies: brownies, blondies and other bakes cut into squares.
+  - Desserts: puddings, custards, mousses and frozen desserts that aren't Indian sweets. Candy: Western confectionery only: fudge, caramels, toffee, brittle, truffles, marshmallows. Savory snacks: savory bakes and namkeen (mathri, namak pare, chakli, crackers, cheese straws). Frostings and fillings: frostings, ganache, curds, sauces and syrups made to go with something else.
 
 INGREDIENTS
 - Keep the Author's Ingredient groups and their order; a recipe without headings has one group named "". Group names drop markdown and counts.

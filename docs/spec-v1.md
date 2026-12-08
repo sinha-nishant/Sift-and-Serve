@@ -63,7 +63,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - `photo`: two file names
   - `state`: `draft | published | unpublished | archived`; Readers see only `published`
   - `first_published_at`: set once, at the first Publish; sorts "newest first" and survives unpublishing, archiving and unarchiving
-- **Category:** a list the Author grows and can rename; no deletes. A new Category is saved only when the Recipe that proposed it is published.
+- **Category:** a list the Author grows and can rename; no deletes. A new Category is saved only when the Recipe that proposed it is published. A migration seeds the starting list for a site with many Indian recipes: Cookies, Cakes, Breads, Pies and pastries, Bars and brownies, Desserts, Candy, Indian sweets, Savory snacks, Frostings and fillings. Processing's prompt says what each holds; an Indian sweet (barfi, halwa, ladoo) is Indian sweets even when it is also a fudge or a pudding, and nankhatai stays a cookie.
 - **Equipment:**
   - The predefined list: the Standard pans, plus muffin tin, cookie sheet, bundt, tube, springform, food scale, stand mixer, hand mixer, food processor (covers a spice grinder), food thermometer, sieve, cooling rack, parchment paper, rolling pin and pastry brush. A dough hook (part of the stand mixer) and knives stay plain words. The Author can add new items to the list.
   - A pan is matched by its shape and size, never its material or the word for it: "9 by 7 glass pan", "9x7 glass baking dish" and "9 x 7 inch pan" are all the rectangular pan, size 9x7. The prompt says so, and code applies it to Processing's answer before the checks (`parse_cleanup.py`), writing sizes like the Standard sizes ("9x7", "9 inch").

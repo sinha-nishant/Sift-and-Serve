@@ -20,7 +20,7 @@ A baking recipe of the Author's, in one of four states: draft, published, unpubl
 What a Recipe makes: a number and a unit word with its plural. The unit is pieces (30 cookies), servings (serves 8), an amount (2 cups) or whole items (1 loaf). Pieces, servings and amounts scale by the factor; a whole item stays 1 when the scale picks a different pan, and becomes 2 when the scale uses two pans.
 
 **Category**
-The one grouping a Recipe belongs to on the home page (e.g. "Cookies", "Breads"). The Author grows the list and can rename a Category; none is ever removed. AI proposes one during Processing, preferring an existing Category; a new one joins the list only when the Recipe is published. Readers see only Categories that have a published Recipe. A renamed Category shows its new name everywhere, including in Milestones.
+The one grouping a Recipe belongs to on the home page (e.g. "Cookies", "Breads"). The list starts with Cookies, Cakes, Breads, Pies and pastries, Bars and brownies, Desserts, Candy, Indian sweets (mithai: barfi, halwa, ladoo; never Candy), Savory snacks, and Frostings and fillings. The Author grows the list and can rename a Category; none is ever removed. AI proposes one during Processing, preferring an existing Category; a new one joins the list only when the Recipe is published. Readers see only Categories that have a published Recipe. A renamed Category shows its new name everywhere, including in Milestones.
 _Avoid_: "tag", "type".
 
 **Ingredient group**
