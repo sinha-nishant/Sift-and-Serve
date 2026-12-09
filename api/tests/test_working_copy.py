@@ -9,7 +9,15 @@ from fakes import SOURCES, source
 from fakes import parsed as fixture
 from psycopg import errors
 
-from recipes_api.parse_checks import ParsedRecipe, RawRecipe, check_parse, failures, review_issues
+from recipes_api.parse_checks import (
+    ParsedRecipe,
+    RawRecipe,
+    all_texts,
+    check_parse,
+    failures,
+    review_issues,
+    unreferenced_names,
+)
 from recipes_api.recipes import RecipeState, get_recipe
 from recipes_api.working_copy import (
     INTERRUPTED,
@@ -71,6 +79,7 @@ def without_ids(recipe: ParsedRecipe) -> RawRecipe:
     for key in ("active_minutes", "total_minutes"):
         r.setdefault(key, None)
     r.setdefault("conversions_reviewed", False)
+    r.setdefault("cleared_mentions", [])
     for s in r.get("unused_lines", []):
         s["line_id"] = names[s["line_id"]]
     r.pop("pasted_text", None)
@@ -253,6 +262,22 @@ def test_free_slug_skips_taken_numbers(conn: Conn) -> None:
     for slug in (base, f"{base}-2"):
         conn.execute("insert into recipes (title, slug) values ('x', %s)", (slug,))
     assert free_slug(conn, base, -1) == f"{base}-3"
+
+
+def test_mentions_processing_cleared_are_stored_and_stay_unflagged(conn: Conn) -> None:
+    """The review judged "oil" a batter there: Review doesn't flag it, read back or not."""
+    recipe_id = create_from_paste(conn, "text")
+    original = parsed("brownie")
+    flagged = [x.text for x in review_issues(original) if "without a reference" in x.text]
+    assert flagged
+    texts = dict(all_texts(original))
+    cleared = [{"text": texts[f.split(": ")[0]], "word": "oil"} for f in unreferenced_names(original)]
+
+    save_parsed(conn, recipe_id, {**original, "cleared_mentions": cleared})
+    loaded = load_parsed(conn, recipe_id)
+
+    assert loaded is not None and loaded["cleared_mentions"] == cleared
+    assert not [x.text for x in review_issues(loaded) if "without a reference" in x.text]
 
 
 def test_a_missing_yield_is_stored_as_none_and_read_back_as_missing(conn: Conn) -> None:

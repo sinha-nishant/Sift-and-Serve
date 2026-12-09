@@ -376,7 +376,9 @@ def unreferenced_names(recipe: ParsedRecipe) -> list[str]:
     """Ingredients named in a Step or note as plain words. Skips Method headings (a short Step
     text over Sub-steps), a line's own notes, and the word after a fixed amount ("{r9} of
     water" names that amount, not the Water line), along with that word later in the same Step
-    and its Sub-steps ("heat the water")."""
+    and its Sub-steps ("heat the water"), and words Processing cleared in that very text
+    (`cleared_mentions`: "the oil" naming a batter)."""
+    cleared = {(c["text"], c["word"].lower()) for c in recipe.get("cleared_mentions", [])}
     refs = refs_by_id(recipe)
     variants = _name_variants(recipe)
     headings = {
@@ -402,6 +404,7 @@ def unreferenced_names(recipe: ParsedRecipe) -> list[str]:
     for where, text in all_texts(recipe):
         if text in headings:
             continue
+        original = text
         step = where.split(".")[0] if where.startswith("step ") else ""
         text = re.sub(r"\{r(\d+)\}\s+of\s+([\w-]+)", lambda m: skip_amount(m, step), text)
         plain = PLACEHOLDER.sub(" ", text).lower()
@@ -412,7 +415,8 @@ def unreferenced_names(recipe: ParsedRecipe) -> list[str]:
                 continue
             for name in sorted(names, key=len, reverse=True):
                 if re.search(rf"(?<![\w-]){re.escape(name)}(?![\w-])", plain):
-                    found.append(f"{where}: “{name}”")
+                    if (original, name) not in cleared:
+                        found.append(f"{where}: “{name}”")
                     break
     return sorted(set(found))
 

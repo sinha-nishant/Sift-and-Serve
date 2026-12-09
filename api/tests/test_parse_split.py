@@ -10,6 +10,7 @@ from fakes import Answer, Call, Clock, FakeAI, parsed, source
 
 from recipes_api.ai import EFFORT, AIResult, AIUnavailable, Effort
 from recipes_api.parse_cleanup import clean_parsed
+from recipes_api.parse_checks import unreferenced_names
 from recipes_api.parse_split import (
     STAGE_EFFORT,
     combine,
@@ -108,8 +109,6 @@ def no_review() -> dict[str, Any]:
 
 def mixtures(name: str) -> dict[str, Any]:
     """A review that judges every plain mention a mixture (changes nothing)."""
-    from recipes_api.parse_checks import unreferenced_names
-
     found = unreferenced_names(clean_parsed(parsed(name)))
     verdicts = [
         {"n": i, "word": f.split("“")[1].rstrip("”"), "verdict": "mixture", "reason": "a mix", "line_id": "", "fixed_text": ""}
@@ -126,6 +125,7 @@ def run(ai: StageAI, name: str) -> ParseOutcome:
 def comparable(recipe: Mapping[str, Any]) -> dict[str, Any]:
     """A Recipe with References in id order and plural spoon units as the prompt writes them."""
     out: dict[str, Any] = json.loads(json.dumps(recipe))
+    out.pop("cleared_mentions", None)
     out["refs"] = sorted(out["refs"], key=lambda r: int(r["id"][1:]))
     for g in out["groups"]:
         for line in g["lines"]:
@@ -151,6 +151,8 @@ def test_the_stages_join_into_the_recipe_they_describe(name: str) -> None:
     outcome = run(ai, name)
     assert comparable(outcome.recipe) == comparable(clean_parsed(parsed(name)))
     assert outcome.failed_checks == []
+    # Every plain mention was judged a mixture: none is flagged in Review.
+    assert unreferenced_names(outcome.recipe) == []
     # The review is asked only about what code found left over: these fixtures have plain mentions.
     assert ai.labels() == ["basics", "ingredients", "method", "review"]
     assert len(outcome.calls) == 4
@@ -352,8 +354,6 @@ def test_no_review_when_code_finds_nothing_left_over() -> None:
 def test_a_review_fix_is_applied_only_when_its_text_matches() -> None:
     answers = stage_answers("brownie")
     recipe = clean_parsed(parsed("brownie"))
-    from recipes_api.parse_checks import unreferenced_names
-
     found = unreferenced_names(recipe)  # ['step 3.3: “oil”', 'step 3.5: “oil”']
     oil = next(x["id"] for g in recipe["groups"] for x in g["lines"] if "oil" in x["item"].lower())
     texts = {f"step {i}.{j}": t for i, s in enumerate(recipe["method"], 1) for j, t in enumerate(s["substeps"], 1)}
@@ -440,6 +440,24 @@ def test_a_review_that_fails_leaves_the_parse() -> None:
     })  # fmt: skip
     outcome = run(ai, "brownie")
     assert comparable(outcome.recipe) == comparable(clean_parsed(parsed("brownie")))
+
+
+def test_a_cleared_mention_is_flagged_again_once_its_text_changes() -> None:
+    answers = stage_answers("brownie")
+    ai = StageAI({
+        "basics": [Answer.of(answers["basics"])],
+        "ingredients": [Answer.of(answers["ingredients"])],
+        "method": [Answer.of(answers["method"])],
+        "review": [Answer.of(mixtures("brownie"))],
+    })  # fmt: skip
+    recipe = dict(run(ai, "brownie").recipe)
+    cleared = recipe["cleared_mentions"]
+    assert {c["word"] for c in cleared} == {"oil"}
+    assert unreferenced_names(recipe) == []
+    edited = json.loads(json.dumps(recipe))
+    step = next(s for s in edited["method"] if any(t == cleared[0]["text"] for t in s["substeps"]))
+    step["substeps"] = [t + " Stir well." if t == cleared[0]["text"] else t for t in step["substeps"]]
+    assert len(unreferenced_names(edited)) == 1
 
 
 # ---------- amounts: code does the arithmetic ----------

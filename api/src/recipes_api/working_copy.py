@@ -572,7 +572,7 @@ def _update_content(conn: Conn, content_id: int, recipe: Recipe, the_lists: List
         "update recipe_contents set title = %s, headnote = %s, yield_quantity = %s,"
         " yield_unit = %s, yield_unit_plural = %s, yield_kind = %s, category_id = %s,"
         " proposed_category = %s, no_pan = %s, unlisted_equipment = %s, missing_notes = %s,"
-        " updated_at = now() where id = %s",
+        " cleared_mentions = %s, updated_at = now() where id = %s",
         (
             recipe["title"],
             recipe["headnote"],
@@ -585,6 +585,7 @@ def _update_content(conn: Conn, content_id: int, recipe: Recipe, the_lists: List
             recipe["base_pan"]["equipment_id"] == "none",
             unlisted,
             notes,
+            Jsonb(recipe["cleared_mentions"]),
             content_id,
         ),
     )
@@ -990,6 +991,7 @@ def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> Recipe 
             if (s := row["use_suggestion"])
             and suggested_text({"method": method}, s["step_number"], s["substep_number"]) == s["was"]
         ],
+        "cleared_mentions": [{"text": m["text"], "word": m["word"]} for m in c["cleared_mentions"]],
         "missing": join_missing(c["yield_quantity"] is not None, c["unlisted_equipment"], c["missing_notes"]),
         "pasted_text": c["pasted_text"],
     }

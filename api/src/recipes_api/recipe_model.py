@@ -98,6 +98,14 @@ class MovedAction(TypedDict):
     step_number: int
 
 
+class ClearedMention(TypedDict):
+    """An ingredient word Processing judged not to name its line in this text ("the oil" once
+    it is a batter): the flag is cleared while the text is unchanged."""
+
+    text: str
+    word: str
+
+
 class Suggestion(TypedDict):
     """Processing's suggestion for a line no Step uses, offered while its Step is unchanged."""
 
@@ -126,6 +134,7 @@ Recipe = TypedDict(
         "method": list[Step],
         "moved_actions": list[MovedAction],
         "unused_lines": list[Suggestion],
+        "cleared_mentions": list[ClearedMention],
         "missing": list[str],
         "pasted_text": str | None,
     },
@@ -273,6 +282,9 @@ def normalize(parsed: Mapping[str, Any], lists: Lists) -> Recipe:
             for m in parsed["moved_actions"]
         ],
         "unused_lines": [],
+        "cleared_mentions": [
+            {"text": c["text"], "word": c["word"]} for c in parsed.get("cleared_mentions", [])
+        ],
         "missing": join_missing(yielded, unlisted, notes),
         "pasted_text": parsed.get("pasted_text"),
     }

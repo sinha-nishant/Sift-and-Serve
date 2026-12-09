@@ -33,6 +33,7 @@ from typing import Any
 from recipes_api.ai import AIClient, AIError, AIResult, Effort
 from recipes_api.parse_checks import (
     RawRecipe,
+    all_texts,
     check_parse,
     failure_count,
     failures,
@@ -522,6 +523,15 @@ class _Split:
                 where, _, words = number.partition(": ")
                 if (value := number_ref(v["kind"], v["min"], v["max"], v["unit"])) is not None:
                     apply(where, words.strip("“”").split()[0], v["fixed_text"], value)
+        # Mentions judged a mixture or something else: cleared in their text as it now stands.
+        now = dict(all_texts(recipe))
+        recipe["cleared_mentions"] = [
+            {"text": now[where], "word": word}
+            for v in out["mentions"]
+            if v["verdict"] != "ingredient" and (mention := found_at(mentions, v["n"]))
+            for where, _, quoted in [mention.partition(": ")]
+            if where in now and (word := quoted.strip("“”"))
+        ]
 
     def run(self) -> SplitOutcome:
         with ThreadPoolExecutor(1, thread_name_prefix="processing-basics") as pool:
