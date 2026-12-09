@@ -1,6 +1,7 @@
 import { useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
+import { EquipmentIcon } from './equipmentIcons'
 import { InitialRecipe } from './initialRecipe'
 import { limitedMessage } from './limited'
 import {
@@ -423,83 +424,6 @@ function hostOf(url: string) {
   } catch {
     return url
   }
-}
-
-// ---------- equipment ----------
-
-// A line drawing for a piece of Equipment, picked by a word in its name; anything else gets a bowl.
-const ICONS: [RegExp, ReactNode][] = [
-  [
-    /\b(saucepans?|pots?|skillets?|frying pans?|woks?|dutch ovens?)\b/i,
-    <>
-      <path d="M2.5 11h13v5a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3z" />
-      <path d="M15.5 13h6" />
-      <path d="M6.5 8c0-1.2 1-1.2 1-2.5M10.5 8c0-1.2 1-1.2 1-2.5" />
-    </>,
-  ],
-  [
-    /\b(parchment|paper|foil|liners?|wrap)\b/i,
-    <>
-      <path d="M6 3h9l4 4v14H6z" />
-      <path d="M15 3v4h4" />
-      <path d="M9 12h6M9 16h4" />
-    </>,
-  ],
-  [
-    /\b(whisks?|mixers?|beaters?)\b/i,
-    <>
-      <path d="M12 14v7.5" />
-      <path d="M12 14c-4 0-5-5-5-8a5 5 0 0 1 10 0c0 3-1 8-5 8z" />
-      <path d="M12 14c-1.5 0-2.2-5-2.2-8S10.5 2 12 2s2.2 1 2.2 4-.7 8-2.2 8z" />
-    </>,
-  ],
-  [
-    /\b(spatulas?|spoons?|scrapers?)\b/i,
-    <>
-      <rect x="8" y="2.5" width="8" height="10" rx="3" />
-      <path d="M12 12.5v9" />
-    </>,
-  ],
-  [
-    /\b(pans?|tins?|dish(es)?|sheets?|trays?|mou?lds?|ramekins?)\b/i,
-    <>
-      <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
-      <rect x="6.5" y="8.5" width="11" height="7" rx="1" />
-    </>,
-  ],
-  [
-    /\bthermometers?\b/i,
-    <>
-      <path d="M12 3a2 2 0 0 0-2 2v9.5a4 4 0 1 0 4 0V5a2 2 0 0 0-2-2z" />
-      <path d="M12 9v8" />
-    </>,
-  ],
-]
-
-const BOWL = (
-  <>
-    <path d="M3 11h18a9 9 0 0 1-18 0z" />
-    <path d="M8 20h8" />
-  </>
-)
-
-function EquipmentIcon({ name }: { name: string }) {
-  const drawing = ICONS.find(([words]) => words.test(name))?.[1] ?? BOWL
-  return (
-    <svg
-      aria-hidden="true"
-      width="32"
-      height="32"
-      viewBox="0 0 24 24"
-      fill="none"
-      className="stroke-ink"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {drawing}
-    </svg>
-  )
 }
 
 // ---------- the Reader's controls ----------
