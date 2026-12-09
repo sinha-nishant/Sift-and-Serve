@@ -270,7 +270,9 @@ def test_the_background_task_goes_waiting_running_done_and_stores_the_draft(conn
     assert {state for state, _ in seen} == {"running"}
     progress = list(dict.fromkeys(p for _, p in seen if p))
     assert progress[0] == "Reading the recipe. Listing the ingredients."  # the window's thinking, whole
-    assert progress[-1].startswith("Ingredients: 11 · Links:")
+    # The estimates call says so while it runs; then Processing's counts come back (done, below).
+    assert any(p.startswith("Ingredients: 11 · Links:") for p in progress)
+    assert progress[-1] == "Estimating what the recipe leaves out…"
     assert done.state == "done" and done.error is None
     assert done.progress == "Ingredients: 11 · Links: 18 · Steps: 8"
     stored = load_parsed(conn, recipe_id)

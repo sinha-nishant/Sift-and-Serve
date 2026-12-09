@@ -184,6 +184,15 @@ def test_unlinked_equipment_goes_with_its_unused_references() -> None:
     assert "r27" not in [r["id"] for r in after["refs"]]
 
 
+def test_a_fixed_amounts_words_can_be_edited_and_only_a_fixed_amounts() -> None:
+    recipe = brownie()
+    after = edit(recipe, {"op": "reference", "id": "r9", "min": 1, "max": 2, "unit": "  cups of  water "})
+    assert ref(after, "r9")["unit"] == "cups of water"
+    temperature = next(r["id"] for r in recipe["refs"] if r["kind"] == "temperature")
+    kept = edit(recipe, {"op": "reference", "id": temperature, "min": 350, "max": None, "unit": "cups"})
+    assert ref(kept, temperature)["unit"] == ref(recipe, temperature)["unit"]
+
+
 def test_the_base_pan_switches_between_pans_and_no_pan() -> None:
     recipe = brownie()
     none = edit(recipe, {"op": "base_pan", "id": "none"})

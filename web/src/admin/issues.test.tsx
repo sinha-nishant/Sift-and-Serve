@@ -206,6 +206,23 @@ test('the conversions are reviewed as one Check item: Accept confirms them, Edit
   expect(await panel.findByText('Nothing to fix or check.')).toBeInTheDocument()
 })
 
+test('an estimated value is a Check item: Accept keeps it, the link goes to the field', async () => {
+  const text = 'Estimated total time: 1 hr 45 min (prep 20 min + bake 35 min + cool 50 min). Check it, or change it.'
+  served.working_copy!.issues = {
+    must_fix: [],
+    check: [issue(text, { field: 'total_time' }, ['accept'], 'total_time')],
+    fyi: [],
+  }
+  answer = () => saved((d) => void (d.working_copy!.issues.check = []))
+  await openDraft()
+  const panel = section('Issues')
+  expect(panel.getByRole('button', { name: text })).toBeInTheDocument()
+
+  fireEvent.click(panel.getByRole('button', { name: 'Accept' }))
+  await waitFor(() => expect(edits).toEqual([{ op: 'accept_estimate', field: 'total_time' }]))
+  expect(await panel.findByText('Nothing to fix or check.')).toBeInTheDocument()
+})
+
 test('a refused "Remove from list" says why', async () => {
   served.working_copy!.issues.must_fix = [
     issue('Milk is listed but no step uses it', { field: 'line', id: 'i2' }, ['remove_line', 'edit_steps']),

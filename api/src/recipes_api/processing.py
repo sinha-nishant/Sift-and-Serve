@@ -31,6 +31,7 @@ import psycopg
 
 from recipes_api.ai import AIClient, AIError, AIResult
 from recipes_api.db import Database
+from recipes_api.estimates import estimate_missing
 from recipes_api.parse_checks import (
     ParsedRecipe,
     check_parse,
@@ -189,14 +190,22 @@ def pipeline_from_env(env: Mapping[str, str]) -> str:
 def parse_with(
     pipeline: str, ai: AIClient, source: str, categories: list[str], progress: ProgressBatcher
 ) -> ParseOutcome:
-    """Process `source` with the chosen pipeline. Raises ProcessingFailed."""
+    """Process `source` with the chosen pipeline, then estimate what it leaves blank (the
+    yield, the times, the Base pan's size). Raises ProcessingFailed."""
     if pipeline != "split":
-        return parse_recipe(ai, source, categories, progress)
-    try:
-        split = parse_recipe_split(ai, source, categories, progress)
-    except StageFailed as exc:
-        raise ProcessingFailed(exc.message) from exc
-    return ParseOutcome(split.recipe, split.failed_checks, split.calls)
+        outcome = parse_recipe(ai, source, categories, progress)
+    else:
+        try:
+            split = parse_recipe_split(ai, source, categories, progress)
+        except StageFailed as exc:
+            raise ProcessingFailed(exc.message) from exc
+        outcome = ParseOutcome(split.recipe, split.failed_checks, split.calls)
+    return with_estimates(ai, source, outcome, progress)
+
+
+def with_estimates(ai: AIClient, source: str, outcome: ParseOutcome, progress: ProgressBatcher) -> ParseOutcome:
+    recipe, calls = estimate_missing(ai, source, outcome.recipe, progress)
+    return ParseOutcome(recipe, outcome.failed_checks, [*outcome.calls, *calls])
 
 
 def _inline(task: Callable[[], None]) -> None:

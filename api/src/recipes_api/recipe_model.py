@@ -127,6 +127,9 @@ Recipe = TypedDict(
         "active_minutes": float | None,  # the Author's; None until filled in
         "total_minutes": float | None,
         "conversions_reviewed": bool,  # the Author accepted the looked-up conversions
+        # Values Processing estimated and the Author hasn't yet accepted or changed: field
+        # ("yield", "total_time", "active_time", "pan_size") → the estimate's basis.
+        "estimates": dict[str, str],
         "equipment": list[Equipment],
         "base_pan": BasePan,
         "groups": list[Group],
@@ -146,6 +149,7 @@ Lists = Mapping[str, list[dict[str, Any]]]
 "equipment": [{id, name, type, sizes}]}`."""
 
 UNLISTED = "equipment not in list"
+ESTIMATE_FIELDS = ("yield", "total_time", "active_time", "pan_size")
 
 
 def split_missing(missing: list[str]) -> tuple[list[str], list[str]]:
@@ -266,6 +270,9 @@ def normalize(parsed: Mapping[str, Any], lists: Lists) -> Recipe:
         "active_minutes": _minutes(parsed.get("active_minutes")),
         "total_minutes": _minutes(parsed.get("total_minutes")),
         "conversions_reviewed": bool(parsed.get("conversions_reviewed", False)),
+        "estimates": {
+            k: str(v) for k, v in (parsed.get("estimates") or {}).items() if k in ESTIMATE_FIELDS
+        },
         "equipment": equipment,
         "base_pan": {
             "equipment_id": base["equipment_id"],

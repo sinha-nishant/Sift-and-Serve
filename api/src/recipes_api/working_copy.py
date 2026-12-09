@@ -347,6 +347,15 @@ def save_parsed(conn: Conn, recipe_id: int, parsed: ParsedRecipe) -> None:
 
     the_lists = lists(conn)
     recipe = normalize(parsed, the_lists)
+    if "estimates" in parsed:
+        # A new paste keeps the Author's own times over Processing's estimates.
+        had = conn.execute(
+            "select active_minutes, total_minutes from recipe_contents where id = %s", (content_id,)
+        ).fetchone() or (None, None)
+        for field, key, value in (("active_time", "active_minutes", had[0]), ("total_time", "total_minutes", had[1])):
+            if value is not None:
+                recipe[key] = _num(value)  # type: ignore[literal-required]
+                recipe["estimates"].pop(field, None)
     _update_content(conn, content_id, recipe, the_lists)
     slug = free_slug(conn, slugify(recipe["title"]), recipe_id)
     updates: list[Statement] = [
@@ -562,7 +571,7 @@ def _write_steps(conn: Conn, content_id: int, before: Recipe, after: Recipe) -> 
 
 def _update_content(conn: Conn, content_id: int, recipe: Recipe, the_lists: Lists) -> None:
     """The Working copy's own row: everything but the times, `conversions_reviewed` and the
-    Recipe's title."""
+    Recipe's title. The estimates still to check are written here too."""
     y = recipe["yield"]
     yielded = y["quantity"] > 0
     category = recipe["category"]
@@ -572,7 +581,7 @@ def _update_content(conn: Conn, content_id: int, recipe: Recipe, the_lists: List
         "update recipe_contents set title = %s, headnote = %s, yield_quantity = %s,"
         " yield_unit = %s, yield_unit_plural = %s, yield_kind = %s, category_id = %s,"
         " proposed_category = %s, no_pan = %s, unlisted_equipment = %s, missing_notes = %s,"
-        " cleared_mentions = %s, updated_at = now() where id = %s",
+        " cleared_mentions = %s, estimates = %s, updated_at = now() where id = %s",
         (
             recipe["title"],
             recipe["headnote"],
@@ -586,6 +595,7 @@ def _update_content(conn: Conn, content_id: int, recipe: Recipe, the_lists: List
             unlisted,
             notes,
             Jsonb(recipe["cleared_mentions"]),
+            Jsonb(recipe["estimates"]),
             content_id,
         ),
     )
@@ -937,6 +947,7 @@ def load_parsed(conn: Conn, recipe_id: int, role: str = WORKING_COPY) -> Recipe 
         "total_minutes": None if c["total_minutes"] is None else _num(c["total_minutes"]),
         # Whether the Author accepted the looked-up conversions (Review's one Check item).
         "conversions_reviewed": c["conversions_reviewed"],
+        "estimates": dict(c["estimates"] or {}),
         "equipment": [
             {
                 "id": f"e{e['id']}",

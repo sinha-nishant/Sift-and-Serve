@@ -139,6 +139,17 @@ def test_a_fixed_amounts_word_is_skipped_only_after_it_in_its_own_step() -> None
     ]
 
 
+def test_a_fixed_amount_holding_its_own_words_names_what_it_measures() -> None:
+    # "1-2 cups of water" as one Reference, unit "cups of water": the whole phrase is the link,
+    # and a later "the water" in the same Step is that water too.
+    recipe = brownie()
+    step3 = recipe["method"][2]
+    step3["substeps"][1] = step3["substeps"][1].replace("{r9} of water", "{r9}")
+    next(r for r in recipe["refs"] if r["id"] == "r9")["unit"] = "cups of water"
+    step3["substeps"][2] += " Bring the water to a simmer."
+    assert not any("water" in x for x in unreferenced_names(recipe))
+
+
 def texts(issues: list[Issue], tier: str) -> list[str]:
     return [x.text for x in issues if x.tier == tier]
 

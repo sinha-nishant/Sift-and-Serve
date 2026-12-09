@@ -398,6 +398,24 @@ test('a time chip’s value is changed', async () => {
   await waitFor(() => expect(edits).toEqual([{ op: 'reference', id: 'r3', min: 20, max: 22 }]))
 })
 
+test('a fixed amount’s words are edited with its value', async () => {
+  const steps = served.working_copy!.method
+  steps[1].text = 'Add {r9} to a saucepan.'
+  served.working_copy!.references.r9 = {
+    kind: 'fixed_amount', label: '1–2 cups of water', target: '', fraction: 0, min: 1, max: 2, convection: 0,
+    unit: 'cups of water',
+  }
+  await openDraft()
+  fireEvent.click(section('Your steps (Hobbyist)').getByRole('button', { name: '1–2 cups of water' }))
+  const form = within(screen.getByRole('form', { name: 'Link 1–2 cups of water' }))
+  expect(form.getByLabelText('then the words')).toHaveValue('cups of water')
+  fireEvent.change(form.getByLabelText('then the words'), { target: { value: 'cups of hot water' } })
+  fireEvent.click(form.getByRole('button', { name: 'Save link' }))
+  await waitFor(() =>
+    expect(edits).toEqual([{ op: 'reference', id: 'r9', min: 1, max: 2, unit: 'cups of hot water' }]),
+  )
+})
+
 test('step text is edited with its links as chips, and a refused save says why', async () => {
   answer = (edit) =>
     String(edit.text).includes('{r99}')

@@ -338,6 +338,7 @@ def working_copy_view(
                 "min": refs[ref_id]["min"],
                 "max": refs[ref_id]["max"],
                 "convection": refs[ref_id]["convection"],
+                "unit": refs[ref_id]["unit"],
             }
             for ref_id, label in labels.items()
         },

@@ -14,6 +14,7 @@ import psycopg
 
 from recipes_api.ai import EFFORT, AIError, AIResult, Effort, OpenRouterClient
 from recipes_api.db import Database
+from recipes_api.estimates import SYSTEM_PROMPT as ESTIMATES_PROMPT
 from recipes_api.revisions import ResearchResult
 from recipes_api.weight_lookups import Density, SearchFailed
 
@@ -71,12 +72,34 @@ class Call:
     effort: Effort = EFFORT
 
 
+def no_estimates(schema: dict[str, Any]) -> Answer:
+    """The estimates call's answer when the recipe gives nothing to go on."""
+
+    def blank(field: dict[str, Any]) -> Any:
+        if field.get("type") == "object":
+            return {k: blank(v) for k, v in field["properties"].items()}
+        if "enum" in field:
+            return field["enum"][0]
+        return {"string": "", "number": 0, "boolean": False}[field["type"]]
+
+    return Answer.of(blank(schema))
+
+
 class FakeAI:
     """Replays `answers` in order. Each thinking line and each 200-character JSON chunk moves
     `clock` on by `seconds_per_delta`, so progress batching runs as it would live."""
 
-    def __init__(self, answers: list[Answer], clock: Clock | None = None, seconds_per_delta: float = 1.0) -> None:
+    def __init__(
+        self,
+        answers: list[Answer],
+        clock: Clock | None = None,
+        seconds_per_delta: float = 1.0,
+        estimates: list[Answer] | None = None,
+    ) -> None:
         self.answers = list(answers)
+        # The estimates call (`estimates.py`) gets these in order, else "no estimate": tests of
+        # other stages needn't script it.
+        self.estimates = list(estimates or [])
         self.calls: list[Call] = []
         self.clock = clock or Clock()
         self.seconds_per_delta = seconds_per_delta
@@ -94,7 +117,10 @@ class FakeAI:
         effort: Effort = EFFORT,
     ) -> AIResult:
         self.calls.append(Call(system, user, schema, effort))
-        answer = self.answers.pop(0)
+        if system == ESTIMATES_PROMPT:
+            answer = self.estimates.pop(0) if self.estimates else no_estimates(schema)
+        else:
+            answer = self.answers.pop(0)
         if answer.error is not None:
             raise answer.error
         for line in answer.thinking:

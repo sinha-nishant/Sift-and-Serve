@@ -194,8 +194,10 @@ function IssuesPanel({
 
   function act(action: IssueAction, item: Issue) {
     if (action === 'accept') {
-      // An unused line's suggestion goes into its Step; the conversions item is confirmed.
+      // An unused line's suggestion goes into its Step; an estimate (its field in `name`) or
+      // the conversions item is confirmed.
       if (item.target.field === 'line') void run({ op: 'use_line', id: item.target.id })
+      else if (ESTIMATE_FIELDS.includes(item.name)) void run({ op: 'accept_estimate', field: item.name })
       else void run({ op: 'accept_conversions' })
     } else if (action === 'remove_line') void run({ op: 'remove_line', id: item.target.id })
     else if (action === 'edit_steps') goTo({ field: 'steps' })
@@ -249,6 +251,9 @@ function IssuesPanel({
     </section>
   )
 }
+
+// Values Processing estimated: their Check item's `name` is the field.
+const ESTIMATE_FIELDS = ['yield', 'total_time', 'active_time', 'pan_size']
 
 const ACTION_LABELS: Record<IssueAction, string> = {
   accept: 'Accept',
@@ -1517,6 +1522,7 @@ function ReferenceEditor({
   const [min, setMin] = useState(String(reference.min ?? ''))
   const [max, setMax] = useState(String(reference.max ?? ''))
   const [convection, setConvection] = useState(reference.convection ? String(reference.convection) : '')
+  const [unit, setUnit] = useState(reference.unit ?? '')
   const kind = reference.kind
 
   const targets: [string, string][] =
@@ -1540,6 +1546,7 @@ function ReferenceEditor({
       min: Number(min),
       max: max.trim() ? Number(max) : Number(min),
       ...(kind === 'temperature' ? { convection: convection.trim() ? Number(convection) : 0 } : {}),
+      ...(kind === 'fixed_amount' ? { unit } : {}),
     }
   }
 
@@ -1574,6 +1581,12 @@ function ReferenceEditor({
             up to
             <input className={inputClass} type="number" min="0" step="any" value={max} onChange={(e) => setMax(e.target.value)} />
           </label>
+          {kind === 'fixed_amount' && (
+            <label className="block w-48">
+              then the words
+              <input className={inputClass} value={unit} placeholder="cups of water" onChange={(e) => setUnit(e.target.value)} />
+            </label>
+          )}
           {kind === 'temperature' && (
             <label className="block w-28">
               Convection °F

@@ -367,6 +367,26 @@ def _use_line(recipe: Recipe, edit: Edit, revisions: Revisions) -> None:
     recipe["unused_lines"].remove(suggestion)
 
 
+def _accept_estimate(recipe: Recipe, edit: Edit) -> None:
+    """Accept for an estimated value's Check item: the Author keeps Processing's estimate."""
+    field = edit.get("field")
+    if not isinstance(field, str) or field not in recipe["estimates"]:
+        raise ReviewError(409, "That value isn't an estimate waiting to be checked.")
+    del recipe["estimates"][field]
+
+
+def _estimated_values(recipe: Recipe) -> dict[str, Any]:
+    """What each estimate is about, to tell when an edit changed it."""
+    pan_id = recipe["base_pan"]["equipment_id"]
+    pan = next((e for e in recipe["equipment"] if e["id"] == pan_id), None)
+    return {
+        "yield": recipe["yield"],
+        "total_time": recipe["total_minutes"],
+        "active_time": recipe["active_minutes"],
+        "pan_size": (pan_id, pan["size"] if pan else ""),
+    }
+
+
 def _accept_conversions(recipe: Recipe) -> None:
     """Accept for "Review all ingredient conversions" (a Check item): the Author has looked at
     the looked-up measurements marked in the ingredients list. A new lookup asks again."""
@@ -424,6 +444,9 @@ def _reference(recipe: Recipe, edit: Edit) -> None:
         if kind == "temperature":
             convection = _number(edit.get("convection", ref["convection"]) or 0, "The convection temperature")
         ref["min"], ref["max"], ref["convection"] = lo, hi, convection
+        if kind == "fixed_amount" and "unit" in edit:
+            # The words after the number, shown as written: "cups of water".
+            ref["unit"] = re.sub(r"\s+", " ", _text(edit["unit"], "The amount's words")).strip()
 
 
 OPERATIONS: dict[str, Callable[[Recipe, Edit, Revisions, Lists], None]] = {
@@ -436,6 +459,7 @@ OPERATIONS: dict[str, Callable[[Recipe, Edit, Revisions, Lists], None]] = {
     "remove_line": lambda r, e, v, _l: _remove_line(r, e, v),
     "use_line": lambda r, e, v, _l: _use_line(r, e, v),
     "accept_conversions": lambda r, _e, _v, _l: _accept_conversions(r),
+    "accept_estimate": lambda r, e, _v, _l: _accept_estimate(r, e),
     "step": lambda r, e, _v, _l: _step(r, e),
     "reference": lambda r, e, _v, _l: _reference(r, e),
 }
@@ -453,6 +477,10 @@ def apply_edit(recipe: Recipe, revisions: Revisions, edit: Edit, lists: Lists) -
     except (AttributeError, TypeError, KeyError) as exc:
         # A field of the wrong shape (a string where an object belongs, say).
         raise _invalid("That edit isn't well formed.") from exc
+
+    # An estimate the Author changed is theirs now: its Check item goes.
+    was_values, now_values = _estimated_values(recipe), _estimated_values(after)
+    after["estimates"] = {k: v for k, v in after["estimates"].items() if was_values[k] == now_values[k]}
 
     # A suggestion is offered only while its Step reads as it did.
     after["unused_lines"] = [

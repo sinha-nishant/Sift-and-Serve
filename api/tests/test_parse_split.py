@@ -37,6 +37,7 @@ from recipes_api.processing import (
 )
 from recipes_api.progress import ProgressBatcher
 from recipes_api.parse_prompt import SYSTEM_PROMPT
+from recipes_api.estimates import SYSTEM_PROMPT as ESTIMATES_PROMPT
 
 STAGES = {BASICS_PROMPT: "basics", INGREDIENTS_PROMPT: "ingredients", METHOD_PROMPT: "method", REVIEW_PROMPT: "review"}
 
@@ -49,8 +50,11 @@ class StageAI:
         self.clock = Clock()
         self.fakes = {label: FakeAI(queue, self.clock) for label, queue in answers.items()}
         self.calls: list[tuple[str, Call]] = []
+        self.estimates = FakeAI([], self.clock)
 
     def stream_json(self, *, system: str, effort: Effort = EFFORT, **kwargs: Any) -> AIResult:
+        if system == ESTIMATES_PROMPT:  # after the stages; answered "no estimate", not recorded
+            return self.estimates.stream_json(system=system, effort=effort, **kwargs)
         label = STAGES[system]
         result = self.fakes[label].stream_json(system=system, effort=effort, **kwargs)
         self.calls.append((label, self.fakes[label].calls[-1]))
@@ -155,7 +159,7 @@ def test_the_stages_join_into_the_recipe_they_describe(name: str) -> None:
     assert unreferenced_names(outcome.recipe) == []
     # The review is asked only about what code found left over: these fixtures have plain mentions.
     assert ai.labels() == ["basics", "ingredients", "method", "review"]
-    assert len(outcome.calls) == 4
+    assert len(outcome.calls) == 5  # and the estimates call
 
 
 def test_each_stage_runs_at_its_effort_the_method_at_medium() -> None:

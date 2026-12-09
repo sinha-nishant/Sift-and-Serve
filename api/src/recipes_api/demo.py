@@ -51,7 +51,7 @@ from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, AIBudgetReached, AIClie
 from recipes_api.edits import ReviewError, linked_from, next_ref_number
 from recipes_api.edits import apply_edit as edit_recipe
 from recipes_api.parse_checks import live_checks, review_issues
-from recipes_api.processing import ProcessingFailed, parse_recipe
+from recipes_api.processing import ProcessingFailed, parse_recipe, with_estimates
 from recipes_api.progress import ProgressBatcher
 from recipes_api.rate_limit import Limit, client_key
 from recipes_api.recipe_model import Lists, Recipe, normalize
@@ -491,7 +491,9 @@ class Demo:
             lists = self._lists_now()
             assert self._processing_ai is not None
             categories = [c["name"] for c in lists["categories"]]
-            outcome = parse_recipe(self._processing_ai, run.text, categories, self._batcher(run, s))
+            batcher = self._batcher(run, s)
+            outcome = parse_recipe(self._processing_ai, run.text, categories, batcher)
+            outcome = with_estimates(self._processing_ai, run.text, outcome, batcher)
             recipe = normalize({**outcome.recipe, "pasted_text": run.text}, lists)
         except Exception as exc:
             if not isinstance(exc, (ProcessingFailed, AIError)):

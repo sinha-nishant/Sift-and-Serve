@@ -32,6 +32,8 @@ export type Reference = {
   min?: number
   max?: number
   convection?: number
+  // A fixed amount's words after the number, shown as written ("cups of water").
+  unit?: string
 }
 
 export type Measure = {
@@ -113,7 +115,8 @@ export type Issue = {
   text: string
   target: IssueTarget
   // One-click fixes besides the link. "accept" applies the suggestion an unused line's item
-  // gives, or confirms the looked-up conversions; "add_to_list" adds `name` to the Equipment list.
+  // gives, or confirms the looked-up conversions or an estimate (`name` is its field: "yield",
+  // "total_time", "active_time", "pan_size"); "add_to_list" adds `name` to the Equipment list.
   actions: IssueAction[]
   name: string
 }

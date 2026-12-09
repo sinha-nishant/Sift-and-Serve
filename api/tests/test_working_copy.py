@@ -80,6 +80,7 @@ def without_ids(recipe: ParsedRecipe) -> RawRecipe:
         r.setdefault(key, None)
     r.setdefault("conversions_reviewed", False)
     r.setdefault("cleared_mentions", [])
+    r.setdefault("estimates", {})
     for s in r.get("unused_lines", []):
         s["line_id"] = names[s["line_id"]]
     r.pop("pasted_text", None)
@@ -278,6 +279,29 @@ def test_mentions_processing_cleared_are_stored_and_stay_unflagged(conn: Conn) -
 
     assert loaded is not None and loaded["cleared_mentions"] == cleared
     assert not [x.text for x in review_issues(loaded) if "without a reference" in x.text]
+
+
+def test_estimates_are_stored_and_a_new_paste_keeps_the_authors_times(conn: Conn) -> None:
+    recipe_id = create_from_paste(conn, "text")
+    estimated = {
+        **parsed("brownie"),
+        "yield": {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"},
+        "missing": [],
+        "total_minutes": 150,
+        "active_minutes": 30,
+        "estimates": {"yield": "cut 4 x 4", "total_time": "bake + cool", "active_time": "mixing"},
+    }
+    save_parsed(conn, recipe_id, estimated)
+    loaded = load_parsed(conn, recipe_id)
+    assert loaded is not None and loaded["estimates"] == estimated["estimates"]
+    assert (loaded["total_minutes"], loaded["active_minutes"]) == (150, 30)
+
+    # The Author sets the total time; a new paste's estimates don't replace it.
+    conn.execute("update recipe_contents set total_minutes = 120, active_minutes = null where recipe_id = %s", (recipe_id,))
+    save_parsed(conn, recipe_id, estimated)
+    again = load_parsed(conn, recipe_id)
+    assert again is not None and (again["total_minutes"], again["active_minutes"]) == (120, 30)
+    assert set(again["estimates"]) == {"yield", "active_time"}
 
 
 def test_a_missing_yield_is_stored_as_none_and_read_back_as_missing(conn: Conn) -> None:

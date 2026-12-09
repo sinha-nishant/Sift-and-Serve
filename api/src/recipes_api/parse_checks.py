@@ -374,8 +374,9 @@ def _name_variants(recipe: ParsedRecipe) -> dict[str, set[str]]:
 
 def unreferenced_names(recipe: ParsedRecipe) -> list[str]:
     """Ingredients named in a Step or note as plain words. Skips Method headings (a short Step
-    text over Sub-steps), a line's own notes, and the word after a fixed amount ("{r9} of
-    water" names that amount, not the Water line), along with that word later in the same Step
+    text over Sub-steps), a line's own notes, and the thing a fixed amount measures (its own
+    words, "cups of water", or in older parses the word after it, "{r9} of water": that amount,
+    not the Water line), along with that word later in the same Step
     and its Sub-steps ("heat the water"), and words Processing cleared in that very text
     (`cleared_mentions`: "the oil" naming a batter)."""
     cleared = {(c["text"], c["word"].lower()) for c in recipe.get("cleared_mentions", [])}
@@ -401,12 +402,21 @@ def unreferenced_names(recipe: ParsedRecipe) -> list[str]:
         amount_words.setdefault(step, set()).add(m[2].lower())
         return " "
 
+    def amount_unit_words(text: str, step: str) -> None:
+        # A fixed amount that holds its own words ("cups of water"): the thing it measures.
+        for n in PLACEHOLDER.findall(text):
+            ref = refs.get(f"r{n}", {})
+            if ref.get("kind") == "fixed_amount":
+                words = re.findall(r"[\w-]+", str(ref.get("unit", "")).lower())
+                amount_words.setdefault(step, set()).update(w for w in words if w != "of")
+
     for where, text in all_texts(recipe):
         if text in headings:
             continue
         original = text
         step = where.split(".")[0] if where.startswith("step ") else ""
         text = re.sub(r"\{r(\d+)\}\s+of\s+([\w-]+)", lambda m: skip_amount(m, step), text)
+        amount_unit_words(text, step)
         plain = PLACEHOLDER.sub(" ", text).lower()
         for word in amount_words.get(step, set()) if step else ():
             plain = re.sub(rf"(?<![\w-]){re.escape(word)}(?![\w-])", " ", plain)
@@ -516,14 +526,46 @@ class Issue:
     {"field": "equipment", "id": "e3"}, {"field": "line", "id": "i5"},
     {"field": "step", "number": 3}, {"field": "steps"} or {"field": "ingredients"} (the section).
     `actions` are one-click fixes besides the link: "accept" (apply the suggestion the text
-    gives, or confirm what it asks to review), "remove_line", "edit_steps", "edit_ingredients",
-    and "add_to_list" (with `name`, the item to add)."""
+    gives, or confirm what it asks to review; for an estimate, `name` is its field),
+    "remove_line", "edit_steps", "edit_ingredients", and "add_to_list" (with `name`, the item
+    to add)."""
 
     tier: Tier
     text: str
     target: dict[str, Any] = field(default_factory=dict)
     actions: tuple[str, ...] = ()
     name: str = ""
+
+
+def minutes_text(minutes: float) -> str:
+    """"45 min", "1 hr", "2 hr 15 min"."""
+    h, m = divmod(round(minutes), 60)
+    return " ".join(x for x in (f"{h} hr" if h else "", f"{m} min" if m else "") if x) or "0 min"
+
+
+def estimate_issues(recipe: ParsedRecipe) -> list[Issue]:
+    """A Check item for each value Processing estimated that the Author hasn't yet accepted
+    or changed. Accept keeps it; the item's link goes to the field to change it."""
+    estimates = recipe.get("estimates") or {}
+    out = []
+
+    def item(field: str, what: str, target: dict[str, Any]) -> None:
+        basis = estimates[field]
+        text = f"Estimated {what}" + (f" ({basis})" if basis else "") + ". Check it, or change it."
+        out.append(Issue("check", text, target, ("accept",), field))
+
+    y = recipe["yield"]
+    if "yield" in estimates and y["quantity"]:
+        unit = y["unit"] if y["quantity"] == 1 else y["unit_plural"]
+        item("yield", f"yield: {y['quantity']:g} {unit}", {"field": "yield"})
+    for field, key, name in (("total_time", "total_minutes", "total"), ("active_time", "active_minutes", "active")):
+        if field in estimates and recipe.get(key):
+            item(field, f"{name} time: {minutes_text(recipe[key])}", {"field": field})
+    pan_id = recipe["base_pan"]["equipment_id"]
+    pan = next((e for e in recipe["equipment"] if e["id"] == pan_id), None)
+    if "pan_size" in estimates and pan is not None and pan["size"]:
+        item("pan_size", f"Base pan size: {pan['size']} {pan['name']}", {"field": "equipment", "id": pan["id"]})
+    return out
 
 
 _WHERE_STEP = re.compile(r"\bstep (\d+)", re.I)
@@ -593,7 +635,7 @@ def review_issues(recipe: ParsedRecipe, checks: dict[str, list[str]] | None = No
 
     if not recipe["yield"]["quantity"] or not recipe["yield"]["unit"]:
         must.append(Issue("must_fix", "Missing yield", {"field": "yield"}))
-    # The Recipe's two times are the Author's own: Processing never fills them in.
+    # The two times are the Author's, or Processing's estimates for the Author to check.
     if not recipe.get("total_minutes"):
         must.append(Issue("must_fix", "Missing total time", {"field": "total_time"}))
     if not recipe.get("active_minutes"):
@@ -643,6 +685,7 @@ def review_issues(recipe: ParsedRecipe, checks: dict[str, list[str]] | None = No
                 text += f". Suggestion for step {where}: {suggestion['suggestion']}"
                 must.append(Issue("must_fix", text, target, ("accept", "edit_steps", "remove_line")))
 
+    check += estimate_issues(recipe)
     for note in recipe["missing"]:
         if note.lower().startswith("equipment not in list"):
             tool = note.split(":", 1)[-1].strip()

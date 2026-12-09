@@ -10,7 +10,8 @@ Paste any recipe and watch it go through the same pipeline the Author uses to pu
 
 1. **Processing** reads the free text into a structured recipe: ingredient lines, equipment,
    steps, and the links between each step and the ingredients, temperatures and times it uses.
-   It flags problems to fix, such as a missing yield.
+   What the recipe leaves out (yield, total and active time, pan size) is estimated, for the
+   Author to check. It flags problems to fix, such as an unused ingredient.
 2. **Two rewrites run side by side**: a Beginner version, with techniques explained, doneness
    cues and common mistakes (from a web search), and a terse Expert version.
 3. **Edit it** in the Author's own Review editor: ingredients, steps and the links between them,
@@ -38,7 +39,8 @@ linked from every Reader page's header ("Try the demo").
 - Paste a recipe as text. Processing, weight lookups (grams for cups and the like, each with its
   source) and the Beginner and Expert rewrites run in the background, shown step by step with a
   progress rail.
-- Review and fix everything before Publish; Must fix items block it.
+- Review and fix everything before Publish; Must fix items block it. Estimated values (yield,
+  times, pan size) are Check items to accept or change.
 - Add a photo, set which scales are offered, publish, then edit with pending changes that stay
   private until "Publish changes". Every publish is kept as a Milestone that can be viewed or
   restored. Recipes can be unpublished or archived.

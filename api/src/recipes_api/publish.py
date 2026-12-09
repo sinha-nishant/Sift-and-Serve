@@ -196,12 +196,13 @@ def snapshot(conn: Conn, recipe_id: int, role: str = LIVE) -> dict[str, Any]:
     ).fetchone()
     assert row is not None
     return {
-        # Not Review's aids (suggestions for unused lines, conversions reviewed, cleared flags):
+        # Not Review's aids (suggestions for unused lines, conversions reviewed, cleared flags,
+        # estimates still to check):
         # not the Recipe.
         "recipe": {
             k: v
             for k, v in recipe.items()
-            if k not in ("pasted_text", "unused_lines", "conversions_reviewed", "cleared_mentions")
+            if k not in ("pasted_text", "unused_lines", "conversions_reviewed", "cleared_mentions", "estimates")
         },
         "category_id": row[0],
         "revisions": {

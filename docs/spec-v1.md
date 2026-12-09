@@ -83,7 +83,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - Stored **per Expertise Level**: Hobbyist, Beginner and Expert in one steps table with a level column.
   - Step text holds `{rN}` placeholders.
 - **References:** a flat table: `id, kind, target, fraction, min, max, unit, convection`.
-  - Kinds: ingredient (whole line, or a fraction of it), group, equipment, temperature (°F, optional max and convection), duration, scaled amount (scales by the factor; counts round to whole numbers, a half shown as a range such as "4–5 buns"), fixed amount (never scales), and size (inches, never scales).
+  - Kinds: ingredient (whole line, or a fraction of it), group, equipment, temperature (°F, optional max and convection), duration, scaled amount (scales by the factor; counts round to whole numbers, a half shown as a range such as "4–5 buns"), fixed amount (never scales; it holds the words after its number that say what it measures, shown as written, so "1–2 cups of water" is one Reference), and size (inches, never scales).
 - **Scales:**
   - Scaled amounts are stored per scale (½×, 1×, 2×) on each measure.
   - A per-scale table holds the pan, yield, availability, its reason, and the Author's overrides (pan, bake time, oven temperature).
@@ -217,7 +217,8 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 **Issues panel:**
 - **Must fix**, which blocks Publish:
   - missing yield;
-  - a missing total time or active time (the Author's own; Processing never fills them in);
+  - a missing total time or active time;
+  - (each of these three, and the Base pan's size, only when Processing's estimate couldn't fill it in: see Check)
   - a Base pan without a size (unless it is a saucepan or pot, or the Recipe is marked No pan);
   - a step that puts anything in the oven while no Base pan is named;
   - an ingredient listed but never used in a step: "Peaches are listed but no step uses them", with "Remove from list" and "Edit steps". A line only partly used (leftover butter) is fine and not flagged. The check is deterministic; Processing suggests which step should use it, with that step's text rewritten to include it, and the item shows that text ("Suggestion for step 5.1: In a small pot, combine butter, sugar, honey and peaches."). (A separate one-line "how" was dropped on 2026-12-08: a fourth field in Processing's schema made OpenRouter refuse it as too large a grammar.) "Accept" applies that text, linking the whole line; the suggestion is offered only while that step is as it was, and only if it keeps every other link and adds no digits.
@@ -227,6 +228,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - equipment not on the list (with "Add to list")
   - an action moved from the ingredient list into the steps
   - words Processing added to a Step for a proposed Base pan
+  - an estimated value (decided 2026-12-09): after Processing, one Haiku call (`estimates.py`) estimates whatever the recipe leaves blank of the yield, the total time, the active time and the Base pan's size, from the pasted text, each with a few words of basis. Each estimate fills its field and is a Check item ("Estimated total time: 2 hr 30 min (prep 30 min + bake 30 min + cool 90 min). Check it, or change it.") whose link goes to the field. "Accept" keeps it; changing the value makes it the Author's, and the item goes either way. A new paste never replaces times the Author already has. A failed or unusable estimate leaves the field blank, a Must fix as before. Estimates still unchecked are not part of a Milestone.
   - looked-up weights and volumes, as one item: "Review all ingredient conversions", which goes to the ingredients, where each looked-up value is marked. "Accept" confirms them all; "Edit" goes to the ingredients. A new looked-up value, or a new Processing result, asks again.
   - an ingredient named without a reference: in the editor, plain words matching an ingredient's name are underlined with a one-click "Link". Never a Must fix, and never a reason to retry Processing.
   - a new item for the Equipment list proposed in Review (it joins the list at Publish)
