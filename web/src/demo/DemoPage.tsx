@@ -64,9 +64,9 @@ export function DemoView({ config, children }: { config: DemoConfigState; childr
     <div className="flex min-h-screen flex-col bg-page text-ink">
       <SiteHeader current="demo" />
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-20 sm:px-6">
-        <section className="flex flex-col gap-4 pt-10 pb-8 sm:pt-14">
+        <section className="flex flex-col gap-4 pt-10 pb-4 sm:pt-14">
           <h1 className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[48px]">
-            Demo: try the recipe editor
+            Bring your own recipe
           </h1>
           <p className="max-w-2xl text-sm sm:text-lg text-muted">
             Paste any recipe. It’s read into a structured recipe and checked for problems, and its steps
@@ -258,7 +258,7 @@ export function DemoFormView({
   return (
     <>
       <form
-        className="mt-8 space-y-4"
+        className="mt-4 space-y-4"
         onSubmit={(event) => {
           event.preventDefault()
           onStart()

@@ -163,7 +163,7 @@ test('a run needs a pasted recipe and a token, sends both, and shows the result'
 test('the page says plainly it is a demo, that nothing is kept, and that publishing needs an account', async () => {
   renderDemo()
 
-  expect(await screen.findByRole('heading', { name: 'Demo: try the recipe editor' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Bring your own recipe' })).toBeInTheDocument()
   expect(screen.getByRole('note')).toHaveTextContent(
     'This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30 minutes.',
   )
