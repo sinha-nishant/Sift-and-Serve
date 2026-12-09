@@ -46,6 +46,60 @@ linked from every Reader page's header ("Try the demo").
 **AI:** Claude models through OpenRouter: Haiku 5.5 for Processing, Opus 5.5 for the Beginner
 version, Sonnet 5.5 for the Expert one (`api/src/recipes_api/ai.py`).
 
+## System design
+
+```mermaid
+flowchart TB
+    browser["Reader / Author browser"]
+
+    subgraph aws["AWS Lightsail server (us-east-1), one Docker container"]
+        fastapi["FastAPI (uvicorn)<br/>HTTPS, API, static builds,<br/>background jobs, demo runs in memory"]
+        renderer["Node renderer<br/>(server-side recipe pages)"]
+        fastapi -- "Unix socket" --> renderer
+    end
+
+    subgraph supabase["Supabase"]
+        db[("Postgres")]
+        auth["Auth<br/>(password + TOTP)"]
+        storage["Storage<br/>(photo CDN)"]
+    end
+
+    openrouter["OpenRouter<br/>Claude Haiku / Sonnet / Opus,<br/>web search"]
+    turnstile["Cloudflare Turnstile"]
+
+    browser -- "https://www.sinhanishant.com" --> fastapi
+    browser -- "photos" --> storage
+    browser -- "sign-in" --> auth
+    fastapi -- "SQL (RLS on, no public API)" --> db
+    fastapi -- "verify tokens (JWKS)" --> auth
+    fastapi -- "AI calls" --> openrouter
+    fastapi -- "verify demo / sign-in checks" --> turnstile
+
+    subgraph deploy["Every push to main"]
+        gha["GitHub Actions<br/>test, build image"] --> ecr[("Amazon ECR")]
+        gha -- "SSM Run Command:<br/>pull, migrate, restart" --> fastapi
+    end
+```
+
+- **One always-on server, one process.** FastAPI serves everything: the personal site at `/`,
+  the recipes app and its API under `/recipes`, and HTTPS itself (Let's Encrypt via certbot).
+  No cold starts or request time limits, so long AI jobs run in the background, and the demo
+  can keep its runs in memory.
+- **Server-rendered recipe pages.** A small Node process renders a recipe page's HTML from the
+  same React components the browser runs, for fast first loads and link previews; the browser
+  then takes over (hydrates) without asking the API again.
+- **The database is private.** Supabase's public data API is off and every table has row-level
+  security with no policies: only FastAPI reads and writes. Photos are the exception, loaded by
+  the browser straight from Supabase's CDN.
+- **AI behind the server.** All model calls go through OpenRouter, pinned to Anthropic, with
+  prompt caching; the key never reaches the browser.
+- **No stored cloud keys.** GitHub Actions signs in to AWS with OIDC, pushes one image per
+  commit to ECR and deploys through Systems Manager Run Command; there is no SSH. Rollback is
+  running the Deploy workflow with an older commit's SHA.
+- **Monitoring:** a Route 53 health check, a certificate-expiry alarm and logs in CloudWatch.
+
+The full design, with the reasoning behind each choice, is in [docs/spec-v1.md §2](docs/spec-v1.md#2-architecture).
+
 ## How it's built
 
 - `api/`: FastAPI. It serves the API, both front ends and the server-rendered recipe pages.
