@@ -148,12 +148,12 @@ def app_client(
         web_dist=web_dist,
         site_dist=web_dist,
         database=database,
-        auth=AdminAuth(verifier=None, author_user_id=None),
+        auth=AdminAuth(verifier=None),
         processing=Processing(database, None, submit=lambda t: t()),
         revisions=Revisions(database, None, None, None, submit=lambda t: t()),
         limits=Limits.default(clock),
     )
-    app.dependency_overrides[require_author] = lambda: Author("author", "author@example.com")
+    app.dependency_overrides[require_author] = lambda: Author("author", "author@example.com", is_admin=True)
     return TestClient(app, client=(host, 50000))
 
 

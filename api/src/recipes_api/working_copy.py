@@ -57,12 +57,13 @@ WEIGHT_LOOKUPS = "weight_lookups"
 # ---------- creating a draft from pasted text ----------
 
 
-def create_from_paste(conn: Conn, pasted_text: str) -> int:
-    """A new draft Recipe whose Working copy holds `pasted_text`, with its Processing stage
-    waiting. Returns the Recipe's id. Its title and slug are placeholders until Processing."""
+def create_from_paste(conn: Conn, pasted_text: str, author_id: str) -> int:
+    """A new draft Recipe of `author_id`'s whose Working copy holds `pasted_text`, with its
+    Processing stage waiting. Returns the Recipe's id. Its title and slug are placeholders until
+    Processing."""
     row = conn.execute(
-        "insert into recipes (title, slug) values (%s, %s) returning id",
-        (PLACEHOLDER_TITLE, f"new-recipe-{secrets.token_hex(4)}"),
+        "insert into recipes (title, slug, author_id) values (%s, %s, %s) returning id",
+        (PLACEHOLDER_TITLE, f"new-recipe-{secrets.token_hex(4)}", author_id),
     ).fetchone()
     assert row is not None
     recipe_id: int = row[0]

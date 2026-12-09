@@ -68,6 +68,7 @@ def test_a_published_recipe_has_a_card_with_its_yield_time_and_category(conn: Co
         "makes": "16 brownies",
         "time": "About 1 hr",
         "category": f"Test category {recipe_id}",
+        "byline": "Nishant Sinha",
     }
 
 

@@ -39,7 +39,7 @@ import { cardButtonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
 import { useAuthor, type AuthorStatus } from './useAuthor'
 
-// `/recipes/admin/recipes/<id>`: a draft Recipe, by URL, so a reload or a closed tab comes back
+// `/recipes/kitchen/recipes/<id>`: a draft Recipe, by URL, so a reload or a closed tab comes back
 // to it. While Processing runs on the server, the page checks every 5 s and shows the stage's
 // state and its latest progress line (spec §6), with a spinner and a seconds clock that ticks
 // every second between checks; then the Author reviews the processed draft. A failed stage says
@@ -418,7 +418,7 @@ export function DraftStepsView({
         <ErrorText error={error} />
         {draft.recipe.first_published_at && (
           <p className="text-sm">
-            <Link className="underline" to={`/admin/recipes/${id}/milestones`}>
+            <Link className="underline" to={`/kitchen/recipes/${id}/milestones`}>
               Milestones
             </Link>{' '}
             <span className="text-muted">(each Publish that changed it; view or restore one)</span>
@@ -607,7 +607,7 @@ function ProgressRail({ draft, publishable }: { draft: Draft; publishable: boole
   if (shown.length === 0) return null
   return (
     <nav aria-label="Draft progress" className="hidden lg:sticky lg:top-6 lg:block">
-      <Link to="/admin" className="text-sm text-muted no-underline hover:text-ink">
+      <Link to="/kitchen" className="text-sm text-muted no-underline hover:text-ink">
         ← All recipes
       </Link>
       <h2 className="mt-5 mb-3 text-xs font-semibold tracking-wider text-faint uppercase">Draft progress</h2>
@@ -654,7 +654,7 @@ function UnpublishedStep({
       <p className="font-semibold">Unpublished.</p>
       <p>
         Readers can’t open it. Republish it from the{' '}
-        <Link to="/admin" className="underline">
+        <Link to="/kitchen" className="underline">
           recipe list
         </Link>
         {onEdit ? '.' : ', with these changes or with what was last live.'}
@@ -692,7 +692,7 @@ function ArchivedStep() {
       <p className="font-semibold">Archived.</p>
       <p>
         It is kept whole. Unarchive it from the{' '}
-        <Link to="/admin" className="underline">
+        <Link to="/kitchen" className="underline">
           recipe list
         </Link>{' '}
         to edit it again: it comes back as a draft.

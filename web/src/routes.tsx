@@ -1,50 +1,59 @@
-import type { RouteObject } from 'react-router'
+import { Navigate, useLocation, type RouteObject } from 'react-router'
 import { Home } from './Home'
 import { NotFound } from './NotFound'
 import { RecipePage } from './reader/RecipePage'
+
+// The Admin area was renamed the Kitchen (spec §17): old links keep working. The server
+// redirects them too; this covers navigation inside the web app.
+function ToKitchen() {
+  const { pathname, search, hash } = useLocation()
+  return <Navigate to={{ pathname: pathname.replace(/^\/admin/, '/kitchen'), search, hash }} replace />
+}
 
 // Paths are relative to the router basename, BASE_PATH ('/recipes').
 // Admin pages load on demand, so Reader pages never download supabase-js.
 export const routes: RouteObject[] = [
   { path: '/', element: <Home /> },
   {
-    path: '/admin',
+    path: '/kitchen',
     lazy: async () => ({ Component: (await import('./admin/AdminPage')).AdminPage }),
   },
   {
-    path: '/admin/new',
+    path: '/kitchen/new',
     lazy: async () => ({ Component: (await import('./admin/NewRecipePage')).NewRecipePage }),
   },
   {
-    path: '/admin/recipes/:id',
+    path: '/kitchen/recipes/:id',
     lazy: async () => ({ Component: (await import('./admin/DraftPage')).DraftPage }),
   },
   {
-    path: '/admin/recipes/:id/milestones',
+    path: '/kitchen/recipes/:id/milestones',
     lazy: async () => ({ Component: (await import('./admin/MilestonesPage')).MilestonesPage }),
   },
   {
-    path: '/admin/recipes/:id/milestones/:number',
+    path: '/kitchen/recipes/:id/milestones/:number',
     lazy: async () => ({ Component: (await import('./admin/MilestonesPage')).MilestonePage }),
   },
   {
-    path: '/admin/categories',
+    path: '/kitchen/categories',
     lazy: async () => ({ Component: (await import('./admin/CategoriesPage')).CategoriesPage }),
   },
   {
-    path: '/admin/edit/:slug',
+    path: '/kitchen/edit/:slug',
     lazy: async () => ({ Component: (await import('./admin/EditPage')).EditPage }),
   },
   {
-    path: '/admin/login',
+    path: '/kitchen/login',
     lazy: async () => ({ Component: (await import('./admin/AdminLoginPage')).AdminLoginPage }),
   },
   {
-    path: '/admin/reset-password',
+    path: '/kitchen/reset-password',
     lazy: async () => ({
       Component: (await import('./admin/ResetPasswordPage')).ResetPasswordPage,
     }),
   },
+  { path: '/admin', element: <ToKitchen /> },
+  { path: '/admin/*', element: <ToKitchen /> },
   {
     path: '/demo',
     lazy: async () => ({ Component: (await import('./demo/DemoPage')).DemoPage }),

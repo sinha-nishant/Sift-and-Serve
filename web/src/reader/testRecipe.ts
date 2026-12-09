@@ -12,6 +12,7 @@ export const BROWNIES: ReaderRecipe = {
   makes: '16 brownies',
   time: 'About 1 hr (25 min active)',
   category: 'Bars and brownies',
+  byline: 'A Cook',
   pan: '8×8 square pan',
   equipment: ['8×8 square pan', 'parchment paper'],
   groups: [

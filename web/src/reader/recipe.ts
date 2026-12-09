@@ -58,6 +58,8 @@ export type ReaderRecipe = {
   time: string
   // The Category, linked to it on the home page; "" while it has none.
   category: string
+  // The Recipe's Author's Byline, shown "By <byline>" (spec §17).
+  byline: string
   pan: string | null
   equipment: string[]
   groups: { name: string; lines: Line[] }[]

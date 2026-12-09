@@ -1,0 +1,208 @@
+"""Several Authors (spec §17, #83): each Author's Recipes are their own, the Admin's reach is
+everyone's. recipes-dev's database in a rolled-back transaction; the signed-in Author is set by
+overriding `require_author` (test_auth.py covers the token check itself)."""
+
+from pathlib import Path
+from typing import Any
+
+import psycopg
+import pytest
+from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, new_author, parsed, source, the_admin
+from fastapi.testclient import TestClient
+from test_publish import draft
+from test_share import INDEX_HTML, Head
+
+from recipes_api.auth import AdminAuth, Author, require_author
+from recipes_api.main import create_app
+from recipes_api.processing import Processing
+from recipes_api.publish import publish
+from recipes_api.revisions import Revisions
+from recipes_api.working_copy import create_from_paste
+
+Conn = psycopg.Connection[Any]
+
+
+class Kitchen:
+    """The Kitchen API, signed in as whoever `as_` names."""
+
+    def __init__(self, conn: Conn, tmp_path: Path, queued: list[Any]) -> None:
+        (tmp_path / "index.html").write_text(INDEX_HTML)
+        database = OneConnectionDatabase(conn)
+        ai = FakeAI([Answer.of(parsed("pao-de-queijo"))])
+        self.app = create_app(
+            web_dist=tmp_path,
+            database=database,
+            auth=AdminAuth(verifier=None),
+            processing=Processing(database, ai, FakeSearch({}), submit=queued.append),
+            revisions=Revisions(database, None, None, None, submit=lambda t: t()),
+        )
+        self.client = TestClient(self.app)
+
+    def as_(self, author: Author) -> TestClient:
+        self.app.dependency_overrides[require_author] = lambda: author
+        return self.client
+
+
+@pytest.fixture
+def kitchen(conn: Conn, tmp_path: Path) -> Kitchen:
+    return Kitchen(conn, tmp_path, [])
+
+
+@pytest.fixture
+def cook(conn: Conn) -> Author:
+    return new_author(conn, "A Cook")
+
+
+@pytest.fixture
+def baker(conn: Conn) -> Author:
+    return new_author(conn, "A Baker")
+
+
+def owner(conn: Conn, recipe_id: int) -> str:
+    row = conn.execute("select author_id::text from recipes where id = %s", (recipe_id,)).fetchone()
+    assert row is not None
+    return str(row[0])
+
+
+def test_a_pasted_recipe_belongs_to_whoever_pasted_it(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    started = kitchen.as_(cook).post("/recipes/api/admin/recipes", json={"text": source("pao-de-queijo")})
+
+    assert started.status_code == 202
+    assert owner(conn, started.json()["id"]) == cook.user_id
+
+
+def test_an_author_can_open_their_own_recipe(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
+
+    assert kitchen.as_(cook).get(f"/recipes/api/admin/recipes/{recipe_id}").status_code == 200
+
+
+# Another Author's Recipe looks like no Recipe at all, on every router and method.
+OTHERS = [
+    ("get", "/recipes/api/admin/recipes/{id}", None),
+    ("post", "/recipes/api/admin/recipes/{id}/edits", {"op": "set_title", "title": "Mine now"}),
+    ("post", "/recipes/api/admin/recipes/{id}/revisions", None),
+    ("post", "/recipes/api/admin/recipes/{id}/publish", None),
+    ("get", "/recipes/api/admin/recipes/{id}/milestones", None),
+    ("post", "/recipes/api/admin/recipes/{id}/archive", None),
+    ("post", "/recipes/api/admin/recipes/{id}/unpublish", None),
+    ("get", "/recipes/api/admin/recipes/{id}/photo", None),
+]
+
+
+@pytest.mark.parametrize(("method", "path", "body"), OTHERS, ids=[f"{m} {p}" for m, p, _ in OTHERS])
+def test_another_authors_recipe_is_404(
+    conn: Conn, kitchen: Kitchen, cook: Author, baker: Author, method: str, path: str, body: Any
+) -> None:
+    recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
+    client = kitchen.as_(baker)
+
+    response = client.request(method.upper(), path.format(id=recipe_id), json=body)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "No such recipe."
+    assert owner(conn, recipe_id) == cook.user_id
+
+
+def test_another_authors_recipe_is_404_by_slug_too(conn: Conn, kitchen: Kitchen, cook: Author, baker: Author) -> None:
+    recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
+    slug = conn.execute("select slug from recipes where id = %s", (recipe_id,)).fetchone()[0]  # type: ignore[index]
+
+    assert kitchen.as_(baker).post(f"/recipes/api/admin/slugs/{slug}/edit").status_code == 404
+
+
+def test_the_admin_can_open_anyones_recipe(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
+
+    assert kitchen.as_(the_admin(conn)).get(f"/recipes/api/admin/recipes/{recipe_id}").status_code == 200
+
+
+def test_the_list_shows_an_author_only_their_own_recipes(
+    conn: Conn, kitchen: Kitchen, cook: Author, baker: Author
+) -> None:
+    mine = create_from_paste(conn, "Brownies", cook.user_id)
+    theirs = create_from_paste(conn, "Blondies", baker.user_id)
+
+    listed = kitchen.as_(cook).get("/recipes/api/admin/recipes").json()["recipes"]
+
+    ids = {recipe["id"] for recipe in listed}
+    assert mine in ids
+    assert theirs not in ids
+    assert {recipe["byline"] for recipe in listed} == {"A Cook"}
+
+
+def test_the_admins_list_shows_everyones_recipes_with_bylines(
+    conn: Conn, kitchen: Kitchen, cook: Author, baker: Author
+) -> None:
+    mine = create_from_paste(conn, "Brownies", cook.user_id)
+    theirs = create_from_paste(conn, "Blondies", baker.user_id)
+
+    listed = kitchen.as_(the_admin(conn)).get("/recipes/api/admin/recipes").json()["recipes"]
+
+    bylines = {recipe["id"]: recipe["byline"] for recipe in listed}
+    assert bylines[mine] == "A Cook"
+    assert bylines[theirs] == "A Baker"
+
+
+def test_only_the_admin_renames_a_category(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    category = conn.execute("select id, name from categories order by id limit 1").fetchone()
+    assert category is not None
+
+    refused = kitchen.as_(cook).put(f"/recipes/api/admin/categories/{category[0]}", json={"name": "Renamed"})
+
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == "Only the Admin can do that."
+    renamed = kitchen.as_(the_admin(conn)).put(
+        f"/recipes/api/admin/categories/{category[0]}", json={"name": f"{category[1]} renamed"}
+    )
+    assert renamed.status_code == 200
+
+
+def test_storage_used_is_the_admins_only(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    assert kitchen.as_(cook).get("/recipes/api/admin/storage").status_code == 403
+
+
+# ---------- Bylines (#85) ----------
+
+
+def published_by(conn: Conn, author: Author) -> str:
+    """The brownie, published, belonging to `author`. Returns its slug."""
+    recipe_id = draft(conn)
+    conn.execute("update recipes set author_id = %s where id = %s", (author.user_id, recipe_id))
+    publish(conn, recipe_id)
+    row = conn.execute("select slug from recipes where id = %s", (recipe_id,)).fetchone()
+    assert row is not None
+    return str(row[0])
+
+
+def test_a_recipe_page_shows_its_authors_byline(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    slug = published_by(conn, cook)
+
+    page = kitchen.client.get(f"/recipes/api/recipes/{slug}").json()
+
+    assert page["byline"] == "A Cook"
+
+
+def test_a_home_card_shows_its_authors_byline(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    slug = published_by(conn, cook)
+
+    cards = kitchen.client.get("/recipes/api/recipes").json()["recipes"]
+
+    assert next(card for card in cards if card["slug"] == slug)["byline"] == "A Cook"
+
+
+def test_the_json_ld_names_the_recipes_author(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    slug = published_by(conn, cook)
+
+    data = Head(kitchen.client.get(f"/recipes/{slug}").text).json_ld[0]
+
+    # Only the Admin's Recipes link to the Admin's site.
+    assert data["author"] == {"@type": "Person", "name": "A Cook"}
+
+
+def test_the_admins_json_ld_links_to_their_site(conn: Conn, kitchen: Kitchen) -> None:
+    slug = published_by(conn, the_admin(conn))
+
+    data = Head(kitchen.client.get(f"/recipes/{slug}").text).json_ld[0]
+
+    assert data["author"] == {"@type": "Person", "name": "Nishant Sinha", "url": "https://www.sinhanishant.com"}

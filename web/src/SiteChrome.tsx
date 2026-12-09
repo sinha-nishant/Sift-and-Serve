@@ -118,7 +118,7 @@ export function SiteFooter({ link }: { link: ReactNode }) {
 
 export const footerLinkClass = 'text-muted no-underline hover:text-ink'
 
-/** The Admin area's header: the logo with an "Admin" badge, its links and the dark-mode switch. */
+/** The Kitchen's header: the logo with a "Kitchen" badge, its links and the dark-mode switch. */
 // nav off on the sign-in pages, where its links would only lead back to sign-in.
 export function AdminHeader({ onSignOut, nav = true }: { onSignOut?: () => void; nav?: boolean }) {
   return (
@@ -126,21 +126,21 @@ export function AdminHeader({ onSignOut, nav = true }: { onSignOut?: () => void;
       <div className="mx-auto flex max-w-[1184px] flex-wrap items-center justify-between gap-4 px-6 py-4">
         <div className="flex items-center gap-3">
           <Link
-            to="/admin"
+            to="/kitchen"
             className="flex items-center gap-2.5 font-display text-[19px] font-bold text-ink no-underline hover:text-ink"
           >
             <Logo small />
             Recipes
           </Link>
-          <Badge>Admin</Badge>
+          <Badge>Kitchen</Badge>
         </div>
-        <nav aria-label="Admin" className="flex items-center gap-6 text-sm font-medium">
+        <nav aria-label="Kitchen" className="flex items-center gap-6 text-sm font-medium">
           {nav && (
             <>
-              <Link to="/admin" className={navLink}>
+              <Link to="/kitchen" className={navLink}>
                 All recipes
               </Link>
-              <Link to="/admin/categories" className={navLink}>
+              <Link to="/kitchen/categories" className={navLink}>
                 Categories
               </Link>
             </>

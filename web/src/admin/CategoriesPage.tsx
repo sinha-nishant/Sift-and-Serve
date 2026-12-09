@@ -6,7 +6,7 @@ import { buttonClass, secondaryButtonClass } from '../buttons'
 import { AdminFrame, ErrorText, inputClass } from './ui'
 import { useAuthor, type AuthorStatus } from './useAuthor'
 
-// `/recipes/admin/categories` (spec §10): every Category, where the Author renames one. None is
+// `/recipes/kitchen/categories` (spec §10): every Category, where the Author renames one. None is
 // ever deleted. Recipes and Milestones hold a Category by id, so the new name shows everywhere.
 // A Category that Processing proposes joins this list only when its Recipe is published.
 export function CategoriesPage() {
@@ -55,7 +55,7 @@ export function CategoriesView({ author, categories, error = '', rename }: Categ
   return (
     <AdminFrame title="Categories" wide nav>
       <p>
-        <Link className="text-sm underline" to="/admin">
+        <Link className="text-sm underline" to="/kitchen">
           Admin
         </Link>
       </p>

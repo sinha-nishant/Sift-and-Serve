@@ -207,7 +207,7 @@ def test_the_list_shows_state_pending_changes_and_progress(conn: Conn) -> None:
     shelved = draft(conn)
     archive(conn, shelved)
 
-    listed = {r["id"]: r for r in list_recipes(conn, archived=False, publish_status=no_status)}
+    listed = {r["id"]: r for r in list_recipes(conn, archived=False, publish_status=no_status, author_id=None)}
 
     def shown(recipe_id: int) -> tuple[Any, ...]:
         r = listed[recipe_id]
@@ -222,10 +222,10 @@ def test_the_list_shows_state_pending_changes_and_progress(conn: Conn) -> None:
     assert shown(failed) == ("draft", False, "needs_attention")
     assert shelved not in listed
     # Newest first.
-    ids = [r["id"] for r in list_recipes(conn, archived=False, publish_status=no_status)]
+    ids = [r["id"] for r in list_recipes(conn, archived=False, publish_status=no_status, author_id=None)]
     assert ids.index(failed) < ids.index(running) < ids.index(ready)
 
-    archived = list_recipes(conn, archived=True, publish_status=no_status)
+    archived = list_recipes(conn, archived=True, publish_status=no_status, author_id=None)
     assert [r["state"] for r in archived if r["id"] == shelved] == ["archived"]
     assert all(r["state"] == "archived" for r in archived)
 

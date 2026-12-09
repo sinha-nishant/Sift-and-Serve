@@ -21,8 +21,9 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from recipes_api.auth import require_author
+from recipes_api.auth import AuthorDep, require_author
 from recipes_api.db import Database
+from recipes_api.ownership import refuse_others_recipes
 from recipes_api.pending import REWRITING, PublishChanges
 from recipes_api.processing import AINotConfigured
 from recipes_api.publish import PublishRefused
@@ -44,7 +45,7 @@ logger = logging.getLogger("uvicorn.error")
 
 NO_STORE = {"Cache-Control": "no-store"}
 
-recipe_list_admin = APIRouter(dependencies=[Depends(require_author)])
+recipe_list_admin = APIRouter(dependencies=[Depends(require_author), Depends(refuse_others_recipes)])
 
 
 def _database_unavailable() -> JSONResponse:
@@ -58,15 +59,16 @@ def _listed(conn: Conn, request: Request, recipe_id: int) -> dict[str, Any] | No
 
 
 @recipe_list_admin.get("/recipes")
-def recipes(request: Request, archived: bool = False) -> JSONResponse:
+def recipes(request: Request, author: AuthorDep, archived: bool = False) -> JSONResponse:
     """The recipe list, newest first: the archived Recipes with `archived`, else all the
     others, with how many are archived (for the "Archived" filter)."""
     publish_changes: PublishChanges = request.app.state.publish_changes
     database: Database = request.app.state.database
     try:
         with database.connection() as conn:
-            listed = list_recipes(conn, archived=archived, publish_status=publish_changes.status)
-            count = archived_count(conn)
+            mine = None if author.is_admin else author.user_id
+            listed = list_recipes(conn, archived=archived, publish_status=publish_changes.status, author_id=mine)
+            count = archived_count(conn, mine)
     except psycopg.Error as exc:
         logger.warning("Recipe list unreadable: %s", type(exc).__name__)
         return _database_unavailable()

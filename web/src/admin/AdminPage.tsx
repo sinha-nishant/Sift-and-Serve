@@ -6,7 +6,7 @@ import { buttonClass, secondaryButtonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
 import { useAuthor, type AuthorStatus } from './useAuthor'
 
-// `/recipes/admin` (spec §10): only the Author, signed in with password and TOTP. Anyone else
+// `/recipes/kitchen` (spec §10): only the Author, signed in with password and TOTP. Anyone else
 // goes to the sign-in page. The recipe list shows every Recipe and its state (RecipeList).
 export function AdminPage() {
   const navigate = useNavigate()
@@ -16,7 +16,7 @@ export function AdminPage() {
     if (author.kind === 'signed-in' || author.kind === 'refused') {
       await author.supabase.auth.signOut()
     }
-    navigate('/admin/login', { replace: true })
+    navigate('/kitchen/login', { replace: true })
   }
 
   const supabase = author.kind === 'signed-in' ? author.supabase : undefined
@@ -24,7 +24,7 @@ export function AdminPage() {
     <AdminView
       author={author}
       recipeList={supabase && <RecipeList supabase={supabase} />}
-      storage={supabase && <StorageUsed supabase={supabase} />}
+      storage={supabase && author.kind === 'signed-in' && author.isAdmin && <StorageUsed supabase={supabase} />}
       onSignOut={() => void signOut()}
     />
   )
@@ -48,18 +48,20 @@ export function AdminView({ author, recipeList, storage, onSignOut }: AdminViewP
   )
 
   return (
-    <AdminFrame title="Admin" wide nav>
+    <AdminFrame title="Kitchen" wide nav>
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'signed-in' && (
         <>
-          <p>Signed in as {author.email ?? 'the Author'}.</p>
+          <p>Signed in as {author.byline || author.email || 'the Author'}.</p>
           <p className="flex flex-wrap gap-3">
-            <Link className={buttonClass} to="/admin/new">
+            <Link className={buttonClass} to="/kitchen/new">
               New recipe
             </Link>
-            <Link className={secondaryButtonClass} to="/admin/categories">
-              Categories
-            </Link>
+            {author.isAdmin !== false && (
+              <Link className={secondaryButtonClass} to="/kitchen/categories">
+                Categories
+              </Link>
+            )}
           </p>
           {recipeList}
           {storage}

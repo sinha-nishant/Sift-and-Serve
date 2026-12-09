@@ -135,7 +135,7 @@ test('the Author’s Edit link and Keep screen on appear after hydrating, withou
     const { errors, container } = await hydrate(BROWNIES)
 
     expect(errors).toEqual([])
-    expect(within(container).getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/recipes/admin/edit/brownies')
+    expect(within(container).getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/recipes/kitchen/edit/brownies')
     expect(within(container).getByRole('button', { name: 'Keep screen on' })).toBeInTheDocument()
   } finally {
     Reflect.deleteProperty(navigator, 'wakeLock')

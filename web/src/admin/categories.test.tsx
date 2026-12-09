@@ -70,14 +70,14 @@ function renderAt(path: string) {
 const row = async (name: string) => (await screen.findByText(name)).closest('li')!
 
 test('the Admin page links to the Categories list', async () => {
-  const router = renderAt('/recipes/admin')
+  const router = renderAt('/recipes/kitchen')
   fireEvent.click(await screen.findByRole('link', { name: 'Categories' }))
   expect(await screen.findByRole('heading', { name: 'Categories' })).toBeInTheDocument()
-  expect(router.state.location.pathname).toBe('/recipes/admin/categories')
+  expect(router.state.location.pathname).toBe('/recipes/kitchen/categories')
 })
 
 test('the list shows every Category with its Recipes, and nothing deletes one', async () => {
-  renderAt('/recipes/admin/categories')
+  renderAt('/recipes/kitchen/categories')
 
   expect(within(await row('Breads')).getByText('No recipes yet')).toBeInTheDocument()
   expect(within(await row('Cookies')).getByText('3 recipes, 2 published')).toBeInTheDocument()
@@ -85,7 +85,7 @@ test('the list shows every Category with its Recipes, and nothing deletes one', 
 })
 
 test('the Author renames a Category and the list shows the new name', async () => {
-  renderAt('/recipes/admin/categories')
+  renderAt('/recipes/kitchen/categories')
 
   fireEvent.click(within(await row('Cookies')).getByRole('button', { name: 'Rename' }))
   const field = screen.getByLabelText('New name for Cookies')
@@ -102,7 +102,7 @@ test('the Author renames a Category and the list shows the new name', async () =
 })
 
 test('a refused rename keeps the form open with the reason', async () => {
-  renderAt('/recipes/admin/categories')
+  renderAt('/recipes/kitchen/categories')
 
   fireEvent.click(within(await row('Cookies')).getByRole('button', { name: 'Rename' }))
   fireEvent.change(screen.getByLabelText('New name for Cookies'), { target: { value: 'breads' } })

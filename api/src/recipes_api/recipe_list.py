@@ -49,17 +49,21 @@ def progress(conn: Conn, recipe_id: int, state: str, publish_status: PublishStat
 
 _SELECT = (
     "select r.id, r.title, r.slug, r.state::text, r.first_published_at, r.created_at,"
-    "  exists (select 1 from recipe_contents c where c.recipe_id = r.id and c.role = 'working_copy')"
-    " from recipes r"
+    "  exists (select 1 from recipe_contents c where c.recipe_id = r.id and c.role = 'working_copy'),"
+    "  a.byline, r.locked_at is not null, r.admin_changed_at is not null"
+    " from recipes r join authors a on a.user_id = r.author_id"
 )
 
 
-def list_recipes(conn: Conn, *, archived: bool, publish_status: PublishStatus) -> list[dict[str, Any]]:
+def list_recipes(
+    conn: Conn, *, archived: bool, publish_status: PublishStatus, author_id: str | None
+) -> list[dict[str, Any]]:
     """Every Recipe that isn't archived (or, with `archived`, every archived one), newest
-    first."""
+    first: the Author's own, or everyone's when `author_id` is None (the Admin, spec §17)."""
     rows = conn.execute(
-        f"{_SELECT} where (r.state = 'archived') = %s order by r.created_at desc, r.id desc",  # noqa: S608
-        (archived,),
+        f"{_SELECT} where (r.state = 'archived') = %s and (%s::uuid is null or r.author_id = %s::uuid)"  # noqa: S608
+        " order by r.created_at desc, r.id desc",
+        (archived, author_id, author_id),
     ).fetchall()
     return [_listed(conn, row, publish_status) for row in rows]
 
@@ -71,7 +75,7 @@ def listed_recipe(conn: Conn, recipe_id: int, publish_status: PublishStatus) -> 
 
 
 def _listed(conn: Conn, row: Any, publish_status: PublishStatus) -> dict[str, Any]:
-    recipe_id, title, slug, state, first_published_at, created_at, working_copy = row
+    recipe_id, title, slug, state, first_published_at, created_at, working_copy, byline, locked, admin_changed = row
     return {
         "id": recipe_id,
         "title": title,
@@ -79,6 +83,11 @@ def _listed(conn: Conn, row: Any, publish_status: PublishStatus) -> dict[str, An
         "state": state,
         "first_published_at": None if first_published_at is None else first_published_at.isoformat(),
         "created_at": created_at.isoformat(),
+        "byline": byline,
+        # The Admin unpublished it and hasn't released it (spec §17 Admin moderation).
+        "locked": locked,
+        # The Admin changed its working copy.
+        "admin_changed": admin_changed and working_copy,
         # Edits to a published or unpublished Recipe that aren't live yet (spec §7).
         "pending_changes": working_copy and state in ("published", "unpublished"),
         "progress": None
@@ -87,8 +96,11 @@ def _listed(conn: Conn, row: Any, publish_status: PublishStatus) -> dict[str, An
     }
 
 
-def archived_count(conn: Conn) -> int:
-    row = conn.execute("select count(*) from recipes where state = 'archived'").fetchone()
+def archived_count(conn: Conn, author_id: str | None) -> int:
+    row = conn.execute(
+        "select count(*) from recipes where state = 'archived' and (%s::uuid is null or author_id = %s::uuid)",
+        (author_id, author_id),
+    ).fetchone()
     assert row is not None
     count: int = row[0]
     return count

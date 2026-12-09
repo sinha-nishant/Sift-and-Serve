@@ -41,11 +41,11 @@ class FetchTest(unittest.TestCase):
         ssm = FakeSsm(
             [
                 {"Parameters": [{"Name": "/recipes/dev/SUPABASE_URL", "Value": "u"}]},
-                {"Parameters": [{"Name": "/recipes/dev/AUTHOR_USER_ID", "Value": "a"}]},
+                {"Parameters": [{"Name": "/recipes/dev/OPENROUTER_KEY", "Value": "a"}]},
             ]
         )
         self.assertEqual(
-            write_env.fetch(ssm, "/recipes/dev"), {"SUPABASE_URL": "u", "AUTHOR_USER_ID": "a"}
+            write_env.fetch(ssm, "/recipes/dev"), {"SUPABASE_URL": "u", "OPENROUTER_KEY": "a"}
         )
         self.assertEqual(
             ssm.paginator.kwargs,
@@ -74,12 +74,12 @@ class RenderTest(unittest.TestCase):
         self.assertIn("TURNSTILE_SITE_KEY=0x4AAA", text.splitlines())
 
     def test_missing_or_empty_required_names_fail_by_name_only(self):
-        params = {**ALL, "AUTHOR_USER_ID": ""}
+        params = {**ALL, "OPENROUTER_KEY": ""}
         del params["SUPABASE_SECRET_KEY"]
         with self.assertRaises(ValueError) as caught:
             write_env.render(params)
         message = str(caught.exception)
-        self.assertIn("AUTHOR_USER_ID", message)
+        self.assertIn("OPENROUTER_KEY", message)
         self.assertIn("SUPABASE_SECRET_KEY", message)
         self.assertNotIn("value-of", message)
 

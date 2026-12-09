@@ -229,6 +229,7 @@ function Card({ card }: { card: RecipeCard }) {
       <h3 className="font-display text-sm sm:text-lg leading-[1.3] font-semibold decoration-accent decoration-2 underline-offset-4 group-hover:underline">
         {card.title}
       </h3>
+      {card.byline && <span className="text-[10px] text-faint sm:text-[13px]">By {card.byline}</span>}
       {(card.time || card.makes) && (
         <span className="flex flex-wrap gap-x-2.5 text-xs sm:text-sm text-muted">
           {card.time && (

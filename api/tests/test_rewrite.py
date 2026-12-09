@@ -6,7 +6,7 @@ go to recipes-dev in a rolled-back transaction."""
 from typing import Any
 
 import psycopg
-from fakes import FakeAI, brownie_revision, parsed
+from fakes import admin_id, FakeAI, brownie_revision, parsed
 from fastapi.testclient import TestClient
 from test_revisions import (  # noqa: F401 (fixtures)
     NOTES,
@@ -149,7 +149,7 @@ def test_a_note_cant_be_blank_and_must_be_this_recipes(conn: Conn, recipe_id: in
     client = client_for(revisions(conn, FakeAI([beginner()]), FakeAI([])))
     rewrite(client, recipe_id, "beginner", "Don't sift.")
     [note] = draft(client, recipe_id)["revision_notes"]["beginner"]
-    other = create_from_paste(conn, "Another recipe")
+    other = create_from_paste(conn, "Another recipe", admin_id(conn))
 
     blank = client.put(f"/recipes/api/admin/recipes/{recipe_id}/revision-notes/{note['id']}", json={"text": "  "})
     assert blank.status_code == 422
@@ -176,7 +176,7 @@ def test_a_rewrite_already_under_way_isnt_started_again_and_its_instruction_isnt
 
 
 def test_a_rewrite_is_refused_on_the_server_while_a_must_fix_remains(conn: Conn, client_for: Any) -> None:
-    recipe_id = create_from_paste(conn, "Brownies, pasted")
+    recipe_id = create_from_paste(conn, "Brownies, pasted", admin_id(conn))
     recipe = parsed("brownie")
     recipe["category"] = {"name": f"Test category {recipe_id}", "is_new": True}
     recipe["equipment"][0]["size"] = "8x8"  # The brownie as parsed has no Yield: a Must fix.
@@ -197,7 +197,7 @@ def test_a_rewrite_is_refused_on_the_server_while_a_must_fix_remains(conn: Conn,
 
 
 def test_rewrite_waits_for_processing_and_names_a_level(conn: Conn, client_for: Any) -> None:
-    recipe_id = create_from_paste(conn, "Brownies, pasted")
+    recipe_id = create_from_paste(conn, "Brownies, pasted", admin_id(conn))
     client = client_for(revisions(conn, FakeAI([]), FakeAI([])))
 
     response = rewrite(client, recipe_id, "beginner", "Don't sift.")

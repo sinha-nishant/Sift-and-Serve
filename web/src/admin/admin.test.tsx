@@ -124,15 +124,15 @@ async function enterCode(code: string, button: string) {
   fireEvent.click(screen.getByRole('button', { name: button }))
 }
 
-test('the Author signs in with password and TOTP and reaches /recipes/admin', async () => {
+test('the Author signs in with password and TOTP and reaches /recipes/kitchen', async () => {
   auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
-  const router = renderAt('/recipes/admin/login')
+  const router = renderAt('/recipes/kitchen/login')
 
   await enterPassword('right-password')
   await enterCode('123456', 'Verify')
 
   expect(await screen.findByText('Signed in as author@example.com.')).toBeInTheDocument()
-  expect(router.state.location.pathname).toBe('/recipes/admin')
+  expect(router.state.location.pathname).toBe('/recipes/kitchen')
   expect(fakeClient.auth.mfa.challengeAndVerify).toHaveBeenCalledWith({
     factorId: 'factor-1',
     code: '123456',
@@ -142,7 +142,7 @@ test('the Author signs in with password and TOTP and reaches /recipes/admin', as
 test('on the first sign-in the Author sets up TOTP from a QR code', async () => {
   // A set-up abandoned earlier left an unverified factor behind.
   auth.factors = [{ id: 'stale', factor_type: 'totp', status: 'unverified' }]
-  renderAt('/recipes/admin/login')
+  renderAt('/recipes/kitchen/login')
 
   await enterPassword('right-password')
   fireEvent.click(await screen.findByRole('button', { name: 'Set up authenticator app' }))
@@ -162,7 +162,7 @@ test('on the first sign-in the Author sets up TOTP from a QR code', async () => 
 
 test('a wrong password or code shows the error and stays put', async () => {
   auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
-  renderAt('/recipes/admin/login')
+  renderAt('/recipes/kitchen/login')
 
   await enterPassword('wrong')
   expect(await screen.findByRole('alert')).toHaveTextContent('Invalid login credentials')
@@ -177,30 +177,30 @@ test('a new sign-in asks for TOTP again', async () => {
   // A password-only (aal1) session, as after any new sign-in, with TOTP set up.
   auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
   auth.session = { access_token: 'aal1-token' }
-  const router = renderAt('/recipes/admin')
+  const router = renderAt('/recipes/kitchen')
 
   expect(await screen.findByLabelText('Code from your authenticator app')).toBeInTheDocument()
-  expect(router.state.location.pathname).toBe('/recipes/admin/login')
+  expect(router.state.location.pathname).toBe('/recipes/kitchen/login')
 })
 
-test('/recipes/admin without a session goes to sign-in', async () => {
-  const router = renderAt('/recipes/admin')
+test('/recipes/kitchen without a session goes to sign-in', async () => {
+  const router = renderAt('/recipes/kitchen')
 
   expect(await screen.findByLabelText('Password')).toBeInTheDocument()
-  expect(router.state.location.pathname).toBe('/recipes/admin/login')
+  expect(router.state.location.pathname).toBe('/recipes/kitchen/login')
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
-test('an existing aal2 session goes straight to /recipes/admin, and sign-out ends it', async () => {
+test('an existing aal2 session goes straight to /recipes/kitchen, and sign-out ends it', async () => {
   auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
   auth.session = { access_token: 'aal2-token' }
   auth.level = 'aal2'
-  const router = renderAt('/recipes/admin/login')
+  const router = renderAt('/recipes/kitchen/login')
 
   fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
 
   expect(await screen.findByLabelText('Password')).toBeInTheDocument()
-  expect(router.state.location.pathname).toBe('/recipes/admin/login')
+  expect(router.state.location.pathname).toBe('/recipes/kitchen/login')
   expect(fakeClient.auth.signOut).toHaveBeenCalled()
 })
 
@@ -212,7 +212,7 @@ test('the Admin area says so when the API refuses the account', async () => {
       Response.json({ detail: 'Only the Author can use the Admin area.' }, { status: 403 }),
     ),
   )
-  renderAt('/recipes/admin')
+  renderAt('/recipes/kitchen')
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Only the Author can use the Admin area.',
@@ -220,7 +220,7 @@ test('the Admin area says so when the API refuses the account', async () => {
 })
 
 test('forgot password sends a reset email that lands back on the site', async () => {
-  renderAt('/recipes/admin/login')
+  renderAt('/recipes/kitchen/login')
 
   fireEvent.click(await screen.findByRole('button', { name: 'Forgot your password?' }))
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'author@example.com' } })
@@ -228,14 +228,14 @@ test('forgot password sends a reset email that lands back on the site', async ()
 
   expect(await screen.findByText(/a reset link is on its way/)).toBeInTheDocument()
   expect(fakeClient.auth.resetPasswordForEmail).toHaveBeenCalledWith('author@example.com', {
-    redirectTo: `${window.location.origin}/recipes/admin/reset-password`,
+    redirectTo: `${window.location.origin}/recipes/kitchen/reset-password`,
   })
 })
 
 test('a reset link on the home page goes on to the reset page', async () => {
   const router = renderAt('/recipes#access_token=x&type=recovery')
 
-  await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/admin/reset-password'))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/kitchen/reset-password'))
   expect(router.state.location.hash).toBe('#access_token=x&type=recovery')
 })
 
@@ -243,7 +243,7 @@ test('the reset page asks for TOTP, then saves the new password', async () => {
   // The link's recovery session is aal1; Supabase wants aal2 to change the password.
   auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
   auth.session = { access_token: 'aal1-token' }
-  renderAt('/recipes/admin/reset-password')
+  renderAt('/recipes/kitchen/reset-password')
 
   await enterCode('123456', 'Verify')
   fireEvent.change(await screen.findByLabelText('New password'), {
@@ -256,12 +256,12 @@ test('the reset page asks for TOTP, then saves the new password', async () => {
 })
 
 test('the reset page says when the link has expired', async () => {
-  renderAt('/recipes/admin/reset-password')
+  renderAt('/recipes/kitchen/reset-password')
 
   expect(await screen.findByText(/expired or was already used/)).toBeInTheDocument()
 })
 
-test.each(['/recipes/admin', '/recipes/admin/login', '/recipes/admin/reset-password'])(
+test.each(['/recipes/kitchen', '/recipes/kitchen/login', '/recipes/kitchen/reset-password'])(
   '%s is noindex',
   async (path) => {
     renderAt(path)

@@ -98,6 +98,8 @@ def shared(**changes: Any) -> dict[str, Any]:
         "total_minutes": 65.0,
         "category": "Brownies & Bars",
         "first_published_at": datetime(2026, 12, 7, 18, 30, tzinfo=timezone.utc),
+        "byline": "Nishant Sinha",
+        "by_the_admin": True,
     }
     return {**recipe, **changes}
 
@@ -181,7 +183,7 @@ def test_the_rendered_body_goes_in_root_with_the_page_it_came_from() -> None:
 
 def test_the_reader_page_is_the_reader_apis_with_the_photos_urls() -> None:
     photo = {"large": PHOTO, "small": "https://cdn.test/photos/small.webp"}
-    assert reader_page(shared(), photo) == {**page(brownie()), "photo": photo}
+    assert reader_page(shared(), photo) == {**page(brownie()), "byline": "Nishant Sinha", "photo": photo}
 
 
 def test_the_embedded_page_cant_close_its_script() -> None:
@@ -271,14 +273,17 @@ def robots_allows(path: str) -> bool:
 @pytest.mark.parametrize(
     ("path", "allowed"),
     [
+        ("/recipes/kitchen", False),
+        ("/recipes/kitchen/login", False),
         ("/recipes/admin", False),
         ("/recipes/admin/login", False),
         ("/recipes/api", False),
         ("/recipes/api/recipes/brownies", False),
         ("/recipes", True),
         ("/recipes/brownies", True),
-        # A slug that only starts like the Admin area's is a Recipe.
+        # A slug that only starts like the Kitchen's is a Recipe.
         ("/recipes/administer-cake", True),
+        ("/recipes/kitchen-sink-cookies", True),
         ("/recipes/apis-honey-cake", True),
     ],
 )
@@ -326,7 +331,7 @@ def make_client(conn: Conn, tmp_path: Path, renderer: Renderer) -> TestClient:
         create_app(
             web_dist=tmp_path,
             database=database,
-            auth=AdminAuth(verifier=None, author_user_id=None),
+            auth=AdminAuth(verifier=None),
             processing=Processing(database, None, submit=lambda t: t()),
             revisions=Revisions(database, None, None, None, submit=lambda t: t()),
             photo_store=FakeStore(),

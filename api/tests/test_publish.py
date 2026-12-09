@@ -6,7 +6,7 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import OneConnectionDatabase, brownie_revision, parsed
+from fakes import admin_id, OneConnectionDatabase, brownie_revision, parsed
 from fastapi.testclient import TestClient
 from test_admin_recipes import app_client
 
@@ -44,7 +44,7 @@ def write_revision(conn: Conn, recipe_id: int, level: str, method: list[dict[str
 def draft(conn: Conn, *, yield_: bool = True, revisions: bool = True) -> int:
     """The brownie, processed and reviewed: a Yield, the times and a Base pan size (its Must fix items),
     a proposed Category, and both Revisions."""
-    recipe_id = create_from_paste(conn, "Brownies, pasted")
+    recipe_id = create_from_paste(conn, "Brownies, pasted", admin_id(conn))
     recipe = parsed("brownie")
     recipe["category"] = {"name": f"Test category {recipe_id}", "is_new": True}
     recipe["equipment"][0]["size"] = "8x8"

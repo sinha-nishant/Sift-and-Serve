@@ -19,8 +19,9 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
-from recipes_api.auth import require_author
+from recipes_api.auth import AdminDep, require_author
 from recipes_api.db import Database
+from recipes_api.ownership import refuse_others_recipes
 from recipes_api.photos import (
     MAX_UPLOAD_BYTES,
     NOT_A_PHOTO,
@@ -47,7 +48,9 @@ NO_SUCH_RECIPE = "No such recipe."
 NOT_EDITABLE = "This Recipe has no changes in progress to add a photo to."
 
 # The Author check first; then no new photo on an archived Recipe (#81).
-photo_admin = APIRouter(dependencies=[Depends(require_author), Depends(refuse_archived)])
+photo_admin = APIRouter(
+    dependencies=[Depends(require_author), Depends(refuse_others_recipes), Depends(refuse_archived)]
+)
 
 
 def _answer(detail: str, status: int) -> JSONResponse:
@@ -168,8 +171,9 @@ def recipe_photo(recipe_id: int, request: Request) -> JSONResponse:
 
 
 @photo_admin.get("/storage")
-def storage(request: Request) -> JSONResponse:
-    """Storage used by photos, against the free plan's 1 GB; `warn` from 80% (spec §9)."""
+def storage(request: Request, _admin: AdminDep) -> JSONResponse:
+    """Storage used by photos, against the free plan's 1 GB; `warn` from 80% (spec §9). The
+    whole site's, so the Admin's only (spec §17)."""
     database: Database = request.app.state.database
     try:
         report: dict[str, Any] = storage_report(_used(database))

@@ -14,6 +14,7 @@ const CARDS: RecipeCard[] = [
     makes: '30 pieces',
     time: 'About 4 hr (1 hr 15 min active)',
     category: 'Breads',
+    byline: 'A Cook',
   },
   {
     slug: 'brownies',
@@ -22,6 +23,7 @@ const CARDS: RecipeCard[] = [
     makes: '16 brownies',
     time: 'About 1 hr',
     category: 'Bars & brownies',
+    byline: 'Nishant Sinha',
   },
   {
     slug: 'focaccia',
@@ -30,6 +32,7 @@ const CARDS: RecipeCard[] = [
     makes: '12 pieces',
     time: '',
     category: 'Breads',
+    byline: 'A Cook',
   },
 ]
 
@@ -59,6 +62,7 @@ test('the home page shows a card for each published Recipe, newest first', async
   const card = screen.getByRole('link', { name: /Pão de Queijo/ })
   expect(card).toHaveAttribute('href', '/recipes/pao-de-queijo')
   expect(within(card).getByText('Breads')).toBeInTheDocument()
+  expect(within(card).getByText('By A Cook')).toBeInTheDocument()
   expect(within(card).getByText('Makes 30 pieces')).toBeInTheDocument()
   expect(within(card).getByText('About 4 hr (1 hr 15 min active)')).toBeInTheDocument()
 })

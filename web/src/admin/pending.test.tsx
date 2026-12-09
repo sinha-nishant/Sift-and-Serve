@@ -100,7 +100,7 @@ test('Edit on a published Recipe opens Review filled from it, with Publish chang
     served = withChanges()
     return Response.json(served)
   }
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   fireEvent.click(await (await found('Published')).findByRole('button', { name: 'Edit' }))
 
@@ -117,16 +117,16 @@ test('Edit on a published Recipe opens Review filled from it, with Publish chang
 test('the recipe page’s Edit link opens pending changes by slug', async () => {
   answers['/slugs/pao-de-queijo/edit'] = () => Response.json({ id: 7 })
   served = withChanges()
-  const router = openAt('/recipes/admin/edit/pao-de-queijo')
+  const router = openAt('/recipes/kitchen/edit/pao-de-queijo')
 
   await screen.findByRole('heading', { name: 'Pão de Queijo' })
-  expect(router.state.location.pathname).toBe('/recipes/admin/recipes/7')
+  expect(router.state.location.pathname).toBe('/recipes/kitchen/recipes/7')
   expect(posts[0].url).toBe('/slugs/pao-de-queijo/edit')
 })
 
 test('an Edit link for an unknown slug says so', async () => {
   answers['/slugs/nope/edit'] = () => Response.json({ detail: 'No such recipe.' }, { status: 404 })
-  openAt('/recipes/admin/edit/nope')
+  openAt('/recipes/kitchen/edit/nope')
   expect(await screen.findByText('No such recipe.')).toBeInTheDocument()
 })
 
@@ -138,7 +138,7 @@ test('Discard changes drops them after asking; the live Recipe stays', async () 
     served = published
     return Response.json(served)
   }
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   fireEvent.click(await (await found('Pending changes')).findByRole('button', { name: 'Discard changes' }))
 
@@ -151,7 +151,7 @@ test('Discard changes drops them after asking; the live Recipe stays', async () 
 test('Discard changes does nothing when the Author cancels', async () => {
   vi.spyOn(window, 'confirm').mockReturnValue(false)
   served = withChanges()
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   fireEvent.click(await (await found('Pending changes')).findByRole('button', { name: 'Discard changes' }))
 
@@ -165,7 +165,7 @@ test('Publish changes rewrites stale Revisions first, then the changes go live',
     served = { ...served, publish_changes: { state: 'rewriting', levels: ['beginner', 'expert'], reasons: [] } }
     return Response.json(served, { status: 202 })
   }
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   fireEvent.click(await (await found('Publish changes')).findByRole('button', { name: 'Publish changes' }))
 
@@ -189,7 +189,7 @@ test('a rewrite that still fails leaves nothing live and says Needs attention', 
       reasons: ['The Expert version fails its checks: step 2 lost its warning'],
     },
   }
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   const alert = await (await found('Publish changes')).findByRole('alert')
   expect(alert).toHaveTextContent('Needs attention: nothing went live.')
@@ -202,7 +202,7 @@ test('a rewrite that still fails leaves nothing live and says Needs attention', 
 test('Paste starts the pending changes over from new text', async () => {
   served = withChanges()
   answers['/recipes/7/paste'] = () => new Response(null, { status: 202 })
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   fireEvent.click(await (await found('Pending changes')).findByRole('button', { name: 'Paste new text' }))
   fireEvent.change(section('Pending changes').getByRole('textbox'), { target: { value: 'New recipe text' } })
@@ -213,7 +213,7 @@ test('Paste starts the pending changes over from new text', async () => {
 })
 
 test('a published Recipe\u2019s photo can be replaced only as a pending change', async () => {
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
   const livePhoto = await found('Photo')
   expect(await livePhoto.findByRole('img')).toHaveAttribute('src', '/live-600.webp')
   expect(livePhoto.queryByLabelText('Replace photo')).not.toBeInTheDocument()

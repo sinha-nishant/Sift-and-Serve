@@ -7,6 +7,7 @@ import psycopg
 import pytest
 from psycopg import errors
 
+from fakes import admin_id
 from recipes_api.recipes import RecipeState, SlugTaken, create_draft, get_recipe
 
 Conn = psycopg.Connection[Any]
@@ -29,7 +30,7 @@ def insert_recipe(conn: Conn, slug: str, state: RecipeState) -> None:
 def test_creates_and_reads_a_draft_recipe(conn: Conn) -> None:
     slug = unique_slug()
 
-    created = create_draft(conn, title="Fudgy Brownies", slug=slug)
+    created = create_draft(conn, title="Fudgy Brownies", slug=slug, author_id=admin_id(conn))
     read = get_recipe(conn, created.id)
 
     assert read == created
@@ -50,10 +51,10 @@ def test_a_slug_is_unique_across_recipes_in_every_state(conn: Conn, state: Recip
     insert_recipe(conn, slug, state)
 
     with pytest.raises(SlugTaken):
-        create_draft(conn, title="Brownies again", slug=slug)
+        create_draft(conn, title="Brownies again", slug=slug, author_id=admin_id(conn))
 
     # The clash rolled back to a savepoint: the transaction is still usable.
-    assert create_draft(conn, title="Brownies again", slug=f"{slug}-2").slug == f"{slug}-2"
+    assert create_draft(conn, title="Brownies again", slug=f"{slug}-2", author_id=admin_id(conn)).slug == f"{slug}-2"
 
 
 def test_the_database_itself_rejects_a_duplicate_slug(conn: Conn) -> None:
@@ -67,7 +68,7 @@ def test_the_database_itself_rejects_a_duplicate_slug(conn: Conn) -> None:
 @pytest.mark.parametrize("slug", ["Brownies", "brownies 2", "-brownies", "brownies--2", ""])
 def test_a_slug_is_lowercase_words_joined_by_hyphens(conn: Conn, slug: str) -> None:
     with pytest.raises(errors.CheckViolation):
-        create_draft(conn, title="Brownies", slug=slug)
+        create_draft(conn, title="Brownies", slug=slug, author_id=admin_id(conn))
 
 
 @pytest.mark.parametrize("state", [RecipeState.PUBLISHED, RecipeState.UNPUBLISHED])

@@ -29,6 +29,7 @@ test('a Reader opens a published recipe at /recipes/<slug>', async () => {
   expect(await screen.findByRole('heading', { level: 1, name: 'Fudgy Brownies' })).toBeInTheDocument()
   expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
   expect(screen.getByText('Dense and dark.')).toBeInTheDocument()
+  expect(screen.getByText('By A Cook')).toBeInTheDocument()
   // The Category, linked to it on the home page, and the Author's times, as on the home cards,
   // with a clock for a label. No Makes or Pan: the batch dropdown and Equipment say those.
   expect(screen.getByRole('link', { name: 'Bars and brownies' })).toHaveAttribute(
@@ -438,7 +439,7 @@ test('the Edit link shows while a Supabase session is kept in this browser', asy
     renderAt('/recipes/brownies')
     expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute(
       'href',
-      '/recipes/admin/edit/brownies',
+      '/recipes/kitchen/edit/brownies',
     )
   } finally {
     localStorage.removeItem('sb-example-auth-token')

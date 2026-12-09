@@ -29,7 +29,7 @@ function useSupabase(): { supabase?: SupabaseClient; problem?: string; loading: 
   return { loading: true }
 }
 
-// `/recipes/admin/recipes/<id>/milestones`: the list, newest first, with number and date.
+// `/recipes/kitchen/recipes/<id>/milestones`: the list, newest first, with number and date.
 export function MilestonesPage() {
   const { id = '' } = useParams()
   const { supabase, problem, loading } = useSupabase()
@@ -75,7 +75,7 @@ export function MilestonesView({ id, loading, error, list }: MilestonesViewProps
       {list && (
         <>
           <p>
-            <Link className="underline" to={`/admin/recipes/${id}`}>
+            <Link className="underline" to={`/kitchen/recipes/${id}`}>
               {list.recipe.title}
             </Link>
           </p>
@@ -85,7 +85,7 @@ export function MilestonesView({ id, loading, error, list }: MilestonesViewProps
             <ol aria-label="Milestones" className="divide-y divide-line rounded-2xl border border-line bg-card">
               {list.milestones.map((m) => (
                 <li key={m.number} className="flex flex-wrap items-baseline gap-3 p-3">
-                  <Link className="font-semibold underline" to={`/admin/recipes/${id}/milestones/${m.number}`}>
+                  <Link className="font-semibold underline" to={`/kitchen/recipes/${id}/milestones/${m.number}`}>
                     Milestone {m.number}
                   </Link>
                   <span className="text-sm text-muted">{milestoneDate(m.published_at)}</span>
@@ -100,7 +100,7 @@ export function MilestonesView({ id, loading, error, list }: MilestonesViewProps
   )
 }
 
-// `/recipes/admin/recipes/<id>/milestones/<number>`: one Milestone in full, with Restore.
+// `/recipes/kitchen/recipes/<id>/milestones/<number>`: one Milestone in full, with Restore.
 export function MilestonePage() {
   const { id = '', number = '' } = useParams()
   const { supabase, problem, loading } = useSupabase()
@@ -138,7 +138,7 @@ export function MilestonePage() {
     setError('')
     try {
       await restoreMilestone(supabase, id, number, pending)
-      navigate(`/admin/recipes/${id}`)
+      navigate(`/kitchen/recipes/${id}`)
     } catch (err) {
       const message = errorMessage(err)
       // Pending changes were made meanwhile: say so, and the next Restore warns first.
@@ -196,7 +196,7 @@ export function MilestoneView({
       {loading && <p className="text-muted">Loading…</p>}
       <ErrorText error={problem} />
       <p>
-        <Link className="underline" to={`/admin/recipes/${id}/milestones`}>
+        <Link className="underline" to={`/kitchen/recipes/${id}/milestones`}>
           All Milestones
         </Link>
       </p>

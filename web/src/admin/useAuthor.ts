@@ -7,7 +7,7 @@ import { getSupabase } from './supabase'
 
 export type AuthorState =
   | { kind: 'loading' }
-  | { kind: 'signed-in'; supabase: SupabaseClient; email: string | null }
+  | { kind: 'signed-in'; supabase: SupabaseClient; email: string | null; byline: string; isAdmin: boolean }
   | { kind: 'refused'; supabase: SupabaseClient; detail: string }
   | { kind: 'error'; message: string }
 
@@ -15,12 +15,12 @@ export type AuthorState =
  * the Supabase client. */
 export type AuthorStatus =
   | { kind: 'loading' }
-  | { kind: 'signed-in'; email: string | null }
+  | { kind: 'signed-in'; email: string | null; byline?: string; isAdmin?: boolean }
   | { kind: 'refused'; detail: string }
   | { kind: 'error'; message: string }
 
-// Every Admin page starts here (spec §10): only the Author, signed in with password and TOTP,
-// as FastAPI confirms (`/admin/me`). Anyone else goes to the sign-in page. Signing out in
+// Every Kitchen page starts here (spec §10, §17): an Author (the Admin with password and TOTP,
+// any other Author with password), as FastAPI confirms (`/kitchen/me`). Anyone else goes to the sign-in page. Signing out in
 // another tab ends this one's session too.
 export function useAuthor(): AuthorState {
   const navigate = useNavigate()
@@ -34,21 +34,21 @@ export function useAuthor(): AuthorState {
       const supabase = await getSupabase()
       if (cancelled) return
       const { data } = supabase.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_OUT') navigate('/admin/login', { replace: true })
+        if (event === 'SIGNED_OUT') navigate('/kitchen/login', { replace: true })
       })
       unsubscribe = () => data.subscription.unsubscribe()
 
       if ((await signInStep(supabase)) !== 'done') {
-        if (!cancelled) navigate('/admin/login', { replace: true })
+        if (!cancelled) navigate('/kitchen/login', { replace: true })
         return
       }
       const response = await adminFetch(supabase, '/me')
       if (cancelled) return
       if (response.status === 401) {
-        navigate('/admin/login', { replace: true })
+        navigate('/kitchen/login', { replace: true })
       } else if (response.ok) {
-        const me = (await response.json()) as { email: string | null }
-        setState({ kind: 'signed-in', supabase, email: me.email })
+        const me = (await response.json()) as { email: string | null; byline: string; is_admin: boolean }
+        setState({ kind: 'signed-in', supabase, email: me.email, byline: me.byline, isAdmin: me.is_admin })
       } else {
         const body = (await response.json().catch(() => ({}))) as { detail?: string }
         if (response.status === 403) {

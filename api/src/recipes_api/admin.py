@@ -13,10 +13,11 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 
-from recipes_api.auth import AuthorDep, require_author
+from recipes_api.auth import AdminDep, AuthorDep, require_author
 from recipes_api.categories import CategoryError, list_categories, rename_category
 from recipes_api.db import Database
 from recipes_api.milestones import list_milestones, milestone_view, restore_milestone
+from recipes_api.ownership import refuse_others_recipes
 from recipes_api.pending import (
     REWRITING,
     EditRefused,
@@ -52,13 +53,19 @@ MAX_PASTE_CHARACTERS = 50_000
 PICK_A_PAN = "Pick a pan from the list."
 
 # The Author check first; then no change to an archived Recipe (#81).
-admin = APIRouter(dependencies=[Depends(require_author), Depends(refuse_archived)])
+admin = APIRouter(
+    dependencies=[Depends(require_author), Depends(refuse_others_recipes), Depends(refuse_archived)]
+)
 
 
 @admin.get("/me")
 def me(author: AuthorDep) -> JSONResponse:
-    """Who is signed in: the web app's Admin area calls this to confirm the API accepts it."""
-    return JSONResponse({"user_id": author.user_id, "email": author.email}, headers=NO_STORE)
+    """Who is signed in: the Kitchen calls this to confirm the API accepts it, and to know
+    whether to show the Admin's pages."""
+    return JSONResponse(
+        {"user_id": author.user_id, "email": author.email, "byline": author.byline, "is_admin": author.is_admin},
+        headers=NO_STORE,
+    )
 
 
 class Paste(BaseModel):
@@ -80,7 +87,7 @@ def _view(request: Request, conn: Any, recipe_id: int) -> dict[str, Any] | None:
 
 
 @admin.post("/recipes")
-def process_recipe(paste: Paste, request: Request) -> JSONResponse:
+def process_recipe(paste: Paste, request: Request, author: AuthorDep) -> JSONResponse:
     """"Process my recipe" (spec §6 Phase 1): a new draft Recipe from the pasted text, with
     Processing running in the background. Answers at once (202) with the draft's id; the page
     then checks `GET /recipes/<id>` every 5 s."""
@@ -88,7 +95,7 @@ def process_recipe(paste: Paste, request: Request) -> JSONResponse:
         return JSONResponse({"detail": "Paste a recipe first."}, 422)
     processing: Processing = request.app.state.processing
     try:
-        recipe_id = processing.start(paste.text)
+        recipe_id = processing.start(paste.text, author.user_id)
     except AINotConfigured:
         logger.error("Processing refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
@@ -443,8 +450,8 @@ class CategoryName(BaseModel):
 
 
 @admin.put("/categories/{category_id}")
-def rename_a_category(category_id: int, body: CategoryName, request: Request) -> JSONResponse:
-    """Rename a Category. Everything holds it by id, so the new name shows everywhere,
+def rename_a_category(category_id: int, body: CategoryName, request: Request, _admin: AdminDep) -> JSONResponse:
+    """Rename a Category (the Admin only, spec §17). Everything holds it by id, so the new name shows everywhere,
     Milestones included."""
     try:
         with request.app.state.database.connection() as conn:

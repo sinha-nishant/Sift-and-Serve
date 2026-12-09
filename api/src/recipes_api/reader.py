@@ -417,7 +417,18 @@ def reader_recipe(
         "photo": live_photo(conn, recipe_id),
         "scales": scale_choices(recipe, scales),
         "levels": written_levels(conn, recipe_id),
+        # "By <byline>" (spec §17).
+        "byline": byline(conn, recipe_id),
     }
+
+
+def byline(conn: Conn, recipe_id: int) -> str:
+    row = conn.execute(
+        "select a.byline from recipes r join authors a on a.user_id = r.author_id where r.id = %s", (recipe_id,)
+    ).fetchone()
+    assert row is not None
+    text: str = row[0]
+    return text
 
 
 def written_levels(conn: Conn, recipe_id: int) -> list[str]:

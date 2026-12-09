@@ -11,6 +11,7 @@ import httpx2
 import psycopg
 import pytest
 from fakes import (
+    admin_id,
     Answer,
     Clock,
     FakeAI,
@@ -282,7 +283,7 @@ def test_research_that_didnt_finish_its_turn_fails(stop_reason: str) -> None:
 
 @pytest.fixture
 def recipe_id(conn: Conn) -> int:
-    recipe_id = create_from_paste(conn, "Brownies, pasted")
+    recipe_id = create_from_paste(conn, "Brownies, pasted", admin_id(conn))
     recipe = parsed("brownie")
     recipe["category"] = {"name": f"Test category {recipe_id}", "is_new": True}
     # No Must fix items: the server refuses to write Revisions while one remains.
@@ -486,7 +487,7 @@ def test_rewriting_beginner_replaces_its_steps_and_its_own_references(conn: Conn
 
 
 def test_the_revisions_wait_for_processing(conn: Conn, client_for: Any) -> None:
-    recipe_id = create_from_paste(conn, "Brownies, pasted")
+    recipe_id = create_from_paste(conn, "Brownies, pasted", admin_id(conn))
     client = client_for(revisions(conn, FakeAI([]), FakeAI([])))
 
     response = client.post(f"/recipes/api/admin/recipes/{recipe_id}/revisions")

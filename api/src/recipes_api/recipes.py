@@ -47,14 +47,14 @@ def _recipe(row: dict[str, Any]) -> Recipe:
     return Recipe(**{**row, "state": RecipeState(row["state"])})
 
 
-def create_draft(conn: psycopg.Connection[Any], *, title: str, slug: str) -> Recipe:
-    """A new draft Recipe. Raises SlugTaken if any Recipe has `slug`."""
+def create_draft(conn: psycopg.Connection[Any], *, title: str, slug: str, author_id: str) -> Recipe:
+    """A new draft Recipe of `author_id`'s. Raises SlugTaken if any Recipe has `slug`."""
     try:
         # A savepoint, so a clash leaves the caller's transaction usable.
         with conn.transaction(), conn.cursor(row_factory=dict_row) as cur:
             cur.execute(
-                f"insert into recipes (title, slug) values (%s, %s) returning {_COLUMNS}",
-                (title, slug),
+                f"insert into recipes (title, slug, author_id) values (%s, %s, %s) returning {_COLUMNS}",
+                (title, slug, author_id),
             )
             row = cur.fetchone()
     except errors.UniqueViolation as exc:

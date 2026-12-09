@@ -5,7 +5,7 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import SOURCES, source
+from fakes import admin_id, SOURCES, source
 from fakes import parsed as fixture
 from psycopg import errors
 
@@ -89,7 +89,7 @@ def without_ids(recipe: ParsedRecipe) -> RawRecipe:
 
 @pytest.mark.parametrize("name", SAMPLES)
 def test_a_processed_recipe_round_trips_through_the_tables(conn: Conn, name: str) -> None:
-    recipe_id = create_from_paste(conn, "the pasted text")
+    recipe_id = create_from_paste(conn, "the pasted text", admin_id(conn))
     original = parsed(name)
 
     save_parsed(conn, recipe_id, original)
@@ -104,7 +104,7 @@ def test_a_processed_recipe_round_trips_through_the_tables(conn: Conn, name: str
 
 
 def test_a_new_paste_is_a_draft_with_a_waiting_processing_stage(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "Brownies\n\n100 g butter")
+    recipe_id = create_from_paste(conn, "Brownies\n\n100 g butter", admin_id(conn))
 
     recipe = get_recipe(conn, recipe_id)
     assert recipe is not None and recipe.state is RecipeState.DRAFT
@@ -121,7 +121,7 @@ def test_a_new_paste_is_a_draft_with_a_waiting_processing_stage(conn: Conn) -> N
 
 
 def test_the_stage_moves_waiting_running_done(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "text")
+    recipe_id = create_from_paste(conn, "text", admin_id(conn))
 
     run = stage_running(conn, recipe_id)
     [running] = stages(conn, recipe_id)
@@ -138,7 +138,7 @@ def test_the_stage_moves_waiting_running_done(conn: Conn) -> None:
 
 
 def test_a_failed_stage_keeps_its_message_and_refuses_late_progress(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "text")
+    recipe_id = create_from_paste(conn, "text", admin_id(conn))
     run = stage_running(conn, recipe_id)
     stage_failed(conn, recipe_id, run, "Couldn't reach the AI service.")
     with pytest.raises(Superseded):
@@ -162,8 +162,8 @@ def go_quiet(conn: Conn, recipe_id: int, seconds: int) -> None:
 
 
 def test_a_running_stage_with_no_update_for_60_s_is_marked_failed(conn: Conn) -> None:
-    quiet = create_from_paste(conn, "text")
-    busy = create_from_paste(conn, "text")
+    quiet = create_from_paste(conn, "text", admin_id(conn))
+    busy = create_from_paste(conn, "text", admin_id(conn))
     run = stage_running(conn, quiet)
     stage_running(conn, busy)
     go_quiet(conn, quiet, 61)
@@ -181,7 +181,7 @@ def test_a_running_stage_with_no_update_for_60_s_is_marked_failed(conn: Conn) ->
 
 
 def test_retry_puts_only_a_failed_stage_back_to_waiting_keeping_the_working_copy(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "Brownies")
+    recipe_id = create_from_paste(conn, "Brownies", admin_id(conn))
     assert not stage_retry(conn, recipe_id, PROCESSING)  # waiting
     old_run = stage_running(conn, recipe_id)
     assert not stage_retry(conn, recipe_id, PROCESSING)  # running
@@ -202,17 +202,17 @@ def test_retry_puts_only_a_failed_stage_back_to_waiting_keeping_the_working_copy
 
 
 def test_a_stage_that_is_not_waiting_cant_start(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "text")
+    recipe_id = create_from_paste(conn, "text", admin_id(conn))
     stage_running(conn, recipe_id)
     with pytest.raises(Superseded):
         stage_running(conn, recipe_id)
 
 
 def test_at_startup_every_unfinished_stage_is_interrupted(conn: Conn) -> None:
-    running = create_from_paste(conn, "text")
+    running = create_from_paste(conn, "text", admin_id(conn))
     stage_running(conn, running)
-    waiting = create_from_paste(conn, "text")
-    done = create_from_paste(conn, "text")
+    waiting = create_from_paste(conn, "text", admin_id(conn))
+    done = create_from_paste(conn, "text", admin_id(conn))
     stage_done(conn, done, stage_running(conn, done), [])
 
     assert interrupt_unfinished_stages(conn) >= 2
@@ -225,10 +225,10 @@ def test_at_startup_every_unfinished_stage_is_interrupted(conn: Conn) -> None:
 
 def test_the_restart_check_counts_running_and_just_queued_stages_but_not_stuck_ones(conn: Conn) -> None:
     before = active_stage_count(conn)
-    running = create_from_paste(conn, "text")
+    running = create_from_paste(conn, "text", admin_id(conn))
     stage_running(conn, running)
-    create_from_paste(conn, "text")  # waiting
-    stuck = create_from_paste(conn, "text")
+    create_from_paste(conn, "text", admin_id(conn))  # waiting
+    stuck = create_from_paste(conn, "text", admin_id(conn))
     stage_running(conn, stuck)
     go_quiet(conn, stuck, 61)
 
@@ -236,8 +236,8 @@ def test_the_restart_check_counts_running_and_just_queued_stages_but_not_stuck_o
 
 
 def test_processing_names_the_draft_and_gives_it_a_free_slug(conn: Conn) -> None:
-    first = create_from_paste(conn, "text")
-    second = create_from_paste(conn, "text")
+    first = create_from_paste(conn, "text", admin_id(conn))
+    second = create_from_paste(conn, "text", admin_id(conn))
     title = f"Pão de Queijo {first}"
 
     for recipe_id in (first, second):
@@ -259,7 +259,7 @@ def test_slugs() -> None:
 
 
 def test_free_slug_skips_taken_numbers(conn: Conn) -> None:
-    base = f"test-slug-{create_from_paste(conn, 'x')}"
+    base = f"test-slug-{create_from_paste(conn, 'x', admin_id(conn))}"
     for slug in (base, f"{base}-2"):
         conn.execute("insert into recipes (title, slug) values ('x', %s)", (slug,))
     assert free_slug(conn, base, -1) == f"{base}-3"
@@ -267,7 +267,7 @@ def test_free_slug_skips_taken_numbers(conn: Conn) -> None:
 
 def test_mentions_processing_cleared_are_stored_and_stay_unflagged(conn: Conn) -> None:
     """The review judged "oil" a batter there: Review doesn't flag it, read back or not."""
-    recipe_id = create_from_paste(conn, "text")
+    recipe_id = create_from_paste(conn, "text", admin_id(conn))
     original = parsed("brownie")
     flagged = [x.text for x in review_issues(original) if "without a reference" in x.text]
     assert flagged
@@ -282,7 +282,7 @@ def test_mentions_processing_cleared_are_stored_and_stay_unflagged(conn: Conn) -
 
 
 def test_estimates_are_stored_and_a_new_paste_keeps_the_authors_times(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "text")
+    recipe_id = create_from_paste(conn, "text", admin_id(conn))
     estimated = {
         **parsed("brownie"),
         "yield": {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"},
@@ -305,7 +305,7 @@ def test_estimates_are_stored_and_a_new_paste_keeps_the_authors_times(conn: Conn
 
 
 def test_a_missing_yield_is_stored_as_none_and_read_back_as_missing(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "text")
+    recipe_id = create_from_paste(conn, "text", admin_id(conn))
     save_parsed(conn, recipe_id, parsed("pao-de-queijo"))  # its text gives no yield
 
     row = conn.execute(
@@ -320,9 +320,9 @@ def test_a_missing_yield_is_stored_as_none_and_read_back_as_missing(conn: Conn) 
 
 
 def test_an_existing_category_is_linked_and_a_new_one_is_proposed(conn: Conn) -> None:
-    name = f"Test Breads {create_from_paste(conn, 'x')}"
+    name = f"Test Breads {create_from_paste(conn, 'x', admin_id(conn))}"
     conn.execute("insert into categories (name) values (%s)", (name,))
-    linked, proposed = create_from_paste(conn, "x"), create_from_paste(conn, "x")
+    linked, proposed = create_from_paste(conn, "x", admin_id(conn)), create_from_paste(conn, "x", admin_id(conn))
 
     recipe = parsed("pao-de-queijo")
     recipe["category"] = {"name": name.upper(), "is_new": True}
@@ -336,7 +336,7 @@ def test_an_existing_category_is_linked_and_a_new_one_is_proposed(conn: Conn) ->
 
 
 def test_saving_again_replaces_the_working_copy(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "text")
+    recipe_id = create_from_paste(conn, "text", admin_id(conn))
     save_parsed(conn, recipe_id, parsed("brownie"))
     save_parsed(conn, recipe_id, parsed("nankhatai"))
 
@@ -345,7 +345,7 @@ def test_saving_again_replaces_the_working_copy(conn: Conn) -> None:
 
 
 def test_the_database_refuses_a_reference_without_its_target(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "text")
+    recipe_id = create_from_paste(conn, "text", admin_id(conn))
     [content_id] = conn.execute(
         "select id from recipe_contents where recipe_id = %s", (recipe_id,)
     ).fetchone() or [0]
@@ -358,7 +358,7 @@ def test_the_database_refuses_a_reference_without_its_target(conn: Conn) -> None
 
 
 def test_the_database_refuses_two_volume_measures_on_one_line(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "text")
+    recipe_id = create_from_paste(conn, "text", admin_id(conn))
     recipe = parsed("pao-de-queijo")
     recipe["groups"][0]["lines"][0]["measures"].append(
         {"kind": "volume", "min": 1, "max": 1, "unit": "cup", "unit_plural": "cups"}

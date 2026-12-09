@@ -240,13 +240,13 @@ class Processing:
         if self._executor is not None:
             self._executor.shutdown(wait=False, cancel_futures=True)
 
-    def start(self, text: str) -> int:
-        """A new draft from the Author's text, its Processing running in the background.
-        Returns the Recipe's id. Raises AINotConfigured."""
+    def start(self, text: str, author_id: str) -> int:
+        """A new draft of `author_id`'s from their text, its Processing running in the
+        background. Returns the Recipe's id. Raises AINotConfigured."""
         if self._ai is None:
             raise AINotConfigured()
         with self._database.connection() as conn:
-            recipe_id = create_from_paste(conn, clean_pasted_text(text))
+            recipe_id = create_from_paste(conn, clean_pasted_text(text), author_id)
         self._submit(lambda: self.run(recipe_id))
         return recipe_id
 

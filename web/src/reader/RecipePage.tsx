@@ -225,6 +225,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           <h1 className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[48px]">
             {recipe.title}
           </h1>
+          {recipe.byline && <p className="text-xs font-medium text-muted sm:text-sm">By {recipe.byline}</p>}
           {recipe.headnote && <p className="text-sm text-muted sm:text-lg">{recipe.headnote}</p>}
           {(recipe.category || recipe.time) && (
             <dl className="grid grid-cols-2 items-center gap-3 border-y border-line py-4 sm:grid-cols-3">
@@ -754,7 +755,7 @@ function AuthorEdit({ slug }: { slug: string }) {
   )
   if (!signedIn) return null
   return (
-    <Link to={`/admin/edit/${encodeURIComponent(slug)}`} className={pillClass}>
+    <Link to={`/kitchen/edit/${encodeURIComponent(slug)}`} className={pillClass}>
       Edit
     </Link>
   )

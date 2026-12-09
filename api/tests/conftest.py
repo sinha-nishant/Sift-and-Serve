@@ -44,7 +44,7 @@ def conn(db_url: DatabaseUrl) -> Iterator[psycopg.Connection[Any]]:
 def supabase_env() -> Mapping[str, str]:
     """recipes-dev's Supabase settings (test_auth_supabase.py), or skip."""
     env = _env()
-    names = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY", "AUTHOR_USER_ID"]
+    names = ["SUPABASE_URL", "SUPABASE_PUBLISHABLE_KEY", "SUPABASE_SECRET_KEY"]
     missing = [name for name in names if not env.get(name)]
     if missing:
         pytest.skip(f"set {', '.join(missing)} (recipes-dev) in .env")

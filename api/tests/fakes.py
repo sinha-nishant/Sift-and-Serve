@@ -2,6 +2,7 @@
 the real client, and a Database on one connection."""
 
 import json
+import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -12,6 +13,7 @@ import anthropic
 import httpx2
 import psycopg
 
+from recipes_api.auth import Author
 from recipes_api.ai import EFFORT, AIError, AIResult, Effort, OpenRouterClient
 from recipes_api.db import Database
 from recipes_api.estimates import SYSTEM_PROMPT as ESTIMATES_PROMPT
@@ -332,3 +334,25 @@ class FakeResearch:
         if self._error is not None:
             raise self._error
         return ResearchResult(self._notes, 0.1)
+
+
+# ---------- Authors (spec §17) ----------
+
+
+def admin_id(conn: psycopg.Connection[Any]) -> str:
+    """recipes-dev's Admin, whom the `authors` migration made from its one TOTP user."""
+    row = conn.execute("select user_id::text from authors where is_admin").fetchone()
+    assert row is not None, "recipes-dev has no Admin: apply the authors migration"
+    user_id: str = row[0]
+    return user_id
+
+
+def the_admin(conn: psycopg.Connection[Any]) -> Author:
+    return Author(admin_id(conn), "admin@example.com", byline="Nishant Sinha", is_admin=True)
+
+
+def new_author(conn: psycopg.Connection[Any], byline: str = "Test Author") -> Author:
+    """A new Author (not the Admin), rolled back with the test's transaction."""
+    user_id = str(uuid.uuid4())
+    conn.execute("insert into authors (user_id, byline) values (%s, %s)", (user_id, byline))
+    return Author(user_id, f"{user_id}@example.com", byline=byline)

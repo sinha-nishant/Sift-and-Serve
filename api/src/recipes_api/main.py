@@ -2,7 +2,7 @@
 
 The routing table lives in `create_app`, in this order:
 
-    /recipes/api/...     -> API (JSON); /recipes/api/admin/... needs the Author (auth.py);
+    /recipes/api/...     -> API (JSON); /recipes/api/admin/... needs an Author (auth.py);
                             the rest, the Reader API, is limited per IP (rate_limit.py)
     /recipes/assets/...  -> React build, hashed files, cached 1 year
     /recipes/demo        -> React index.html: the demo (demo.py)
@@ -26,14 +26,14 @@ from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
 from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
 from recipes_api.admin import admin
 from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, OpenRouterClient
-from recipes_api.auth import AdminAuth
+from recipes_api.auth import AdminAuth, Authors, DatabaseAuthors
 from recipes_api.db import Database
 from recipes_api.demo import Demo, demo_api
 from recipes_api.home import home
@@ -134,7 +134,12 @@ def _lists(database: Database) -> Lists:
         return lists(conn)
 
 
-def is_admin_page(path: str) -> bool:
+def is_kitchen_page(path: str) -> bool:
+    return path == "kitchen" or path.startswith("kitchen/")
+
+
+def is_old_admin_page(path: str) -> bool:
+    """The Kitchen's path before spec §17 renamed it."""
     return path == "admin" or path.startswith("admin/")
 
 
@@ -161,6 +166,7 @@ def create_app(
     publish_changes: PublishChanges | None = None,
     renderer: Renderer | None = None,
     demo: Demo | None = None,
+    authors: Authors | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -212,6 +218,7 @@ def create_app(
     )
     app.state.database = database
     app.state.auth = auth
+    app.state.authors = authors if authors is not None else DatabaseAuthors(database)
     app.state.processing = processing
     app.state.revisions = revisions
     app.state.publish_changes = publish_changes
@@ -255,10 +262,15 @@ def create_app(
                 status_code=503,
             )
         headers = {"Cache-Control": NO_STORE}
-        if is_admin_page(path):
-            # The Admin area is never indexed (spec §10); the page also has a robots meta tag.
+        if is_kitchen_page(path) or is_old_admin_page(path):
+            # The Kitchen is never indexed (spec §10); the page also has a robots meta tag.
             headers["X-Robots-Tag"] = "noindex"
-        if path == "" or is_admin_page(path) or path.removesuffix("/") == DEMO_PAGE:
+        if is_old_admin_page(path):
+            # Old bookmarks and password-reset links (spec §17). The browser keeps the fragment.
+            query = f"?{request.url.query}" if request.url.query else ""
+            location = "/recipes/kitchen" + path.removeprefix("admin") + query
+            return RedirectResponse(location, 301, headers=headers)
+        if path == "" or is_kitchen_page(path) or path.removesuffix("/") == DEMO_PAGE:
             return FileResponse(index_html, headers=headers)
         # A Recipe's page, read on every request, so its tags change on the next request after
         # a Publish (spec §2, §11). Anything else under /recipes is not found.

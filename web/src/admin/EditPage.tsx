@@ -5,7 +5,7 @@ import { errorMessage } from './signIn'
 import { AdminFrame, ErrorText } from './ui'
 import { useAuthor, type AuthorStatus } from './useAuthor'
 
-// `/recipes/admin/edit/<slug>`: where the recipe page's "Edit" leads. The live Recipe is copied
+// `/recipes/kitchen/edit/<slug>`: where the recipe page's "Edit" leads. The live Recipe is copied
 // into pending changes (or the ones already there are kept), then Review opens on them.
 export function EditPage() {
   const { slug = '' } = useParams()
@@ -19,7 +19,7 @@ export function EditPage() {
     let cancelled = false
     editRecipeAt(supabase, slug).then(
       (id) => {
-        if (!cancelled) navigate(`/admin/recipes/${id}`, { replace: true })
+        if (!cancelled) navigate(`/kitchen/recipes/${id}`, { replace: true })
       },
       (err: unknown) => {
         if (!cancelled) setError(errorMessage(err))

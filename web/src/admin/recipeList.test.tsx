@@ -108,7 +108,7 @@ test('the list shows each Recipe’s state, pending changes and progress', async
     recipe(5, 'Shortbread', { state: 'unpublished' }),
   ]
   shelf = [recipe(6, 'Old fruitcake', { state: 'archived' })]
-  openAt('/recipes/admin')
+  openAt('/recipes/kitchen')
 
   const brownies = await row('Brownies')
   expect(brownies.getByTestId('state')).toHaveTextContent('Draft')
@@ -122,7 +122,7 @@ test('the list shows each Recipe’s state, pending changes and progress', async
   const shortbread = await row('Shortbread')
   expect(shortbread.getByTestId('state')).toHaveTextContent('Unpublished')
   expect(shortbread.queryByTestId('progress')).not.toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Brownies' })).toHaveAttribute('href', '/recipes/admin/recipes/1')
+  expect(screen.getByRole('link', { name: 'Brownies' })).toHaveAttribute('href', '/recipes/kitchen/recipes/1')
   // Archived ones only behind the filter.
   expect(screen.queryByRole('link', { name: 'Old fruitcake' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
@@ -138,7 +138,7 @@ test('each state offers only its own moves', async () => {
     recipe(2, 'Live one', { state: 'published' }),
     recipe(3, 'Hidden one', { state: 'unpublished' }),
   ]
-  openAt('/recipes/admin')
+  openAt('/recipes/kitchen')
 
   const names = async (title: string) =>
     (await row(title)).getAllByRole('button').map((b) => b.textContent)
@@ -153,7 +153,7 @@ test('Unpublish asks first, then the Recipe shows unpublished; Republish brings 
   listed = [live]
   answers['/recipes/2/unpublish'] = moved(live, { state: 'unpublished' })
   answers['/recipes/2/republish'] = moved(live, { state: 'published' })
-  openAt('/recipes/admin')
+  openAt('/recipes/kitchen')
 
   fireEvent.click((await row('Brownies')).getByRole('button', { name: 'Unpublish' }))
   await waitFor(async () => expect((await row('Brownies')).getByTestId('state')).toHaveTextContent('Unpublished'))
@@ -174,7 +174,7 @@ test('Republish with pending changes asks whether to publish them or what was la
     (body as { with?: string } | null)?.with === 'changes'
       ? Response.json({ recipe: { ...hidden, progress: 'processing' } }, { status: 202 })
       : Response.json({ detail: 'This Recipe has pending changes.', pending_changes: true }, { status: 409 })
-  openAt('/recipes/admin')
+  openAt('/recipes/kitchen')
 
   fireEvent.click((await row('Babka')).getByRole('button', { name: 'Republish' }))
   const choice = within(await screen.findByRole('group', { name: 'Republish' }))
@@ -194,7 +194,7 @@ test('a Republish the server says has pending changes asks too', async () => {
     (body as { with?: string } | null)?.with === 'live'
       ? Response.json({ recipe: { ...hidden, state: 'published', pending_changes: true } })
       : Response.json({ detail: 'This Recipe has pending changes.', pending_changes: true }, { status: 409 })
-  openAt('/recipes/admin')
+  openAt('/recipes/kitchen')
 
   fireEvent.click((await row('Babka')).getByRole('button', { name: 'Republish' }))
   const choice = within(await screen.findByRole('group', { name: 'Republish' }))
@@ -217,7 +217,7 @@ test('Archive moves a Recipe behind the filter; Unarchive brings it back as a dr
     shelf = []
     return moved(fresh, { state: 'draft' })()
   }
-  openAt('/recipes/admin')
+  openAt('/recipes/kitchen')
 
   fireEvent.click((await row('Scones')).getByRole('button', { name: 'Archive' }))
   await waitFor(() => expect(screen.queryByRole('link', { name: 'Scones' })).not.toBeInTheDocument())
@@ -233,7 +233,7 @@ test('a refused move says why', async () => {
   listed = [recipe(1, 'Scones', { progress: 'processing' })]
   answers['/recipes/1/archive'] = () =>
     Response.json({ detail: 'Wait for the steps still running to finish, then archive.' }, { status: 409 })
-  openAt('/recipes/admin')
+  openAt('/recipes/kitchen')
 
   fireEvent.click((await row('Scones')).getByRole('button', { name: 'Archive' }))
 
@@ -242,7 +242,7 @@ test('a refused move says why', async () => {
 
 test('the list checks again while a Recipe is processing', async () => {
   listed = [recipe(1, 'Scones', { progress: 'processing' })]
-  openAt('/recipes/admin')
+  openAt('/recipes/kitchen')
   await row('Scones')
 
   listed = [recipe(1, 'Scones', { progress: 'ready_to_review' })]
@@ -262,7 +262,7 @@ test('an unpublished Recipe’s page offers Edit; an archived one only says it i
     served = { ...draft, recipe: { ...draft.recipe, id: 7, state: 'unpublished', pending_changes: true } }
     return Response.json(served)
   }
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   const unpublished = within(await screen.findByRole('region', { name: 'Unpublished' }))
   fireEvent.click(unpublished.getByRole('button', { name: 'Edit' }))
@@ -277,7 +277,7 @@ test('an unpublished Recipe with pending changes says why its Republish put noth
     recipe: { ...draft.recipe, id: 7, state: 'unpublished', slug_editable: false, pending_changes: true },
     publish_changes: { state: 'needs_attention', levels: [], reasons: ['The Expert version fails its checks'] },
   }
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   const unpublished = within(await screen.findByRole('region', { name: 'Unpublished' }))
   expect(unpublished.getByRole('alert')).toHaveTextContent('The Expert version fails its checks')
@@ -288,7 +288,7 @@ test('an unpublished Recipe with pending changes says why its Republish put noth
 test('an archived Recipe’s page shows no editor', async () => {
   const draft = processedDraft()
   served = { ...draft, recipe: { ...draft.recipe, id: 7, state: 'archived' } }
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   expect(await screen.findByRole('region', { name: 'Archived' })).toHaveTextContent('Unarchive it')
   expect(screen.queryByRole('heading', { name: 'Pão de Queijo' })).not.toBeInTheDocument()

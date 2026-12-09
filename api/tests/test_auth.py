@@ -1,4 +1,5 @@
-"""The Admin API's token check (spec §10), with locally made keys and tokens: no network."""
+"""The Kitchen API's token check (spec §10, §17), with locally made keys and tokens and a fake
+`Authors`: no network, no database."""
 
 import base64
 import json
@@ -8,11 +9,12 @@ from pathlib import Path
 from typing import Any
 
 import jwt
+import psycopg
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
-from recipes_api.auth import AdminAuth, TokenVerifier
+from recipes_api.auth import AdminAuth, AuthorRow, TokenVerifier
 from recipes_api.db import Database
 from recipes_api.main import create_app
 
@@ -20,6 +22,9 @@ SUPABASE_URL = "https://project-ref.supabase.test"
 ISSUER = f"{SUPABASE_URL}/auth/v1"
 AUTHOR = "6f1c3d2a-0000-4000-8000-000000000001"
 SOMEONE_ELSE = "6f1c3d2a-0000-4000-8000-000000000002"
+# Another Author, not the Admin, and one the Admin removed.
+COOK = "6f1c3d2a-0000-4000-8000-000000000003"
+REMOVED = "6f1c3d2a-0000-4000-8000-000000000004"
 KID = "test-key"
 # Admin auth needs no database.
 NO_DATABASE = Database(None)
@@ -81,10 +86,33 @@ def verifier(jwks_client: CountingJwksClient) -> TokenVerifier:
     return TokenVerifier(SUPABASE_URL, jwks_client=jwks_client)
 
 
+class FakeAuthors:
+    """`authors` without a database. AUTHOR is the Admin."""
+
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+        self.rows = {
+            AUTHOR: AuthorRow("Nishant Sinha", is_admin=True, removed=False),
+            COOK: AuthorRow("A Cook", is_admin=False, removed=False),
+            REMOVED: AuthorRow("Gone", is_admin=False, removed=True),
+        }
+
+    def find(self, user_id: str) -> AuthorRow | None:
+        if self.fail:
+            raise psycopg.OperationalError("down")
+        return self.rows.get(user_id)
+
+
+def app(tmp_path: Path, verifier: TokenVerifier, authors: FakeAuthors | None = None) -> TestClient:
+    auth = AdminAuth(verifier=verifier)
+    return TestClient(
+        create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth, authors=authors or FakeAuthors())
+    )
+
+
 @pytest.fixture
 def client(tmp_path: Path, verifier: TokenVerifier) -> TestClient:
-    auth = AdminAuth(verifier=verifier, author_user_id=AUTHOR)
-    return TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+    return app(tmp_path, verifier)
 
 
 def get_me(client: TestClient, token: str | None) -> Any:
@@ -167,10 +195,10 @@ def test_an_invalid_token_is_401(client: TestClient, make_token: Callable[[], st
     assert response.headers["www-authenticate"] == "Bearer"
 
 
-# 403 for a valid token that isn't the Author's at aal2.
+# 403 for a valid token that isn't an Author's, or is the Admin's without TOTP.
 
 
-def test_an_aal1_token_is_403(client: TestClient) -> None:
+def test_the_admins_aal1_token_is_403(client: TestClient) -> None:
     response = get_me(client, es256(claims(aal="aal1")))
 
     assert response.status_code == 403
@@ -181,19 +209,43 @@ def test_a_token_without_aal_is_403(client: TestClient) -> None:
     assert get_me(client, es256(claims(aal=None))).status_code == 403
 
 
-def test_another_users_token_is_403(client: TestClient) -> None:
+def test_a_token_of_someone_who_isnt_an_author_is_403(client: TestClient) -> None:
     response = get_me(client, es256(claims(sub=SOMEONE_ELSE)))
 
     assert response.status_code == 403
-    assert "Author" in response.json()["detail"]
+    assert response.json()["detail"] == "This account isn't an Author on this site."
 
 
-def test_the_authors_aal2_token_is_accepted(client: TestClient) -> None:
+def test_a_removed_authors_token_is_403(client: TestClient) -> None:
+    assert get_me(client, es256(claims(sub=REMOVED, aal="aal1"))).status_code == 403
+
+
+def test_the_admins_aal2_token_is_accepted(client: TestClient) -> None:
     response = get_me(client, es256(claims()))
 
     assert response.status_code == 200
-    assert response.json() == {"user_id": AUTHOR, "email": "author@example.com"}
+    assert response.json() == {
+        "user_id": AUTHOR,
+        "email": "author@example.com",
+        "byline": "Nishant Sinha",
+        "is_admin": True,
+    }
     assert response.headers["cache-control"] == "no-store"
+
+
+@pytest.mark.parametrize("aal", ["aal1", "aal2"])
+def test_another_authors_token_is_accepted_without_totp(client: TestClient, aal: str) -> None:
+    response = get_me(client, es256(claims(sub=COOK, aal=aal)))
+
+    assert response.status_code == 200
+    assert response.json()["is_admin"] is False
+    assert response.json()["byline"] == "A Cook"
+
+
+def test_an_unreadable_authors_table_is_503(tmp_path: Path, verifier: TokenVerifier) -> None:
+    client = app(tmp_path, verifier, FakeAuthors(fail=True))
+
+    assert get_me(client, es256(claims())).status_code == 503
 
 
 def test_an_unknown_admin_path_is_still_401_without_a_token(client: TestClient) -> None:
@@ -214,20 +266,19 @@ def test_an_unreachable_jwks_is_503_not_401(tmp_path: Path) -> None:
     verifier = TokenVerifier(
         SUPABASE_URL, jwks_client=UnreachableJwksClient(f"{ISSUER}/.well-known/jwks.json")
     )
-    auth = AdminAuth(verifier=verifier, author_user_id=AUTHOR)
-    client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+    client = app(tmp_path, verifier)
 
     assert get_me(client, es256(claims())).status_code == 503
 
 
 @pytest.mark.parametrize(
     "env",
-    [{}, {"SUPABASE_URL": SUPABASE_URL}, {"AUTHOR_USER_ID": AUTHOR}],
-    ids=["neither", "no AUTHOR_USER_ID", "no SUPABASE_URL"],
+    [{}, {"SUPABASE_PUBLISHABLE_KEY": "pk"}],
+    ids=["nothing", "no SUPABASE_URL"],
 )
 def test_admin_routes_are_503_when_not_configured(tmp_path: Path, env: dict[str, str]) -> None:
     auth = AdminAuth.from_env(env)
-    client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
+    client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth, authors=FakeAuthors()))
 
     assert get_me(client, es256(claims())).status_code == 503
 

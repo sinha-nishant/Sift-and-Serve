@@ -9,7 +9,7 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import OneConnectionDatabase, issue_texts, parsed
+from fakes import admin_id, OneConnectionDatabase, issue_texts, parsed
 from fastapi.testclient import TestClient
 from test_admin_recipes import app_client
 
@@ -39,7 +39,7 @@ def client(conn: Conn, tmp_path: Path) -> TestClient:
 
 @pytest.fixture
 def recipe_id(conn: Conn) -> int:
-    recipe_id = create_from_paste(conn, "Brownies, pasted")
+    recipe_id = create_from_paste(conn, "Brownies, pasted", admin_id(conn))
     recipe = parsed("brownie")
     recipe["category"] = {"name": f"Test category {recipe_id}", "is_new": True}
     run = stage_running(conn, recipe_id)
@@ -171,7 +171,7 @@ def test_the_slug_is_editable_before_the_first_publish_and_a_clash_suggests_anot
     assert view(client, recipe_id)["recipe"]["slug_editable"] is True
     assert edit(client, recipe_id, basics(slug=slug))["recipe"]["slug"] == slug
 
-    other = create_from_paste(conn, "x")
+    other = create_from_paste(conn, "x", admin_id(conn))
     stage_done(conn, other, stage_running(conn, other), [])
     clash = edit(client, other, basics(slug=slug), status=409)
     assert clash["suggestion"] == f"{slug}-2"
@@ -307,7 +307,7 @@ def test_an_ingredient_line_is_edited_and_a_looked_up_value_keeps_its_source_unt
 @pytest.fixture
 def buns_id(conn: Conn) -> int:
     """The Pecan sticky buns: their Peach line is listed but no step uses it."""
-    recipe_id = create_from_paste(conn, "Pecan sticky buns, pasted")
+    recipe_id = create_from_paste(conn, "Pecan sticky buns, pasted", admin_id(conn))
     run = stage_running(conn, recipe_id)
     save_parsed(conn, recipe_id, parsed("pecan-sticky-buns"))
     stage_done(conn, recipe_id, run, [])
@@ -343,7 +343,7 @@ def buns_with_a_suggestion(conn: Conn) -> int:
             "step_text": GLAZE.replace("and {r26}", "{r26} and {new}"),
         }
     ]
-    recipe_id = create_from_paste(conn, "Pecan sticky buns, pasted")
+    recipe_id = create_from_paste(conn, "Pecan sticky buns, pasted", admin_id(conn))
     run = stage_running(conn, recipe_id)
     save_parsed(conn, recipe_id, recipe)
     stage_done(conn, recipe_id, run, [])
@@ -408,7 +408,7 @@ def test_every_save_moves_the_version_and_the_last_save_wins(client: TestClient,
 
 
 def test_editing_waits_for_processing(conn: Conn, client: TestClient) -> None:
-    recipe_id = create_from_paste(conn, "x")
+    recipe_id = create_from_paste(conn, "x", admin_id(conn))
     edit(client, recipe_id, basics(), status=409)
     edit(client, -1, basics(), status=404)
 

@@ -14,12 +14,13 @@ from typing import Any
 import httpx2
 import psycopg
 import pytest
-from fakes import OneConnectionDatabase
+from fakes import OneConnectionDatabase, the_admin
 from fastapi.testclient import TestClient
 from PIL import Image, ImageCms
 from pillow_heif import register_heif_opener
 from test_auth import (
     AUTHOR,
+    FakeAuthors,
     KID,
     NO_DATABASE,
     PRIVATE_KEY,
@@ -254,8 +255,9 @@ def auth_client(tmp_path: Path) -> TestClient:
     app = create_app(
         web_dist=tmp_path,
         database=NO_DATABASE,
-        auth=AdminAuth(verifier=verifier, author_user_id=AUTHOR),
+        auth=AdminAuth(verifier=verifier),
         photo_store=FakeStore(),
+        authors=FakeAuthors(),
     )
     return TestClient(app)
 
@@ -280,7 +282,7 @@ def test_only_the_author_signed_in_with_totp_uploads(tmp_path: Path, token: str 
 
 def test_an_upload_over_20_mb_is_refused_before_its_body_is_read(tmp_path: Path) -> None:
     app = create_app(web_dist=tmp_path, database=NO_DATABASE, photo_store=FakeStore())
-    app.dependency_overrides[require_author] = lambda: Author(AUTHOR, None)
+    app.dependency_overrides[require_author] = lambda: Author(AUTHOR, None, is_admin=True)
     # No database here: the archived check (#81) is tested in test_recipe_states.py.
     app.dependency_overrides[refuse_archived] = lambda: None
     sent: list[dict[str, Any]] = []
@@ -316,7 +318,7 @@ def test_an_upload_over_20_mb_is_refused_before_its_body_is_read(tmp_path: Path)
 
 def test_an_upload_without_its_size_is_refused(tmp_path: Path) -> None:
     app = create_app(web_dist=tmp_path, database=NO_DATABASE, photo_store=FakeStore())
-    app.dependency_overrides[require_author] = lambda: Author(AUTHOR, None)
+    app.dependency_overrides[require_author] = lambda: Author(AUTHOR, None, is_admin=True)
     # No database here: the archived check (#81) is tested in test_recipe_states.py.
     app.dependency_overrides[refuse_archived] = lambda: None
     chunks = iter([photo()])
@@ -340,12 +342,12 @@ def client(conn: Conn, tmp_path: Path, store: FakeStore) -> TestClient:
     app = create_app(
         web_dist=tmp_path,
         database=database,
-        auth=AdminAuth(verifier=None, author_user_id=None),
+        auth=AdminAuth(verifier=None),
         processing=Processing(database, None, None, submit=lambda _: None),
         revisions=Revisions(database, None, None, None, submit=lambda t: t()),
         photo_store=store,
     )
-    app.dependency_overrides[require_author] = lambda: Author("author", "author@example.com")
+    app.dependency_overrides[require_author] = lambda: the_admin(conn)
     return TestClient(app)
 
 

@@ -151,7 +151,7 @@ refuse every sign-in, since the form wouldn't send a token):
 3. **Deploy** (push to `main`, or run the workflow with an empty SHA): the deploy rebuilds `.env`
    and restarts the container. Check
    `curl -s https://www.sinhanishant.com/recipes/api/auth-config` shows `turnstileSiteKey`, and
-   that `/recipes/admin/login` shows the widget and still signs in (CAPTCHA is still off, so
+   that `/recipes/kitchen/login` shows the widget and still signs in (CAPTCHA is still off, so
    Supabase ignores the token).
 4. **Supabase production:** Authentication → Bot and Abuse Protection → Enable CAPTCHA
    protection, provider **Turnstile**, paste the **secret key**, Save. Then sign in again, and try

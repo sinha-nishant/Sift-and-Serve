@@ -8,7 +8,7 @@ import { AdminFrame, CodeField, ErrorText, inputClass } from './ui'
 
 export type ResetStep = 'loading' | 'expired' | 'verify' | 'new-password'
 
-// `/recipes/admin/reset-password`: where Supabase's password-reset email lands (spec §10).
+// `/recipes/kitchen/reset-password`: where Supabase's password-reset email lands (spec §10).
 // supabase-js signs in from the link's tokens on load. With two-factor sign-in on, Supabase
 // only changes the password of an `aal2` session, so the TOTP code comes first.
 export function ResetPasswordPage() {
@@ -68,7 +68,7 @@ export function ResetPasswordPage() {
       const { error } = await client.auth.updateUser({ password })
       if (error) throw error
       // Signed in; the Admin page sends the Author to set up TOTP if it isn't yet.
-      navigate('/admin', { replace: true })
+      navigate('/kitchen', { replace: true })
     })
   }
 
@@ -119,7 +119,7 @@ export function ResetPasswordView({
       {step === 'expired' && (
         <p>
           This reset link has expired or was already used.{' '}
-          <Link to="/admin/login" className="underline">
+          <Link to="/kitchen/login" className="underline">
             Back to sign-in
           </Link>
         </p>

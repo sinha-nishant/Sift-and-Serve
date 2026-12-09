@@ -8,7 +8,7 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, issue_texts, parsed, source
+from fakes import admin_id, Answer, FakeAI, FakeSearch, OneConnectionDatabase, issue_texts, parsed, source, the_admin
 from fastapi.testclient import TestClient
 
 from recipes_api.ai import AIBudgetReached, AIUnavailable
@@ -28,11 +28,13 @@ def app_client(
     app = create_app(
         web_dist=tmp_path,
         database=database,
-        auth=AdminAuth(verifier=None, author_user_id=None),
+        auth=AdminAuth(verifier=None),
         processing=processing,
         revisions=revisions or Revisions(database, None, None, None, submit=lambda t: t()),
     )
-    app.dependency_overrides[require_author] = lambda: Author("author", "author@example.com")
+    with database.connection() as conn:
+        admin = the_admin(conn)
+    app.dependency_overrides[require_author] = lambda: admin
     return TestClient(app)
 
 
@@ -221,7 +223,7 @@ def test_the_routes_need_the_author(tmp_path: Path) -> None:
     app = create_app(
         web_dist=tmp_path,
         database=Database(None),
-        auth=AdminAuth(verifier=None, author_user_id=None),
+        auth=AdminAuth(verifier=None),
         processing=Processing(Database(None), None, submit=lambda t: t()),
     )
     client = TestClient(app)
@@ -315,7 +317,7 @@ def test_on_startup_running_stages_are_marked_interrupted(conn: Conn, tmp_path: 
     queued: list[Any] = []
     database = OneConnectionDatabase(conn)
     processing = Processing(database, FakeAI([]), submit=queued.append)
-    recipe_id = processing.start("Brownies")
+    recipe_id = processing.start("Brownies", admin_id(conn))
     stage_running(conn, recipe_id)
 
     with app_client(tmp_path, database, processing) as client:  # starts the app (its lifespan)

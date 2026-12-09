@@ -6,7 +6,7 @@ import { buttonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
 import { useAuthor, type AuthorStatus } from './useAuthor'
 
-// `/recipes/admin/new` (spec §6): the Paste step. "Process my recipe" starts Processing on the
+// `/recipes/kitchen/new` (spec §6): the Paste step. "Process my recipe" starts Processing on the
 // server and opens the new draft's own page, which follows its progress. The AI processes; the
 // Author reviews.
 export function NewRecipePage() {
@@ -23,7 +23,7 @@ export function NewRecipePage() {
     setError('')
     try {
       const id = await processRecipe(author.supabase, text)
-      navigate(`/admin/recipes/${id}`)
+      navigate(`/kitchen/recipes/${id}`)
     } catch (err) {
       setError(errorMessage(err))
       setBusy(false)

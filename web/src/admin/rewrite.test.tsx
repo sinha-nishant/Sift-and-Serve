@@ -89,7 +89,7 @@ afterEach(() => {
 function renderDraft() {
   const router = createMemoryRouter(routes, {
     basename: BASE_PATH,
-    initialEntries: ['/recipes/admin/recipes/7'],
+    initialEntries: ['/recipes/kitchen/recipes/7'],
   })
   render(<RouterProvider router={router} />)
 }

@@ -11,6 +11,8 @@ export type RecipeCard = {
   makes: string
   time: string
   category: string | null
+  // "By <byline>" (spec §17).
+  byline: string
 }
 
 export async function fetchRecipeCards(signal?: AbortSignal): Promise<RecipeCard[]> {

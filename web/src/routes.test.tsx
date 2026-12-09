@@ -39,6 +39,19 @@ test.each(['/recipes', '/recipes/no/such/page'])('%s never links to the Admin ar
 
   await screen.findByRole('heading')
   const hrefs = screen.queryAllByRole('link').map((link) => link.getAttribute('href') ?? '')
-  expect(hrefs.filter((href) => href.includes('/admin'))).toEqual([])
+  expect(hrefs.filter((href) => href.includes('/kitchen'))).toEqual([])
   expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
+})
+
+test('an old /recipes/admin path opens the same Kitchen page', async () => {
+  // Spec §17: the Admin area became the Kitchen; the server redirects too.
+  stubFetch(new Promise(() => {}))
+  const router = createMemoryRouter(routes, {
+    basename: BASE_PATH,
+    initialEntries: ['/recipes/admin/reset-password#type=recovery'],
+  })
+  render(<RouterProvider router={router} />)
+
+  await vi.waitFor(() => expect(router.state.location.pathname).toBe('/recipes/kitchen/reset-password'))
+  expect(router.state.location.hash).toBe('#type=recovery')
 })

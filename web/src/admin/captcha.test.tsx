@@ -52,7 +52,7 @@ afterEach(() => {
 function renderLogin() {
   const router = createMemoryRouter(routes, {
     basename: BASE_PATH,
-    initialEntries: ['/recipes/admin/login'],
+    initialEntries: ['/recipes/kitchen/login'],
   })
   render(<RouterProvider router={router} />)
 }
@@ -114,7 +114,7 @@ test('the forgot-password form sends its own token with the reset request', asyn
 
   expect(await screen.findByText(/a reset link is on its way/)).toBeInTheDocument()
   expect(fakeClient.auth.resetPasswordForEmail).toHaveBeenCalledWith('author@example.com', {
-    redirectTo: `${window.location.origin}/recipes/admin/reset-password`,
+    redirectTo: `${window.location.origin}/recipes/kitchen/reset-password`,
     captchaToken: 'reset-token',
   })
 })

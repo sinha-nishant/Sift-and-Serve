@@ -65,7 +65,7 @@ def test_unknown_api_path_is_a_json_404_not_the_web_app(client: TestClient, meth
 
 
 @pytest.mark.parametrize(
-    "path", ["/recipes", "/recipes/", "/recipes/admin/login"]
+    "path", ["/recipes", "/recipes/", "/recipes/kitchen/login"]
 )
 def test_web_app_paths_return_index_html_uncached(client: TestClient, path: str) -> None:
     response = client.get(path)
@@ -77,7 +77,7 @@ def test_web_app_paths_return_index_html_uncached(client: TestClient, path: str)
 
 
 @pytest.mark.parametrize(
-    "path", ["/recipes", "/recipes/admin", "/recipes/brownies/more", "/recipes/api/health", "/robots.txt"]
+    "path", ["/recipes", "/recipes/kitchen", "/recipes/brownies/more", "/recipes/api/health", "/robots.txt"]
 )
 def test_head_requests_work_like_get(client: TestClient, path: str) -> None:
     # `curl -I` and uptime monitors send HEAD.
@@ -130,11 +130,30 @@ def test_web_app_paths_explain_a_missing_build(tmp_path: Path) -> None:
     assert client.get("/recipes/api/health").status_code == 200
 
 
-@pytest.mark.parametrize("path", ["/recipes/admin", "/recipes/admin/", "/recipes/admin/login"])
-def test_admin_pages_are_noindex(client: TestClient, path: str) -> None:
+@pytest.mark.parametrize("path", ["/recipes/kitchen", "/recipes/kitchen/", "/recipes/kitchen/login"])
+def test_kitchen_pages_are_noindex(client: TestClient, path: str) -> None:
     response = client.get(path)
 
     assert response.status_code == 200
+    assert response.headers["x-robots-tag"] == "noindex"
+
+
+@pytest.mark.parametrize(
+    ("path", "location"),
+    [
+        ("/recipes/admin", "/recipes/kitchen"),
+        ("/recipes/admin/", "/recipes/kitchen/"),
+        ("/recipes/admin/login", "/recipes/kitchen/login"),
+        ("/recipes/admin/recipes/7?x=1", "/recipes/kitchen/recipes/7?x=1"),
+    ],
+)
+def test_the_old_admin_area_redirects_to_the_kitchen(client: TestClient, path: str, location: str) -> None:
+    # Spec §17: bookmarks and Supabase's password-reset link (/recipes/admin/reset-password#...)
+    # keep working; the browser carries the fragment across the redirect.
+    response = client.get(path, follow_redirects=False)
+
+    assert response.status_code == 301
+    assert response.headers["location"] == location
     assert response.headers["x-robots-tag"] == "noindex"
 
 

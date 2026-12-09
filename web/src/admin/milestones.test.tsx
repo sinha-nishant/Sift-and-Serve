@@ -136,17 +136,17 @@ function openAt(path: string) {
 }
 
 test('Milestones are listed with number and date, newest first', async () => {
-  openAt('/recipes/admin/recipes/7/milestones')
+  openAt('/recipes/kitchen/recipes/7/milestones')
 
   const listed = within(await screen.findByRole('list', { name: 'Milestones' }))
   const items = listed.getAllByRole('listitem')
   expect(items.map((item) => within(item).getByRole('link').textContent)).toEqual(['Milestone 2', 'Milestone 1'])
   expect(items[1]).toHaveTextContent('2026')
-  expect(within(items[1]).getByRole('link')).toHaveAttribute('href', '/recipes/admin/recipes/7/milestones/1')
+  expect(within(items[1]).getByRole('link')).toHaveAttribute('href', '/recipes/kitchen/recipes/7/milestones/1')
 })
 
 test('viewing a Milestone shows every level, the scales, the Equipment, the photo and the Category', async () => {
-  openAt('/recipes/admin/recipes/7/milestones/1')
+  openAt('/recipes/kitchen/recipes/7/milestones/1')
 
   expect(await screen.findByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
   expect(screen.getByText('Breads, renamed')).toBeInTheDocument()
@@ -163,20 +163,20 @@ test('viewing a Milestone shows every level, the scales, the Equipment, the phot
 
 test('restoring with no pending changes makes them and opens Review, without a warning', async () => {
   const confirm = vi.spyOn(window, 'confirm')
-  const router = openAt('/recipes/admin/recipes/7/milestones/1')
+  const router = openAt('/recipes/kitchen/recipes/7/milestones/1')
 
   fireEvent.click(await restoreButton())
 
   await screen.findByRole('region', { name: 'Pending changes' })
   expect(posts).toEqual([{ path: '/recipes/7/milestones/1/restore', body: { replace_pending: false } }])
   expect(confirm).not.toHaveBeenCalled()
-  expect(router.state.location.pathname).toBe('/recipes/admin/recipes/7')
+  expect(router.state.location.pathname).toBe('/recipes/kitchen/recipes/7')
 })
 
 test('restoring over pending changes warns first, and Cancel keeps them', async () => {
   list.recipe.pending_changes = true
   const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-  openAt('/recipes/admin/recipes/7/milestones/1')
+  openAt('/recipes/kitchen/recipes/7/milestones/1')
   const button = await restoreButton()
   expect(screen.getByRole('region', { name: 'Restore' })).toHaveTextContent('This replaces your pending changes.')
 
@@ -192,7 +192,7 @@ test('restoring over pending changes warns first, and Cancel keeps them', async 
 test('pending changes made elsewhere meanwhile are kept, and the next Restore warns', async () => {
   refuseRestore = true
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-  openAt('/recipes/admin/recipes/7/milestones/1')
+  openAt('/recipes/kitchen/recipes/7/milestones/1')
   const button = await restoreButton()
 
   fireEvent.click(button)
@@ -205,15 +205,15 @@ test('pending changes made elsewhere meanwhile are kept, and the next Restore wa
 
 test('an archived Recipe’s Milestone can be viewed but not restored', async () => {
   list.recipe.state = 'archived'
-  openAt('/recipes/admin/recipes/7/milestones/1')
+  openAt('/recipes/kitchen/recipes/7/milestones/1')
 
   expect(await screen.findByText('Only a published or unpublished Recipe can restore a Milestone.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Restore as pending changes' })).not.toBeInTheDocument()
 })
 
 test('a published Recipe’s page links to its Milestones', async () => {
-  openAt('/recipes/admin/recipes/7')
+  openAt('/recipes/kitchen/recipes/7')
 
   const link = await screen.findByRole('link', { name: 'Milestones' })
-  expect(link).toHaveAttribute('href', '/recipes/admin/recipes/7/milestones')
+  expect(link).toHaveAttribute('href', '/recipes/kitchen/recipes/7/milestones')
 })

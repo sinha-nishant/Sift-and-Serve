@@ -185,7 +185,7 @@ function Row({
     <li className="space-y-2 py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <Link className="font-medium underline" to={`/admin/recipes/${recipe.id}`}>
+          <Link className="font-medium underline" to={`/kitchen/recipes/${recipe.id}`}>
             {recipe.title}
           </Link>
           <div className="flex flex-wrap items-center gap-2 text-sm">

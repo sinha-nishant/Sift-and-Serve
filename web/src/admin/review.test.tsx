@@ -75,7 +75,7 @@ afterEach(() => {
 async function openDraft() {
   const router = createMemoryRouter(routes, {
     basename: BASE_PATH,
-    initialEntries: ['/recipes/admin/recipes/7'],
+    initialEntries: ['/recipes/kitchen/recipes/7'],
   })
   render(<RouterProvider router={router} />)
   await screen.findByRole('heading', { name: 'Pão de Queijo' })

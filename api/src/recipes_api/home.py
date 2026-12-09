@@ -56,8 +56,9 @@ def published_cards(conn: Conn) -> list[dict[str, Any]]:
     """Every published Recipe's card, newest first."""
     rows = conn.execute(
         "select r.slug, c.title, s.yield_min, s.yield_max, c.yield_unit, c.yield_unit_plural,"
-        " cat.name, c.photo_small, c.active_minutes, c.total_minutes"
+        " cat.name, c.photo_small, c.active_minutes, c.total_minutes, a.byline"
         " from recipes r"
+        " join authors a on a.user_id = r.author_id"
         " join recipe_contents c on c.recipe_id = r.id and c.role = 'live'"
         " left join recipe_scales s on s.content_id = c.id and s.factor = 1"
         " left join categories cat on cat.id = r.category_id"
@@ -73,8 +74,9 @@ def published_cards(conn: Conn) -> list[dict[str, Any]]:
             "makes": _makes(lo, hi, unit, plural),
             "time": times_text(active, total),
             "category": category,
+            "byline": byline,
         }
-        for slug, title, lo, hi, unit, plural, category, photo, active, total in rows
+        for slug, title, lo, hi, unit, plural, category, photo, active, total, byline in rows
     ]
 
 

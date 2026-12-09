@@ -4,7 +4,7 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import SOURCES
+from fakes import admin_id, SOURCES
 from test_working_copy import parsed
 
 from recipes_api.parse_checks import RawRecipe
@@ -24,7 +24,7 @@ Conn = psycopg.Connection[Any]
 
 
 def stored(conn: Conn, name: str, edit: Any = None) -> tuple[int, Recipe]:
-    recipe_id = create_from_paste(conn, "the pasted text")
+    recipe_id = create_from_paste(conn, "the pasted text", admin_id(conn))
     sample = parsed(name)
     if edit:
         edit(sample)
@@ -47,7 +47,7 @@ def test_every_scale_is_stored_exactly_as_computed(conn: Conn, name: str) -> Non
 
 
 def test_nothing_is_stored_before_processing(conn: Conn) -> None:
-    recipe_id = create_from_paste(conn, "the pasted text")
+    recipe_id = create_from_paste(conn, "the pasted text", admin_id(conn))
     recompute_scales(conn, recipe_id)
     assert load_scales(conn, recipe_id) == {}
 

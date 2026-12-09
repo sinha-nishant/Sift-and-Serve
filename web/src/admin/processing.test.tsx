@@ -107,7 +107,7 @@ test('pasting a recipe processes it and the draft page follows the stage to the 
     lookingUp,
     processed,
   ]
-  const router = renderAt('/recipes/admin/new')
+  const router = renderAt('/recipes/kitchen/new')
 
   fireEvent.change(await screen.findByRole('textbox'), {
     target: { value: 'Pão de Queijo\n260g Tapioca flour' },
@@ -116,7 +116,7 @@ test('pasting a recipe processes it and the draft page follows the stage to the 
 
   expect(await screen.findByText('Waiting to start')).toBeInTheDocument()
   expect(posted).toEqual([{ text: 'Pão de Queijo\n260g Tapioca flour' }])
-  expect(router.state.location.pathname).toBe('/recipes/admin/recipes/7')
+  expect(router.state.location.pathname).toBe('/recipes/kitchen/recipes/7')
   expect(await screen.findByText("I'm reading the ingredient list.")).toBeInTheDocument()
   expect(stateOf('Processing')).toHaveTextContent('Running · 12 s of about 60 s')
   expect(await screen.findByText('Ingredients: 11 · Links: 4')).toBeInTheDocument()
@@ -152,7 +152,7 @@ test('the seconds clock ticks every second from the stage start, not on each che
   // answers 12 s again, which must not pull the clock back.
   vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
   drafts = [unprocessed(stage('running', 'Reading.'))]
-  renderAt('/recipes/admin/recipes/7')
+  renderAt('/recipes/kitchen/recipes/7')
   expect(await screen.findByText('Reading.')).toBeInTheDocument()
   expect(screen.getByTestId('stage-state')).toHaveTextContent('Running · 12 s of about 60 s')
 
@@ -183,7 +183,7 @@ test('a spinner shows while the stage waits or runs, and holds still under reduc
     unprocessed(stage('running', 'Reading.')),
     processed,
   ]
-  renderAt('/recipes/admin/recipes/7')
+  renderAt('/recipes/kitchen/recipes/7')
   expect(await screen.findByText('Waiting to start')).toBeInTheDocument()
   const spinner = screen.getByTestId('spinner')
   // jsdom can't apply media queries: the class is what turns the animation off.
@@ -199,14 +199,14 @@ test('a failed stage shows no spinner', async () => {
   drafts = [
     unprocessed(stage('failed', '', "Couldn't reach the AI service.")),
   ]
-  renderAt('/recipes/admin/recipes/7')
+  renderAt('/recipes/kitchen/recipes/7')
   expect(await screen.findByText("Couldn't reach the AI service.")).toBeInTheDocument()
   expect(screen.queryByTestId('spinner')).not.toBeInTheDocument()
 })
 
 test('the draft reopens from its URL after a reload', async () => {
   drafts = [processed]
-  renderAt('/recipes/admin/recipes/7')
+  renderAt('/recipes/kitchen/recipes/7')
   expect(await screen.findByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
   expect(screen.getByText(/Bake on/)).toHaveTextContent(
     'Bake on the half sheet pan lined with parchment paper for 15–18 minutes, until lightly golden.',
@@ -217,7 +217,7 @@ test('a failed stage says what went wrong and checking stops', async () => {
   drafts = [
     unprocessed(stage('failed', '', "Couldn't reach the AI service.")),
   ]
-  renderAt('/recipes/admin/recipes/7')
+  renderAt('/recipes/kitchen/recipes/7')
   expect(await screen.findByText("Couldn't reach the AI service.")).toBeInTheDocument()
   expect(stateOf('Processing')).toHaveTextContent('Needs attention')
   // The lookups never start after a failed Processing, and aren't shown.
@@ -229,7 +229,7 @@ test('a failed stage says what went wrong and checking stops', async () => {
 test('a failed lookups stage keeps the processed draft', async () => {
   const message = 'The weight lookups stopped. Your processed recipe is kept.'
   drafts = [{ ...processed, weight_lookups: stage('failed', '', message) }]
-  renderAt('/recipes/admin/recipes/7')
+  renderAt('/recipes/kitchen/recipes/7')
   expect(await screen.findByText(message)).toBeInTheDocument()
   expect(stateOf('Weight lookups')).toHaveTextContent('Needs attention')
   expect(stateOf('Processing')).toHaveTextContent('Done')
@@ -254,7 +254,7 @@ test('a failed lookups stage keeps the processed draft', async () => {
 
 test('Retry runs a failed stage again and the page follows it to the draft', async () => {
   drafts = [unprocessed(stage('failed', '', "Couldn't reach the AI service."))]
-  renderAt('/recipes/admin/recipes/7')
+  renderAt('/recipes/kitchen/recipes/7')
   const retry = await screen.findByRole('button', { name: 'Retry' })
   await new Promise((resolve) => setTimeout(resolve, 60))
   expect(draftChecks()).toBe(1) // stopped at the failed stage
@@ -272,7 +272,7 @@ test('Retry runs a failed stage again and the page follows it to the draft', asy
 test('spent AI credits link to OpenRouter and still offer Retry', async () => {
   const billing = { label: 'Add OpenRouter credits', url: 'https://openrouter.ai/credits' }
   drafts = [unprocessed(stage('failed', '', 'Out of AI credits: add credits on OpenRouter.', billing))]
-  renderAt('/recipes/admin/recipes/7')
+  renderAt('/recipes/kitchen/recipes/7')
   expect(await screen.findByText('Out of AI credits: add credits on OpenRouter.')).toBeInTheDocument()
   const link = screen.getByRole('link', { name: 'Add OpenRouter credits' })
   expect(link).toHaveAttribute('href', billing.url)
@@ -281,7 +281,7 @@ test('spent AI credits link to OpenRouter and still offer Retry', async () => {
 })
 
 test('an unknown draft says so', async () => {
-  renderAt('/recipes/admin/recipes/999')
+  renderAt('/recipes/kitchen/recipes/999')
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Not Found'))
 })
 

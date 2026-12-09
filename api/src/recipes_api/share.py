@@ -51,17 +51,19 @@ def share_recipe(conn: Conn, slug: str) -> dict[str, Any] | None:
     if page is None:
         return None
     row = conn.execute(
-        "select r.first_published_at, c.total_minutes from recipes r"
+        "select r.first_published_at, c.total_minutes, a.is_admin from recipes r"
         " join recipe_contents c on c.recipe_id = r.id and c.role = %s"
+        " join authors a on a.user_id = r.author_id"
         " where r.slug = %s",
         (LIVE, slug),
     ).fetchone()
     assert row is not None
-    first_published_at, total = row
+    first_published_at, total, by_the_admin = row
     return {
         **page,
         "total_minutes": None if total is None else float(total),
         "first_published_at": first_published_at,
+        "by_the_admin": by_the_admin,
     }
 
 
@@ -117,7 +119,9 @@ def json_ld(recipe: dict[str, Any], photo: str | None) -> dict[str, Any]:
         "@type": "Recipe",
         "name": recipe["title"],
         "url": canonical_url(recipe["slug"]),
-        "author": {"@type": "Person", "name": AUTHOR, "url": SITE},
+        # The Recipe's Author (spec §17); only the Admin's links to the Admin's site.
+        "author": {"@type": "Person", "name": recipe["byline"]}
+        | ({"url": SITE} if recipe["by_the_admin"] else {}),
     }
     if photo:
         data["image"] = [photo]
@@ -193,7 +197,7 @@ def recipe_html(index_html: str, recipe: dict[str, Any], photo: str | None) -> s
 # ---------- the page's body (#82) ----------
 
 # What `share_recipe` adds to the Reader API's page for the tags (the category is in the page).
-_FOR_THE_TAGS = ("total_minutes", "first_published_at")
+_FOR_THE_TAGS = ("total_minutes", "first_published_at", "by_the_admin")
 
 # The <script> the web app reads the page from (web/src/reader/initialRecipe.ts).
 INITIAL_RECIPE_ID = "reader-recipe"
@@ -283,12 +287,15 @@ AI_CRAWLERS = (
 
 
 def robots_txt() -> str:
-    """Keeps crawlers out of the Admin area and the API (spec §11), and AI crawlers out of the whole
-    site. `/recipes/admin$` and `/recipes/admin/`, not the prefix `/recipes/admin`, so a Recipe
-    like `administer-cake` stays crawlable (`$` ends a path in Google's and Bing's robots.txt)."""
+    """Keeps crawlers out of the Kitchen, its old path and the API (spec §11, §17), and AI crawlers
+    out of the whole site. `/recipes/kitchen$` and `/recipes/kitchen/`, not the prefix
+    `/recipes/kitchen`, so a Recipe like `kitchen-sink-cookies` stays crawlable (`$` ends a path
+    in Google's and Bing's robots.txt)."""
     ai = "".join(f"User-agent: {name}\n" for name in AI_CRAWLERS)
     return (
         "User-agent: *\n"
+        "Disallow: /recipes/kitchen$\n"
+        "Disallow: /recipes/kitchen/\n"
         "Disallow: /recipes/admin$\n"
         "Disallow: /recipes/admin/\n"
         "Disallow: /recipes/api$\n"

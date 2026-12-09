@@ -12,6 +12,7 @@ import httpx2
 import psycopg
 import pytest
 from fakes import (
+    admin_id,
     Answer,
     FakeAI,
     FakeSearch,
@@ -21,6 +22,7 @@ from fakes import (
     parsed,
     source,
     table_answer,
+    the_admin,
 )
 
 from recipes_api import processing as processing_module
@@ -605,7 +607,7 @@ def test_looked_up_values_show_their_source_and_are_check_items() -> None:
 
 
 def processed(conn: Conn, name: str = "pao-de-queijo") -> int:
-    recipe_id = create_from_paste(conn, source(name))
+    recipe_id = create_from_paste(conn, source(name), admin_id(conn))
     recipe = parsed(name)
     recipe["category"] = {"name": "Test category", "is_new": True}
     save_parsed(conn, recipe_id, recipe)
@@ -648,7 +650,7 @@ def test_processing_then_the_lookups_run_and_the_author_values_stay(conn: Conn) 
     search = FakeSearch({"whole milk": 244, "olive oil": 216})
     queued: list[Any] = []
     processing = Processing(OneConnectionDatabase(conn), ai, search, submit=queued.append)
-    recipe_id = processing.start(source("pao-de-queijo"))
+    recipe_id = processing.start(source("pao-de-queijo"), admin_id(conn))
     # The lookups are queued only once Processing is done.
     assert [s.stage for s in stages(conn, recipe_id)] == ["processing"]
 
@@ -702,7 +704,7 @@ def test_a_failed_lookups_stage_keeps_the_processing_result_and_what_it_found(
     search = FakeSearch({"whole milk": 244, "olive oil": 216})
     processing = Processing(OneConnectionDatabase(conn), ai, search, submit=lambda task: task())
 
-    recipe_id = processing.start(source("pao-de-queijo"))
+    recipe_id = processing.start(source("pao-de-queijo"), admin_id(conn))
 
     processing_stage, lookups = stages(conn, recipe_id)
     assert processing_stage.state == "done"
@@ -740,10 +742,10 @@ def test_the_retry_route_retries_the_lookups(conn: Conn, tmp_path: Any) -> None:
     queued: list[Any] = []
     processing = Processing(database, FakeAI([]), FakeSearch(), submit=queued.append)
     app = create_app(
-        web_dist=tmp_path, database=database, auth=AdminAuth(verifier=None, author_user_id=None),
+        web_dist=tmp_path, database=database, auth=AdminAuth(verifier=None),
         processing=processing,
     )  # fmt: skip
-    app.dependency_overrides[require_author] = lambda: Author("author", "author@example.com")
+    app.dependency_overrides[require_author] = lambda: the_admin(conn)
 
     response = TestClient(app).post(f"/recipes/api/admin/recipes/{recipe_id}/stages/weight_lookups/retry")
 
@@ -757,7 +759,7 @@ def test_a_retried_processing_queues_the_lookups_again(conn: Conn) -> None:
     ai = FakeAI([Answer.of(parsed("pao-de-queijo")), *lookups, Answer.of(parsed("pao-de-queijo")), *lookups])
     search = FakeSearch({"whole milk": 244, "olive oil": 216})
     processing = Processing(OneConnectionDatabase(conn), ai, search, submit=lambda task: task())
-    recipe_id = processing.start(source("pao-de-queijo"))
+    recipe_id = processing.start(source("pao-de-queijo"), admin_id(conn))
     conn.execute(
         "update publishing_stages set state = 'failed', error = 'x' where recipe_id = %s", (recipe_id,)
     )

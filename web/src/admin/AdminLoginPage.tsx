@@ -12,7 +12,7 @@ export type LoginStep = 'loading' | 'password' | 'enrol' | 'verify' | 'forgot' |
 
 export type Enrolment = { factorId: string; qrCode: string; secret: string }
 
-// `/recipes/admin/login` (spec §10): email and password, then a TOTP code. On the first
+// `/recipes/kitchen/login` (spec §10): email and password, then a TOTP code. On the first
 // sign-in, the Author sets up an authenticator app from a QR code instead. There is no sign-up.
 // Where the server gives a Turnstile site key, the password and forgot-password forms also need
 // a CAPTCHA token for Supabase Auth; the TOTP steps don't (Supabase checks CAPTCHA only on
@@ -36,7 +36,7 @@ export function AdminLoginPage() {
   const goToNextStep = useCallback(
     async (client: SupabaseClient) => {
       const next = await signInStep(client)
-      if (next === 'done') navigate('/admin', { replace: true })
+      if (next === 'done') navigate('/kitchen', { replace: true })
       else setStep(next)
     },
     [navigate],
@@ -96,7 +96,7 @@ export function AdminLoginPage() {
     event.preventDefault()
     void run(async (client) => {
       await verifyTotp(client, code)
-      navigate('/admin', { replace: true })
+      navigate('/kitchen', { replace: true })
     })
   }
 
@@ -128,7 +128,7 @@ export function AdminLoginPage() {
         code,
       })
       if (error) throw error
-      navigate('/admin', { replace: true })
+      navigate('/kitchen', { replace: true })
     })
   }
 
@@ -146,7 +146,7 @@ export function AdminLoginPage() {
       const token = captchaToken
       captcha.current?.reset()
       const { error } = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}${BASE_PATH}/admin/reset-password`,
+        redirectTo: `${window.location.origin}${BASE_PATH}/kitchen/reset-password`,
         ...(token && { captchaToken: token }),
       })
       if (error) throw error

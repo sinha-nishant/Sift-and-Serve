@@ -10,6 +10,7 @@ import json
 
 import httpx2
 from fakes import (
+    admin_id,
     Answer,
     Clock,
     FakeAI,
@@ -259,7 +260,7 @@ def test_the_background_task_goes_waiting_running_done_and_stores_the_draft(conn
     search = FakeSearch({"whole milk": 244, "olive oil": 216})
     processing = Processing(database, ai, search, submit=queued.append, clock=clock)
 
-    recipe_id = processing.start(source("pao-de-queijo"))
+    recipe_id = processing.start(source("pao-de-queijo"), admin_id(conn))
     waiting = stages(conn, recipe_id)[0]
     seen: list[tuple[str, str]] = []
     ai.on_delta = lambda: seen.append((stages(conn, recipe_id)[0].state, stages(conn, recipe_id)[0].progress))
@@ -284,7 +285,7 @@ def test_a_failure_ends_the_stage_failed_with_its_message(conn: Conn) -> None:
     ai = FakeAI([Answer(error=AIUnavailable())])
     processing = Processing(OneConnectionDatabase(conn), ai, submit=lambda task: task())
 
-    recipe_id = processing.start("Brownies")
+    recipe_id = processing.start("Brownies", admin_id(conn))
 
     stage = stages(conn, recipe_id)[0]
     assert (stage.state, stage.error) == ("failed", "Couldn't reach the AI service.")
@@ -295,7 +296,7 @@ def test_an_unexpected_error_ends_the_stage_failed(conn: Conn) -> None:
     ai.stream_json = lambda **_: 1 / 0  # type: ignore[assignment,method-assign]
     processing = Processing(OneConnectionDatabase(conn), ai, submit=lambda task: task())
 
-    recipe_id = processing.start("Brownies")
+    recipe_id = processing.start("Brownies", admin_id(conn))
 
     stage = stages(conn, recipe_id)[0]
     assert (stage.state, stage.error) == ("failed", "Something went wrong while processing your recipe.")
@@ -304,7 +305,7 @@ def test_an_unexpected_error_ends_the_stage_failed(conn: Conn) -> None:
 def test_without_an_ai_key_nothing_starts(conn: Conn) -> None:
     processing = Processing(OneConnectionDatabase(conn), None, submit=lambda task: task())
     with pytest.raises(AINotConfigured):
-        processing.start("Brownies")
+        processing.start("Brownies", admin_id(conn))
 
 
 def test_the_pasted_text_is_cleaned_before_processing(conn: Conn) -> None:
@@ -312,7 +313,7 @@ def test_the_pasted_text_is_cleaned_before_processing(conn: Conn) -> None:
     processing = Processing(OneConnectionDatabase(conn), FakeAI([]), submit=queued.append)
     recipe_id = processing.start(
         "Preheat to [375F](x-apple-data-detectors://embedded-result/2377).\r\n"
-    )
+    , admin_id(conn))
     stored = load_parsed(conn, recipe_id)
     assert stored is not None and stored["pasted_text"] == "Preheat to 375F."
 
@@ -332,7 +333,7 @@ def test_when_every_attempt_fails_the_stage_says_so_and_retry_finishes_it(conn: 
     queued: list[Any] = []
     processing = Processing(OneConnectionDatabase(conn), openrouter.client(), submit=queued.append)
 
-    recipe_id = processing.start(source("pao-de-queijo"))
+    recipe_id = processing.start(source("pao-de-queijo"), admin_id(conn))
     queued.pop()()
     [failed] = stages(conn, recipe_id)
 
@@ -353,7 +354,7 @@ def test_when_every_attempt_fails_the_stage_says_so_and_retry_finishes_it(conn: 
 def test_only_a_failed_stage_can_be_retried(conn: Conn) -> None:
     queued: list[Any] = []
     processing = Processing(OneConnectionDatabase(conn), FakeAI([]), submit=queued.append)
-    recipe_id = processing.start("Brownies")
+    recipe_id = processing.start("Brownies", admin_id(conn))
     assert not processing.retry(recipe_id)
     assert len(queued) == 1
 
@@ -362,7 +363,7 @@ def test_a_run_marked_stuck_stops_at_its_next_save_and_stores_nothing(conn: Conn
     clock = Clock()
     ai = FakeAI([Answer.of(parsed("pao-de-queijo"))], clock=clock, seconds_per_delta=3)
     processing = Processing(OneConnectionDatabase(conn), ai, submit=lambda task: None, clock=clock)
-    recipe_id = processing.start(source("pao-de-queijo"))
+    recipe_id = processing.start(source("pao-de-queijo"), admin_id(conn))
 
     def go_quiet_and_get_marked_stuck() -> None:
         if stages(conn, recipe_id)[0].state == "running":
@@ -388,7 +389,7 @@ def test_at_startup_unfinished_stages_are_interrupted_and_can_be_retried(conn: C
     processing = Processing(
         OneConnectionDatabase(conn), FakeAI([Answer.of(parsed("pao-de-queijo"))]), submit=queued.append
     )
-    recipe_id = processing.start(source("pao-de-queijo"))
+    recipe_id = processing.start(source("pao-de-queijo"), admin_id(conn))
     queued.clear()  # the old process stopped before running it
 
     processing.interrupt_unfinished()
@@ -403,7 +404,7 @@ def test_at_startup_unfinished_stages_are_interrupted_and_can_be_retried(conn: C
 def test_a_failure_reading_the_paste_fails_the_stage_with_retry(conn: Conn) -> None:
     queued: list[Any] = []
     processing = Processing(OneConnectionDatabase(conn), FakeAI([]), submit=queued.append)
-    recipe_id = processing.start("Brownies")
+    recipe_id = processing.start("Brownies", admin_id(conn))
     conn.execute("update recipe_contents set pasted_text = null where recipe_id = %s", (recipe_id,))
 
     queued.pop()()
@@ -415,7 +416,7 @@ def test_a_failure_reading_the_paste_fails_the_stage_with_retry(conn: Conn) -> N
 def test_a_refused_request_fails_without_retrying(conn: Conn) -> None:
     ai = FakeAI([Answer(error=AIError("The AI service refused the request (400)."))])
     processing = Processing(OneConnectionDatabase(conn), ai, submit=lambda task: task())
-    recipe_id = processing.start("Brownies")
+    recipe_id = processing.start("Brownies", admin_id(conn))
     [stage] = stages(conn, recipe_id)
     assert (stage.state, stage.error) == ("failed", "The AI service refused the request (400).")
     assert len(ai.calls) == 1

@@ -3,7 +3,7 @@
 
 # Where the app's .env comes from (ops/write_env.py). /recipes/prod since launch (2026-12-07,
 # spec §14), together with the ParameterPath of the recipes-ssm stack (infra/ssm.yaml). The names it must hold are write_env.py's
-# REQUIRED: the Supabase settings, AUTHOR_USER_ID and OPENROUTER_KEY (the AI key, spec §2).
+# REQUIRED: the Supabase settings and OPENROUTER_KEY (the AI key, spec §2).
 PARAMETER_PATH=/recipes/prod
 
 # The private ECR repository GitHub Actions pushes one image per commit to (infra/deploy.yaml).
