@@ -7,11 +7,15 @@ import { categoryChips, fetchRecipeCards, shownCards, type RecipeCard, type Sort
 // planning/prototypes/browsing): a photo grid of published Recipes, newest first or A–Z, with
 // Category chips. No search or tags. The Category and order live in the address, so Back from
 // a recipe returns to the same view.
+//
+// HomePage loads the cards and keeps the chosen Category and order in the address; HomeView
+// draws the page from them alone, so it renders anywhere (a design tool, a test) with sample cards.
 
-type State = { kind: 'loading' } | { kind: 'found'; cards: RecipeCard[] } | { kind: 'failed'; limited?: string }
+export type HomeState = { kind: 'loading' } | { kind: 'found'; cards: RecipeCard[] } | { kind: 'failed'; limited?: string }
 
 export function HomePage() {
-  const [state, setState] = useState<State>({ kind: 'loading' })
+  const [state, setState] = useState<HomeState>({ kind: 'loading' })
+  const [params, setParams] = useSearchParams()
 
   useEffect(() => {
     const controller = new AbortController()
@@ -23,6 +27,38 @@ export function HomePage() {
     return () => controller.abort()
   }, [])
 
+  const choose = (name: 'category' | 'sort', value: string) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (value) next.set(name, value)
+        else next.delete(name)
+        return next
+      },
+      { replace: true },
+    )
+
+  return (
+    <HomeView
+      state={state}
+      category={params.get('category') ?? ''}
+      sort={params.get('sort') === 'az' ? 'az' : 'newest'}
+      onChoose={choose}
+    />
+  )
+}
+
+export type HomeViewProps = {
+  state: HomeState
+  /** The Category chosen, '' for all. One no longer on the list (an old link) shows everything. */
+  category: string
+  sort: Sort
+  /** Choose a Category ('' for all) or an order ('az', or '' for newest). */
+  onChoose: (name: 'category' | 'sort', value: string) => void
+}
+
+/** The Reader's home page: a photo grid of Recipes with Category chips and an order switch. */
+export function HomeView({ state, category, sort, onChoose }: HomeViewProps) {
   return (
     <div className="min-h-screen bg-flour text-cocoa antialiased">
       <header className="mx-auto max-w-6xl px-5 pt-8 sm:pt-12">
@@ -36,29 +72,25 @@ export function HomePage() {
             {state.limited ?? 'Recipes couldn’t be loaded. Refresh the page to try again.'}
           </p>
         )}
-        {state.kind === 'found' && <Browse cards={state.cards} />}
+        {state.kind === 'found' && <Browse cards={state.cards} category={category} sort={sort} choose={onChoose} />}
       </main>
     </div>
   )
 }
 
-function Browse({ cards }: { cards: RecipeCard[] }) {
-  const [params, setParams] = useSearchParams()
+function Browse({
+  cards,
+  category: asked,
+  sort,
+  choose,
+}: {
+  cards: RecipeCard[]
+  category: string
+  sort: Sort
+  choose: HomeViewProps['onChoose']
+}) {
   const chips = categoryChips(cards)
-  // A Category no longer on the list (an old link) shows everything.
-  const category = chips.some((c) => c.name === params.get('category')) ? params.get('category')! : ''
-  const sort: Sort = params.get('sort') === 'az' ? 'az' : 'newest'
-
-  const choose = (name: 'category' | 'sort', value: string) =>
-    setParams(
-      (prev) => {
-        const next = new URLSearchParams(prev)
-        if (value) next.set(name, value)
-        else next.delete(name)
-        return next
-      },
-      { replace: true },
-    )
+  const category = chips.some((c) => c.name === asked) ? asked : ''
 
   if (cards.length === 0) {
     return (

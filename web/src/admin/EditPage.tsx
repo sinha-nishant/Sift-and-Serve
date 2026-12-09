@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { editRecipeAt } from './drafts'
 import { errorMessage } from './signIn'
 import { AdminFrame, ErrorText } from './ui'
-import { useAuthor } from './useAuthor'
+import { useAuthor, type AuthorStatus } from './useAuthor'
 
 // `/recipes/admin/edit/<slug>`: where the recipe page's "Edit" leads. The live Recipe is copied
 // into pending changes (or the ones already there are kept), then Review opens on them.
@@ -30,6 +30,11 @@ export function EditPage() {
     }
   }, [supabase, slug, navigate])
 
+  return <EditView author={author} error={error} />
+}
+
+/** Opening a live Recipe for editing: "Opening…" until Review opens, or what went wrong. */
+export function EditView({ author, error = '' }: { author: AuthorStatus; error?: string }) {
   return (
     <AdminFrame title="Edit recipe">
       {author.kind === 'refused' && <ErrorText error={author.detail} />}

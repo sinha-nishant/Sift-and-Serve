@@ -19,6 +19,12 @@ export function StorageUsed({ supabase }: { supabase: SupabaseClient }) {
     }
   }, [supabase])
 
+  return <StorageUsedView used={used} error={error} />
+}
+
+/** Storage used by photos against the free plan's 1 GB; a warning from 80%. Nothing while
+ * `used` is loading. */
+export function StorageUsedView({ used, error = '' }: { used?: Used; error?: string }) {
   if (error) return <p className="text-sm text-stone-600">Storage used: unavailable ({error})</p>
   if (!used) return null
   return (

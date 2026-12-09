@@ -23,7 +23,6 @@ export function PhotoStep({
   const [photo, setPhoto] = useState<Photo | null>()
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
-  const inputId = useId()
 
   useEffect(() => {
     let cancelled = false
@@ -48,6 +47,32 @@ export function PhotoStep({
     }
   }
 
+  return (
+    <PhotoStepView
+      title={title}
+      editable={editable}
+      photo={photo}
+      uploading={uploading}
+      error={error}
+      onUpload={(file) => void upload(file)}
+    />
+  )
+}
+
+export type PhotoStepViewProps = {
+  title: string
+  /** False for a published Recipe with no pending changes. */
+  editable: boolean
+  /** undefined while loading, null when the Recipe has none. */
+  photo: Photo | null | undefined
+  uploading: boolean
+  error: string
+  onUpload: (file: File) => void
+}
+
+/** A Recipe's photo, with Add or Replace. Optional: a Recipe publishes without one. */
+export function PhotoStepView({ title, editable, photo, uploading, error, onUpload }: PhotoStepViewProps) {
+  const inputId = useId()
   return (
     <section aria-label="Photo" className="space-y-3 rounded border border-stone-200 p-4 text-sm">
       <h2 className="text-base font-semibold">Photo</h2>
@@ -74,7 +99,7 @@ export function PhotoStep({
             onChange={(event) => {
               const file = event.target.files?.[0]
               event.target.value = ''
-              if (file) void upload(file)
+              if (file) onUpload(file)
             }}
           />
           <p className="mt-1 text-stone-600">

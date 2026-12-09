@@ -1,8 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { BASE_PATH } from '../basePath'
-import { pasteAgain, type Draft } from './drafts'
+import type { Draft } from './drafts'
 import { errorMessage } from './signIn'
 import { cardButtonClass, cardSecondaryButtonClass } from '../buttons'
 import { ErrorText } from './ui'
@@ -10,19 +9,21 @@ import { ErrorText } from './ui'
 // Pending changes (spec §7): a published Recipe's edits, kept apart from the live Recipe that
 // Readers keep seeing until "Publish changes". "Discard changes" drops them; "Paste" starts the
 // Working copy over from new text, which Processing reads again.
+/** A published Recipe's pending changes: Discard changes, or paste new text to start over. */
 export function PendingChanges({
-  supabase,
   draft,
   onDiscard,
+  onPaste,
   onPasted,
 }: {
-  supabase: SupabaseClient
   draft: Draft
-  // Sends "Discard changes"; the page shows the answer.
+  /** Sends "Discard changes"; the page shows the answer. */
   onDiscard: () => Promise<unknown>
+  /** Sends new text, which starts the pending changes over. */
+  onPaste: (text: string) => Promise<unknown>
   onPasted: () => void
 }) {
-  const { id, slug, state } = draft.recipe
+  const { slug, state } = draft.recipe
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [pasting, setPasting] = useState(false)
@@ -46,7 +47,7 @@ export function PendingChanges({
     setBusy('paste')
     setError('')
     try {
-      await pasteAgain(supabase, String(id), text)
+      await onPaste(text)
       setPasting(false)
       setText('')
       onPasted()

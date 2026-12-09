@@ -6,7 +6,7 @@ import { getSupabase } from './supabase'
 import { buttonClass } from '../buttons'
 import { AdminFrame, CodeField, ErrorText, inputClass } from './ui'
 
-type Step = 'loading' | 'expired' | 'verify' | 'new-password'
+export type ResetStep = 'loading' | 'expired' | 'verify' | 'new-password'
 
 // `/recipes/admin/reset-password`: where Supabase's password-reset email lands (spec §10).
 // supabase-js signs in from the link's tokens on load. With two-factor sign-in on, Supabase
@@ -14,7 +14,7 @@ type Step = 'loading' | 'expired' | 'verify' | 'new-password'
 export function ResetPasswordPage() {
   const navigate = useNavigate()
   const [supabase, setSupabase] = useState<SupabaseClient>()
-  const [step, setStep] = useState<Step>('loading')
+  const [step, setStep] = useState<ResetStep>('loading')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [code, setCode] = useState('')
@@ -73,6 +73,45 @@ export function ResetPasswordPage() {
   }
 
   return (
+    <ResetPasswordView
+      step={step}
+      error={error}
+      busy={busy}
+      code={code}
+      password={password}
+      onCodeChange={setCode}
+      onPasswordChange={setPassword}
+      onVerify={verify}
+      onSavePassword={savePassword}
+    />
+  )
+}
+
+export type ResetPasswordViewProps = {
+  step: ResetStep
+  error: string
+  busy: boolean
+  code: string
+  password: string
+  onCodeChange: (code: string) => void
+  onPasswordChange: (password: string) => void
+  onVerify: (event: FormEvent) => void
+  onSavePassword: (event: FormEvent) => void
+}
+
+/** Where a password-reset email lands: the authenticator code first, then the new password. */
+export function ResetPasswordView({
+  step,
+  error,
+  busy,
+  code,
+  password,
+  onCodeChange,
+  onPasswordChange,
+  onVerify,
+  onSavePassword,
+}: ResetPasswordViewProps) {
+  return (
     <AdminFrame title="Reset your password">
       <ErrorText error={error} />
       {step === 'loading' && !error && <p className="text-stone-600">Loading…</p>}
@@ -87,9 +126,9 @@ export function ResetPasswordPage() {
       )}
 
       {step === 'verify' && (
-        <form className="space-y-4" onSubmit={verify}>
+        <form className="space-y-4" onSubmit={onVerify}>
           <p>First, enter the code from your authenticator app.</p>
-          <CodeField value={code} onChange={setCode} />
+          <CodeField value={code} onChange={onCodeChange} />
           <button className={buttonClass} disabled={busy}>
             Verify
           </button>
@@ -97,7 +136,7 @@ export function ResetPasswordPage() {
       )}
 
       {step === 'new-password' && (
-        <form className="space-y-4" onSubmit={savePassword}>
+        <form className="space-y-4" onSubmit={onSavePassword}>
           <label className="block">
             New password
             <input
@@ -108,7 +147,7 @@ export function ResetPasswordPage() {
               required
               minLength={8}
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => onPasswordChange(event.target.value)}
             />
           </label>
           <button className={buttonClass} disabled={busy}>

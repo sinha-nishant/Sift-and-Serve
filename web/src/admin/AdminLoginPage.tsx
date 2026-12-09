@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { BASE_PATH } from '../basePath'
 import { errorMessage, signInStep, verifyTotp } from './signIn'
@@ -8,9 +8,9 @@ import { Turnstile, type TurnstileHandle } from './Turnstile'
 import { buttonClass, secondaryButtonClass } from '../buttons'
 import { AdminFrame, CodeField, ErrorText, inputClass } from './ui'
 
-type Step = 'loading' | 'password' | 'enrol' | 'verify' | 'forgot' | 'forgot-sent'
+export type LoginStep = 'loading' | 'password' | 'enrol' | 'verify' | 'forgot' | 'forgot-sent'
 
-type Enrolment = { factorId: string; qrCode: string; secret: string }
+export type Enrolment = { factorId: string; qrCode: string; secret: string }
 
 // `/recipes/admin/login` (spec §10): email and password, then a TOTP code. On the first
 // sign-in, the Author sets up an authenticator app from a QR code instead. There is no sign-up.
@@ -20,7 +20,7 @@ type Enrolment = { factorId: string; qrCode: string; secret: string }
 export function AdminLoginPage() {
   const navigate = useNavigate()
   const [supabase, setSupabase] = useState<SupabaseClient>()
-  const [step, setStep] = useState<Step>('loading')
+  const [step, setStep] = useState<LoginStep>('loading')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [email, setEmail] = useState('')
@@ -154,8 +154,67 @@ export function AdminLoginPage() {
     })
   }
 
+  return (
+    <AdminLoginView
+      step={step}
+      error={error}
+      busy={busy}
+      email={email}
+      password={password}
+      code={code}
+      enrolment={enrolment}
+      needsCaptcha={needsCaptcha}
+      captcha={siteKey && <Turnstile ref={captcha} siteKey={siteKey} onToken={setCaptchaToken} />}
+      onEmailChange={setEmail}
+      onPasswordChange={setPassword}
+      onCodeChange={setCode}
+      onSignIn={signIn}
+      onVerify={verify}
+      onStartEnrolment={() => void startEnrolment()}
+      onFinishEnrolment={finishEnrolment}
+      onStartOver={() => void startOver()}
+      onForgot={() => {
+        setError('')
+        setStep('forgot')
+      }}
+      onBackToSignIn={() => setStep('password')}
+      onSendResetEmail={sendResetEmail}
+    />
+  )
+}
+
+export type AdminLoginViewProps = {
+  step: LoginStep
+  error: string
+  busy: boolean
+  email: string
+  password: string
+  code: string
+  /** The authenticator set-up under way: its QR code and key. */
+  enrolment?: Enrolment
+  /** A CAPTCHA token is still needed before the password or reset form can send. */
+  needsCaptcha: boolean
+  /** The CAPTCHA widget (Turnstile), where the server asks for one. */
+  captcha?: ReactNode
+  onEmailChange: (email: string) => void
+  onPasswordChange: (password: string) => void
+  onCodeChange: (code: string) => void
+  onSignIn: (event: FormEvent) => void
+  onVerify: (event: FormEvent) => void
+  onStartEnrolment: () => void
+  onFinishEnrolment: (event: FormEvent) => void
+  onStartOver: () => void
+  onForgot: () => void
+  onBackToSignIn: () => void
+  onSendResetEmail: (event: FormEvent) => void
+}
+
+/** The Author's sign-in: email and password, then an authenticator code (or setting one up the
+ * first time), and the forgot-password form. */
+export function AdminLoginView(props: AdminLoginViewProps) {
+  const { step, error, busy, email, password, code, enrolment, needsCaptcha, captcha } = props
   const cancel = (
-    <button type="button" className={secondaryButtonClass} onClick={() => void startOver()}>
+    <button type="button" className={secondaryButtonClass} onClick={props.onStartOver}>
       Cancel and sign out
     </button>
   )
@@ -167,7 +226,7 @@ export function AdminLoginPage() {
       {step === 'loading' && !error && <p className="text-stone-600">Loading…</p>}
 
       {step === 'password' && (
-        <form className="space-y-4" onSubmit={signIn}>
+        <form className="space-y-4" onSubmit={props.onSignIn}>
           <label className="block">
             Email
             <input
@@ -177,7 +236,7 @@ export function AdminLoginPage() {
               autoComplete="username"
               required
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => props.onEmailChange(event.target.value)}
             />
           </label>
           <label className="block">
@@ -189,10 +248,10 @@ export function AdminLoginPage() {
               autoComplete="current-password"
               required
               value={password}
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => props.onPasswordChange(event.target.value)}
             />
           </label>
-          {siteKey && <Turnstile ref={captcha} siteKey={siteKey} onToken={setCaptchaToken} />}
+          {captcha}
           <button className={buttonClass} disabled={busy || needsCaptcha}>
             Sign in
           </button>
@@ -200,10 +259,7 @@ export function AdminLoginPage() {
             <button
               type="button"
               className={secondaryButtonClass}
-              onClick={() => {
-                setError('')
-                setStep('forgot')
-              }}
+              onClick={props.onForgot}
             >
               Forgot your password?
             </button>
@@ -212,8 +268,8 @@ export function AdminLoginPage() {
       )}
 
       {step === 'verify' && (
-        <form className="space-y-4" onSubmit={verify}>
-          <CodeField value={code} onChange={setCode} />
+        <form className="space-y-4" onSubmit={props.onVerify}>
+          <CodeField value={code} onChange={props.onCodeChange} />
           <button className={buttonClass} disabled={busy}>
             Verify
           </button>
@@ -224,7 +280,7 @@ export function AdminLoginPage() {
       {step === 'enrol' && !enrolment && (
         <div className="space-y-4">
           <p>Your account needs two-factor sign-in. Set up an authenticator app to continue.</p>
-          <button className={buttonClass} disabled={busy} onClick={() => void startEnrolment()}>
+          <button className={buttonClass} disabled={busy} onClick={props.onStartEnrolment}>
             Set up authenticator app
           </button>
           <p>{cancel}</p>
@@ -232,14 +288,14 @@ export function AdminLoginPage() {
       )}
 
       {step === 'enrol' && enrolment && (
-        <form className="space-y-4" onSubmit={finishEnrolment}>
+        <form className="space-y-4" onSubmit={props.onFinishEnrolment}>
           <p>Scan this QR code with your authenticator app, then enter the code it shows.</p>
           <img src={enrolment.qrCode} alt="QR code for your authenticator app" className="size-48" />
           <p className="text-sm text-stone-600">
             Can't scan it? Enter this key instead:{' '}
             <code className="break-all">{enrolment.secret}</code>
           </p>
-          <CodeField value={code} onChange={setCode} />
+          <CodeField value={code} onChange={props.onCodeChange} />
           <button className={buttonClass} disabled={busy}>
             Turn on two-factor sign-in
           </button>
@@ -248,7 +304,7 @@ export function AdminLoginPage() {
       )}
 
       {step === 'forgot' && (
-        <form className="space-y-4" onSubmit={sendResetEmail}>
+        <form className="space-y-4" onSubmit={props.onSendResetEmail}>
           <label className="block">
             Email
             <input
@@ -258,15 +314,15 @@ export function AdminLoginPage() {
               autoComplete="username"
               required
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => props.onEmailChange(event.target.value)}
             />
           </label>
-          {siteKey && <Turnstile ref={captcha} siteKey={siteKey} onToken={setCaptchaToken} />}
+          {captcha}
           <button className={buttonClass} disabled={busy || needsCaptcha}>
             Email me a reset link
           </button>
           <p>
-            <button type="button" className={secondaryButtonClass} onClick={() => setStep('password')}>
+            <button type="button" className={secondaryButtonClass} onClick={props.onBackToSignIn}>
               Back to sign-in
             </button>
           </p>

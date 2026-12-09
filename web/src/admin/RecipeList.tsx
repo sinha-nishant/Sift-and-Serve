@@ -69,6 +69,37 @@ export function RecipeList({ supabase }: { supabase: SupabaseClient }) {
   )
 
   return (
+    <RecipeListView
+      archived={archived}
+      list={list}
+      error={error}
+      onToggleArchived={() => {
+        setList(undefined)
+        setArchived((a) => !a)
+      }}
+      move={(id, move, choice) => moveRecipe(supabase, id, move, choice)}
+      onMoved={moved}
+    />
+  )
+}
+
+export type RecipeListViewProps = {
+  /** Showing the archived Recipes rather than the others. */
+  archived: boolean
+  /** undefined while loading. */
+  list?: List
+  error?: string
+  onToggleArchived: () => void
+  /** Moves a Recipe (unpublish, republish, archive, unarchive) and answers with it as it now is.
+   * Throws ChoiceNeeded when a republish must choose between pending changes and the live copy. */
+  move: (id: ListedRecipe['id'], move: Move, choice?: RepublishChoice) => Promise<ListedRecipe>
+  onMoved: (recipe: ListedRecipe) => void
+}
+
+/** Every Recipe with its state, a "Pending changes" mark and where its Publishing flow stands,
+ * with the moves each state allows. */
+export function RecipeListView({ archived, list, error = '', onToggleArchived, move, onMoved }: RecipeListViewProps) {
+  return (
     <section aria-label="Recipes" className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-lg font-semibold">{archived ? 'Archived recipes' : 'Recipes'}</h2>
@@ -76,10 +107,7 @@ export function RecipeList({ supabase }: { supabase: SupabaseClient }) {
           type="button"
           className={secondaryButtonClass}
           aria-pressed={archived}
-          onClick={() => {
-            setList(undefined)
-            setArchived((a) => !a)
-          }}
+          onClick={onToggleArchived}
         >
           {archived ? 'Show recipes' : `Archived${list ? ` (${list.archived})` : ''}`}
         </button>
@@ -92,7 +120,7 @@ export function RecipeList({ supabase }: { supabase: SupabaseClient }) {
       {list && list.recipes.length > 0 && (
         <ul className="divide-y divide-stone-200 border-y border-stone-200">
           {list.recipes.map((recipe) => (
-            <Row key={recipe.id} supabase={supabase} recipe={recipe} onMoved={moved} />
+            <Row key={recipe.id} move={move} recipe={recipe} onMoved={onMoved} />
           ))}
         </ul>
       )}
@@ -118,11 +146,11 @@ const BADGE: Record<ListedRecipe['state'], string> = {
 }
 
 function Row({
-  supabase,
+  move: moveTo,
   recipe,
   onMoved,
 }: {
-  supabase: SupabaseClient
+  move: RecipeListViewProps['move']
   recipe: ListedRecipe
   onMoved: (recipe: ListedRecipe) => void
 }) {
@@ -142,7 +170,7 @@ function Row({
     setBusy(move)
     setError('')
     try {
-      onMoved(await moveRecipe(supabase, recipe.id, move, choice))
+      onMoved(await moveTo(recipe.id, move, choice))
       setChoosing(false)
     } catch (err) {
       if (err instanceof ChoiceNeeded) setChoosing(true)

@@ -49,9 +49,29 @@ export function MilestonesPage() {
   }, [supabase, id])
 
   return (
+    <MilestonesView
+      id={id}
+      loading={loading || (!!supabase && !list && !error)}
+      error={problem ?? error}
+      list={list}
+    />
+  )
+}
+
+export type MilestonesViewProps = {
+  /** The Recipe's id, for its links. */
+  id: string
+  loading: boolean
+  error: string
+  list?: MilestoneList
+}
+
+/** A Recipe's Milestones, newest first, with number and date. */
+export function MilestonesView({ id, loading, error, list }: MilestonesViewProps) {
+  return (
     <AdminFrame title="Milestones" wide>
-      {(loading || (supabase && !list && !error)) && <p className="text-stone-600">Loading…</p>}
-      <ErrorText error={problem ?? error} />
+      {loading && <p className="text-stone-600">Loading…</p>}
+      <ErrorText error={error} />
       {list && (
         <>
           <p>
@@ -110,7 +130,6 @@ export function MilestonePage() {
 
   // Unknown (the list didn't load) counts as pending: better a needless warning than lost edits.
   const pending = recipe?.pending_changes ?? true
-  const restorable = recipe == null || recipe.state === 'published' || recipe.state === 'unpublished'
 
   async function restore() {
     if (!supabase) return
@@ -130,9 +149,52 @@ export function MilestonePage() {
   }
 
   return (
+    <MilestoneView
+      id={id}
+      number={number}
+      loading={loading || (!!supabase && !milestone && !error)}
+      problem={problem ?? ''}
+      milestone={milestone}
+      recipe={recipe}
+      error={error}
+      restoring={restoring}
+      onRestore={() => void restore()}
+    />
+  )
+}
+
+export type MilestoneViewProps = {
+  /** The Recipe's id, for its links. */
+  id: string
+  number: string
+  loading: boolean
+  /** Why the Author can't see it (sign-in). */
+  problem: string
+  milestone?: Milestone
+  /** The Recipe's state and pending changes: undefined while loading, null if that failed. */
+  recipe?: MilestoneList['recipe'] | null
+  error: string
+  restoring: boolean
+  onRestore: () => void
+}
+
+/** One Milestone in full, with Restore as pending changes. */
+export function MilestoneView({
+  id,
+  number,
+  loading,
+  problem,
+  milestone,
+  recipe,
+  error,
+  restoring,
+  onRestore,
+}: MilestoneViewProps) {
+  const restorable = recipe == null || recipe.state === 'published' || recipe.state === 'unpublished'
+  return (
     <AdminFrame title={`Milestone ${number}`} wide>
-      {(loading || (supabase && !milestone && !error)) && <p className="text-stone-600">Loading…</p>}
-      <ErrorText error={problem ?? ''} />
+      {loading && <p className="text-stone-600">Loading…</p>}
+      <ErrorText error={problem} />
       <p>
         <Link className="underline" to={`/admin/recipes/${id}/milestones`}>
           All Milestones
@@ -148,14 +210,14 @@ export function MilestonePage() {
               {recipe?.pending_changes && ` ${REPLACES_PENDING}`}
             </p>
             {restorable ? (
-              <button type="button" className={cardButtonClass} disabled={restoring || recipe === undefined} onClick={() => void restore()}>
+              <button type="button" className={cardButtonClass} disabled={restoring || recipe === undefined} onClick={onRestore}>
                 {restoring ? 'Restoring…' : 'Restore as pending changes'}
               </button>
             ) : (
               <p className="text-stone-600">Only a published or unpublished Recipe can restore a Milestone.</p>
             )}
           </section>
-          <MilestoneView milestone={milestone} />
+          <MilestoneContent milestone={milestone} />
         </>
       )}
       <ErrorText error={error} />
@@ -206,7 +268,7 @@ const LEVELS = [
   ['expert', 'Expert'],
 ] as const
 
-function MilestoneView({ milestone }: { milestone: Milestone }) {
+function MilestoneContent({ milestone }: { milestone: Milestone }) {
   const copy = milestone.content
   return (
     <article className="space-y-6">

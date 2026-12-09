@@ -20,9 +20,13 @@ import {
 // facts, Equipment, Ingredients with the scale and grams controls and their Sources, then the
 // Method with the Expertise Level control and step cards. Every number comes formatted from
 // the server for the Reader's choices; the page only lays it out.
+//
+// RecipePage reads the slug from the address and loads the Recipe for the Reader's choices;
+// RecipeView draws the page from what was loaded, so it renders anywhere (a design tool, a
+// test) with a sample Recipe.
 
 // A failure past the rate limit carries the server's message (limited.ts).
-type Loaded = { kind: 'found'; recipe: ReaderRecipe } | { kind: 'missing' } | { kind: 'failed'; limited?: string }
+export type Loaded = { kind: 'found'; recipe: ReaderRecipe } | { kind: 'missing' } | { kind: 'failed'; limited?: string }
 
 export function RecipePage() {
   const { slug = '' } = useParams()
@@ -89,23 +93,52 @@ function RecipeAt({ slug }: { slug: string }) {
     }
   }, [title])
 
-  if (shown?.kind === 'missing') return <RecipeNotFound />
+  return (
+    <RecipeView
+      loaded={shown}
+      choices={showing}
+      busy={wanted === undefined}
+      switchFailed={switchFailed}
+      switchLimited={switchFailed ? wanted.limited : undefined}
+      onChoose={choose}
+    />
+  )
+}
+
+export type RecipeViewProps = {
+  /** What was loaded: undefined while the first page is on its way. */
+  loaded: Loaded | undefined
+  /** The Reader's choices the controls show: Expertise Level, scale and grams. */
+  choices: Choices
+  /** A page for new choices is on its way. */
+  busy: boolean
+  /** The page for the choices asked for failed to load; the one shown stays. */
+  switchFailed: boolean
+  /** The rate limit's message when that is why the switch failed. */
+  switchLimited?: string
+  onChoose: (next: Partial<Choices>) => void
+}
+
+/** The Reader's recipe page: photo, title and facts, Equipment, Ingredients with the scale and
+ * grams controls, then the Method with the Expertise Level control and step cards. */
+export function RecipeView({ loaded, choices, busy, switchFailed, switchLimited, onChoose }: RecipeViewProps) {
+  if (loaded?.kind === 'missing') return <RecipeNotFound />
   return (
     <div className="min-h-screen bg-flour text-cocoa antialiased">
-      {shown === undefined && <p className="mx-auto max-w-2xl px-5 py-10 text-crumb">Loading…</p>}
-      {shown?.kind === 'failed' && (
+      {loaded === undefined && <p className="mx-auto max-w-2xl px-5 py-10 text-crumb">Loading…</p>}
+      {loaded?.kind === 'failed' && (
         <p role="alert" className="mx-auto max-w-2xl px-5 py-10">
-          {shown.limited ?? 'This recipe couldn’t be loaded. Please try again in a moment.'}
+          {loaded.limited ?? 'This recipe couldn’t be loaded. Please try again in a moment.'}
         </p>
       )}
-      {shown?.kind === 'found' && (
+      {loaded?.kind === 'found' && (
         <Recipe
-          recipe={shown.recipe}
-          choices={showing}
-          busy={wanted === undefined}
+          recipe={loaded.recipe}
+          choices={choices}
+          busy={busy}
           switchFailed={switchFailed}
-          switchLimited={switchFailed ? wanted.limited : undefined}
-          choose={choose}
+          switchLimited={switchLimited}
+          choose={onChoose}
         />
       )}
     </div>

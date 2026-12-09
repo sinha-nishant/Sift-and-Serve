@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   changeRevisionNote,
@@ -11,6 +11,8 @@ import {
   nextClock,
   POLL_MS,
   PublishError,
+  pasteAgain,
+  saveOverrides,
   publishRecipe,
   retryStage,
   recipeMoved,
@@ -29,12 +31,12 @@ import {
 import { CompareVersions } from './CompareVersions'
 import { PendingChanges } from './PendingChanges'
 import { PhotoStep } from './PhotoStep'
-import { ScalesStep } from './ScalesStep'
+import { ScalesStep, type SaveOverrides } from './ScalesStep'
 import { PublishedStep, PublishStep, ReviewView } from './Review'
 import { errorMessage } from './signIn'
 import { cardButtonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
-import { useAuthor } from './useAuthor'
+import { useAuthor, type AuthorStatus } from './useAuthor'
 
 // `/recipes/admin/recipes/<id>`: a draft Recipe, by URL, so a reload or a closed tab comes back
 // to it. While Processing runs on the server, the page checks every 5 s and shows the stage's
@@ -46,6 +48,12 @@ export function DraftPage() {
   const author = useAuthor()
   const supabase = author.kind === 'signed-in' ? author.supabase : undefined
 
+  return <DraftView author={author}>{supabase && <DraftSteps supabase={supabase} id={id} />}</DraftView>
+}
+
+/** A draft Recipe's page: its frame and the Author's sign-in; `children` is the draft itself
+ * (DraftStepsView). */
+export function DraftView({ author, children }: { author: AuthorStatus; children?: ReactNode }) {
   return (
     <AdminFrame title="New recipe" wide>
       <p>
@@ -56,7 +64,7 @@ export function DraftPage() {
       {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
-      {supabase && <DraftView supabase={supabase} id={id} />}
+      {author.kind === 'signed-in' && children}
     </AdminFrame>
   )
 }
@@ -209,7 +217,7 @@ function useDraft(supabase: SupabaseClient, id: string) {
   }
 }
 
-function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
+function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) {
   const {
     draft,
     clocks,
@@ -288,6 +296,107 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
     }
   }
 
+  return (
+    <DraftStepsView
+      id={id}
+      draft={draft}
+      error={error}
+      clocks={clocks}
+      stale={stale}
+      generation={generation}
+      retrying={retrying}
+      writing={writing}
+      writeError={writeError}
+      publishing={publishing}
+      refusal={refusal}
+      editing={editing}
+      save={save}
+      changeNote={changeNote}
+      saveOverrides={(factor, overrides) => saveOverrides(supabase, id, factor, overrides)}
+      onShow={show}
+      onReload={reload}
+      onEdit={() => void edit()}
+      onPublish={() => void publish()}
+      onWrite={() => void write()}
+      onRewrite={rewrite}
+      onRetry={(stage) => void retry(stage)}
+      onDiscard={() => {
+        setRefusal(undefined)
+        return change(() => discardChanges(supabase, id))
+      }}
+      onPaste={(text) => pasteAgain(supabase, id, text)}
+      photo={(editable) => (
+        <PhotoStep supabase={supabase} id={id} title={draft?.recipe.title ?? ''} editable={editable} />
+      )}
+    />
+  )
+}
+
+export type DraftStepsViewProps = {
+  /** The Recipe's id, for its links. */
+  id: string
+  /** undefined while loading. */
+  draft?: Draft
+  error: string
+  /** Each running stage's ticking clock. */
+  clocks: Partial<Record<StageName, StageClock>>
+  /** Saved on another device since it was shown. */
+  stale: boolean
+  /** Bumped by a reload: the Review forms start afresh. */
+  generation: number
+  /** The stage whose Retry is being sent, or ''. */
+  retrying: string
+  writing: boolean
+  writeError: string
+  publishing: boolean
+  refusal?: { message: string; reasons: string[] }
+  editing: boolean
+  save: (edit: Edit) => Promise<Draft>
+  changeNote: (noteId: number, text: string | null) => Promise<void>
+  saveOverrides: SaveOverrides
+  /** Shows a draft the server answered with. */
+  onShow: (draft: Draft) => void
+  onReload: () => void
+  onEdit: () => void
+  onPublish: () => void
+  onWrite: () => void
+  onRewrite: (level: RevisionLevel, instruction: string) => Promise<void>
+  onRetry: (stage: string) => void
+  onDiscard: () => Promise<unknown>
+  onPaste: (text: string) => Promise<unknown>
+  /** The photo step (PhotoStep, or PhotoStepView with a sample photo). */
+  photo: (editable: boolean) => ReactNode
+}
+
+/** A draft Recipe: Processing's progress, then Review, Compare versions, Scales, the photo and
+ * Publish, as its state allows. */
+export function DraftStepsView({
+  id,
+  draft,
+  error,
+  clocks,
+  stale,
+  generation,
+  retrying,
+  writing,
+  writeError,
+  publishing,
+  refusal,
+  editing,
+  save,
+  changeNote,
+  saveOverrides,
+  onShow,
+  onReload,
+  onEdit,
+  onPublish,
+  onWrite,
+  onRewrite,
+  onRetry,
+  onDiscard,
+  onPaste,
+  photo,
+}: DraftStepsViewProps) {
   if (!draft) return error ? <ErrorText error={error} /> : <p className="text-stone-600">Loading…</p>
   const pending = draft.recipe.pending_changes === true
   const publishable = draft.recipe.state === 'draft' || (draft.recipe.state === 'published' && pending)
@@ -313,20 +422,17 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
       )}
       {draft.recipe.state === 'unpublished' && (
         <UnpublishedStep
-          onEdit={pending ? undefined : () => void edit()}
+          onEdit={pending ? undefined : onEdit}
           editing={editing}
           status={draft.publish_changes}
         />
       )}
       {pending && (
         <PendingChanges
-          supabase={supabase}
           draft={draft}
-          onDiscard={() => {
-            setRefusal(undefined)
-            return change(() => discardChanges(supabase, id))
-          }}
-          onPasted={reload}
+          onPaste={onPaste}
+          onDiscard={onDiscard}
+          onPasted={onReload}
         />
       )}
       {draft.processing && (
@@ -338,7 +444,7 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
           about="Ingredients, steps and every link between them."
           placeholder="Thinking it through…"
           retrying={retrying === 'processing'}
-          onRetry={() => void retry('processing')}
+          onRetry={() => onRetry('processing')}
         />
       )}
       {draft.weight_lookups && draft.processing?.state === 'done' && (
@@ -350,11 +456,11 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
           about="Grams for liquids measured by volume, and volumes for weighed ingredients, each with its source."
           placeholder="Starting the lookups…"
           retrying={retrying === 'weight_lookups'}
-          onRetry={() => void retry('weight_lookups')}
+          onRetry={() => onRetry('weight_lookups')}
         />
       )}
       {draft.working_copy && (
-        <ReviewView key={generation} draft={draft} save={save} stale={stale} onReload={reload} />
+        <ReviewView key={generation} draft={draft} save={save} stale={stale} onReload={onReload} />
       )}
       {draft.working_copy &&
         REVISION_STAGES.map(
@@ -371,7 +477,7 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
                 retryLabel={`Retry ${label.replace(' version', '')}`}
                 retrying={retrying === level}
                 blocked={draft.working_copy!.issues.must_fix.length > 0}
-                onRetry={() => void retry(level)}
+                onRetry={() => onRetry(level)}
               />
             ),
         )}
@@ -380,28 +486,32 @@ function DraftView({ supabase, id }: { supabase: SupabaseClient; id: string }) {
           draft={draft}
           writing={writing}
           error={writeError}
-          onWrite={() => void write()}
-          onRewrite={rewrite}
+          onWrite={onWrite}
+          onRewrite={onRewrite}
           onChangeNote={changeNote}
         />
       )}
       {draft.scales && (
-        <ScalesStep scales={draft.scales} supabase={supabase} id={id} onSaved={show} />
+        <ScalesStep
+          scales={draft.scales}
+          save={saveOverrides}
+          onSaved={onShow}
+        />
       )}
       {draft.working_copy && (draft.recipe.state === 'draft' || pending) && isFinished(draft) && (
         // A published Recipe's new photo is a pending change: the live one stays until Publish.
-        <PhotoStep key="working-copy" supabase={supabase} id={id} title={draft.recipe.title} editable />
+        <Fragment key="working-copy">{photo(true)}</Fragment>
       )}
       {draft.recipe.state === 'published' && !pending && (
-        <PhotoStep key="live" supabase={supabase} id={id} title={draft.recipe.title} editable={false} />
+        <Fragment key="live">{photo(false)}</Fragment>
       )}
       {draft.recipe.state === 'published' && !pending && (
-        <PublishedStep slug={draft.recipe.slug} onEdit={() => void edit()} editing={editing} />
+        <PublishedStep slug={draft.recipe.slug} onEdit={onEdit} editing={editing} />
       )}
       {draft.working_copy && publishable && isFinished(draft) && (
         <PublishStep
           mustFix={draft.working_copy.issues.must_fix}
-          onPublish={() => void publish()}
+          onPublish={onPublish}
           publishing={publishing}
           refusal={refusal}
           action={pending ? 'Publish changes' : 'Publish'}

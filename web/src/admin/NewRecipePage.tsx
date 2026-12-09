@@ -4,7 +4,7 @@ import { processRecipe } from './drafts'
 import { errorMessage } from './signIn'
 import { buttonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
-import { useAuthor } from './useAuthor'
+import { useAuthor, type AuthorStatus } from './useAuthor'
 
 // `/recipes/admin/new` (spec §6): the Paste step. "Process my recipe" starts Processing on the
 // server and opens the new draft's own page, which follows its progress. The AI processes; the
@@ -31,12 +31,37 @@ export function NewRecipePage() {
   }
 
   return (
+    <NewRecipeView
+      author={author}
+      text={text}
+      busy={busy}
+      error={error}
+      onTextChange={setText}
+      onSubmit={(event) => void submit(event)}
+    />
+  )
+}
+
+export type NewRecipeViewProps = {
+  author: AuthorStatus
+  /** The pasted recipe. */
+  text: string
+  /** Processing is starting. */
+  busy: boolean
+  error: string
+  onTextChange: (text: string) => void
+  onSubmit: (event: FormEvent) => void
+}
+
+/** The Paste step: the Author pastes a recipe as written and starts Processing. */
+export function NewRecipeView({ author, text, busy, error, onTextChange, onSubmit }: NewRecipeViewProps) {
+  return (
     <AdminFrame title="New recipe" wide>
       {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
       {author.kind === 'signed-in' && (
-        <form className="space-y-4" onSubmit={(event) => void submit(event)}>
+        <form className="space-y-4" onSubmit={onSubmit}>
           <label className="block">
             Paste the recipe as you'd write it: ingredients, steps, notes, all of it.
             <textarea
@@ -45,7 +70,7 @@ export function NewRecipePage() {
               rows={18}
               required
               value={text}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => onTextChange(event.target.value)}
             />
           </label>
           <div className="flex items-center gap-3">

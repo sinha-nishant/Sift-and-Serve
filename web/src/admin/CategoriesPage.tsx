@@ -1,17 +1,57 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { fetchCategories, MAX_NAME_CHARACTERS, renameCategory, type Category } from './categories'
 import { errorMessage } from './signIn'
 import { buttonClass, secondaryButtonClass } from '../buttons'
 import { AdminFrame, ErrorText, inputClass } from './ui'
-import { useAuthor } from './useAuthor'
+import { useAuthor, type AuthorStatus } from './useAuthor'
 
 // `/recipes/admin/categories` (spec §10): every Category, where the Author renames one. None is
 // ever deleted. Recipes and Milestones hold a Category by id, so the new name shows everywhere.
 // A Category that Processing proposes joins this list only when its Recipe is published.
 export function CategoriesPage() {
   const author = useAuthor()
+  const supabase = author.kind === 'signed-in' ? author.supabase : undefined
+  const [categories, setCategories] = useState<Category[] | null>(null)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!supabase) return
+    let cancelled = false
+    fetchCategories(supabase).then(
+      (listed) => !cancelled && setCategories(listed),
+      (err: unknown) => !cancelled && setError(errorMessage(err)),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [supabase])
+
+  const rename = async (id: number, name: string) => {
+    if (!supabase) throw new Error('Sign in again to rename a Category.')
+    const category = await renameCategory(supabase, id, name)
+    setCategories((list) =>
+      (list ?? [])
+        .map((c) => (c.id === category.id ? category : c))
+        .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id - b.id),
+    )
+    return category
+  }
+
+  return <CategoriesView author={author} categories={categories} error={error} rename={rename} />
+}
+
+export type CategoriesViewProps = {
+  author: AuthorStatus
+  /** null while loading. */
+  categories: Category[] | null
+  error?: string
+  /** Renames a Category and answers with it as saved. */
+  rename: (id: number, name: string) => Promise<Category>
+}
+
+/** Every Category with its Recipes, where the Author renames one. */
+export function CategoriesView({ author, categories, error = '', rename }: CategoriesViewProps) {
   return (
     <AdminFrame title="Categories" wide>
       <p>
@@ -22,7 +62,7 @@ export function CategoriesPage() {
       {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
-      {author.kind === 'signed-in' && <CategoryList supabase={author.supabase} />}
+      {author.kind === 'signed-in' && <CategoryList categories={categories} error={error} rename={rename} />}
     </AdminFrame>
   )
 }
@@ -32,22 +72,9 @@ function recipesText({ recipes, published }: Category): string {
   return `${recipes} ${recipes === 1 ? 'recipe' : 'recipes'}, ${published} published`
 }
 
-function CategoryList({ supabase }: { supabase: SupabaseClient }) {
-  const [categories, setCategories] = useState<Category[] | null>(null)
-  const [error, setError] = useState('')
+function CategoryList({ categories, error, rename }: Omit<CategoriesViewProps, 'author'> & { error: string }) {
   const [editing, setEditing] = useState<number | null>(null)
   const [saved, setSaved] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    fetchCategories(supabase).then(
-      (listed) => !cancelled && setCategories(listed),
-      (err: unknown) => !cancelled && setError(errorMessage(err)),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase])
 
   if (error) return <ErrorText error={error} />
   if (categories === null) return <p className="text-stone-600">Loading…</p>
@@ -60,11 +87,6 @@ function CategoryList({ supabase }: { supabase: SupabaseClient }) {
   }
 
   const renamed = (category: Category) => {
-    setCategories((list) =>
-      (list ?? [])
-        .map((c) => (c.id === category.id ? category : c))
-        .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id - b.id),
-    )
     setEditing(null)
     setSaved(`Renamed to “${category.name}”. It shows everywhere, including Milestones.`)
   }
@@ -82,7 +104,7 @@ function CategoryList({ supabase }: { supabase: SupabaseClient }) {
           <li key={category.id} className="py-3">
             {editing === category.id ? (
               <RenameForm
-                supabase={supabase}
+                rename={rename}
                 category={category}
                 onSaved={renamed}
                 onCancel={() => setEditing(null)}
@@ -112,12 +134,12 @@ function CategoryList({ supabase }: { supabase: SupabaseClient }) {
 }
 
 function RenameForm({
-  supabase,
+  rename,
   category,
   onSaved,
   onCancel,
 }: {
-  supabase: SupabaseClient
+  rename: CategoriesViewProps['rename']
   category: Category
   onSaved: (category: Category) => void
   onCancel: () => void
@@ -131,7 +153,7 @@ function RenameForm({
     setBusy(true)
     setError('')
     try {
-      onSaved(await renameCategory(supabase, category.id, name))
+      onSaved(await rename(category.id, name))
     } catch (err) {
       setError(errorMessage(err))
       setBusy(false)

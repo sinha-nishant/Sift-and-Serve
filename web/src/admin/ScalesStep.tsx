@@ -1,21 +1,21 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { useState, type FormEvent } from 'react'
-import { saveOverrides, type Draft, type Scale, type Scales, type ScaleOverrides } from './drafts'
+import { type Draft, type Scale, type Scales, type ScaleOverrides } from './drafts'
 import { errorMessage } from './signIn'
 import { cardButtonClass, cardSecondaryButtonClass } from '../buttons'
 import { ErrorText, inputClass } from './ui'
 
 // The Scales step (spec §6): ½×, 1× and 2× as FastAPI computed them, by arithmetic, and the
 // Author's per-scale overrides for pan, bake time and oven temperature.
+export type SaveOverrides = (factor: Scale['factor'], overrides: ScaleOverrides) => Promise<Draft>
+
 export function ScalesStep({
   scales,
-  supabase,
-  id,
+  save,
   onSaved,
 }: {
   scales: Scales
-  supabase: SupabaseClient
-  id: string
+  /** Saves one scale's overrides and answers with the draft as it now is. */
+  save: SaveOverrides
   onSaved: (draft: Draft) => void
 }) {
   return (
@@ -30,8 +30,7 @@ export function ScalesStep({
             key={scale.factor}
             scale={scale}
             scales={scales}
-            supabase={supabase}
-            id={id}
+            save={save}
             onSaved={onSaved}
           />
         ))}
@@ -57,14 +56,12 @@ function status(scale: Scale): { text: string; className: string } {
 function ScaleCard({
   scale,
   scales,
-  supabase,
-  id,
+  save: saveTo,
   onSaved,
 }: {
   scale: Scale
   scales: Scales
-  supabase: SupabaseClient
-  id: string
+  save: SaveOverrides
   onSaved: (draft: Draft) => void
 }) {
   const { text, className } = status(scale)
@@ -125,8 +122,7 @@ function ScaleCard({
           key={JSON.stringify(scale.overrides)}
           scale={scale}
           scales={scales}
-          supabase={supabase}
-          id={id}
+          save={saveTo}
           onSaved={onSaved}
         />
       )}
@@ -143,14 +139,12 @@ function numberText(value: number | null | undefined): string {
 function OverridesForm({
   scale,
   scales,
-  supabase,
-  id,
+  save: saveTo,
   onSaved,
 }: {
   scale: Scale
   scales: Scales
-  supabase: SupabaseClient
-  id: string
+  save: SaveOverrides
   onSaved: (draft: Draft) => void
 }) {
   const saved = scale.overrides!
@@ -193,7 +187,7 @@ function OverridesForm({
     setSaving(true)
     setError('')
     try {
-      onSaved(await saveOverrides(supabase, id, scale.factor, next))
+      onSaved(await saveTo(scale.factor, next))
     } catch (err) {
       setError(errorMessage(err))
     } finally {

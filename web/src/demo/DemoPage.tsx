@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
 import { RevisionSteps } from '../admin/CompareVersions'
 import type { Edit } from '../admin/drafts'
@@ -31,10 +31,10 @@ import {
 const POLL_MS = 2000
 const MAX_CHARACTERS = 50_000
 
-type Config = { kind: 'loading' } | { kind: 'failed'; message: string } | { kind: 'loaded'; config: DemoConfig }
+export type DemoConfigState = { kind: 'loading' } | { kind: 'failed'; message: string } | { kind: 'loaded'; config: DemoConfig }
 
 export function DemoPage() {
-  const [config, setConfig] = useState<Config>({ kind: 'loading' })
+  const [config, setConfig] = useState<DemoConfigState>({ kind: 'loading' })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -47,6 +47,18 @@ export function DemoPage() {
     return () => controller.abort()
   }, [])
 
+  return (
+    <DemoView config={config}>
+      {config.kind === 'loaded' && config.config.available && config.config.siteKey && (
+        <Demo config={config.config} siteKey={config.config.siteKey} />
+      )}
+    </DemoView>
+  )
+}
+
+/** The Demo page: what it is, that nothing is saved, and whether the demo is available;
+ * `children` is the demo itself (DemoFormView and its run). */
+export function DemoView({ config, children }: { config: DemoConfigState; children?: ReactNode }) {
   return (
     <div className="min-h-screen bg-flour text-cocoa antialiased">
       <header className="mx-auto max-w-4xl px-5 pt-8 sm:pt-12">
@@ -76,9 +88,7 @@ export function DemoPage() {
         {config.kind === 'loaded' && !config.config.available && (
           <p className="mt-8">The demo isn’t available right now. Try again another day.</p>
         )}
-        {config.kind === 'loaded' && config.config.available && config.config.siteKey && (
-          <Demo config={config.config} siteKey={config.config.siteKey} />
-        )}
+        {config.kind === 'loaded' && config.config.available && children}
         <p className="mt-12 border-t border-cocoa/20 pt-6 text-crumb">
           Publishing your own recipes needs an account. Sign-up is coming.
         </p>
@@ -173,44 +183,21 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
     }
   }
 
-  const blank = text.trim() === ''
   return (
-    <>
-      <form
-        className="mt-8 space-y-4"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void start()
-        }}
-      >
-        <label className="block">
-          <span className="font-semibold">Your recipe</span>
-          <textarea
-            className="mt-2 block h-64 w-full rounded border border-cocoa/30 bg-white/70 p-3 text-sm"
-            value={text}
-            maxLength={MAX_CHARACTERS}
-            placeholder="Paste a recipe: its title, ingredients and steps."
-            onChange={(event) => setText(event.target.value)}
-          />
-        </label>
-        <p className="text-sm text-crumb" data-testid="demo-used">
-          {usedText(used, config.limit)}
-        </p>
-        {!spent && <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />}
-        <button type="submit" className={buttonClass} disabled={spent || blank || !token || starting || running}>
-          {starting ? 'Starting…' : running ? 'Running…' : 'Run the demo'}
-        </button>
-        {spent && !error && (
-          <p className="text-sm">You’ve used today’s demo runs. Come back tomorrow for more.</p>
-        )}
-        {error && (
-          <p role="alert" className="text-sm text-red-800">
-            {error}
-          </p>
-        )}
-      </form>
-      <div ref={results} className="scroll-mt-6">
-        {runId !== undefined && (
+    <DemoFormView
+      text={text}
+      used={used}
+      limit={config.limit}
+      ready={token !== undefined}
+      starting={starting}
+      running={running}
+      error={error}
+      captcha={!spent && <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />}
+      onTextChange={setText}
+      onStart={() => void start()}
+      resultsRef={results}
+      results={
+        runId !== undefined && (
           <RunView
             run={run}
             runId={runId}
@@ -222,7 +209,87 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
               if (e instanceof DemoError && e.used !== undefined) setUsed(e.used)
             }}
           />
+        )
+      }
+    />
+  )
+}
+
+export type DemoFormViewProps = {
+  /** The pasted recipe. */
+  text: string
+  /** Demo runs used today, of `limit`. */
+  used: number
+  limit: number
+  /** The CAPTCHA check has passed. */
+  ready: boolean
+  starting: boolean
+  /** A run is under way. */
+  running: boolean
+  error: string
+  /** The CAPTCHA widget (Turnstile). */
+  captcha?: ReactNode
+  onTextChange: (text: string) => void
+  onStart: () => void
+  /** The run: its stages, the Review editor and the rewritten levels. */
+  results?: ReactNode
+  resultsRef?: Ref<HTMLDivElement>
+}
+
+/** The Demo's paste form, how many of today's runs are used, and the run below it. */
+export function DemoFormView({
+  text,
+  used,
+  limit,
+  ready,
+  starting,
+  running,
+  error,
+  captcha,
+  onTextChange,
+  onStart,
+  results,
+  resultsRef,
+}: DemoFormViewProps) {
+  const spent = used >= limit
+  const blank = text.trim() === ''
+  return (
+    <>
+      <form
+        className="mt-8 space-y-4"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onStart()
+        }}
+      >
+        <label className="block">
+          <span className="font-semibold">Your recipe</span>
+          <textarea
+            className="mt-2 block h-64 w-full rounded border border-cocoa/30 bg-white/70 p-3 text-sm"
+            value={text}
+            maxLength={MAX_CHARACTERS}
+            placeholder="Paste a recipe: its title, ingredients and steps."
+            onChange={(event) => onTextChange(event.target.value)}
+          />
+        </label>
+        <p className="text-sm text-crumb" data-testid="demo-used">
+          {usedText(used, limit)}
+        </p>
+        {captcha}
+        <button type="submit" className={buttonClass} disabled={spent || blank || !ready || starting || running}>
+          {starting ? 'Starting…' : running ? 'Running…' : 'Run the demo'}
+        </button>
+        {spent && !error && (
+          <p className="text-sm">You’ve used today’s demo runs. Come back tomorrow for more.</p>
         )}
+        {error && (
+          <p role="alert" className="text-sm text-red-800">
+            {error}
+          </p>
+        )}
+      </form>
+      <div ref={resultsRef} className="scroll-mt-6">
+        {results}
       </div>
     </>
   )

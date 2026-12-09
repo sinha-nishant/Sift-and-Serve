@@ -11,6 +11,14 @@ export type AuthorState =
   | { kind: 'refused'; supabase: SupabaseClient; detail: string }
   | { kind: 'error'; message: string }
 
+/** Where the Author's sign-in stands, as an Admin page's view shows it: an AuthorState without
+ * the Supabase client. */
+export type AuthorStatus =
+  | { kind: 'loading' }
+  | { kind: 'signed-in'; email: string | null }
+  | { kind: 'refused'; detail: string }
+  | { kind: 'error'; message: string }
+
 // Every Admin page starts here (spec §10): only the Author, signed in with password and TOTP,
 // as FastAPI confirms (`/admin/me`). Anyone else goes to the sign-in page. Signing out in
 // another tab ends this one's session too.
