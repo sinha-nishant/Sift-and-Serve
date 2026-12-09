@@ -69,7 +69,7 @@ export type HomeViewProps = {
 export function HomeView({ state, search = '', category, sort, onChoose }: HomeViewProps) {
   return (
     <div className="flex min-h-screen flex-col bg-page text-ink">
-      <SiteHeader home />
+      <SiteHeader current="home" />
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-6">
         <section className="flex max-w-[680px] flex-col items-start gap-5 pt-12 pb-10 sm:pt-[72px] sm:pb-12">
           <h1 className="font-display text-[40px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[52px]">

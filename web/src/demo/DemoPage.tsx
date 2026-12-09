@@ -19,6 +19,7 @@ import {
   type DemoStage,
   type StageName,
 } from './demo'
+import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 
 // `/recipes/demo` (spec §6 Demo mode): anyone pastes a recipe and watches it processed, then
 // rewritten for a Beginner and an Expert, and edits the processed recipe in the Author's own
@@ -60,39 +61,40 @@ export function DemoPage() {
  * `children` is the demo itself (DemoFormView and its run). */
 export function DemoView({ config, children }: { config: DemoConfigState; children?: ReactNode }) {
   return (
-    <div className="min-h-screen bg-page text-ink antialiased">
-      <header className="mx-auto max-w-4xl px-5 pt-8 sm:pt-12">
-        <p className="text-sm">
-          <Link to="/" className="underline">
-            Recipes
-          </Link>
-        </p>
-        <h1 className="mt-3 font-display text-4xl leading-none sm:text-5xl">Demo: try the recipe editor</h1>
-        <p className="mt-3 max-w-2xl text-muted">
-          Paste any recipe. It’s read into a structured recipe and checked for problems, and its steps
-          are rewritten twice: once for a beginner, once for an expert. Then edit it the way an author
-          does: its ingredients, its steps and the links between them.
-        </p>
-        <p role="note" className="mt-4 max-w-2xl rounded border-2 border-ink/40 bg-card/60 p-3 font-semibold">
-          This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30
-          minutes.
-        </p>
-      </header>
-      <main className="mx-auto max-w-4xl px-5 pb-24">
-        {config.kind === 'loading' && <p className="mt-8 text-muted">Loading…</p>}
-        {config.kind === 'failed' && (
-          <p role="alert" className="mt-8">
-            {config.message}
+    <div className="flex min-h-screen flex-col bg-page text-ink">
+      <SiteHeader current="demo" />
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-20 sm:px-6">
+        <section className="flex flex-col gap-4 pt-10 pb-8 sm:pt-14">
+          <h1 className="font-display text-[36px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[48px]">
+            Demo: try the recipe editor
+          </h1>
+          <p className="max-w-2xl text-lg text-muted">
+            Paste any recipe. It’s read into a structured recipe and checked for problems, and its steps
+            are rewritten twice: once for a beginner, once for an expert. Then edit it the way an author
+            does: its ingredients, its steps and the links between them.
           </p>
-        )}
+          <p role="note" className="max-w-2xl rounded-2xl bg-tip px-4 py-3 font-semibold text-tip-ink">
+            This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30
+            minutes.
+          </p>
+        </section>
+        {config.kind === 'loading' && <p className="text-muted">Loading…</p>}
+        {config.kind === 'failed' && <p role="alert">{config.message}</p>}
         {config.kind === 'loaded' && !config.config.available && (
-          <p className="mt-8">The demo isn’t available right now. Try again another day.</p>
+          <p>The demo isn’t available right now. Try again another day.</p>
         )}
         {config.kind === 'loaded' && config.config.available && children}
-        <p className="mt-12 border-t border-ink/20 pt-6 text-muted">
+        <p className="mt-12 border-t border-line pt-6 text-muted">
           Publishing your own recipes needs an account. Sign-up is coming.
         </p>
       </main>
+      <SiteFooter
+        link={
+          <Link to="/" className={footerLinkClass}>
+            All recipes
+          </Link>
+        }
+      />
     </div>
   )
 }

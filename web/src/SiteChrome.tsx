@@ -76,21 +76,26 @@ export function ThemeToggle({ small = false }: { small?: boolean }) {
 
 const navLink = 'text-muted no-underline hover:text-ink aria-[current=page]:text-ink'
 
-/** The Reader pages' header: the logo (home) and "All recipes". */
-export function SiteHeader({ home = false }: { home?: boolean }) {
+/** The Reader pages' header: the logo (home), "All recipes", "Try the demo" and dark mode. */
+export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
+  const here = (page: 'home' | 'demo') => (current === page ? ('page' as const) : undefined)
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-4 px-6 py-[18px]">
+      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-4 py-[18px] sm:px-6">
         <Link
           to="/"
-          className="flex items-center gap-2.5 font-display text-xl font-bold text-ink no-underline hover:text-ink"
+          className="flex shrink-0 items-center gap-2.5 font-display text-xl font-bold text-ink no-underline hover:text-ink"
         >
           <Logo />
           Recipes
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-7 text-[15px] font-medium">
-          <Link to="/" className={navLink} aria-current={home ? 'page' : undefined}>
+        <nav aria-label="Main" className="flex items-center gap-5 text-[15px] font-medium sm:gap-7">
+          {/* On a phone the logo is the way home, leaving room for the demo. */}
+          <Link to="/" className={`hidden sm:inline ${navLink}`} aria-current={here('home')}>
             All recipes
+          </Link>
+          <Link to="/demo" className={navLink} aria-current={here('demo')}>
+            Try the demo
           </Link>
           <ThemeToggle />
         </nav>
