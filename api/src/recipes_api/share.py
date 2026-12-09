@@ -51,18 +51,16 @@ def share_recipe(conn: Conn, slug: str) -> dict[str, Any] | None:
     if page is None:
         return None
     row = conn.execute(
-        "select r.first_published_at, cat.name, c.total_minutes from recipes r"
+        "select r.first_published_at, c.total_minutes from recipes r"
         " join recipe_contents c on c.recipe_id = r.id and c.role = %s"
-        " left join categories cat on cat.id = r.category_id"
         " where r.slug = %s",
         (LIVE, slug),
     ).fetchone()
     assert row is not None
-    first_published_at, category, total = row
+    first_published_at, total = row
     return {
         **page,
         "total_minutes": None if total is None else float(total),
-        "category": category,
         "first_published_at": first_published_at,
     }
 
@@ -194,8 +192,8 @@ def recipe_html(index_html: str, recipe: dict[str, Any], photo: str | None) -> s
 
 # ---------- the page's body (#82) ----------
 
-# What `share_recipe` adds to the Reader API's page for the tags.
-_FOR_THE_TAGS = ("total_minutes", "category", "first_published_at")
+# What `share_recipe` adds to the Reader API's page for the tags (the category is in the page).
+_FOR_THE_TAGS = ("total_minutes", "first_published_at")
 
 # The <script> the web app reads the page from (web/src/reader/initialRecipe.ts).
 INITIAL_RECIPE_ID = "reader-recipe"
