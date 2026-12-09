@@ -225,11 +225,10 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             {recipe.title}
           </h1>
           {recipe.headnote && <p className="text-sm text-muted sm:text-lg">{recipe.headnote}</p>}
-          {(recipe.makes || recipe.pan || recipe.time) && (
+          {(recipe.makes || recipe.time) && (
             <dl className="grid grid-cols-2 gap-3 border-y border-line py-4 sm:grid-cols-3">
               {recipe.makes && <Fact label="Makes" value={recipe.makes} />}
               {recipe.time && <Fact label="Time" value={recipe.time} />}
-              {recipe.pan && <Fact label="Pan" value={recipe.pan} />}
             </dl>
           )}
           <div className="flex flex-wrap gap-3">
