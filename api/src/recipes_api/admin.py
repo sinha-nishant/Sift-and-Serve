@@ -20,6 +20,7 @@ from recipes_api.auth import AdminDep, AuthorDep, require_author
 from recipes_api.categories import CategoryError, list_categories, rename_category
 from recipes_api.db import Database
 from recipes_api.milestones import list_milestones, milestone_view, restore_milestone
+from recipes_api.moderation import note_admin_change
 from recipes_api.ownership import refuse_others_recipes
 from recipes_api.pending import (
     REWRITING,
@@ -149,7 +150,7 @@ def recipe(recipe_id: int, request: Request) -> JSONResponse:
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/stages/{stage}/retry")
+@admin.post("/recipes/{recipe_id}/stages/{stage}/retry", dependencies=[Depends(note_admin_change)])
 def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
     """Retry a failed Publishing stage (spec §6, Failures): it goes back to waiting and runs
     again in the background, keeping the Working copy. Answers 202 at once; the page checks
@@ -198,7 +199,7 @@ def _fix_must_fix_first() -> JSONResponse:
     return JSONResponse({"detail": "Fix the items marked “Must fix” first."}, 409, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/revisions")
+@admin.post("/recipes/{recipe_id}/revisions", dependencies=[Depends(note_admin_change)])
 def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
     """Phase 2, from Review (spec §6): the Beginner and Expert Revisions are written in the
     background, in parallel, from the Hobbyist Method as it is now. Answers 202 at once; the
@@ -233,7 +234,7 @@ class RewriteRequest(BaseModel):
     instruction: str = Field(default="", max_length=MAX_NOTE_CHARACTERS)
 
 
-@admin.post("/recipes/{recipe_id}/revisions/{level}")
+@admin.post("/recipes/{recipe_id}/revisions/{level}", dependencies=[Depends(note_admin_change)])
 def rewrite_revision(recipe_id: int, level: str, body: RewriteRequest, request: Request) -> JSONResponse:
     """"Rewrite" on Beginner or Expert (spec §6 Review): only that level's stage runs again, in
     the background, with its checks. A non-blank instruction is saved as a Revision note for the
@@ -286,7 +287,7 @@ def _change_note(recipe_id: int, request: Request, change: Callable[[Any], bool]
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.put("/recipes/{recipe_id}/revision-notes/{note_id}")
+@admin.put("/recipes/{recipe_id}/revision-notes/{note_id}", dependencies=[Depends(note_admin_change)])
 def edit_revision_note(recipe_id: int, note_id: int, body: NoteText, request: Request) -> JSONResponse:
     """Edit a Revision note (spec §6 Review); the next rewrite of its level sends the new text."""
     if not body.text.strip():
@@ -294,7 +295,7 @@ def edit_revision_note(recipe_id: int, note_id: int, body: NoteText, request: Re
     return _change_note(recipe_id, request, lambda conn: edit_note(conn, recipe_id, note_id, body.text))
 
 
-@admin.delete("/recipes/{recipe_id}/revision-notes/{note_id}")
+@admin.delete("/recipes/{recipe_id}/revision-notes/{note_id}", dependencies=[Depends(note_admin_change)])
 def remove_revision_note(recipe_id: int, note_id: int, request: Request) -> JSONResponse:
     """Remove a Revision note; later rewrites of its level no longer send it."""
     return _change_note(recipe_id, request, lambda conn: remove_note(conn, recipe_id, note_id))
@@ -326,7 +327,7 @@ class ScaleOverrides(BaseModel):
     oven_temperature: float | None = Field(default=None, ge=150, le=600)
 
 
-@admin.put("/recipes/{recipe_id}/scales/{scale}")
+@admin.put("/recipes/{recipe_id}/scales/{scale}", dependencies=[Depends(note_admin_change)])
 def override_scale(
     recipe_id: int, scale: Literal["half", "double"], body: ScaleOverrides, request: Request
 ) -> JSONResponse:
@@ -365,7 +366,7 @@ def override_scale(
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/edits")
+@admin.post("/recipes/{recipe_id}/edits", dependencies=[Depends(note_admin_change)])
 def edit_recipe(recipe_id: int, edit: dict[str, Any], request: Request) -> JSONResponse:
     """One Review edit to the Working copy (spec §6 "Review: what the Author can edit"),
     named by `op`; see `review.apply_edit`. Answers with the Recipe as `GET /recipes/<id>`
@@ -393,7 +394,7 @@ def edit_recipe(recipe_id: int, edit: dict[str, Any], request: Request) -> JSONR
 
 
 @admin.post("/recipes/{recipe_id}/publish")
-def publish_recipe(recipe_id: int, request: Request) -> JSONResponse:
+def publish_recipe(recipe_id: int, request: Request, author: AuthorDep) -> JSONResponse:
     """Photo & publish (spec §6), and "Publish changes" (spec §7): make a reviewed draft, or a
     published Recipe's pending changes, live. Refused (409, with `reasons`) while a Must fix
     remains or a Revision isn't written, is being written, fails its checks or is stale.
@@ -410,7 +411,7 @@ def publish_recipe(recipe_id: int, request: Request) -> JSONResponse:
     publish_changes: PublishChanges = request.app.state.publish_changes
     try:
         try:
-            published = publish_changes.request(recipe_id)
+            published = publish_changes.request(recipe_id, by=author.user_id)
         except PublishRefused as exc:
             return JSONResponse({"detail": exc.detail, "reasons": exc.reasons}, exc.status, headers=NO_STORE)
         except NotReady:
@@ -542,7 +543,7 @@ def discard_changes(recipe_id: int, request: Request) -> JSONResponse:
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/paste")
+@admin.post("/recipes/{recipe_id}/paste", dependencies=[Depends(note_admin_change)])
 def paste_again(recipe_id: int, paste: Paste, request: Request, author: AuthorDep) -> JSONResponse:
     """"Paste" (spec §7 Editing): start the Recipe's Working copy over from new text, which
     Processing runs on again in the background (a published Recipe's pending changes are made
@@ -637,7 +638,7 @@ class RestoreRequest(BaseModel):
     replace_pending: bool = False
 
 
-@admin.post("/recipes/{recipe_id}/milestones/{number}/restore")
+@admin.post("/recipes/{recipe_id}/milestones/{number}/restore", dependencies=[Depends(note_admin_change)])
 def restore(recipe_id: int, number: int, request: Request, body: RestoreRequest | None = None) -> JSONResponse:
     """Restore a Milestone as pending changes, replacing any already there once the Author has
     been warned. Nothing goes live until "Publish changes", which saves a new Milestone. Refused

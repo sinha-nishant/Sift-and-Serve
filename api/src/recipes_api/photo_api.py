@@ -21,6 +21,7 @@ from starlette.concurrency import run_in_threadpool
 
 from recipes_api.auth import AdminDep, require_author
 from recipes_api.db import Database
+from recipes_api.moderation import note_admin_change
 from recipes_api.ownership import refuse_others_recipes
 from recipes_api.photos import (
     MAX_UPLOAD_BYTES,
@@ -95,7 +96,7 @@ async def _not_editable(database: Database, recipe_id: int) -> JSONResponse:
     return _answer(NO_SUCH_RECIPE, 404)
 
 
-@photo_admin.put("/recipes/{recipe_id}/photo")
+@photo_admin.put("/recipes/{recipe_id}/photo", dependencies=[Depends(note_admin_change)])
 async def upload_photo(recipe_id: int, request: Request) -> JSONResponse:
     """Photo & publish (spec §9): the Working copy's photo, replaced by this upload (the old
     files stay, for Milestones). The body is the file itself."""

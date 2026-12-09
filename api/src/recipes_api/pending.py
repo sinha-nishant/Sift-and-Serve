@@ -246,6 +246,7 @@ def discard(conn: Conn, recipe_id: int) -> None:
     conn.execute(
         "delete from recipe_contents where recipe_id = %s and role = 'working_copy'", (recipe_id,)
     )
+    conn.execute("update recipes set admin_changed_at = null where id = %s", (recipe_id,))
     _settle_failed_stages(conn, recipe_id)
 
 
@@ -319,7 +320,7 @@ class PublishChanges:
             if self._status.get(recipe_id, {}).get("state") == NEEDS_ATTENTION:
                 del self._status[recipe_id]
 
-    def request(self, recipe_id: int, *, republish: bool = False) -> Published | None:
+    def request(self, recipe_id: int, *, republish: bool = False, by: str | None = None) -> Published | None:
         """Publish now and return what was published, or start the rewrites (returning None)
         and publish when they finish. With `republish`, an unpublished Recipe's pending changes
         too (the recipe list's "Republish" with them, recipe_states.py). Raises PublishRefused,
@@ -328,7 +329,7 @@ class PublishChanges:
             with conn.transaction():
                 levels = self._to_rewrite(conn, recipe_id, republish)
                 if not levels:
-                    published = publish(conn, recipe_id, republish=republish)
+                    published = publish(conn, recipe_id, republish=republish, by=by)
         if not levels:
             self._set(recipe_id, None)
             return published
@@ -343,12 +344,12 @@ class PublishChanges:
         except Exception:
             if queued:
                 # A rewrite is under way: still wait for it, then say why nothing went live.
-                self._submit(lambda: self._finish(recipe_id, republish))
+                self._submit(lambda: self._finish(recipe_id, republish, by))
             else:
                 self._set(recipe_id, None)
             raise
         logger.info("Recipe %s: rewriting %s before publishing its changes", recipe_id, ", ".join(levels))
-        self._submit(lambda: self._finish(recipe_id, republish))
+        self._submit(lambda: self._finish(recipe_id, republish, by))
         return None
 
     @staticmethod
@@ -373,14 +374,14 @@ class PublishChanges:
                 raise PublishRefused(409, "Fix these before publishing.", others)
         return levels
 
-    def _finish(self, recipe_id: int, republish: bool = False) -> None:
+    def _finish(self, recipe_id: int, republish: bool = False, by: str | None = None) -> None:
         """The background task: wait for the rewrites, then publish. Never raises."""
         try:
             reasons = self._wait(recipe_id)
             if not reasons:
                 with self._database.connection() as conn:
                     with conn.transaction():
-                        published = publish(conn, recipe_id, republish=republish)
+                        published = publish(conn, recipe_id, republish=republish, by=by)
                 self._set(recipe_id, None)
                 logger.info(
                     "Recipe %s: changes published after rewriting, Milestone %s", recipe_id, published.milestone

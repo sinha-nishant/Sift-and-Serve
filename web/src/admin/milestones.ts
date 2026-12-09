@@ -8,7 +8,8 @@ import type { Photo } from './photos'
 
 export const REPLACES_PENDING = 'This replaces your pending changes.'
 
-export type MilestoneSummary = { number: number; published_at: string; title: string }
+// `by_the_admin`: the Admin published it (spec §17).
+export type MilestoneSummary = { number: number; published_at: string; title: string; by_the_admin?: boolean }
 
 export type MilestoneList = {
   recipe: { id: number; title: string; slug: string; state: string; pending_changes: boolean }

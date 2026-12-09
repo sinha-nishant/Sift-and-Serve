@@ -583,6 +583,16 @@ def revision_issues(revisions: dict[str, dict[str, Any]]) -> list[Issue]:
     return issues
 
 
+def moderation_view(conn: Conn, recipe_id: int, has_working_copy: bool) -> dict[str, Any]:
+    """Spec §17: `admin_changed`, "The Admin changed these pending changes" (only while there is a
+    working copy), and `locked`, the Admin's Unpublish lock."""
+    row = conn.execute(
+        "select admin_changed_at is not null, locked_at is not null from recipes where id = %s", (recipe_id,)
+    ).fetchone()
+    assert row is not None
+    return {"admin_changed": bool(row[0]) and has_working_copy, "locked": bool(row[1])}
+
+
 def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
     """A Recipe as the Admin area's draft page shows it: the Recipe, its Processing and weight
     lookups stages, and the Working copy once Processing has filled it (the lookups add to it
@@ -629,6 +639,7 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
             # Working copy. Readers see the live content until "Publish changes".
             "pending_changes": recipe.state.value in ("published", "unpublished") and content is not None,
         },
+        **moderation_view(conn, recipe_id, content is not None),
         # The Working copy's last save: the page's 5 s check compares it (spec §6).
         "version": None if content is None else content[1],
         "processing": stage_view(stage, now, PROCESSING_ESTIMATE_SECONDS, PROCESSING_ESTIMATE_MAX_SECONDS),

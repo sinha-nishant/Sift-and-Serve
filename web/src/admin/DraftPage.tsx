@@ -416,6 +416,16 @@ export function DraftStepsView({
       <ProgressRail draft={draft} publishable={publishable} />
       <div className="min-w-0 space-y-6">
         <ErrorText error={error} />
+        {draft.locked && (
+          <p role="status" className="rounded-2xl bg-tip p-3 text-sm text-tip-ink">
+            The Admin unpublished this Recipe. It can’t go live again until the Admin releases it.
+          </p>
+        )}
+        {draft.admin_changed && (
+          <p role="status" className="rounded-2xl bg-tip p-3 text-sm text-tip-ink">
+            The Admin changed these pending changes.
+          </p>
+        )}
         {draft.recipe.first_published_at && (
           <p className="text-sm">
             <Link className="underline" to={`/kitchen/recipes/${id}/milestones`}>

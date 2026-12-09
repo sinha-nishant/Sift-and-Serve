@@ -7,7 +7,7 @@ from typing import Any
 
 import psycopg
 import pytest
-from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, new_author, parsed, source, the_admin
+from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, admin_id, new_author, parsed, source, the_admin
 from fastapi.testclient import TestClient
 from test_publish import draft
 from test_share import INDEX_HTML, Head
@@ -287,3 +287,107 @@ def test_pasting_over_a_draft_uses_a_run_and_is_refused_past_the_allowance(
         "select pasted_text from recipe_contents where recipe_id = %s and role = 'working_copy'", (recipe_id,)
     ).fetchone()
     assert pasted == ("Blondies",)
+
+
+# ---------- Admin moderation (#89) ----------
+
+
+def published_by_column(conn: Conn, recipe_id: int) -> list[str]:
+    rows = conn.execute(
+        "select published_by::text from recipe_milestones where recipe_id = %s order by number", (recipe_id,)
+    ).fetchall()
+    return [row[0] for row in rows]
+
+
+def a_reviewed_draft_of(conn: Conn, author: Author) -> int:
+    recipe_id = draft(conn)
+    conn.execute("update recipes set author_id = %s where id = %s", (author.user_id, recipe_id))
+    return recipe_id
+
+
+def test_a_milestone_records_that_its_author_published_it(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    recipe_id = a_reviewed_draft_of(conn, cook)
+
+    assert kitchen.as_(cook).post(f"/recipes/api/admin/recipes/{recipe_id}/publish").status_code == 200
+
+    assert published_by_column(conn, recipe_id) == [cook.user_id]
+    listed = kitchen.client.get(f"/recipes/api/admin/recipes/{recipe_id}/milestones").json()["milestones"]
+    assert listed[0]["by_the_admin"] is False
+
+
+def test_a_milestone_the_admin_published_says_so(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    recipe_id = a_reviewed_draft_of(conn, cook)
+
+    assert kitchen.as_(the_admin(conn)).post(f"/recipes/api/admin/recipes/{recipe_id}/publish").status_code == 200
+
+    assert published_by_column(conn, recipe_id) == [admin_id(conn)]
+    listed = kitchen.as_(cook).get(f"/recipes/api/admin/recipes/{recipe_id}/milestones").json()["milestones"]
+    assert listed[0]["by_the_admin"] is True
+
+
+def test_the_admins_edit_to_an_authors_draft_is_shown_until_published(
+    conn: Conn, kitchen: Kitchen, cook: Author
+) -> None:
+    recipe_id = a_reviewed_draft_of(conn, cook)
+    assert kitchen.as_(cook).get(f"/recipes/api/admin/recipes/{recipe_id}").json()["admin_changed"] is False
+
+    edited = kitchen.as_(the_admin(conn)).post(
+        f"/recipes/api/admin/recipes/{recipe_id}/edits", json={"op": "basics", "title": "Better Brownies"}
+    )
+
+    assert edited.status_code == 200
+    assert kitchen.as_(cook).get(f"/recipes/api/admin/recipes/{recipe_id}").json()["admin_changed"] is True
+    assert kitchen.client.post(f"/recipes/api/admin/recipes/{recipe_id}/publish").status_code == 200
+    assert kitchen.client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["admin_changed"] is False
+
+
+def test_the_authors_own_edit_isnt_flagged(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    recipe_id = a_reviewed_draft_of(conn, cook)
+    client = kitchen.as_(cook)
+
+    client.post(f"/recipes/api/admin/recipes/{recipe_id}/edits", json={"op": "basics", "title": "Better Brownies"})
+
+    assert client.get(f"/recipes/api/admin/recipes/{recipe_id}").json()["admin_changed"] is False
+
+
+LOCKED = "The Admin unpublished this Recipe. It can't go live again until the Admin releases it."
+
+
+def test_the_admins_unpublish_locks_an_authors_recipe_until_released(
+    conn: Conn, kitchen: Kitchen, cook: Author
+) -> None:
+    slug = published_by(conn, cook)
+    recipe_id = conn.execute("select id from recipes where slug = %s", (slug,)).fetchone()[0]  # type: ignore[index]
+    admin = the_admin(conn)
+
+    assert kitchen.as_(admin).post(f"/recipes/api/admin/recipes/{recipe_id}/unpublish").status_code == 200
+
+    listed = kitchen.as_(cook).get("/recipes/api/admin/recipes").json()["recipes"]
+    assert next(r for r in listed if r["id"] == recipe_id)["locked"] is True
+    refused = kitchen.client.post(f"/recipes/api/admin/recipes/{recipe_id}/republish")
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == LOCKED
+    # Only the Admin releases it.
+    assert kitchen.client.post(f"/recipes/api/admin/recipes/{recipe_id}/release").status_code == 403
+    assert kitchen.as_(admin).post(f"/recipes/api/admin/recipes/{recipe_id}/release").status_code == 200
+    assert kitchen.as_(cook).post(f"/recipes/api/admin/recipes/{recipe_id}/republish").status_code == 200
+
+
+def test_a_locked_recipes_pending_changes_cant_be_published(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    recipe_id = a_reviewed_draft_of(conn, cook)
+    conn.execute("update recipes set locked_at = now() where id = %s", (recipe_id,))
+
+    refused = kitchen.as_(cook).post(f"/recipes/api/admin/recipes/{recipe_id}/publish")
+
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == LOCKED
+    assert kitchen.as_(the_admin(conn)).post(f"/recipes/api/admin/recipes/{recipe_id}/publish").status_code == 200
+
+
+def test_an_authors_own_unpublish_doesnt_lock(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    slug = published_by(conn, cook)
+    recipe_id = conn.execute("select id from recipes where slug = %s", (slug,)).fetchone()[0]  # type: ignore[index]
+    client = kitchen.as_(cook)
+
+    assert client.post(f"/recipes/api/admin/recipes/{recipe_id}/unpublish").status_code == 200
+    assert client.post(f"/recipes/api/admin/recipes/{recipe_id}/republish").status_code == 200

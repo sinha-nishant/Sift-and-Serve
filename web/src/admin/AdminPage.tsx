@@ -24,7 +24,7 @@ export function AdminPage() {
   return (
     <AdminView
       author={author}
-      recipeList={supabase && <RecipeList supabase={supabase} />}
+      recipeList={supabase && <RecipeList supabase={supabase} isAdmin={author.kind === 'signed-in' && author.isAdmin} />}
       allowance={supabase && <ProcessingAllowance supabase={supabase} />}
       storage={supabase && author.kind === 'signed-in' && author.isAdmin && <StorageUsed supabase={supabase} />}
       onSignOut={() => void signOut()}

@@ -90,6 +90,7 @@ export function MilestonesView({ id, loading, error, list }: MilestonesViewProps
                   </Link>
                   <span className="text-sm text-muted">{milestoneDate(m.published_at)}</span>
                   <span className="text-sm">{m.title}</span>
+                  {m.by_the_admin && <span className="text-sm text-muted">Published by the Admin</span>}
                 </li>
               ))}
             </ol>

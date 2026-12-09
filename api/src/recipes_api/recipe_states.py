@@ -29,6 +29,7 @@ from fastapi import HTTPException, Request
 
 from recipes_api.db import Database
 from recipes_api.pending import BUSY, copy_live_to_working_copy, has_working_copy
+from recipes_api.moderation import LOCKED, locked_for
 from recipes_api.publish import stage_states
 from recipes_api.working_copy import Conn, fail_stuck_stages
 
@@ -120,11 +121,14 @@ def unpublish(conn: Conn, recipe_id: int) -> None:
     _set_state(conn, recipe_id, "unpublished")
 
 
-def check_republish(conn: Conn, recipe_id: int, choice: Choice | None) -> Choice:
-    """What a Republish does: "live" (what was last live) or "changes" (publish the pending
-    changes). Raises StateRefused: 409 with `pending_changes` true when the Recipe has pending
-    changes and the Author hasn't chosen; 409 when "changes" is chosen and there are none."""
+def check_republish(conn: Conn, recipe_id: int, choice: Choice | None, by: str | None = None) -> Choice:
+    """What a Republish by `by` (None: the Recipe's Author) does: "live" (what was last live) or
+    "changes" (publish the pending changes). Raises StateRefused: 409 with `pending_changes` true
+    when the Recipe has pending changes and the Author hasn't chosen; 409 when "changes" is
+    chosen and there are none; 409 when the Admin locked it and `by` isn't the Admin."""
     _locked_state(conn, recipe_id, "republish")
+    if locked_for(conn, recipe_id, by):
+        raise StateRefused(409, LOCKED)
     pending = has_working_copy(conn, recipe_id)
     if choice is None:
         if pending:

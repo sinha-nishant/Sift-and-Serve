@@ -214,6 +214,10 @@ export type Draft = {
     // see the live Recipe until "Publish changes" (spec §7).
     pending_changes?: boolean
   }
+  // Spec §17: the Admin changed these pending changes (shown to their Author), and the Admin's
+  // Unpublish lock.
+  admin_changed?: boolean
+  locked?: boolean
   // The Working copy's last save; the 5 s check compares it to spot another device's save.
   version: string | null
   processing: ProcessingStage | null

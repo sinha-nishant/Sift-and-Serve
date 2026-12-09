@@ -21,6 +21,12 @@ export type ListedRecipe = {
   pending_changes: boolean
   // Null when nothing is in progress.
   progress: Progress | null
+  // Its Author's Byline: the Admin's list shows everyone's (spec §17).
+  byline?: string
+  // The Admin unpublished it and hasn't released it: its Author can't make it live.
+  locked?: boolean
+  // The Admin changed its pending changes.
+  admin_changed?: boolean
 }
 
 export const STATE_TEXT: Record<RecipeState, string> = {
@@ -46,8 +52,8 @@ export async function fetchRecipes(supabase: SupabaseClient, archived: boolean):
 }
 
 // The state moves: published → unpublished → published (republish), draft or unpublished →
-// archived, archived → draft (unarchive).
-export type Move = 'unpublish' | 'republish' | 'archive' | 'unarchive'
+// archived, archived → draft (unarchive); and the Admin's release of a Recipe they locked.
+export type Move = 'unpublish' | 'republish' | 'archive' | 'unarchive' | 'release'
 
 // Republishing a Recipe with pending changes: what was last live, or the changes.
 export type RepublishChoice = 'live' | 'changes'

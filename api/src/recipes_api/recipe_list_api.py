@@ -21,8 +21,9 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from recipes_api.auth import AuthorDep, require_author
+from recipes_api.auth import AdminDep, AuthorDep, require_author
 from recipes_api.db import Database
+from recipes_api.moderation import lock_if_anothers, release
 from recipes_api.ownership import refuse_others_recipes
 from recipes_api.pending import REWRITING, PublishChanges
 from recipes_api.processing import AINotConfigured
@@ -115,9 +116,27 @@ def _move(
 
 
 @recipe_list_admin.post("/recipes/{recipe_id}/unpublish")
-def unpublish_recipe(recipe_id: int, request: Request) -> JSONResponse:
-    """Unpublish (spec §7): Readers get a 404; everything is kept."""
-    return _move(request, recipe_id, "unpublished", lambda conn: unpublish(conn, recipe_id))
+def unpublish_recipe(recipe_id: int, request: Request, author: AuthorDep) -> JSONResponse:
+    """Unpublish (spec §7): Readers get a 404; everything is kept. The Admin's Unpublish of
+    another Author's Recipe locks it until the Admin releases it (spec §17)."""
+
+    def move(conn: Conn) -> None:
+        unpublish(conn, recipe_id)
+        if author.is_admin:
+            lock_if_anothers(conn, recipe_id, author.user_id)
+
+    return _move(request, recipe_id, "unpublished", move)
+
+
+@recipe_list_admin.post("/recipes/{recipe_id}/release")
+def release_recipe(recipe_id: int, request: Request, _admin: AdminDep) -> JSONResponse:
+    """Lift the Admin's lock (spec §17): its Author can make it live again."""
+
+    def move(conn: Conn) -> None:
+        if not release(conn, recipe_id):
+            raise StateRefused(404, "No such recipe.")
+
+    return _move(request, recipe_id, "released", move)
 
 
 @recipe_list_admin.post("/recipes/{recipe_id}/archive")
@@ -138,7 +157,9 @@ class RepublishChoice(BaseModel):
 
 
 @recipe_list_admin.post("/recipes/{recipe_id}/republish")
-def republish_recipe(recipe_id: int, request: Request, body: RepublishChoice | None = None) -> JSONResponse:
+def republish_recipe(
+    recipe_id: int, request: Request, author: AuthorDep, body: RepublishChoice | None = None
+) -> JSONResponse:
     """Republish (spec §7): what was last live comes back in one click, saving no Milestone and
     keeping its place in "newest first". With pending changes, the Author first chooses ("This
     Recipe has pending changes"): the last live version, or the changes, which are published as
@@ -151,13 +172,13 @@ def republish_recipe(recipe_id: int, request: Request, body: RepublishChoice | N
         with database.connection() as conn:
             try:
                 with conn.transaction():
-                    chosen = check_republish(conn, recipe_id, choice)
+                    chosen = check_republish(conn, recipe_id, choice, by=author.user_id)
                     if chosen == "live":
                         republish_live(conn, recipe_id)
             except StateRefused as exc:
                 return JSONResponse({"detail": exc.detail, **exc.extra}, exc.status, headers=NO_STORE)
         if chosen == "changes":
-            return _republish_changes(request, recipe_id)
+            return _republish_changes(request, recipe_id, author.user_id)
         with database.connection() as conn:
             listed = _listed(conn, request, recipe_id)
     except psycopg.Error as exc:
@@ -167,14 +188,14 @@ def republish_recipe(recipe_id: int, request: Request, body: RepublishChoice | N
     return JSONResponse({"recipe": listed}, headers=NO_STORE)
 
 
-def _republish_changes(request: Request, recipe_id: int) -> JSONResponse:
+def _republish_changes(request: Request, recipe_id: int, by: str) -> JSONResponse:
     """Publish an unpublished Recipe's pending changes (pending.py's "Publish changes"). Past 10
     publishing runs an hour, refused (429) before it runs (spec §12)."""
     if (refused := publishing_refused(request)) is not None:
         return refused
     publish_changes: PublishChanges = request.app.state.publish_changes
     try:
-        published = publish_changes.request(recipe_id, republish=True)
+        published = publish_changes.request(recipe_id, republish=True, by=by)
     except PublishRefused as exc:
         return JSONResponse({"detail": exc.detail, "reasons": exc.reasons}, exc.status, headers=NO_STORE)
     except NotReady:

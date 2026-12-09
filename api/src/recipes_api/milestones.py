@@ -27,13 +27,21 @@ from recipes_api.working_copy import Conn, _content_id, _one, _rows, fail_stuck_
 
 
 def list_milestones(conn: Conn, recipe_id: int) -> list[dict[str, Any]]:
-    """The Recipe's Milestones, newest first: number, date (ISO) and the title it had then."""
+    """The Recipe's Milestones, newest first: number, date (ISO), the title it had then, and
+    whether the Admin published it (spec §17)."""
     return [
-        {"number": r["number"], "published_at": r["published_at"].isoformat(), "title": r["title"]}
+        {
+            "number": r["number"],
+            "published_at": r["published_at"].isoformat(),
+            "title": r["title"],
+            "by_the_admin": bool(r["by_the_admin"]),
+        }
         for r in _rows(
             conn,
-            "select number, published_at, content -> 'recipe' ->> 'title' as title"
-            " from recipe_milestones where recipe_id = %s order by number desc",
+            "select m.number, m.published_at, m.content -> 'recipe' ->> 'title' as title,"
+            " coalesce(a.is_admin, false) as by_the_admin"
+            " from recipe_milestones m left join authors a on a.user_id = m.published_by"
+            " where m.recipe_id = %s order by m.number desc",
             (recipe_id,),
         )
     ]

@@ -28,6 +28,7 @@ from typing import Any
 
 from psycopg.types.json import Jsonb
 
+from recipes_api.moderation import LOCKED, locked_for
 from recipes_api.parse_checks import ParsedRecipe, review_issues
 from recipes_api.photos import live_photo, working_copy_photo
 from recipes_api.revision_checks import check_revision, failures
@@ -244,7 +245,7 @@ def _canonical(content: dict[str, Any]) -> Any:
     return rename(json.loads(json.dumps(content)))
 
 
-def _save_milestone(conn: Conn, recipe_id: int) -> int | None:
+def _save_milestone(conn: Conn, recipe_id: int, by: str) -> int | None:
     """Milestone N for the content now live, unless it is the same as the latest Milestone (a
     Publish that changed nothing). Returns its number, or None."""
     content = snapshot(conn, recipe_id)
@@ -255,27 +256,30 @@ def _save_milestone(conn: Conn, recipe_id: int) -> int | None:
     if latest is not None and _canonical(latest[0]) == _canonical(content):
         return None
     row = conn.execute(
-        "insert into recipe_milestones (recipe_id, number, content)"
-        " select %s, coalesce(max(number), 0) + 1, %s from recipe_milestones where recipe_id = %s"
+        "insert into recipe_milestones (recipe_id, number, content, published_by)"
+        " select %s, coalesce(max(number), 0) + 1, %s, %s from recipe_milestones where recipe_id = %s"
         " returning number",
-        (recipe_id, Jsonb(content), recipe_id),
+        (recipe_id, Jsonb(content), by, recipe_id),
     ).fetchone()
     assert row is not None
     number: int = row[0]
     return number
 
 
-def publish(conn: Conn, recipe_id: int, *, republish: bool = False) -> Published:
+def publish(conn: Conn, recipe_id: int, *, republish: bool = False, by: str | None = None) -> Published:
     """Publish a draft Recipe, or a published Recipe's pending changes (see the module's
     docstring); with `republish`, also an unpublished Recipe's pending changes, which the recipe
-    list's Republish chose (recipe_states.py). Raises PublishRefused, with nothing changed, when
-    it can't go live."""
+    list's Republish chose (recipe_states.py). `by` is who publishes (the Recipe's Author when
+    None), recorded on its Milestone. Raises PublishRefused, with nothing changed, when it can't
+    go live, as when the Admin locked it and `by` isn't the Admin (spec §17)."""
     row = conn.execute(
-        "select state::text from recipes where id = %s for update", (recipe_id,)
+        "select state::text, author_id::text from recipes where id = %s for update", (recipe_id,)
     ).fetchone()
     if row is None:
         raise PublishRefused(404, "No such recipe.")
-    state = row[0]
+    state, author_id = row
+    if locked_for(conn, recipe_id, by):
+        raise PublishRefused(409, LOCKED)
     if state == "unpublished" and not republish:
         # Republishing, with or without the pending changes, is the recipe list's (spec §7).
         raise PublishRefused(409, "This Recipe is unpublished: republish it first.")
@@ -312,10 +316,10 @@ def publish(conn: Conn, recipe_id: int, *, republish: bool = False) -> Published
     )
     published = conn.execute(
         "update recipes r set state = 'published', title = c.title, category_id = c.category_id,"
-        " first_published_at = coalesce(r.first_published_at, now())"
+        " first_published_at = coalesce(r.first_published_at, now()), admin_changed_at = null"
         " from recipe_contents c where c.id = %s and r.id = %s"
         " returning r.slug, r.first_published_at",
         (content_id, recipe_id),
     ).fetchone()
     assert published is not None
-    return Published(published[0], published[1], _save_milestone(conn, recipe_id))
+    return Published(published[0], published[1], _save_milestone(conn, recipe_id, by or author_id))

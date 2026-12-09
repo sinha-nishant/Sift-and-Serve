@@ -22,7 +22,7 @@ import { ErrorText } from './ui'
 // Recipes, and archives and unarchives draft or unpublished ones. Archived Recipes are behind
 // the "Archived" filter. Nothing is ever deleted. While anything is processing, the list checks
 // again every 5 s.
-export function RecipeList({ supabase }: { supabase: SupabaseClient }) {
+export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseClient; isAdmin?: boolean }) {
   const [archived, setArchived] = useState(false)
   const [list, setList] = useState<List>()
   const [error, setError] = useState('')
@@ -70,6 +70,7 @@ export function RecipeList({ supabase }: { supabase: SupabaseClient }) {
 
   return (
     <RecipeListView
+      isAdmin={isAdmin}
       archived={archived}
       list={list}
       error={error}
@@ -84,6 +85,8 @@ export function RecipeList({ supabase }: { supabase: SupabaseClient }) {
 }
 
 export type RecipeListViewProps = {
+  /** The Admin's list: everyone's Recipes, with Bylines, and Release on a locked one. */
+  isAdmin?: boolean
   /** Showing the archived Recipes rather than the others. */
   archived: boolean
   /** undefined while loading. */
@@ -98,7 +101,15 @@ export type RecipeListViewProps = {
 
 /** Every Recipe with its state, a "Pending changes" mark and where its Publishing flow stands,
  * with the moves each state allows. */
-export function RecipeListView({ archived, list, error = '', onToggleArchived, move, onMoved }: RecipeListViewProps) {
+export function RecipeListView({
+  isAdmin = false,
+  archived,
+  list,
+  error = '',
+  onToggleArchived,
+  move,
+  onMoved,
+}: RecipeListViewProps) {
   return (
     <section aria-label="Recipes" className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
@@ -120,7 +131,7 @@ export function RecipeListView({ archived, list, error = '', onToggleArchived, m
       {list && list.recipes.length > 0 && (
         <ul className="divide-y divide-line border-y border-line">
           {list.recipes.map((recipe) => (
-            <Row key={recipe.id} move={move} recipe={recipe} onMoved={onMoved} />
+            <Row key={recipe.id} isAdmin={isAdmin} move={move} recipe={recipe} onMoved={onMoved} />
           ))}
         </ul>
       )}
@@ -145,11 +156,19 @@ const BADGE: Record<ListedRecipe['state'], string> = {
   archived: 'bg-line-strong text-muted',
 }
 
+// Spec §17: a locked Recipe can't be republished by its Author; the Admin can release it.
+function actions(recipe: ListedRecipe, isAdmin: boolean): { move: Move; label: string }[] {
+  const allowed = ACTIONS[recipe.state].filter(({ move }) => isAdmin || !recipe.locked || move !== 'republish')
+  return isAdmin && recipe.locked ? [...allowed, { move: 'release', label: 'Release' }] : allowed
+}
+
 function Row({
+  isAdmin,
   move: moveTo,
   recipe,
   onMoved,
 }: {
+  isAdmin: boolean
   move: RecipeListViewProps['move']
   recipe: ListedRecipe
   onMoved: (recipe: ListedRecipe) => void
@@ -197,6 +216,9 @@ function Row({
                 Pending changes
               </span>
             )}
+            {recipe.locked && <span className="rounded bg-tip px-2 py-0.5 text-warn">Locked by the Admin</span>}
+            {!isAdmin && recipe.admin_changed && <span className="text-muted">Changed by the Admin</span>}
+            {isAdmin && recipe.byline && <span className="text-muted">By {recipe.byline}</span>}
             {progress && (
               <span
                 className={recipe.progress === 'needs_attention' ? 'text-warn' : 'text-muted'}
@@ -208,7 +230,7 @@ function Row({
           </div>
         </div>
         <div className="flex gap-3">
-          {ACTIONS[recipe.state].map(({ move, label }) => (
+          {actions(recipe, isAdmin).map(({ move, label }) => (
             <button
               key={move}
               type="button"
