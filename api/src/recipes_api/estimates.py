@@ -28,10 +28,10 @@ PROGRESS_LABEL = "Estimating what the recipe leaves out…"
 
 SYSTEM_PROMPT = """You estimate details a baking or cooking recipe leaves out, for a recipe site. The Author reviews every estimate, so give your best single estimate from the recipe itself: its amounts, pan, steps and stated times. Never invent a value the recipe states otherwise.
 
-Only the fields you are asked for appear in the answer. For each: estimate true with a value, or false (and zero or "" values) only when the recipe gives nothing to go on. basis: a few words on how you got it ("9x13 pan cut 4 x 6", "prep 20 min + bake 35 min + cool 1 hr").
+Only the fields you are asked for appear in the answer. For each: estimate true with a value, or false (and zero or "" values) only when the recipe gives nothing to go on. basis: a few words on how you got it ("9x13 pan cut 4 x 6", "prep 20 min + rise 1 hr + bake 35 min").
 
 - yield: what the recipe makes. quantity, unit (singular), unit_plural, kind: "pieces" (24 cookies, 16 brownies), "servings" (unit "serving"), "amount" (2 cups), "whole_items" (1 loaf, 1 cake). The unit names the thing made ("brownie", "cookie", "roll"), never just "piece". Bars and brownies baked in a pan are pieces, cut from the pan's size.
-- total_minutes: from starting the recipe to eating it, including every wait the steps name or need: rising, chilling, baking, cooling. Stated times count as given; add realistic times for steps without one.
+- total_minutes: from starting the recipe to taking the finished bake out of the oven or off the heat, including every wait before that the steps name or need: rising, chilling, baking, and cooling a component before it is used. Never count the final cooling or setting after it is done. Stated times count as given; add realistic times for steps without one.
 - active_minutes: the hands-on part: measuring, mixing, shaping, stovetop work. Never more than total_minutes.
 - pan_size: the Base pan's size, from the batch's volume and the bake time. Use one of the sizes given for that pan when there are any."""
 

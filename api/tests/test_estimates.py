@@ -17,7 +17,7 @@ from test_edits import LISTS
 GOOD = {
     "yield": {"estimate": True, "quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces",
               "basis": "8x8 pan cut 4 x 4"},
-    "total_minutes": {"estimate": True, "minutes": 150, "basis": "prep 30 min + bake 30 min + cool 90 min"},
+    "total_minutes": {"estimate": True, "minutes": 60, "basis": "prep 30 min + bake 30 min"},
     "active_minutes": {"estimate": True, "minutes": 30, "basis": "melting and mixing"},
     "pan_size": {"estimate": True, "size": "8x8", "basis": "about 4 cups of batter"},
 }  # fmt: skip
@@ -52,11 +52,11 @@ def test_the_estimates_fill_the_blanks_and_are_named_with_their_basis() -> None:
     assert '"8x8", "9x9"' in ai.calls[0].user  # the square pan's sizes
     assert recipe["yield"] == {"quantity": 16, "unit": "brownie", "unit_plural": "brownies", "kind": "pieces"}
     assert "yield" not in recipe["missing"]
-    assert (recipe["total_minutes"], recipe["active_minutes"]) == (150, 30)
+    assert (recipe["total_minutes"], recipe["active_minutes"]) == (60, 30)
     assert next(e for e in recipe["equipment"] if e["id"] == "e1")["size"] == "8x8"
     assert recipe["estimates"] == {
         "yield": "8x8 pan cut 4 x 4",
-        "total_time": "prep 30 min + bake 30 min + cool 90 min",
+        "total_time": "prep 30 min + bake 30 min",
         "active_time": "melting and mixing",
         "pan_size": "about 4 cups of batter",
     }
@@ -90,7 +90,7 @@ def test_each_estimate_is_a_check_item_in_place_of_a_must_fix() -> None:
     assert checks == [
         ("Estimated yield: 16 brownies (8x8 pan cut 4 x 4). Check it, or change it.",
          {"field": "yield"}, ("accept",), "yield"),
-        ("Estimated total time: 2 hr 30 min (prep 30 min + bake 30 min + cool 90 min). Check it, or change it.",
+        ("Estimated total time: 1 hr (prep 30 min + bake 30 min). Check it, or change it.",
          {"field": "total_time"}, ("accept",), "total_time"),
         ("Estimated active time: 30 min (melting and mixing). Check it, or change it.",
          {"field": "active_time"}, ("accept",), "active_time"),

@@ -207,7 +207,7 @@ test('the conversions are reviewed as one Check item: Accept confirms them, Edit
 })
 
 test('an estimated value is a Check item: Accept keeps it, the link goes to the field', async () => {
-  const text = 'Estimated total time: 1 hr 45 min (prep 20 min + bake 35 min + cool 50 min). Check it, or change it.'
+  const text = 'Estimated total time: 55 min (prep 20 min + bake 35 min). Check it, or change it.'
   served.working_copy!.issues = {
     must_fix: [],
     check: [issue(text, { field: 'total_time' }, ['accept'], 'total_time')],
