@@ -201,3 +201,26 @@ jobs:
           exit 1
       - name: Personal site from outside
         run: curl -fsS --retry 5 --retry-all-errors --max-time 10 -o /dev/null "$SITE_URL"
+
+  smoke:
+    name: Smoke test the live site
+    needs: deploy
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        working-directory: ops/smoke
+        run: |
+          npm install --no-save --no-package-lock playwright@1.65.2
+          npx playwright install --with-deps chromium
+      - name: Read-only checks in a real browser (no sign-in, no demo run)
+        working-directory: ops/smoke
+        env:
+          SITE: ${{ env.SITE_URL }}
+        run: node smoke.mjs
