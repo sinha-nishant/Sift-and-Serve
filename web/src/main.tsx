@@ -1,5 +1,8 @@
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { createBrowserRouter } from 'react-router'
+// Self-hosted fonts (served with the app's own files, so no font request leaves the site).
+import '@fontsource-variable/inter'
+import '@fontsource-variable/plus-jakarta-sans'
 import './index.css'
 import { App } from './App'
 import { BASE_PATH } from './basePath'
