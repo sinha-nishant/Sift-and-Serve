@@ -223,6 +223,29 @@ test('an estimated value is a Check item: Accept keeps it, the link goes to the 
   expect(await panel.findByText('Nothing to fix or check.')).toBeInTheDocument()
 })
 
+test('open Check items warn at Publish, with Review them and Publish anyway', async () => {
+  const text = 'Estimated yield: 16 brownies (8x8 pan cut 4 x 4). Check it, or change it.'
+  served.working_copy!.issues = { must_fix: [], check: [issue(text, { field: 'yield' }, ['accept'], 'yield')], fyi: [] }
+  await openDraft()
+  const publish = section('Publish')
+  expect(publish.getByText(NOTHING_BLOCKS)).toBeInTheDocument()
+
+  fireEvent.click(publish.getByRole('button', { name: 'Publish' }))
+  const warning = within(await publish.findByRole('alert'))
+  expect(warning.getByText('1 Check item is not checked yet:')).toBeInTheDocument()
+  expect(warning.getByText(text)).toBeInTheDocument()
+  const published = () => fetchMock.mock.calls.filter(([url]) => url.endsWith('/publish')).length
+  expect(published()).toBe(0)
+
+  fireEvent.click(warning.getByRole('button', { name: 'Review them' }))
+  expect(document.activeElement).toHaveAttribute('id', 'section-issues')
+  expect(publish.queryByRole('alert')).not.toBeInTheDocument()
+
+  fireEvent.click(publish.getByRole('button', { name: 'Publish' }))
+  fireEvent.click(within(await publish.findByRole('alert')).getByRole('button', { name: 'Publish anyway' }))
+  await waitFor(() => expect(published()).toBe(1))
+})
+
 test('a refused "Remove from list" says why', async () => {
   served.working_copy!.issues.must_fix = [
     issue('Milk is listed but no step uses it', { field: 'line', id: 'i2' }, ['remove_line', 'edit_steps']),

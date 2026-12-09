@@ -206,7 +206,7 @@ function IssuesPanel({
   }
 
   return (
-    <section aria-label="Issues" className="space-y-3 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
+    <section id="section-issues" tabIndex={-1} aria-label="Issues" className="space-y-3 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
       <h3 className="font-semibold">Issues</h3>
       {empty && <p className="text-muted">Nothing to fix or check.</p>}
       {TIERS.filter(({ key }) => issues[key].length > 0).map(({ key, title, about, colour }) => (
@@ -268,11 +268,15 @@ const ACTION_LABELS: Record<IssueAction, string> = {
 // The server checks again at Publish (Must fix items, and both Revisions written, current and
 // passing their checks); what it refuses for is listed under the button.
 //
+// Check items don't block Publish, but with any still open the button first warns, naming them,
+// with "Review them" (to the Issues panel) and "Publish anyway".
+//
 // For a published Recipe's pending changes the button says "Publish changes" (spec §7): stale
 // Revisions are rewritten first, so `status` says while that runs (the button waits), or that
 // nothing went live because a rewrite still fails, and why.
 export function PublishStep({
   mustFix,
+  check = [],
   onPublish,
   publishing = false,
   refusal,
@@ -280,6 +284,7 @@ export function PublishStep({
   status,
 }: {
   mustFix: Issue[]
+  check?: Issue[]
   onPublish: () => void
   publishing?: boolean
   refusal?: { message: string; reasons: string[] }
@@ -289,6 +294,8 @@ export function PublishStep({
   const blocked = mustFix.length > 0
   const rewriting = status?.state === 'rewriting'
   const count = `${mustFix.length} Must fix ${mustFix.length === 1 ? 'item' : 'items'}`
+  const [warning, setWarning] = useState(false)
+  const warn = warning && check.length > 0
   return (
     <section aria-label={action} className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
       <button
@@ -296,10 +303,44 @@ export function PublishStep({
         className={cardButtonClass}
         disabled={blocked || publishing || rewriting}
         aria-describedby="publish-why"
-        onClick={onPublish}
+        onClick={() => (check.length > 0 ? setWarning(true) : onPublish())}
       >
         {publishing || rewriting ? 'Publishing…' : action}
       </button>
+      {warn && !blocked && (
+        <div role="alert" className="space-y-2 rounded-xl border border-line bg-tip p-4 text-tip-ink">
+          <p className="font-semibold">
+            {check.length === 1 ? '1 Check item is' : `${check.length} Check items are`} not checked yet:
+          </p>
+          <ul className="list-disc pl-5">
+            {check.map((item) => (
+              <li key={item.text}>{item.text}</li>
+            ))}
+          </ul>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={cardButtonClass}
+              onClick={() => {
+                setWarning(false)
+                goTo({ field: 'issues' })
+              }}
+            >
+              Review them
+            </button>
+            <button
+              type="button"
+              className={cardSecondaryButtonClass}
+              onClick={() => {
+                setWarning(false)
+                onPublish()
+              }}
+            >
+              {`${action} anyway`}
+            </button>
+          </div>
+        </div>
+      )}
       {rewriting && (
         <p role="status" className="text-muted">
           {`Rewriting the ${status.levels.map(levelName).join(' and ')} ${status.levels.length === 1 ? 'version' : 'versions'} first; the changes go live when ${status.levels.length === 1 ? 'it passes its' : 'they pass their'} checks.`}

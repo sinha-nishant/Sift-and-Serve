@@ -521,6 +521,7 @@ export function DraftStepsView({
           <div id="step-publish" className="scroll-mt-6">
             <PublishStep
               mustFix={draft.working_copy.issues.must_fix}
+              check={draft.working_copy.issues.check}
               onPublish={onPublish}
               publishing={publishing}
               refusal={refusal}
