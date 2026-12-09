@@ -225,10 +225,30 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             {recipe.title}
           </h1>
           {recipe.headnote && <p className="text-sm text-muted sm:text-lg">{recipe.headnote}</p>}
-          {(recipe.makes || recipe.time) && (
-            <dl className="grid grid-cols-2 gap-3 border-y border-line py-4 sm:grid-cols-3">
-              {recipe.makes && <Fact label="Makes" value={recipe.makes} />}
-              {recipe.time && <Fact label="Time" value={recipe.time} />}
+          {(recipe.category || recipe.time) && (
+            <dl className="grid grid-cols-2 items-center gap-3 border-y border-line py-4 sm:grid-cols-3">
+              {recipe.category && (
+                <div>
+                  <dt className="text-[10px] text-faint sm:text-[13px]">Category</dt>
+                  <dd className="mt-0.5 text-xs font-semibold sm:text-base">
+                    <Link
+                      to={{ pathname: '/', search: `?${new URLSearchParams({ category: recipe.category })}` }}
+                      className="text-accent underline decoration-line-strong underline-offset-[3px] hover:decoration-accent"
+                    >
+                      {recipe.category}
+                    </Link>
+                  </dd>
+                </div>
+              )}
+              {recipe.time && (
+                <div className="col-span-2 flex items-center gap-2">
+                  <dt>
+                    <ClockIcon />
+                    <span className="sr-only">Time</span>
+                  </dt>
+                  <dd className="text-xs font-semibold sm:text-base">{recipe.time}</dd>
+                </div>
+              )}
             </dl>
           )}
           <div className="flex flex-wrap gap-3">
@@ -361,12 +381,21 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
   )
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
+// Stands for the "Time" label in the overview; screen readers still hear "Time".
+function ClockIcon() {
   return (
-    <div>
-      <dt className="text-[10px] text-faint sm:text-[13px]">{label}</dt>
-      <dd className="mt-0.5 text-xs font-semibold sm:text-base">{value}</dd>
-    </div>
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-3.5 stroke-accent sm:size-[18px]"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </svg>
   )
 }
 

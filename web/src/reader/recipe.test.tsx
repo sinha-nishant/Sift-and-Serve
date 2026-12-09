@@ -29,9 +29,15 @@ test('a Reader opens a published recipe at /recipes/<slug>', async () => {
   expect(await screen.findByRole('heading', { level: 1, name: 'Fudgy Brownies' })).toBeInTheDocument()
   expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
   expect(screen.getByText('Dense and dark.')).toBeInTheDocument()
-  expect(screen.getByText('16 brownies')).toBeInTheDocument()
-  // The Author's times, as on the home cards.
-  expect(screen.getByText('Time')).toBeInTheDocument()
+  // The Category, linked to it on the home page, and the Author's times, as on the home cards,
+  // with a clock for a label. No Makes or Pan: the batch dropdown and Equipment say those.
+  expect(screen.getByRole('link', { name: 'Bars and brownies' })).toHaveAttribute(
+    'href',
+    '/recipes?category=Bars+and+brownies',
+  )
+  expect(screen.getByText('Time')).toHaveClass('sr-only')
+  expect(screen.queryByText('Makes')).toBeNull()
+  expect(screen.queryByText('Pan')).toBeNull()
   expect(screen.getByText('About 1 hr (25 min active)')).toBeInTheDocument()
   // The title the server gives the page (spec §11), kept when the web app opens it.
   // Set in an effect, which can run just after the heading appears.
@@ -291,7 +297,7 @@ test('2× shows the stored scaled page with the untested-scale warning above the
 
   fireEvent.click(double)
 
-  expect(await screen.findByText('32 brownies')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /Batch size/ })).toHaveTextContent('2× · 32 brownies')
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?scale=2', expect.anything())
   const warning = screen.getByRole('status')
   expect(warning).toHaveTextContent('Not tested at double size.')

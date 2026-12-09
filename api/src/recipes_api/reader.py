@@ -353,6 +353,8 @@ def recipe_page(
         "makes": facts["yield"],
         # As on the home cards: "About 1 hr (25 min active)"; the Author's times, never scaled.
         "time": times_text(recipe.get("active_minutes"), recipe.get("total_minutes")),
+        # Links to that Category on the home page; "" while it has none.
+        "category": recipe["category"]["name"],
         "pan": facts["pan"],
         "equipment": [
             pan_text(scale.equipment.get(e["id"], Pan(e["name"], e["size"]))) for e in recipe["equipment"]

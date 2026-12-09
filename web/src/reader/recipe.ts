@@ -56,6 +56,8 @@ export type ReaderRecipe = {
   makes: string
   // "About 1 hr (25 min active)", or "" with no Total time.
   time: string
+  // The Category, linked to it on the home page; "" while it has none.
+  category: string
   pan: string | null
   equipment: string[]
   groups: { name: string; lines: Line[] }[]

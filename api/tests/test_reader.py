@@ -255,6 +255,14 @@ def test_the_page_gives_the_authors_times_unscaled() -> None:
     assert at(recipe)["time"] == ""
 
 
+def test_the_page_names_the_category() -> None:
+    recipe = brownie()
+    recipe["category"] = {"name": "Bars and brownies", "is_new": False}
+    assert at(recipe)["category"] == "Bars and brownies"
+    recipe["category"] = {"name": "", "is_new": False}
+    assert at(recipe)["category"] == ""
+
+
 def test_the_headnote_is_hidden_at_expert_and_shown_unchanged_otherwise() -> None:
     recipe = brownie()
     recipe["headnote"] = "My 3 favourite brownies."
