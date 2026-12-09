@@ -294,6 +294,29 @@ test('Measurements “As written” asks for the page without grams', async () =
   expect(within(measurements).getByRole('radio', { name: 'As written' })).toHaveAttribute('aria-checked', 'true')
 })
 
+test('Beginner and Expert show a spinner while their version loads', async () => {
+  let release: (page: Response) => void = () => {}
+  const fetch = vi.fn((url: string) =>
+    url.includes('level=')
+      ? new Promise<Response>((resolve) => (release = resolve))
+      : Promise.resolve(Response.json(BROWNIES)),
+  )
+  vi.stubGlobal('fetch', fetch)
+  renderAt('/recipes/brownies')
+  const level = await screen.findByRole('radiogroup', { name: 'Expertise level' })
+  expect(screen.queryByTestId('level-spinner')).toBeNull()
+
+  fireEvent.click(within(level).getByRole('radio', { name: 'Beginner' }))
+
+  const beginner = within(level).getByRole('radio', { name: 'Beginner' })
+  expect(within(beginner).getByTestId('level-spinner')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Loading the Beginner version…')
+
+  release(Response.json({ ...BROWNIES, level: 'beginner' }))
+  await waitFor(() => expect(screen.queryByTestId('level-spinner')).toBeNull())
+  expect(screen.queryByText('Loading the Beginner version…')).toBeNull()
+})
+
 test('a choice that fails to load keeps the page and says so', async () => {
   serve({ '': {} })
   renderAt('/recipes/brownies')

@@ -326,7 +326,12 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           <h2 id="method-heading" className={h2}>
             Method
           </h2>
-          <LevelControl level={choices.level} levels={recipe.levels} choose={(level) => choose({ level })} />
+          <LevelControl
+            level={choices.level}
+            levels={recipe.levels}
+            loading={busy && choices.level !== recipe.level && choices.level !== 'hobbyist' ? choices.level : undefined}
+            choose={(level) => choose({ level })}
+          />
           {recipe.opening_note && <p className="leading-7">{recipe.opening_note}</p>}
           <Method key={choices.level} steps={recipe.method} />
           {recipe.method_sources.length > 0 && (
@@ -583,10 +588,13 @@ function AiBadge() {
 function LevelControl({
   level,
   levels,
+  loading,
   choose,
 }: {
   level: Level
   levels: Level[]
+  // Beginner or Expert while its version is on its way: a spinner on its button and a status line.
+  loading?: Level
   choose: (level: Level) => void
 }) {
   const offered = LEVELS.filter(([value]) => levels.includes(value))
@@ -612,7 +620,13 @@ function LevelControl({
               }`}
             >
               <span className="flex items-center gap-2 font-semibold">
-                {on && (
+                {value === loading ? (
+                  <span
+                    aria-hidden="true"
+                    data-testid="level-spinner"
+                    className="inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-accent motion-reduce:animate-none"
+                  />
+                ) : on && (
                   <svg
                     aria-hidden="true"
                     width="16"
@@ -637,6 +651,11 @@ function LevelControl({
           )
         })}
       </div>
+      {loading && (
+        <p role="status" className="text-sm text-muted">
+          Loading the {LEVELS.find(([value]) => value === loading)?.[1]} version…
+        </p>
+      )}
       {level !== 'hobbyist' && (
         <p className="flex items-start gap-2 rounded-xl bg-tip px-4 py-3 text-sm leading-snug text-tip-ink">
           <SparkleIcon />
@@ -819,7 +838,7 @@ function Ingredients({ groups }: { groups: ReaderRecipe['groups'] }) {
     <div className="flex flex-col gap-4">
       {groups.map((group, i) => (
         <div key={i}>
-          {group.name && <h3 className="mb-1 text-sm font-semibold text-accent">{group.name}</h3>}
+          {group.name && <h3 className="mb-1 text-base font-semibold text-accent">{group.name}</h3>}
           <ul className="border-t border-line">
             {group.lines.map((line, j) => (
               <IngredientLine
