@@ -1,11 +1,66 @@
 # Recipes
 
-A personal baking-recipe site served at https://www.sinhanishant.com/recipes.
+A baking-recipe site with step-by-step recipes that adapt to the cook: **https://www.sinhanishant.com/recipes**
 
-- [docs/spec-v1.md](docs/spec-v1.md): the v1 build spec.
-- [CONTEXT.md](CONTEXT.md): the domain glossary. Use its terms in code and docs.
+## Try the demo
 
-Layout: `api/` (FastAPI, serves everything), `web/` (React recipes app), `site/` (the personal site at `/`, a static Vite + React build), `ops/` (the server: Docker image, HTTPS, certbot; see [ops/README.md](ops/README.md)).
+**[www.sinhanishant.com/recipes/demo](https://www.sinhanishant.com/recipes/demo)**, no sign-in needed.
+
+Paste any recipe and watch it go through the same pipeline the Author uses to publish:
+
+1. **Processing** reads the free text into a structured recipe: ingredient lines, equipment,
+   steps, and the links between each step and the ingredients, temperatures and times it uses.
+   It flags problems to fix, such as a missing yield.
+2. **Two rewrites run side by side**: a Beginner version, with techniques explained, doneness
+   cues and common mistakes (from a web search), and a terse Expert version.
+3. **Edit it** in the Author's own Review editor: ingredients, steps and the links between them,
+   then "Rewrite with my edits" to write both versions again.
+
+Nothing is saved: a demo run lives in the server's memory for 30 minutes after you last touch
+it. Each visitor gets 5 runs a day, each behind a Cloudflare Turnstile check. The demo is also
+linked from every Reader page's header ("Try the demo").
+
+## What it does
+
+**For Readers** (`/recipes`):
+
+- A home page with search, Category chips and a sort (newest or A to Z) over a photo grid.
+- Recipe pages that switch between three **Expertise Levels** (Beginner, Hobbyist, Expert),
+  **scale** the batch (½×, 1×, 2×) and show amounts **as written or with grams**. Every number is
+  recalculated on the server.
+- Kitchen helpers: tick off ingredients as you measure them, tap a step's number when it's done,
+  and "Keep screen on" so the phone doesn't sleep mid-recipe.
+- Dark mode (follows the system until you choose), and pages that work on phones.
+- Recipe pages are rendered on the server for fast loads and link previews.
+
+**For the Author** (`/recipes/admin`, signed in with a password and TOTP):
+
+- Paste a recipe as text. Processing, weight lookups (grams for cups and the like, each with its
+  source) and the Beginner and Expert rewrites run in the background, shown step by step with a
+  progress rail.
+- Review and fix everything before Publish; Must fix items block it.
+- Add a photo, set which scales are offered, publish, then edit with pending changes that stay
+  private until "Publish changes". Every publish is kept as a Milestone that can be viewed or
+  restored. Recipes can be unpublished or archived.
+
+**AI:** Claude models through OpenRouter: Haiku 5.5 for Processing, Opus 5.5 for the Beginner
+version, Sonnet 5.5 for the Expert one (`api/src/recipes_api/ai.py`).
+
+## How it's built
+
+- `api/`: FastAPI. It serves the API, both front ends and the server-rendered recipe pages.
+- `web/`: the recipes app, React 19 + React Router + Tailwind v4, built with Vite. Fonts (Inter,
+  Plus Jakarta Sans) are self-hosted.
+- `site/`: the personal site at `/`, a static Vite + React build.
+- `supabase/`: Postgres schema migrations; Supabase also does Auth and photo storage.
+- `ops/` and `infra/`: the server (a Docker image on Lightsail, HTTPS, certbot) and its AWS
+  setup; see [ops/README.md](ops/README.md). Every push to `main` tests, builds and deploys
+  (`.github/workflows/deploy.yml`).
+- `design-reference/`: the Claude Design boards the current look follows, and static snapshots
+  of every page.
+
+More: [docs/spec-v1.md](docs/spec-v1.md) (the v1 build spec) and [CONTEXT.md](CONTEXT.md) (the
+domain glossary; use its terms in code and docs).
 
 ## Local development
 
@@ -14,7 +69,10 @@ No Docker locally: uvicorn and the Vite dev server run directly on the Mac. You 
 
 One-time setup:
 
-1. `cp .env.example .env` and fill it in from the `recipes-dev` Supabase project. `.env` is gitignored.
+1. Create `.env` at the repo root (it is gitignored) with values from the `recipes-dev` Supabase
+   project: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`,
+   `SUPABASE_DIRECT_DB_URL` and/or `SUPABASE_SESSION_POOLER_DB_URL`, `AUTHOR_USER_ID`, plus
+   `OPENROUTER_KEY` for the AI stages.
 2. If your Python came from python.org, install its TLS certificates, or HTTPS calls fail with
    `CERTIFICATE_VERIFY_FAILED`: run `/Applications/Python 3.13/Install Certificates.command`.
 3. `cd web && npm install` (uv installs the API's packages on first `uv run`).
@@ -43,6 +101,11 @@ where it listens; to try it, start it and point uvicorn at it:
 cd web && RENDERER_SOCKET=/tmp/recipes-renderer.sock NODE_ENV=production node dist-server/main.js
 cd api && RENDERER_SOCKET=/tmp/recipes-renderer.sock uv run uvicorn recipes_api.main:app --env-file ../.env
 ```
+
+**The demo locally** needs `OPENROUTER_KEY` and both Turnstile keys. Cloudflare's always-pass
+test keys work: `TURNSTILE_SITE_KEY=1x00000000000000000000AA` and
+`TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA`. Without them,
+http://localhost:5173/recipes/demo says the demo isn't available.
 
 The personal site works the same way: `cd site && npm ci && npm run build`, then open
 http://127.0.0.1:8000/. FastAPI serves `site/dist` at `/` (`SITE_DIST_DIR` overrides the path);
