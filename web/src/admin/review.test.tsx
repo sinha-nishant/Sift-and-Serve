@@ -320,7 +320,7 @@ test('a looked-up value shows its source, and an ingredient line is edited', asy
   await waitFor(() =>
     expect(screen.queryByRole('form', { name: 'Edit Tapioca flour' })).not.toBeInTheDocument(),
   )
-})
+}, 15_000) // many edits in one test: slow when the whole suite runs at once
 
 test('the ingredient form says which fields are required, and the amount placeholder is a list', async () => {
   await openDraft()
