@@ -1,0 +1,50 @@
+{
+ "recipe": "pao-de-queijo",
+ "model": "haiku",
+ "version": "expert-2caffc",
+ "method": [
+  {
+   "text": "Preheat oven to {r2}.",
+   "substeps": []
+  },
+  {
+   "text": "If using fresh cheeses, grate {r3} and {r4} to the amounts mentioned above. Else skip.",
+   "substeps": []
+  },
+  {
+   "text": "In a large bowl, thoroughly mix {r5}, {r6}, {r7}, {r8}, and {r9}. Set aside.",
+   "substeps": []
+  },
+  {
+   "text": "In a pan, add {r10}, {r11}, and {r12}. Bring to a boil. Pour into {r5} and stir until combined.",
+   "substeps": []
+  },
+  {
+   "text": "Whisk {r14}. Briskly stir most of it, not all, into the dough until combined.",
+   "substeps": []
+  },
+  {
+   "text": "Add {r3} and {r4}. Stir until incorporated and a sticky dough forms.",
+   "substeps": []
+  },
+  {
+   "text": "Shape dough into balls and place on {r15} lined with {r16}. Can use a {r17} scoop.",
+   "substeps": []
+  },
+  {
+   "text": "Brush remaining {r18} over each piece.",
+   "substeps": []
+  },
+  {
+   "text": "Bake for {r19}, until lightly golden and puffed. Top should be crisp to the touch.",
+   "substeps": []
+  },
+  {
+   "text": "Serve warm.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.00065252,
+ "seconds": 4.8
+}

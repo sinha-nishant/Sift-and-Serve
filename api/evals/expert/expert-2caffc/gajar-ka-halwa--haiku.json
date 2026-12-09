@@ -1,0 +1,46 @@
+{
+ "recipe": "gajar-ka-halwa",
+ "model": "haiku",
+ "version": "expert-2caffc",
+ "method": [
+  {
+   "text": "Wash, peel and grate {r1} on the larger grating side.",
+   "substeps": []
+  },
+  {
+   "text": "Toast {r2}, {r6} and {r7} in a pan on medium heat until light golden brown and aromatic. Set aside to add later.",
+   "substeps": []
+  },
+  {
+   "text": "Set a deep, heavy-bottomed pot on medium heat. Add the remaining {r4} for nuttiness and to avoid sticking.",
+   "substeps": [
+    "Coat the pot bottom in {r5} before pouring in the {r8}, so the milk doesn't burn."
+   ]
+  },
+  {
+   "text": "When the {r5} has melted, add {r8} and bring to a boil, stirring at intervals.",
+   "substeps": []
+  },
+  {
+   "text": "Once the {r8} boils, add {r1} and reduce to a simmer.",
+   "substeps": []
+  },
+  {
+   "text": "Simmer until {r8} and {r1} reach a very thick, oatmeal-like consistency. Add {r9}, {r10} and {r11}. Combine on low heat.",
+   "substeps": []
+  },
+  {
+   "text": "Once combined, turn off the heat. Mix in {r6}, {r7} and {r12}.",
+   "substeps": []
+  },
+  {
+   "text": "Garnish with ground {r13}.",
+   "substeps": [
+    "If the {r13} are pre-salted, add no other salt."
+   ]
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.0007881,
+ "seconds": 5.6
+}

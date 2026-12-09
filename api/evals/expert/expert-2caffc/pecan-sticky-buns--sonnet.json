@@ -1,0 +1,63 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "model": "sonnet",
+ "version": "expert-2caffc",
+ "method": [
+  {
+   "text": "Toast the {r1} on a {r2} for {r3}. Preheat oven to {r4}.",
+   "substeps": []
+  },
+  {
+   "text": "Whisk the {r5} ({r6}, {r7}, {r8}) in a medium saucepan until it thickens to a gelatinous paste.",
+   "substeps": []
+  },
+  {
+   "text": "Dough",
+   "substeps": [
+    "Combine {r9} and warm {r10}. Let stand {r11} until foam begins to form.",
+    "Whisk {r12}, {r13} and {r14} in the {r15} bowl.",
+    "Add the bloomed {r9}, {r16}, the thickened {r5} and the {r17}.",
+    "Mix with the dough hook for {r18}, adding the {r19} {r20} at a time. Let it incorporate after each addition.",
+    "Mix on medium-low for {r21} more, until smooth and elastic with nothing sticking to the sides of the bowl.",
+    "If too dry, add a tiny amount of {r16}, no more than {r22} total, at a time.",
+    "Shape into a ball. Set in a lightly greased bowl, cover with plastic wrap or a damp towel, and let rise {r23} until doubled."
+   ]
+  },
+  {
+   "text": "Glaze: combine {r24}, {r25} and {r26} in a small pot over medium heat. Stir continuously until fully combined, to avoid splitting. Take off the heat and set aside to cool.",
+   "substeps": []
+  },
+  {
+   "text": "Shape",
+   "substeps": [
+    "Deflate the dough. Cover and rest {r27} on a lightly floured surface.",
+    "Roll with the {r28} into a {r29} long, {r30} thick rectangle.",
+    "Keep {r31} separate from the {r32} and {r33}. Brush the dough with {r34}. It must be warm, NOT HOT, or it will kill the {r9} and inhibit rise.",
+    "Mix {r32}, {r33} and {r35}. Sprinkle edge to edge, leaving {r30} around the borders un-sugared.",
+    "Roll up the long way. Trim {r36} off the ends if desired.",
+    "Cut with a sharp serrated knife, using a sawing motion, into {r37} rolls, making {r38} equal buns."
+   ]
+  },
+  {
+   "text": "Assemble",
+   "substeps": [
+    "Put the glaze in the bottom of the {r39}. Sprinkle {r40} over it.",
+    "Arrange the rolls in rows of {r41}, spaced about {r42} apart.",
+    "Cover with plastic wrap or a damp towel. Rise at room temperature {r43}, until doubled."
+   ]
+  },
+  {
+   "text": "Bake",
+   "substeps": [
+    "Uncover. Preheat oven to {r4} if not already done.",
+    "Bake on the middle rack at {r4} for {r44}, until toasty golden-brown and fragrant, with caramel bubbling at the bottom.",
+    "Remove from the oven and let sit at room temperature {r45} to cool and set.",
+    "Loosen any buns stuck to the edges of the {r39}.",
+    "Invert onto a serving tray in one fluid motion. Caramel and nuts should glisten on top."
+   ]
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.0156092,
+ "seconds": 8.4
+}

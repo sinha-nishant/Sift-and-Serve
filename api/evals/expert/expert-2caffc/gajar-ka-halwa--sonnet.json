@@ -1,0 +1,46 @@
+{
+ "recipe": "gajar-ka-halwa",
+ "model": "sonnet",
+ "version": "expert-2caffc",
+ "method": [
+  {
+   "text": "Wash and peel the {r1}. Grate on the larger side of the grater.",
+   "substeps": []
+  },
+  {
+   "text": "Toast the nuts: on medium heat, roast {r2} with the {r6} and {r7} until light golden brown and aromatic. Set aside for later.",
+   "substeps": []
+  },
+  {
+   "text": "Heat a deep, heavy-bottomed pot on medium. Add the remaining {r4}, for nuttiness and to prevent sticking.",
+   "substeps": []
+  },
+  {
+   "text": "Coat the pot bottom with {r5} before adding the {r8}, so the milk doesn't burn.",
+   "substeps": []
+  },
+  {
+   "text": "Once the {r5} melts, add the {r8}. Bring to a boil, stirring at intervals.",
+   "substeps": []
+  },
+  {
+   "text": "At the boil, add the {r1}. Reduce to a simmer.",
+   "substeps": []
+  },
+  {
+   "text": "When the {r8} and {r1} reduce to a very thick, oatmeal-like consistency, add {r9}, {r10} and {r11}. Combine on low heat.",
+   "substeps": []
+  },
+  {
+   "text": "Once combined, turn off the heat. Mix in the {r6}, {r7} and {r12}.",
+   "substeps": []
+  },
+  {
+   "text": "Garnish with the ground {r13}. If the {r13} are pre-salted, add no other salt.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.008732,
+ "seconds": 3.3
+}

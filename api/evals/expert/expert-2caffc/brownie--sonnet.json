@@ -1,0 +1,61 @@
+{
+ "recipe": "brownie",
+ "model": "sonnet",
+ "version": "expert-2caffc",
+ "method": [
+  {
+   "text": "Line the {r4} with {r5}.",
+   "substeps": []
+  },
+  {
+   "text": "Heat the {r2}. Add the {r3} to a small bowl or cup.",
+   "substeps": []
+  },
+  {
+   "text": "Make the {r6}: melt the {r7} and {r8} in a large heat-proof bowl over a saucepan.",
+   "substeps": [
+    "Add {r9} of water to the saucepan. The bowl must sit on top without being held.",
+    "Heat the water. Set the bowl on the pan and stir.",
+    "Take the bowl off the heat as soon as the {r7} has completely melted and incorporated.",
+    "For a glass bowl, take it off {r10} earlier and keep mixing until melted and incorporated. Glass retains more heat.",
+    "If oil pools on the surface, take it off the heat instantly. The {r7} is overheated and releasing cocoa butter.",
+    "With a {r12}, keep the mixture at {r11}. If it exceeds this, briefly take the bowl off the heat and lower the heat."
+   ]
+  },
+  {
+   "text": "While the {r6} is warm, mix in the {r13} and the {r14}.",
+   "substeps": []
+  },
+  {
+   "text": "In a separate bowl, mix the {r15}, sifting in the {r17} through a {r16} if you have one. Mix in the {r18}.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat the oven to {r19}.",
+   "substeps": []
+  },
+  {
+   "text": "In another bowl, mix the {r20} and {r21}. Add the {r22} and {r23}.",
+   "substeps": []
+  },
+  {
+   "text": "Check that the {r6} is room temperature, at most lukewarm. Hot {r6} curdles the {r21} and makes a grainy batter. Gradually mix in the {r24}.",
+   "substeps": []
+  },
+  {
+   "text": "Gradually incorporate the {r15} into the {r24}. Stop mixing as soon as barely noticeable streaks of {r17} remain, to minimize gluten formation.",
+   "substeps": []
+  },
+  {
+   "text": "Bake {r25}, until a test shows moist crumbs.",
+   "substeps": []
+  },
+  {
+   "text": "Cool the brownies on a {r26} until room temperature or lukewarm. If not adding frosting, slice and serve.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.012882,
+ "seconds": 6.6
+}

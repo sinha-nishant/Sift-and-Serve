@@ -1,0 +1,81 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "model": "haiku",
+ "version": "expert-2caffc",
+ "method": [
+  {
+   "text": "Toast the {r1} on a {r2} for {r3}.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat oven to {r4}.",
+   "substeps": []
+  },
+  {
+   "text": "Whisk {r5} ({r6}, {r7}, {r8}) in a medium saucepan until it thickens into a gelatinous paste.",
+   "substeps": []
+  },
+  {
+   "text": "Yeast Activation & Dough",
+   "substeps": [
+    "Combine {r9} and warm {r10}. Stand {r11} until foam begins to form, showing {r9} is alive and active.",
+    "In {r15} bowl, add {r12}, {r13}, and {r14}. Whisk to combine.",
+    "Add bloomed {r9}, {r16}, and thickened {r5}.",
+    "Add {r17}.",
+    "With {r15} and dough hook, mix {r18} while adding {r19}, {r20} at a time, letting each addition incorporate.",
+    "Mix on medium-low speed {r21} more until smooth and elastic with nothing sticking to bowl sides. If too dry, add {r16} a little at a time, no more than {r22} total.",
+    "Shape dough into a ball.",
+    "Lightly grease bowl with pan spray and add dough ball. Cover with plastic wrap or damp towel. Rise {r23} until doubled."
+   ]
+  },
+  {
+   "text": "Glaze",
+   "substeps": [
+    "In small pot, combine {r24}, {r25}, and {r26}. Stir over medium heat until thoroughly combined. Stir continuously to avoid splitting.",
+    "Remove from heat once completely combined. Set aside to cool."
+   ]
+  },
+  {
+   "text": "Dough Shaping",
+   "substeps": [
+    "Deflate dough and lightly flour a surface.",
+    "Cover and rest {r27}.",
+    "Roll dough into a rectangle with {r28} to form a {r29} long, {r30} thick rectangle.",
+    "Do not mix {r31} with {r32} and {r33} yet. {r31} is used separately; dry ingredients can be combined.",
+    "Brush dough with {r34}. Make sure {r31} is warm but NOT HOT. Excessive temperatures will kill your {r9} and inhibit its rise."
+   ]
+  },
+  {
+   "text": "Cinnamon Sugar",
+   "substeps": [
+    "Mix {r32}, {r33}, and {r35}.",
+    "Sprinkle over buttered dough edge to edge, leaving {r30} un-sugared around borders."
+   ]
+  },
+  {
+   "text": "Roll Shaping and Assembly",
+   "substeps": [
+    "Roll dough up the “long way.” If desired, trim {r36} off ends for a neater appearance.",
+    "With sharp serrated knife, use a sawing motion to cut log into {r37} rolls for {r38} equal buns. Avoid squishing dough.",
+    "In {r39}, add caramel glaze to the bottom.",
+    "Sprinkle {r40} over glaze in {r39}.",
+    "Arrange rolls in rows of {r41} on glaze and nuts, spaced {r42} apart.",
+    "Cover with plastic wrap or damp towel. Rise at room temperature {r43} or until doubled."
+   ]
+  },
+  {
+   "text": "Bake",
+   "substeps": [
+    "Uncover rolls. Preheat oven to {r4} if not done yet.",
+    "Bake rolls on middle rack at {r4} for {r44}.",
+    "Rolls should be toasty golden-brown and fragrant, with caramel bubbling at the bottom.",
+    "Remove from oven. Sit at room temp {r45} to cool down and set.",
+    "If needed, gently loosen any buns stuck to edges of {r39}.",
+    "Invert onto serving tray, committing to one fluid motion! Caramel and nuts should glisten on top."
+   ]
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.00199822,
+ "seconds": 13.6
+}

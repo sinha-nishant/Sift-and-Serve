@@ -1,0 +1,73 @@
+{
+ "recipe": "brownie",
+ "model": "haiku",
+ "version": "expert-2caffc",
+ "method": [
+  {
+   "text": "Line the {r4} with {r5}.",
+   "substeps": []
+  },
+  {
+   "text": "Heat the {r2}, then add the {r3} to a small bowl or cup.",
+   "substeps": []
+  },
+  {
+   "text": "Make the {r6}.",
+   "substeps": [
+    "Combine the {r7} and {r8} in a large heat-proof bowl.",
+    "Add {r9} of water to a pot or saucepan. The bowl should sit on top without needing to be held.",
+    "Heat the water on the stove. Set the bowl on top and stir the chocolate and coconut oil mixture.",
+    "Remove the bowl from the heat as soon as the {r7} has completely melted and incorporated. Use oven mitts.",
+    "Glass bowls retain more heat. Remove the bowl {r10} earlier, then keep mixing until melted and incorporated.",
+    "If a layer of oil pools on the surface, remove from heat immediately. The {r7} is overheated and releasing cocoa butter.",
+    "If using a {r12}, keep the mixture at {r11}. If exceeded, briefly remove the bowl from heat and lower the stove heat."
+   ]
+  },
+  {
+   "text": "While the {r6} is warm, add the {r13} and {r14}. Mix to combine. The {r3} enhances the {r7}.",
+   "substeps": []
+  },
+  {
+   "text": "In a separate bowl, mix the {r15}.",
+   "substeps": [
+    "If using a {r16} or sifter, sift in the {r17} rather than adding directly."
+   ]
+  },
+  {
+   "text": "Mix the {r18} into the {r15}.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat the oven to {r19}.",
+   "substeps": []
+  },
+  {
+   "text": "Mix the {r20} and {r21} in a separate bowl. Add the {r22} and {r23}.",
+   "substeps": []
+  },
+  {
+   "text": "Ensure the {r6} is room temperature, at most lukewarm. Then gradually mix in the {r24}.",
+   "substeps": [
+    "If the {r6} is hot, the {r21} may curdle, giving a grainy batter.",
+    "Keep the {r6} with the {r24} and the {r15} in separate bowls."
+   ]
+  },
+  {
+   "text": "Gradually incorporate the {r15} into the {r24}. Minimize gluten formation.",
+   "substeps": [
+    "Stop mixing as soon as just barely noticeable streaks of {r17} remain."
+   ]
+  },
+  {
+   "text": "Bake {r25}, testing for moist crumbs.",
+   "substeps": []
+  },
+  {
+   "text": "Cool on a {r26} until room temperature or lukewarm. If not adding frosting, slice and serve.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.0015721,
+ "seconds": 11.1
+}

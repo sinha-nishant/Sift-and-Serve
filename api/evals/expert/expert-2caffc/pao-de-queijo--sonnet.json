@@ -1,0 +1,46 @@
+{
+ "recipe": "pao-de-queijo",
+ "model": "sonnet",
+ "version": "expert-2caffc",
+ "method": [
+  {
+   "text": "Preheat the oven to {r2}.",
+   "substeps": []
+  },
+  {
+   "text": "Grate {r3} and {r4} if using fresh cheeses.",
+   "substeps": []
+  },
+  {
+   "text": "Mix {r5}, {r6}, {r7}, {r8} and {r9} thoroughly in a large bowl. Set aside.",
+   "substeps": []
+  },
+  {
+   "text": "Bring {r10}, {r11} and {r12} to a boil in a pan. Pour into the {r5} mixture and stir until combined.",
+   "substeps": []
+  },
+  {
+   "text": "Whisk {r14}. Briskly stir most of it into the dough, reserving some, until combined.",
+   "substeps": []
+  },
+  {
+   "text": "Add {r3} and {r4}. Stir until incorporated and a sticky dough forms.",
+   "substeps": []
+  },
+  {
+   "text": "Shape into balls on the {r15} lined with {r16}. A {r17} scoop works. Brush each piece with the remaining {r18}.",
+   "substeps": []
+  },
+  {
+   "text": "Bake for {r19}, until lightly golden and puffed. The top should be crisp to the touch.",
+   "substeps": []
+  },
+  {
+   "text": "Serve warm.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.0062152,
+ "seconds": 3.7
+}
