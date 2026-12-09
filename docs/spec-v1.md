@@ -11,7 +11,7 @@ A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
 
 **In v1:** Author sign-in, Publishing, editing with pending changes and Milestones, unpublishing, the home page, Reader recipe pages, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
 
-**Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), cook mode, LLM cost tracking, "what can I make", evals, multiple Authors, sign-up so visitors can publish their own recipes (v2, with multiple Authors), moving the bare `sinhanishant.com` off Squarespace.
+**Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), cook mode, LLM cost tracking, "what can I make", evals, (multiple Authors by invitation are now §17), moving the bare `sinhanishant.com` off Squarespace.
 
 ## 2. Architecture
 
@@ -93,6 +93,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - started and last-progress times
   - the latest progress text
 - **Milestones:** `recipe_milestones` saves a full copy of the Recipe at each Publish that changed it (unpublishing and republishing alone saves none), with a number and date. That covers all levels, scales, overrides, Equipment, the photo reference and the Category, stored by id, so a renamed Category shows its new name and a restore never undoes a rename.
+- **Authors** (§17): each Recipe has an Author; see §17 for the tables Several Authors add.
 - **No deletes.** Recipes are only unpublished or archived. Removal, if ever needed, is a manual database job.
 
 ## 4. AI calls
@@ -344,6 +345,8 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 ## 10. Author sign-in and Admin
 
+_Several Authors (§17) replace the single-Author check below and rename the Admin area to the Kitchen._
+
 - **Sign-in:** Supabase Auth, email and password, **plus TOTP**.
   - Sign-ups are off; the Author's user is created by hand.
   - The session lasts until sign-out, and MFA is required on each new sign-in.
@@ -466,6 +469,41 @@ These are unconfirmed and can only be tested on the real setup:
 6. The parse prompt fix for duration references (the whole phrase, article included) hasn't been re-run.
 7. The Expert eval: the same blind review on the Author's recipes with a shorter checklist (keeps every warning, cue and target; adds nothing; terse; would publish), run on Sonnet 5.5. Deferred by the Author (2026-12-06): run it later, and after any Expert prompt change.
 8. The Beginner eval (prototype `beginner-models/eval/` on the `prototypes` branch) has 4 of the Author's recipes and 4 of 8 v2 outputs rated. Grow it to 6–10 recipes (whipped cream, frosting, a creamed cake) and rate v3 before trusting it fully. Its parts: automatic rule checks plus the Author's blind review; rerun after any prompt change.
+
+## 17. Several Authors (decided 2026-12-09, [ADR 0002](adr/0002-multiple-authors-by-invitation.md))
+
+v1 had one Author. Now any number of Authors publish, each owning their own Recipes; the site owner is the **Admin**. Terms are in CONTEXT.md (Author, Admin, Invitation, Waitlist request, Byline, Kitchen, Processing allowance). Where this section and earlier ones differ, this one wins.
+
+**Data** (one migration, `authors`):
+- `authors`: `user_id` (the Supabase user), `byline` (1–60 characters), `is_admin` (at most one), `removed_at`, `created_at`. The migration makes the one user with a verified TOTP factor the Admin, with the byline "Nishant Sinha"; if Recipes exist and there is no such user, it fails.
+- `recipes.author_id` (required; existing Recipes go to the Admin) and `recipes.locked_at` (the Admin's Unpublish lock).
+- `recipe_milestones.published_by` (the Author or the Admin; existing Milestones get the Recipe's Author).
+- `recipes.admin_changed_at`: set when the Admin changes another Author's working copy, so the Author sees it; cleared when the working copy is published or discarded.
+- `invitations`: email (unique while open), byline, `user_id` once sent, `invited_at`, `accepted_at`, `revoked_at`.
+- `waitlist_requests`: email, name, `requested_at`, `decided_at`, `approved`.
+- `processing_runs`: `author_id`, `recipe_id`, `started_at`; an Author's allowance counts this month's rows.
+
+**Sign-in** (replaces §10's single-user check; `AUTHOR_USER_ID` is retired):
+- The token is verified as before. Its `sub` must be an Author who isn't removed (else 403 "This account isn't an Author on this site."). The Admin must be at `aal2`; other Authors sign in with email and password only, so `aal1` is enough.
+- An invited user who has set a password becomes an Author on their first request: their open Invitation is marked accepted and the `authors` row is created with its byline.
+- Supabase sign-ups stay off. Invitations use Supabase Auth's admin invite (the server's `SUPABASE_SECRET_KEY`), whose email goes through the same Resend SMTP as password resets; its link opens `/recipes/kitchen/welcome`, where the new Author sets a password.
+
+**Ownership:** a router dependency (like the archived check, #81) refuses any Kitchen API path with a `recipe_id` or `slug` whose Recipe belongs to someone else, with 404, unless the caller is the Admin. The recipe list, photo storage total and Milestones follow the same rule. Only the Admin renames a Category (403 for others); any Author's Publish can add one.
+
+**The Kitchen** (renames the Admin area): `/recipes/kitchen`, sign-in at `/recipes/kitchen/login`; `/recipes/admin/...` redirects there. The API stays at `/recipes/api/admin/...`. `robots.txt` disallows both paths. Every Author's Kitchen shows their own Recipes and "Processing runs this month: x of 20"; a Recipe the Admin locked says so. The Admin's Kitchen adds every Author's Recipes (with Bylines), Authors, Invitations and Waitlist requests.
+
+**Byline:** each Recipe page and home card shows "By <byline>". There are no Author pages.
+
+**Processing allowance:** 20 Processing runs per Author per calendar month (UTC). A new paste and a replaced draft text each count; a retry after a failed Processing run, the weight lookups and the Revisions don't. Past the allowance the run is refused (429) with when it resets. The Admin has none. The §12 hourly Publishing cap still applies to everyone.
+
+**Admin moderation:**
+- The Admin can open, edit, Publish, Unpublish, Archive and restore Milestones on any Recipe. Each Milestone records who published it; the Milestones list says "Published by the Admin" on the Admin's. When the Admin changes another Author's pending changes, that Author's Recipe page says "The Admin changed these pending changes."
+- When the Admin Unpublishes another Author's Recipe it is locked: its Author can't republish it or publish its pending changes (409 "The Admin unpublished this Recipe. It can't go live again until the Admin releases it.") until the Admin releases it. The Author's Kitchen shows the lock; no email is sent.
+- **Removing an Author:** sets `removed_at` (they can no longer sign in to the Kitchen), Unpublishes their published Recipes and Archives all their Recipes. The Admin can't remove themself.
+
+**Waitlist requests:** `/recipes/join` (linked from the demo page in place of "Sign-up is coming") takes an email and the name for the Byline, with Turnstile (as the demo, off without its keys) and at most 3 requests per address a day. It creates no account. The Admin approves one (which sends an Invitation with that name) or declines it; nothing is emailed on a decline.
+
+**Emails to the Admin:** whenever another Author Publishes or republishes, the server emails the Admin the Recipe's title, Byline and link, through Resend's API with `RESEND_API_KEY` and `NOTIFY_FROM` (both optional: without them it logs instead). A failed email is logged and never blocks the Publish.
 
 ## Sources
 
