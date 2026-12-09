@@ -1,7 +1,7 @@
 """Processing's progress: one save per 5 s, each window's finished thinking in full first, then counts
 (spec §6)."""
 
-from recipes_api.progress import ProgressBatcher, json_counts, window_text
+from recipes_api.progress import ProgressBatcher, json_counts, window_text, writing_text
 
 
 class Clock:
@@ -107,3 +107,17 @@ def test_a_retry_label_is_not_lost_in_the_next_thought() -> None:
     clock.now = 5.0
     batcher.thinking(" more")
     assert saved == ["Fixing what the checks found…", "I need to re-check the refs. Then the steps."]
+
+
+def test_a_rewrite_shows_the_step_being_written_with_its_links_as_words() -> None:
+    labels = {"r1": "the chocolate", "r2": "8×8 square pan"}
+    assert writing_text('{"meth', labels) == "Writing the steps…"
+    assert writing_text('{"method":[{"text":"Line the {r2} with', labels) == "Step 1: Line the 8×8 square pan with"
+    # A substep, an escaped quote, and a placeholder still arriving.
+    partial = '{"method":[{"text":"Line it.","substeps":["Melt {r1} \\"slowly\\" until {r'
+    assert writing_text(partial, labels) == 'Step 1: Melt the chocolate "slowly" until'
+    assert writing_text('{"method":[{"text":"a","substeps":[]},{"text":"Heat the \\u00', labels) == "Step 2: Heat the"
+    # Long text keeps its end, from a word start; Beginner's new links after the steps don't show.
+    long = writing_text('{"method":[{"text":"' + "word " * 80 + "end", labels)
+    assert long.startswith("Step 1: …word") and long.endswith("end") and len(long) <= len("Step 1: …") + 220
+    assert writing_text('{"method":[{"text":"Bake it.","substeps":[]}],"new_refs":[{"id":"r3', labels) == "Step 1: Bake it."

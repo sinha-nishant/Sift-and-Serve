@@ -260,7 +260,6 @@ def test_a_reader_picks_the_level_the_scale_and_grams(conn: Conn, client: TestCl
     assert (page["level"], page["factor"], page["grams"]) == ("beginner", 2.0, False)
     assert page["makes"] == "32 brownies"
     assert page["untested_warning"].startswith("Not tested at double size.")
-    assert page["thermometer_warning"] is True
     assert "This is called blooming" in "".join(p["text"] for p in page["method"][3]["parts"])
     assert client.get(url, params={"level": "expert"}).json()["level"] == "expert"
 

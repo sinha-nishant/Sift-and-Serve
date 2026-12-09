@@ -62,7 +62,9 @@ def test_grams_round_to_whole_grams_or_one_decimal_under_10(grams: float, expect
         # 2 tbsp doubled is ¼ cup; 5 tbsp doubled isn't on the cup grid, so it stays in spoons.
         (12, "tbsp", (0.25, "cup")),
         (36, "tbsp", (0.75, "cup")),
-        (30, "tbsp", (10, "tbsp")),
+        (30, "tbsp", (2 / 3, "cup")),  # 10 tbsp: at least ¼ cup, so the nearest ⅓ cup
+        (21.9, "tbsp", (1 / 2, "cup")),  # 7.3 tbsp of coconut oil: ½ cup, which shows its grams
+        (12, "tsp", (1 / 4, "cup")),
     ],
 )
 def test_spoons_round_to_the_nearest_eighth_tsp_and_switch_units_when_cleaner(
@@ -128,6 +130,8 @@ def test_a_volume_range_shares_one_unit() -> None:
     assert volume_range(12, 24, source_unit="tbsp") == approx((0.25, 0.5, "cup"))
     # A range that rounds to one value is one value.
     assert volume_range(1.0, 1.05, source_unit="tsp") == approx((1, None, "tsp"))
+    # Ends either side of ¼ cup: both in spoons, each on the spoon grid (never "3–5⅓ tbsp").
+    assert volume_range(9, 15, source_unit="tbsp") == approx((3, 5, "tbsp"))
 
 
 # ---------- rounding: counts ----------

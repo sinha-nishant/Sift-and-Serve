@@ -222,9 +222,10 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             {recipe.title}
           </h1>
           {recipe.headnote && <p className="text-lg text-muted">{recipe.headnote}</p>}
-          {(recipe.makes || recipe.pan) && (
-            <dl className="grid grid-cols-2 gap-3 border-y border-line py-4">
+          {(recipe.makes || recipe.pan || recipe.time) && (
+            <dl className="grid grid-cols-2 gap-3 border-y border-line py-4 sm:grid-cols-3">
               {recipe.makes && <Fact label="Makes" value={recipe.makes} />}
+              {recipe.time && <Fact label="Time" value={recipe.time} />}
               {recipe.pan && <Fact label="Pan" value={recipe.pan} />}
             </dl>
           )}
@@ -326,11 +327,6 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             Method
           </h2>
           <LevelControl level={choices.level} levels={recipe.levels} choose={(level) => choose({ level })} />
-          {recipe.thermometer_warning && (
-            <p role="note" className="rounded-xl bg-tip px-4 py-3 text-sm text-tip-ink">
-              <b>This recipe needs a food thermometer.</b>
-            </p>
-          )}
           {recipe.opening_note && <p className="leading-7">{recipe.opening_note}</p>}
           <Method key={choices.level} steps={recipe.method} />
           {recipe.method_sources.length > 0 && (
@@ -564,7 +560,25 @@ const LEVELS: [Level, string, string][] = [
   ['expert', 'Expert', 'I don’t need instructions, I need a stopwatch'],
 ]
 
-const DISCLAIMER = 'AI-written from the Hobbyist version. Amounts, times and temperatures are unchanged.'
+const DISCLAIMER = 'Rewritten from the Hobbyist version. Amounts, times and temperatures are unchanged.'
+
+// Beginner and Expert are AI rewrites: each says so on its button and above its steps.
+function SparkleIcon() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" className="mt-0.5 shrink-0">
+      <path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9Z M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9Z" />
+    </svg>
+  )
+}
+
+function AiBadge() {
+  return (
+    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-tip px-2 py-0.5 text-xs font-semibold text-tip-ink">
+      <SparkleIcon />
+      AI
+    </span>
+  )
+}
 
 function LevelControl({
   level,
@@ -614,6 +628,7 @@ function LevelControl({
                   </svg>
                 )}
                 {label}
+                {value !== 'hobbyist' && <AiBadge />}
               </span>
               <span aria-hidden="true" className="text-sm text-muted">
                 {caption}
@@ -622,7 +637,14 @@ function LevelControl({
           )
         })}
       </div>
-      {level !== 'hobbyist' && <p className="text-xs leading-snug text-faint">{DISCLAIMER}</p>}
+      {level !== 'hobbyist' && (
+        <p className="flex items-start gap-2 rounded-xl bg-tip px-4 py-3 text-sm leading-snug text-tip-ink">
+          <SparkleIcon />
+          <span>
+            <b className="font-semibold">AI-written.</b> {DISCLAIMER}
+          </span>
+        </p>
+      )}
     </div>
   )
 }
@@ -906,7 +928,7 @@ function StepRow({ step, done, onToggle }: { step: Step; done: boolean; onToggle
         {step.needs.length > 0 && (
           <ul aria-label="You’ll need" className="flex flex-wrap gap-1.5">
             {step.needs.map((need, i) => (
-              <li key={i} className="rounded-full border border-tile-line bg-tile px-3 py-0.5 text-sm">
+              <li key={i} className="rounded-full border border-tile-line bg-tile px-3 py-0.5 text-base">
                 <span className="font-semibold">{need.amount}</span> {need.item}
               </li>
             ))}
@@ -930,14 +952,15 @@ function StepRow({ step, done, onToggle }: { step: Step; done: boolean; onToggle
   )
 }
 
-// Ingredients are underlined in sage; temperatures and times stand out in bold.
+// Ingredients and ingredient groups ("the espresso mixture") are underlined in sage;
+// temperatures and times stand out in bold.
 function StepText({ parts }: { parts: Part[] }) {
   return parts.map((part, i) =>
     part.kind === 'temperature' || part.kind === 'duration' ? (
       <strong key={i} className="font-semibold">
         {part.text}
       </strong>
-    ) : part.kind === 'ingredient' ? (
+    ) : part.kind === 'ingredient' || part.kind === 'group' ? (
       <mark
         key={i}
         className="bg-transparent text-inherit underline decoration-ul decoration-2 underline-offset-[5px]"

@@ -59,7 +59,7 @@ from recipes_api.ai import (
 from recipes_api.db import Database
 from recipes_api.parse_checks import ParsedRecipe, review_issues, shape_errors
 from recipes_api.processing import AINotConfigured
-from recipes_api.progress import ProgressBatcher
+from recipes_api.progress import ProgressBatcher, writing_text
 from recipes_api.recipe_view import reference_labels, render_text
 from recipes_api.revision_checks import check_revision, failure_count, failures
 from recipes_api.revision_prompt import (
@@ -333,6 +333,8 @@ def write_revision(
     are pages from the research `notes`. Raises RevisionFailed."""
     labels = reference_labels(recipe)
     equipment = equipment_names(recipe)
+    words = {ref_id: label["label"] for ref_id, label in labels.items()}
+    progress.render_json = lambda partial: writing_text(partial, words)
     if level == BEGINNER:
         user = beginner_message(recipe["title"], equipment, notes or [], labels, recipe["method"], author_notes)
     else:

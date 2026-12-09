@@ -12,10 +12,11 @@ the stage's last-progress time keeps moving while the call runs. The clock is in
 tests.
 """
 
+import json
 import math
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from recipes_api.ai import UNAVAILABLE
 
@@ -39,6 +40,41 @@ def json_counts(partial_json: str) -> str:
     return " · ".join(parts) or "Writing out the recipe…"
 
 
+_STRING = re.compile(r'"((?:[^"\\]|\\.)*)("?)(\s*:)?')
+_PLACEHOLDER = re.compile(r"\{r(\d+)\}")
+WRITING_CHARS = 220
+
+
+def writing_text(partial_json: str, labels: Mapping[str, str]) -> str:
+    """A Beginner or Expert answer as it is written: the step being written, its links as their
+    words, the last WRITING_CHARS characters ("Step 3: …until the chocolate has melted"). The
+    models answer without thinking at their effort, so this is their progress (spec §6)."""
+    method = partial_json.find('"method"')
+    if method < 0:
+        return "Writing the steps…"
+    # Beginner's new links and sources come after the steps: the line stays on the last step.
+    end = min((i for i in (partial_json.find(k, method) for k in ('"new_refs"', '"sources"')) if i >= 0), default=None)
+    partial_json = partial_json[:end]
+    values = [
+        m for m in _STRING.finditer(partial_json, method + len('"method"')) if not m[3]
+    ]  # a key is followed by ":"; the rest are values
+    steps = partial_json.count('"text"', method)
+    if not values or not steps:
+        return "Writing the steps…"
+    raw = values[-1][1]
+    raw = re.sub(r"\\u?[0-9a-fA-F]{0,3}$|\\$", "", raw)  # an escape cut off mid-stream
+    try:
+        text = json.loads(f'"{raw}"')
+    except json.JSONDecodeError:
+        text = raw
+    text = re.sub(r"\{r?\d*$", "", text)  # a placeholder still arriving
+    text = _PLACEHOLDER.sub(lambda m: labels.get(f"r{m[1]}", m[0]), " ".join(text.split()))
+    if len(text) > WRITING_CHARS:
+        cut = text[-WRITING_CHARS:]
+        text = "…" + cut[cut.find(" ") + 1 :] if " " in cut else "…" + cut
+    return f"Step {steps}: {text}" if text else f"Step {steps}"
+
+
 class ProgressBatcher:
     def __init__(
         self,
@@ -53,6 +89,9 @@ class ProgressBatcher:
         self._pending: list[str] = []
         self._json = ""
         self.text = ""
+        # How the answer's JSON shows while it arrives: Processing's counts by default; a
+        # Beginner or Expert rewrite shows the step being written (`writing_text`).
+        self.render_json: Callable[[str], str] = json_counts
 
     def start_attempt(self, label: str) -> None:
         """A new call (the retry): say so now, in place of the last call's counts, and start
@@ -92,7 +131,7 @@ class ProgressBatcher:
 
     def _save_batch(self, whole: bool) -> None:
         if self._json:
-            self.text = json_counts(self._json)
+            self.text = self.render_json(self._json)
             self._pending = []
         else:
             pending = "".join(self._pending)

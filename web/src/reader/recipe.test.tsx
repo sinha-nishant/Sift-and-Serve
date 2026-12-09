@@ -30,6 +30,9 @@ test('a Reader opens a published recipe at /recipes/<slug>', async () => {
   expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
   expect(screen.getByText('Dense and dark.')).toBeInTheDocument()
   expect(screen.getByText('16 brownies')).toBeInTheDocument()
+  // The Author's times, as on the home cards.
+  expect(screen.getByText('Time')).toBeInTheDocument()
+  expect(screen.getByText('About 1 hr (25 min active)')).toBeInTheDocument()
   // The title the server gives the page (spec §11), kept when the web app opens it.
   // Set in an effect, which can run just after the heading appears.
   await waitFor(() => expect(document.title).toBe('Fudgy Brownies · Recipes · Nishant Sinha'))
@@ -97,6 +100,8 @@ test('the method shows numbered steps with sub-steps and what each step needs', 
   ])
   // An ingredient named in a step is marked (underlined in sage); temperatures and times are bold.
   expect(within(first).getByText('chocolate').tagName).toBe('MARK')
+  // So is an ingredient group, such as the espresso mixture.
+  expect(within(first).getByText('espresso mixture').tagName).toBe('MARK')
   expect(second).toHaveTextContent('Bake at 350°F (180°C) for 25 minutes.')
   expect(within(second).getByText('350°F (180°C)').tagName).toBe('STRONG')
   expect(within(second).queryByRole('list', { name: 'You’ll need' })).toBeNull()
@@ -188,12 +193,11 @@ test('a shared link opens Hobbyist at 1× with grams, and there is no Print butt
   expect(screen.queryByRole('button', { name: /print/i })).toBeNull()
 })
 
-test('Beginner shows its Method with the disclaimer, the thermometer warning and its Sources', async () => {
+test('Beginner shows its Method with the disclaimer and its Sources, and no thermometer notice', async () => {
   const fetch = serve({
     '': {},
     'level=beginner': {
       level: 'beginner',
-      thermometer_warning: true,
       method_sources: [{ url: 'https://example.com/mistakes', title: 'Brownie mistakes' }],
       method: [{ ...BROWNIES.method[0], parts: [{ text: 'Melt the chocolate slowly.' }] }],
     },
@@ -207,10 +211,14 @@ test('Beginner shows its Method with the disclaimer, the thermometer warning and
   expect(await screen.findByText('Melt the chocolate slowly.')).toBeInTheDocument()
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=beginner', expect.anything())
   expect(within(level).getByRole('radio', { name: 'Beginner' })).toHaveAttribute('aria-checked', 'true')
-  expect(
-    screen.getByText('AI-written from the Hobbyist version. Amounts, times and temperatures are unchanged.'),
-  ).toBeInTheDocument()
-  expect(screen.getByRole('note')).toHaveTextContent('This recipe needs a food thermometer.')
+  // Beginner and Expert say they are AI-written: a badge on each button, a callout above the steps.
+  expect(screen.getByText(/Rewritten from the Hobbyist version\. Amounts, times and temperatures are unchanged\./)).toHaveTextContent(
+    'AI-written. Rewritten from the Hobbyist version.',
+  )
+  expect(within(within(level).getByRole('radio', { name: 'Beginner' })).getByText('AI')).toBeInTheDocument()
+  expect(within(within(level).getByRole('radio', { name: 'Expert' })).getByText('AI')).toBeInTheDocument()
+  expect(within(within(level).getByRole('radio', { name: 'Hobbyist' })).queryByText('AI')).toBeNull()
+  expect(screen.queryByText(/needs a food thermometer/)).toBeNull()
   const method = screen.getByRole('region', { name: 'Method' })
   expect(within(method).getByRole('link', { name: 'Brownie mistakes' })).toHaveAttribute(
     'href',
@@ -220,7 +228,7 @@ test('Beginner shows its Method with the disclaimer, the thermometer warning and
   // Expert: the disclaimer stays, the Headnote goes, and the warning and Sources are Beginner's.
   fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
   await waitFor(() => expect(screen.queryByText('Dense and dark.')).toBeNull())
-  expect(screen.getByText(/AI-written from the Hobbyist version/)).toBeInTheDocument()
+  expect(screen.getByText(/Rewritten from the Hobbyist version/)).toBeInTheDocument()
   expect(screen.queryByRole('note')).toBeNull()
   expect(within(method).queryByRole('link', { name: 'Brownie mistakes' })).toBeNull()
 

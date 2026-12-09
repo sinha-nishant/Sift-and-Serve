@@ -158,7 +158,8 @@ def test_youll_need_shows_a_fraction_at_every_step_with_its_own_amount() -> None
     assert pecans[0] == (1, "280 g (2½ cups)")
     assert (8, "140 g (1¼ cups)") in pecans
     butter = [(s["number"], c["amount"]) for s in view["method"] for c in s["needs"] if c["item"] == "butter"]
-    assert (6, "70 g") in butter and (6, "140 g") in butter
+    # 70 g of butter is 5 tbsp: at least ¼ cup, so a cup measure, and grams show with it.
+    assert (6, "70 g (⅓ cup)") in butter and (6, "140 g") in butter
 
 
 def test_sources_name_and_link_each_looked_up_value_and_the_authors_values_have_none() -> None:
@@ -234,20 +235,24 @@ def test_beginner_shows_its_own_method_with_its_added_references_labelled() -> N
     assert at(brownie())["level"] == "hobbyist"
 
 
-def test_beginner_warns_about_the_thermometer_and_lists_its_sources() -> None:
+def test_beginner_lists_its_sources_and_gives_no_thermometer_notice() -> None:
+    # Beginner's steps give a cue to see or feel in place of a temperature; no notice above them.
     view = at(brownie(), level="beginner")
-    assert view["thermometer_warning"] is True
+    assert "thermometer_warning" not in view
     assert view["method_sources"] == [{"url": "https://example.com/brownie-mistakes", "title": "Brownie mistakes"}]
     for level in ("hobbyist", "expert"):
         other = at(brownie(), level=level)
-        assert other["thermometer_warning"] is False
         assert other["method_sources"] == []
 
 
-def test_no_thermometer_warning_without_a_food_thermometer() -> None:
+def test_the_page_gives_the_authors_times_unscaled() -> None:
     recipe = brownie()
-    recipe["equipment"][2]["name"] = "hand mixer"
-    assert at(recipe, level="beginner")["thermometer_warning"] is False
+    recipe["total_minutes"], recipe["active_minutes"] = 60, 25
+    assert at(recipe)["time"] == "About 1 hr (25 min active)"
+    recipe["active_minutes"] = None
+    assert at(recipe)["time"] == "About 1 hr"
+    recipe["total_minutes"] = None
+    assert at(recipe)["time"] == ""
 
 
 def test_the_headnote_is_hidden_at_expert_and_shown_unchanged_otherwise() -> None:

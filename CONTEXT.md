@@ -114,7 +114,7 @@ One of a fixed set of pan sizes Scaling may pick from: 9×7 (a Base pan only: Sc
 Notice shown to Readers on a scaled version whose pan changed, saying the Recipe wasn't tested at that scale. Suppressed when the Author has overridden that scale.
 
 **Thermometer warning**
-Notice shown to a Reader who picks Beginner on a Recipe whose Equipment includes a food thermometer, saying the Recipe needs one. It doesn't block anything.
+Dropped (2026-12-09). Beginner's steps give cues to see, feel or time in place of a temperature, so no notice says the Recipe needs a food thermometer.
 
 **Sources**
 The list of citations a Reader sees for values or tips the Author didn't write: looked-up weights, and the pages Beginner tips drew on.

@@ -81,13 +81,19 @@ def _cleanest_unit(tsp: float) -> tuple[float, str]:
 def round_volume(tsp: float, *, source_unit: str, weighed: bool = False) -> tuple[float, str]:
     """A volume, given in teaspoons, rounded for display: (value, unit).
 
-    - Cups (a cup measure of at least ¼ cup): the nearest ¼ or ⅓ cup.
+    - At least ¼ cup, whatever the unit written: the nearest ¼ or ⅓ cup (7¼ tbsp → ½ cup; a
+      measuring cup, not seven spoonfuls; decided 2026-12-09). Cups show grams; spoons don't.
     - Spoons: the nearest ⅛ tsp, switching units when cleaner (3 tsp → 1 tbsp).
     - Under ¼ cup, a cup measure or a weighed ingredient's volume rounds to the nearest ¼ tbsp
       (from 1 tbsp up; smaller amounts keep the ⅛ tsp step, so 1 tsp stays 1 tsp).
     """
-    if source_unit == "cup" and tsp >= QUARTER_CUP - EPS:
+    if tsp >= QUARTER_CUP - EPS:
         return _nearest_cup(tsp / TSP["cup"]), "cup"
+    return _round_spoons(tsp, source_unit=source_unit, weighed=weighed)
+
+
+def _round_spoons(tsp: float, *, source_unit: str, weighed: bool) -> tuple[float, str]:
+    """`round_volume`'s spoon rounding, at any size."""
     coarse = (source_unit == "cup" or weighed) and tsp >= TSP["tbsp"] - EPS
     step = TSP["tbsp"] / 4 if coarse else 1 / 8
     rounded = max(step, _half_up(tsp / step) * step)
@@ -101,6 +107,10 @@ def volume_range(
     round to different units, both are written in the smaller one."""
     lo, lo_unit = round_volume(lo_tsp, source_unit=source_unit, weighed=weighed)
     hi, hi_unit = round_volume(hi_tsp, source_unit=source_unit, weighed=weighed)
+    if hi_unit == "cup" and lo_unit != "cup":
+        # Ends either side of ¼ cup: the top end in spoons too, on the spoon grid, so it is
+        # never a cup value turned into an odd spoon amount ("3–5⅓ tbsp").
+        hi, hi_unit = _round_spoons(hi_tsp, source_unit=source_unit, weighed=weighed)
     if hi_unit != lo_unit:
         unit = min(lo_unit, hi_unit, key=TSP.__getitem__)
         lo = lo * TSP[lo_unit] / TSP[unit]

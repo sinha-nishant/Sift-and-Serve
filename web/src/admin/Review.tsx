@@ -22,7 +22,7 @@ import {
 } from './drafts'
 import { CHIP_COLOURS } from './chipColours'
 import { pickerItems } from './refDoc'
-import { buttonClass, cardButtonClass, cardSecondaryButtonClass, secondaryButtonClass } from '../buttons'
+import { buttonClass, cardButtonClass, cardSecondaryButtonClass, iconButtonClass, secondaryButtonClass } from '../buttons'
 import { ErrorText, inputClass } from './ui'
 
 // Review (spec §6 "Review: what the Author can edit"): the processed draft, editable. Every
@@ -127,6 +127,15 @@ function Section({ title, id, children }: { title: string; id?: string; children
       <h3 className="font-semibold">{title}</h3>
       {children}
     </section>
+  )
+}
+
+// The pencil on an "Edit" icon button (Claude Design's).
+function PencilIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
   )
 }
 
@@ -480,11 +489,12 @@ function Basics(props: BasicsProps) {
             type="button"
             id="edit-basics"
             data-opens=""
-            className={secondaryButtonClass}
+            className={iconButtonClass}
             aria-label="Edit basics"
+            title="Edit basics"
             onClick={() => setEditing(true)}
           >
-            Edit
+            <PencilIcon />
           </button>
         </div>
       )}
@@ -998,11 +1008,12 @@ function LineRow({ line, copy, save }: { line: Line; copy: WorkingCopy; save: Sa
           </div>
           <button
             type="button"
-            className={secondaryButtonClass}
+            className={iconButtonClass}
             aria-label={`Edit ${line.item}`}
+            title={`Edit ${line.item}`}
             onClick={() => setEditing(true)}
           >
-            Edit
+            <PencilIcon />
           </button>
         </div>
       )}
@@ -1440,11 +1451,12 @@ function StepRow({
               </div>
               <button
                 type="button"
-                className={secondaryButtonClass}
+                className={iconButtonClass}
                 aria-label={`Edit step ${step.number}`}
+                title={`Edit step ${step.number}`}
                 onClick={() => setEditing(true)}
               >
-                Edit
+                <PencilIcon />
               </button>
             </div>
             {selected && refs[selected] && (

@@ -10,6 +10,7 @@ export const BROWNIES: ReaderRecipe = {
   headnote: 'Dense and dark.',
   photo: null,
   makes: '16 brownies',
+  time: 'About 1 hr (25 min active)',
   pan: '8×8 square pan',
   equipment: ['8×8 square pan', 'parchment paper'],
   groups: [
@@ -59,7 +60,6 @@ export const BROWNIES: ReaderRecipe = {
   ],
   levels: ['beginner', 'hobbyist', 'expert'],
   untested_warning: '',
-  thermometer_warning: false,
   method_sources: [],
   opening_note: '',
   method: [
@@ -67,7 +67,9 @@ export const BROWNIES: ReaderRecipe = {
       number: 1,
       of: 2,
       parts: [{ text: 'Melt the ' }, { text: 'chocolate', kind: 'ingredient' }, { text: '.' }],
-      substeps: [{ number: '1.1', parts: [{ text: 'Stir in the oil.' }] }],
+      substeps: [
+        { number: '1.1', parts: [{ text: 'Stir in the ' }, { text: 'espresso mixture', kind: 'group' }, { text: '.' }] },
+      ],
       needs: [
         { amount: '134 g', item: 'dark chocolate' },
         { amount: '½ cup (100 g)', item: 'coconut oil' },

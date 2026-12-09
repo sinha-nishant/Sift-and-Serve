@@ -159,7 +159,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Rounding:**
   - Grams to whole grams, or one decimal under 10 g.
   - tsp/tbsp to the nearest ⅛ tsp, switching units when cleaner.
-  - Cups to the nearest ¼ or ⅓, whichever is closer.
+  - Cups to the nearest ¼ or ⅓, whichever is closer. Any volume of at least ¼ cup is shown in cups, whatever unit the Author wrote (7¼ tbsp → ½ cup), and so with grams when "Show grams" is on (decided 2026-12-09).
   - Under ¼ cup, spoons only, rounded to the nearest ¼ tbsp, with no grams.
   - Always fractions, never decimals.
 - **Eggs:** a fractional count gets a hint ("1½ large eggs: whisk 2, use 75 g", about 50 g per egg). The hint is dropped when the Author's line already says what the rest is for.
@@ -299,7 +299,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - Responsive from 375 px to desktop, in the recipe page's style.
 
 **Recipe page, `/recipes/<slug>`** (layout D), one column on every screen:
-- Photo, title, headnote (hidden at Expert), and Makes/Pan.
+- Photo, title, headnote (hidden at Expert), and Makes, Time and Pan. Time is as on the cards ("About 1 hr (25 min active)"), the Author's, never scaled.
 - Jump to method, Keep screen on, and Edit when the Author is signed in. No Print button.
 - Three sections, open by default:
   - **Equipment.**
@@ -309,8 +309,8 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
     - The untested-scale warning above the list.
     - **Sources** under the list: each looked-up gram value has a small marker, and the line names and links each source ("Weights for whole milk: USDA FoodData Central"). Values the Author wrote get none.
   - **Method:**
-    - At Beginner, a non-blocking **thermometer warning** when the Equipment includes a food thermometer, and a **Sources** line under the Method listing the pages Beginner's tips drew on.
-    - The Expertise Level control, with the disclaimer at Beginner and Expert: "AI-written from the Hobbyist version. Amounts, times and temperatures are unchanged."
+    - At Beginner, no thermometer notice (dropped 2026-12-09: its steps already give cues to see, feel or time in place of a temperature), and a **Sources** line under the Method listing the pages Beginner's tips drew on.
+    - The Expertise Level control, with an "AI" badge on the Beginner and Expert buttons and, at those levels, a tinted callout: "AI-written. Rewritten from the Hobbyist version. Amounts, times and temperatures are unchanged."
     - Step cards "N of M", with sub-steps N.1 and N.2.
     - Each card has "You'll need" chips at full ingredient-list detail:
       - An ingredient appears once, on the first step that names it.
@@ -321,7 +321,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 **Display rules:**
 - **Weighed solids:** grams first, volume in parentheses.
 - **Liquids:** volume first, grams in parentheses.
-- **tsp and tbsp:** never shown with grams.
+- **tsp and tbsp:** never shown with grams (from ¼ cup up an amount is in cups, which are).
 - **Under 1 tbsp** (tsp, ½ tbsp, a pinch): never has grams at all, anywhere (Reader pages and the Admin area). Processing drops grams the Author or the model gave for such an amount, and the weight lookups don't add them.
 - **Countables:** shown as a count.
 - **Volumes:** cups, tbsp and tsp, never ml.

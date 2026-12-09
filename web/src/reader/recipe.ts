@@ -45,6 +45,8 @@ export type ReaderRecipe = {
   // The 1600 px file for this page and the 600 px one for cards, as URLs; null without a photo.
   photo: { large: string; small: string } | null
   makes: string
+  // "About 1 hr (25 min active)", or "" with no Total time.
+  time: string
   pan: string | null
   equipment: string[]
   groups: { name: string; lines: Line[] }[]
@@ -54,8 +56,6 @@ export type ReaderRecipe = {
   levels: Level[]
   // The untested-scale warning's text, or '' when this scale has none.
   untested_warning: string
-  // At Beginner, when the Equipment includes a food thermometer.
-  thermometer_warning: boolean
   // At Beginner, the pages its tips drew on.
   method_sources: { url: string; title: string }[]
   opening_note: string

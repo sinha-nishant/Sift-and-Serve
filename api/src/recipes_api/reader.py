@@ -23,6 +23,7 @@ import re
 from typing import Any
 from urllib.parse import urlparse
 
+from recipes_api.home import times_text
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe
 from recipes_api.photos import live_photo
 from recipes_api.recipe_view import (
@@ -261,7 +262,6 @@ def line_sources(line: dict[str, Any], kinds: list[str]) -> list[dict[str, Any]]
 
 
 SCALE_WORDS = {0.5: "half", 2.0: "double"}
-THERMOMETER = "food thermometer"
 
 
 def scale_choices(scales: dict[float, Scale]) -> list[dict[str, Any]]:
@@ -339,6 +339,8 @@ def recipe_page(
         "headnote": "" if level == "expert" else recipe["headnote"],
         "photo": None,
         "makes": facts["yield"],
+        # As on the home cards: "About 1 hr (25 min active)"; the Author's times, never scaled.
+        "time": times_text(recipe.get("active_minutes"), recipe.get("total_minutes")),
         "pan": facts["pan"],
         "equipment": [
             pan_text(scale.equipment.get(e["id"], Pan(e["name"], e["size"]))) for e in recipe["equipment"]
@@ -346,7 +348,6 @@ def recipe_page(
         "groups": groups,
         "sources": sources,
         "untested_warning": untested_warning(scale),
-        "thermometer_warning": beginner and any(e["name"].lower() == THERMOMETER for e in recipe["equipment"]),
         "method_sources": revision.sources if beginner and revision is not None else [],
         "opening_note": scale.opening_note,
         "method": [

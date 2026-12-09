@@ -14,3 +14,8 @@ export const buttonClass = `inline-flex ${shape} ${primary}`
 export const secondaryButtonClass = `inline-flex ${shape} ${secondary}`
 export const cardButtonClass = `${inCard} ${shape} ${primary}`
 export const cardSecondaryButtonClass = `${inCard} ${shape} ${secondary}`
+
+// A round icon-only button (the pencil that opens an editor), from the Claude Design reference:
+// muted until hovered, 40 px to tap. Its aria-label and title say what it does.
+export const iconButtonClass =
+  'inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-line hover:text-ink disabled:cursor-not-allowed disabled:opacity-50'
