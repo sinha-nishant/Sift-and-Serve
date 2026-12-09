@@ -269,7 +269,7 @@ def slugify(title: str) -> str:
 
 # Paths under /recipes that aren't Recipes: the Admin area, FastAPI and the built assets. A
 # Recipe at one of them could never be opened.
-RESERVED_SLUGS = frozenset({"admin", "api", "assets", "demo"})
+RESERVED_SLUGS = frozenset({"admin", "api", "assets", "demo", "join", "kitchen"})
 
 
 def free_slug(conn: Conn, base: str, recipe_id: int) -> str:

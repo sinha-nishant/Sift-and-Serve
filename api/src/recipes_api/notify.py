@@ -1,0 +1,112 @@
+"""Emails to the Admin (spec §17): whenever another Author Publishes or republishes, the Admin
+gets the Recipe's title, Byline and link, through Resend's API with `RESEND_API_KEY` and
+`NOTIFY_FROM`. Both are optional: without them the server logs instead. The email is sent in
+the background after the Publish is saved; a failure is logged and never blocks it.
+"""
+
+import logging
+from collections.abc import Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Protocol
+
+import httpx2
+
+from recipes_api.share import SITE
+
+logger = logging.getLogger("uvicorn.error")
+
+RESEND_URL = "https://api.resend.com/emails"
+RESEND_API_KEY = "RESEND_API_KEY"
+NOTIFY_FROM = "NOTIFY_FROM"
+
+
+class Notifier(Protocol):
+    def send(self, to: str, subject: str, text: str) -> None:
+        """Send one plain-text email. Raises on failure."""
+        ...
+
+
+class ResendNotifier:
+    """Resend's `POST /emails`, with the API key (never logged)."""
+
+    def __init__(self, api_key: str | None, sender: str | None, http: httpx2.Client | None = None) -> None:
+        self._key = api_key
+        self.sender = sender
+        self._http = http or httpx2.Client(timeout=15)
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "ResendNotifier":
+        return cls(env.get(RESEND_API_KEY) or None, env.get(NOTIFY_FROM) or None)
+
+    def send(self, to: str, subject: str, text: str) -> None:
+        if not self._key or not self.sender:
+            logger.info("Email not sent (set RESEND_API_KEY and NOTIFY_FROM): %s", subject)
+            return
+        response = self._http.post(
+            RESEND_URL,
+            json={"from": self.sender, "to": [to], "subject": subject, "text": text},
+            headers={"Authorization": f"Bearer {self._key}"},
+        )
+        if response.status_code >= 300:
+            raise RuntimeError(f"Resend refused the email: HTTP {response.status_code}")
+
+
+def announcement(conn: Any, recipe_id: int) -> tuple[str, str, str] | None:
+    """(the Admin's address, subject, text) for a Publish of `recipe_id`; None when its Author is
+    the Admin, or the Recipe isn't live."""
+    row = conn.execute(
+        "select r.title, r.slug, a.byline, a.is_admin, r.state::text"
+        " from recipes r join authors a on a.user_id = r.author_id where r.id = %s",
+        (recipe_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    title, slug, byline, by_the_admin, state = row
+    if by_the_admin or state != "published":
+        return None
+    admin = conn.execute(
+        "select u.email from authors a join auth.users u on u.id = a.user_id where a.is_admin"
+    ).fetchone()
+    if admin is None or not admin[0]:
+        logger.warning("Email not sent: the Admin has no email address")
+        return None
+    subject = f"Published: {title}"
+    text = f"{byline} published “{title}”.\n\n{SITE}/recipes/{slug}\n"
+    return admin[0], subject, text
+
+
+class Announcements:
+    """Tells the Admin about other Authors' Publishes, in the background."""
+
+    def __init__(
+        self, database: Any, notifier: Notifier, submit: Callable[[Callable[[], None]], Any] | None = None
+    ) -> None:
+        self._database = database
+        self._notifier = notifier
+        if submit is None:
+            pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="notify")
+            submit = pool.submit
+            self._pool: ThreadPoolExecutor | None = pool
+        else:
+            self._pool = None
+        self._submit = submit
+
+    def published(self, recipe_id: int) -> None:
+        """After a Publish or republish of `recipe_id` is saved. Never raises."""
+        try:
+            self._submit(lambda: self._tell(recipe_id))
+        except Exception:
+            logger.exception("Email about Recipe %s not queued", recipe_id)
+
+    def _tell(self, recipe_id: int) -> None:
+        try:
+            with self._database.connection() as conn:
+                message = announcement(conn, recipe_id)
+            if message is not None:
+                self._notifier.send(*message)
+        except Exception as exc:
+            logger.warning("Email about Recipe %s not sent: %s", recipe_id, exc)
+
+    def shutdown(self) -> None:
+        if self._pool is not None:
+            self._pool.shutdown(wait=False)

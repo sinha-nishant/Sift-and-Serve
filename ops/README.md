@@ -178,6 +178,23 @@ and on dev, use Cloudflare's always-pass pair: site key `1x00000000000000000000A
 `1x0000000000000000000000000000000AA`. Each run costs real AI credits (about the same as
 Processing plus both Revisions); the cap is 5 runs per IP a day and 2 at once, counted in memory.
 
+### Several Authors: the join page and emails to the Admin
+
+`/recipes/join` (Waitlist requests, `api/src/recipes_api/waitlist.py`) uses the same Turnstile
+keys as the demo and is off without them.
+
+Whenever another Author Publishes, the app emails the Admin through Resend
+(`api/src/recipes_api/notify.py`). Both settings are optional; without them it logs instead:
+
+```sh
+aws ssm put-parameter --name /recipes/prod/RESEND_API_KEY --type SecureString --value <Resend API key>
+aws ssm put-parameter --name /recipes/prod/NOTIFY_FROM --type SecureString --value 'Recipes <notify@your-verified-domain>'
+```
+
+Invitation emails come from Supabase Auth (its Resend SMTP), not this key. Supabase's redirect
+URL allow-list must include `https://www.sinhanishant.com/recipes/kitchen/welcome` and
+`.../recipes/kitchen/reset-password`.
+
 ## Checks
 
 ```sh

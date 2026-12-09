@@ -30,6 +30,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
+from recipes_api.notify import Announcements, Notifier, ResendNotifier
+from recipes_api.waitlist import Waitlist, waitlist_api
 from recipes_api.authors_admin import authors_admin
 from recipes_api.invitations import Inviter, SupabaseInviter
 from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
@@ -71,6 +73,7 @@ logger = logging.getLogger("uvicorn.error")
 IMMUTABLE = "public, max-age=31536000, immutable"
 NO_STORE = "no-store"
 DEMO_PAGE = "demo"  # the demo's page, /recipes/demo (demo.py); never a Recipe's slug
+JOIN_PAGE = "join"  # the Waitlist request page, /recipes/join (waitlist.py); never a slug either
 
 api = APIRouter()
 
@@ -170,6 +173,8 @@ def create_app(
     demo: Demo | None = None,
     authors: Authors | None = None,
     inviter: Inviter | None = None,
+    waitlist: Waitlist | None = None,
+    notifier: Notifier | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -196,6 +201,10 @@ def create_app(
         renderer = renderer_from_env(os.environ)
     if inviter is None:
         inviter = SupabaseInviter.from_env(os.environ)
+    if waitlist is None:
+        waitlist = Waitlist.from_env(os.environ)
+    if notifier is None:
+        notifier = ResendNotifier.from_env(os.environ)
     if demo is None:
         demo = Demo.from_env(os.environ, lambda: _lists(database))
     if web_dist is None:
@@ -216,6 +225,7 @@ def create_app(
             revisions.shutdown()
             publish_changes.shutdown()
             demo.shutdown()
+            announcements.shutdown()
             database.close()
 
     app = FastAPI(
@@ -234,6 +244,10 @@ def create_app(
     app.state.photo_store = photo_store
     app.state.renderer = renderer
     app.state.inviter = inviter
+    app.state.waitlist = waitlist
+    announcements = Announcements(database, notifier)
+    app.state.announcements = announcements
+    publish_changes.on_published = announcements.published
 
     # Before `admin`, whose catch-all answers unknown admin paths.
     app.include_router(photo_admin, prefix="/recipes/api/admin")
@@ -242,6 +256,7 @@ def create_app(
     app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(home, prefix="/recipes/api")
     app.include_router(demo_api, prefix="/recipes/api")
+    app.include_router(waitlist_api, prefix="/recipes/api")
     app.include_router(api, prefix="/recipes/api")
     app.include_router(acme_challenge_router(acme_webroot))
 
@@ -277,7 +292,7 @@ def create_app(
             query = f"?{request.url.query}" if request.url.query else ""
             location = "/recipes/kitchen" + path.removeprefix("admin") + query
             return RedirectResponse(location, 301, headers=headers)
-        if path == "" or is_kitchen_page(path) or path.removesuffix("/") == DEMO_PAGE:
+        if path == "" or is_kitchen_page(path) or path.removesuffix("/") in (DEMO_PAGE, JOIN_PAGE):
             return FileResponse(index_html, headers=headers)
         # A Recipe's page, read on every request, so its tags change on the next request after
         # a Publish (spec §2, §11). Anything else under /recipes is not found.

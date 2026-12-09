@@ -85,7 +85,11 @@ export function DemoView({ config, children }: { config: DemoConfigState; childr
         )}
         {config.kind === 'loaded' && config.config.available && children}
         <p className="text-xs sm:text-base mt-12 border-t border-line pt-6 text-muted">
-          Publishing your own recipes needs an account. Sign-up is coming.
+          Publishing your own recipes needs an account.{' '}
+          <Link to="/join" className="underline">
+            Ask to join
+          </Link>
+          .
         </p>
       </main>
       <SiteFooter

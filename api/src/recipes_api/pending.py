@@ -292,6 +292,8 @@ class PublishChanges:
         self._sleep = sleep
         self._lock = threading.Lock()
         self._status: dict[int, dict[str, Any]] = {}
+        # Called with the Recipe's id once a Publish is saved (notify.py's email to the Admin).
+        self.on_published: Callable[[int], None] = lambda recipe_id: None
 
     def shutdown(self) -> None:
         if self._executor is not None:
@@ -332,6 +334,7 @@ class PublishChanges:
                     published = publish(conn, recipe_id, republish=republish, by=by)
         if not levels:
             self._set(recipe_id, None)
+            self.on_published(recipe_id)
             return published
         self._set(recipe_id, {"state": REWRITING, "levels": levels, "reasons": []})
         queued = 0
@@ -383,6 +386,7 @@ class PublishChanges:
                     with conn.transaction():
                         published = publish(conn, recipe_id, republish=republish, by=by)
                 self._set(recipe_id, None)
+                self.on_published(recipe_id)
                 logger.info(
                     "Recipe %s: changes published after rewriting, Milestone %s", recipe_id, published.milestone
                 )

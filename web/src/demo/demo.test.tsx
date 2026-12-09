@@ -167,7 +167,7 @@ test('the page says plainly it is a demo, that nothing is kept, and that publish
   expect(screen.getByRole('note')).toHaveTextContent(
     'This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30 minutes.',
   )
-  expect(screen.getByText('Publishing your own recipes needs an account. Sign-up is coming.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Ask to join' })).toHaveAttribute('href', expect.stringMatching(/\/join$/))
   expect(screen.queryByRole('link', { name: /sign up/i })).not.toBeInTheDocument()
 })
 
