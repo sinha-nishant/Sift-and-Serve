@@ -184,7 +184,7 @@ def republish_recipe(
     except psycopg.Error as exc:
         logger.warning("Recipe %s not republished: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
-    request.app.state.announcements.published(recipe_id)
+    request.app.state.announcements.published(recipe_id, author.user_id)
     logger.info("Recipe %s republished as last live", recipe_id)
     return JSONResponse({"recipe": listed}, headers=NO_STORE)
 

@@ -51,9 +51,9 @@ class ResendNotifier:
             raise RuntimeError(f"Resend refused the email: HTTP {response.status_code}")
 
 
-def announcement(conn: Any, recipe_id: int) -> tuple[str, str, str] | None:
-    """(the Admin's address, subject, text) for a Publish of `recipe_id`; None when its Author is
-    the Admin, or the Recipe isn't live."""
+def announcement(conn: Any, recipe_id: int, by: str | None = None) -> tuple[str, str, str] | None:
+    """(the Admin's address, subject, text) for a Publish of `recipe_id` by `by` (None: its
+    Author); None when its Author or the publisher is the Admin, or the Recipe isn't live."""
     row = conn.execute(
         "select r.title, r.slug, a.byline, a.is_admin, r.state::text"
         " from recipes r join authors a on a.user_id = r.author_id where r.id = %s",
@@ -67,6 +67,10 @@ def announcement(conn: Any, recipe_id: int) -> tuple[str, str, str] | None:
     admin = conn.execute(
         "select u.email from authors a join auth.users u on u.id = a.user_id where a.is_admin"
     ).fetchone()
+    if by is not None and conn.execute(
+        "select 1 from authors where user_id = %s and is_admin", (by,)
+    ).fetchone():
+        return None
     if admin is None or not admin[0]:
         logger.warning("Email not sent: the Admin has no email address")
         return None
@@ -91,17 +95,17 @@ class Announcements:
             self._pool = None
         self._submit = submit
 
-    def published(self, recipe_id: int) -> None:
-        """After a Publish or republish of `recipe_id` is saved. Never raises."""
+    def published(self, recipe_id: int, by: str | None = None) -> None:
+        """After a Publish or republish of `recipe_id` by `by` is saved. Never raises."""
         try:
-            self._submit(lambda: self._tell(recipe_id))
+            self._submit(lambda: self._tell(recipe_id, by))
         except Exception:
             logger.exception("Email about Recipe %s not queued", recipe_id)
 
-    def _tell(self, recipe_id: int) -> None:
+    def _tell(self, recipe_id: int, by: str | None) -> None:
         try:
             with self._database.connection() as conn:
-                message = announcement(conn, recipe_id)
+                message = announcement(conn, recipe_id, by)
             if message is not None:
                 self._notifier.send(*message)
         except Exception as exc:

@@ -116,7 +116,16 @@ def test_the_admins_own_publish_sends_nothing(conn: Conn) -> None:
     publish(conn, recipe_id)
 
     assert announcement(conn, recipe_id) is None
-    assert admin_id(conn)
+
+
+def test_the_admins_publish_of_another_authors_recipe_sends_nothing(conn: Conn) -> None:
+    cook = new_author(conn, "A Cook")
+    recipe_id = draft(conn)
+    conn.execute("update recipes set author_id = %s where id = %s", (cook.user_id, recipe_id))
+    publish(conn, recipe_id)
+
+    assert announcement(conn, recipe_id, by=admin_id(conn)) is None
+    assert announcement(conn, recipe_id, by=cook.user_id) is not None
 
 
 def test_a_failed_email_never_raises(conn: Conn) -> None:

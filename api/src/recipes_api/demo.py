@@ -151,7 +151,7 @@ class TurnstileVerifier:
             logger.warning("Turnstile siteverify failed: %s", type(exc).__name__)
             return False
         if not answer.get("success"):
-            logger.info("Demo: Turnstile refused a token (%s)", ", ".join(answer.get("error-codes", [])))
+            logger.info("Turnstile refused a token (%s)", ", ".join(answer.get("error-codes", [])))
             return False
         return True
 
