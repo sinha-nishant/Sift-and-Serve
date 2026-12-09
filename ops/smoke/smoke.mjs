@@ -15,7 +15,9 @@ const check = (ok, what) => {
 const browser = await chromium.launch()
 const page = await browser.newPage()
 const errors = []
-page.on('console', (m) => m.type() === 'error' && errors.push(`${page.url()}: ${m.text()}`))
+// The demo's captcha (Cloudflare Turnstile) logs blank errors in a headless browser: not ours.
+const captcha = (m) => /^https:\/\/challenges\.cloudflare\.com\//.test(m.location().url)
+page.on('console', (m) => m.type() === 'error' && !captcha(m) && errors.push(`${page.url()}: ${m.text()}`))
 page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`))
 
 async function open(path) {
@@ -54,7 +56,7 @@ try {
   // Its own 404s are the point here, not errors.
   errors.splice(seen, errors.length - seen, ...errors.slice(seen).filter((e) => !/status of 404/.test(e)))
   check((await open('/recipes/demo')) === 200, 'the demo page answers 200')
-  const demoHeading = page.getByRole('heading', { name: /demo/i }).first()
+  const demoHeading = page.getByRole('heading', { level: 1, name: /recipe editor/i })
   check(await demoHeading.waitFor().then(() => true, () => false), 'the demo page shows its heading')
 
   // The personal site at /.
