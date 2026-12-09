@@ -84,12 +84,12 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
       <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-4 py-[18px] sm:px-6">
         <Link
           to="/"
-          className="flex shrink-0 items-center gap-2.5 font-display text-xl font-bold text-ink no-underline hover:text-ink"
+          className="flex shrink-0 items-center gap-2.5 font-display text-base sm:text-xl font-bold text-ink no-underline hover:text-ink"
         >
           <Logo />
           Recipes
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-5 text-[15px] font-medium sm:gap-7">
+        <nav aria-label="Main" className="flex items-center gap-5 text-xs sm:text-[15px] font-medium sm:gap-7">
           {/* On a phone the logo is the way home, leaving room for the demo. */}
           <Link to="/" className={`hidden sm:inline ${navLink}`} aria-current={here('home')}>
             All recipes
@@ -108,7 +108,7 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
 export function SiteFooter({ link }: { link: ReactNode }) {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto flex max-w-[1120px] flex-wrap justify-between gap-4 px-6 py-7 text-sm text-faint">
+      <div className="mx-auto flex max-w-[1120px] flex-wrap justify-between gap-4 px-6 py-7 text-xs sm:text-sm text-faint">
         <span>Made at home, tested in a home oven.</span>
         {link}
       </div>

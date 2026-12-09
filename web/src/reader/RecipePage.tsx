@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { EquipmentIcon } from './equipmentIcons'
 import { InitialRecipe } from './initialRecipe'
+import { ClockIcon } from './ClockIcon'
 import { limitedMessage } from './limited'
 import { chooseTextSize, useTextSize, type TextSize } from './textSize'
 import {
@@ -381,23 +382,6 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
   )
 }
 
-// Stands for the "Time" label in the overview; screen readers still hear "Time".
-function ClockIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="size-3.5 stroke-accent sm:size-[18px]"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 7v5l3 2" />
-    </svg>
-  )
-}
 
 function Sources({ sources }: { sources: ReaderRecipe['sources'] }) {
   return (
