@@ -70,7 +70,7 @@ export type MilestonesViewProps = {
 export function MilestonesView({ id, loading, error, list }: MilestonesViewProps) {
   return (
     <AdminFrame title="Milestones" wide>
-      {loading && <p className="text-stone-600">Loading…</p>}
+      {loading && <p className="text-muted">Loading…</p>}
       <ErrorText error={error} />
       {list && (
         <>
@@ -80,15 +80,15 @@ export function MilestonesView({ id, loading, error, list }: MilestonesViewProps
             </Link>
           </p>
           {list.milestones.length === 0 ? (
-            <p className="text-stone-600">No Milestones yet: one is saved at each Publish that changes the Recipe.</p>
+            <p className="text-muted">No Milestones yet: one is saved at each Publish that changes the Recipe.</p>
           ) : (
-            <ol aria-label="Milestones" className="divide-y divide-stone-200 rounded border border-stone-200">
+            <ol aria-label="Milestones" className="divide-y divide-line rounded-2xl border border-line bg-card">
               {list.milestones.map((m) => (
                 <li key={m.number} className="flex flex-wrap items-baseline gap-3 p-3">
                   <Link className="font-semibold underline" to={`/admin/recipes/${id}/milestones/${m.number}`}>
                     Milestone {m.number}
                   </Link>
-                  <span className="text-sm text-stone-600">{milestoneDate(m.published_at)}</span>
+                  <span className="text-sm text-muted">{milestoneDate(m.published_at)}</span>
                   <span className="text-sm">{m.title}</span>
                 </li>
               ))}
@@ -193,7 +193,7 @@ export function MilestoneView({
   const restorable = recipe == null || recipe.state === 'published' || recipe.state === 'unpublished'
   return (
     <AdminFrame title={`Milestone ${number}`} wide>
-      {loading && <p className="text-stone-600">Loading…</p>}
+      {loading && <p className="text-muted">Loading…</p>}
       <ErrorText error={problem} />
       <p>
         <Link className="underline" to={`/admin/recipes/${id}/milestones`}>
@@ -202,7 +202,7 @@ export function MilestoneView({
       </p>
       {milestone && (
         <>
-          <section aria-label="Restore" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+          <section aria-label="Restore" className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
             <p>
               Published {milestoneDate(milestone.milestone.published_at)}. Restoring makes this the
               Recipe’s pending changes for you to review; Readers see nothing new until you choose
@@ -214,7 +214,7 @@ export function MilestoneView({
                 {restoring ? 'Restoring…' : 'Restore as pending changes'}
               </button>
             ) : (
-              <p className="text-stone-600">Only a published or unpublished Recipe can restore a Milestone.</p>
+              <p className="text-muted">Only a published or unpublished Recipe can restore a Milestone.</p>
             )}
           </section>
           <MilestoneContent milestone={milestone} />
@@ -278,9 +278,9 @@ function MilestoneContent({ milestone }: { milestone: Milestone }) {
       <section aria-label="Recipe" className="space-y-2">
         <h2 className="text-xl font-semibold">{copy.title}</h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-stone-600">Category</dt>
+          <dt className="text-muted">Category</dt>
           <dd>{copy.category.name}</dd>
-          <dt className="text-stone-600">Yield</dt>
+          <dt className="text-muted">Yield</dt>
           <dd>{copy.yield}</dd>
           {copy.times.total.text && <FragmentRow label="Total time" value={copy.times.total.text} />}
           {copy.times.active.text && <FragmentRow label="Active time" value={copy.times.active.text} />}
@@ -318,7 +318,7 @@ function MilestoneContent({ milestone }: { milestone: Milestone }) {
                     </>
                   )}
                   {line.substitution_note && (
-                    <span className="block text-stone-600">
+                    <span className="block text-muted">
                       <RefText text={line.substitution_note} references={copy.references} />
                     </span>
                   )}
@@ -339,7 +339,7 @@ function MilestoneContent({ milestone }: { milestone: Milestone }) {
               references={revision ? { ...copy.references, ...revision.references } : copy.references}
             />
             {revision && revision.sources.length > 0 && (
-              <p className="text-sm text-stone-600">
+              <p className="text-sm text-muted">
                 Sources:{' '}
                 {revision.sources.map((s, n) => (
                   <span key={s.url}>
@@ -369,7 +369,7 @@ function MilestoneContent({ milestone }: { milestone: Milestone }) {
 function FragmentRow({ label, value }: { label: string; value: string }) {
   return (
     <>
-      <dt className="text-stone-600">{label}</dt>
+      <dt className="text-muted">{label}</dt>
       <dd>{value}</dd>
     </>
   )
@@ -379,17 +379,17 @@ function ScaleCard({ scale }: { scale: Scale }) {
   const o = scale.overrides
   const overridden = o && (o.pan || o.bake_time || o.oven_temperature !== null)
   return (
-    <div aria-label={`Scale ${scale.label}`} role="group" className="space-y-1 rounded border border-stone-200 p-3 text-sm">
+    <div aria-label={`Scale ${scale.label}`} role="group" className="space-y-1 rounded-2xl border border-line bg-card p-4 text-sm">
       <p className="font-semibold">{scale.label}</p>
       {!scale.available ? (
-        <p className="text-stone-600">Not offered{scale.reason && `: ${scale.reason}`}</p>
+        <p className="text-muted">Not offered{scale.reason && `: ${scale.reason}`}</p>
       ) : (
         <>
           {scale.pan && <p>Pan: {scale.pan}</p>}
           {scale.yield && <p>Makes {scale.yield}</p>}
           {scale.bake_time && <p>Bake: {scale.bake_time}</p>}
           {scale.oven_temperature && <p>Oven: {scale.oven_temperature}</p>}
-          {overridden && <p className="text-stone-600">Your overrides apply at this scale.</p>}
+          {overridden && <p className="text-muted">Your overrides apply at this scale.</p>}
           <ul className="mt-2 space-y-0.5">
             {scale.groups.flatMap((g) =>
               g.lines.map((line, n) => (

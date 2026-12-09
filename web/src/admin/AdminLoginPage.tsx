@@ -223,7 +223,7 @@ export function AdminLoginView(props: AdminLoginViewProps) {
     <AdminFrame title="Sign in">
       <ErrorText error={error} />
 
-      {step === 'loading' && !error && <p className="text-stone-600">Loading…</p>}
+      {step === 'loading' && !error && <p className="text-muted">Loading…</p>}
 
       {step === 'password' && (
         <form className="space-y-4" onSubmit={props.onSignIn}>
@@ -291,7 +291,7 @@ export function AdminLoginView(props: AdminLoginViewProps) {
         <form className="space-y-4" onSubmit={props.onFinishEnrolment}>
           <p>Scan this QR code with your authenticator app, then enter the code it shows.</p>
           <img src={enrolment.qrCode} alt="QR code for your authenticator app" className="size-48" />
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-muted">
             Can't scan it? Enter this key instead:{' '}
             <code className="break-all">{enrolment.secret}</code>
           </p>

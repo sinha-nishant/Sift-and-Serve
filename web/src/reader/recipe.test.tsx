@@ -80,7 +80,7 @@ test('ingredients are grouped, and a looked-up value links to its Source', async
   )
 })
 
-test('the method shows numbered step cards with sub-steps and what each step needs', async () => {
+test('the method shows numbered steps with sub-steps and what each step needs', async () => {
   stubFetch(Response.json(BROWNIES))
 
   renderAt('/recipes/brownies')
@@ -88,17 +88,43 @@ test('the method shows numbered step cards with sub-steps and what each step nee
   const method = await screen.findByRole('region', { name: 'Method' })
   expect(method).toHaveAttribute('id', 'method')
   const [first, second] = within(method).getAllByRole('article')
-  expect(within(first).getByText('1 of 2')).toBeInTheDocument()
+  expect(first).toHaveAccessibleName('Step 1')
   expect(within(first).getByText('1.1')).toBeInTheDocument()
   const needs = within(first).getByRole('list', { name: 'You’ll need' })
   expect(within(needs).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
     '134 g dark chocolate',
     '½ cup (100 g) coconut oil',
   ])
-  expect(within(second).getByText('2 of 2')).toBeInTheDocument()
+  // An ingredient named in a step is marked (underlined in sage); temperatures and times are bold.
+  expect(within(first).getByText('chocolate').tagName).toBe('MARK')
   expect(second).toHaveTextContent('Bake at 350°F (180°C) for 25 minutes.')
   expect(within(second).getByText('350°F (180°C)').tagName).toBe('STRONG')
   expect(within(second).queryByRole('list', { name: 'You’ll need' })).toBeNull()
+})
+
+test('tapping a step’s number marks it done, and tapping again undoes it', async () => {
+  stubFetch(Response.json(BROWNIES))
+  renderAt('/recipes/brownies')
+  const method = await screen.findByRole('region', { name: 'Method' })
+
+  fireEvent.click(within(method).getByRole('button', { name: 'Mark step 1 done' }))
+  const done = within(method).getByRole('button', { name: 'Mark step 1 not done' })
+  expect(done).toHaveAttribute('aria-pressed', 'true')
+  expect(within(method).getByRole('button', { name: 'Mark step 2 done' })).toHaveAttribute('aria-pressed', 'false')
+
+  fireEvent.click(done)
+  expect(within(method).getByRole('button', { name: 'Mark step 1 done' })).toBeInTheDocument()
+})
+
+test('ingredients can be ticked off as they are measured', async () => {
+  stubFetch(Response.json(BROWNIES))
+  renderAt('/recipes/brownies')
+  const ingredients = await screen.findByRole('region', { name: 'Ingredients' })
+
+  const chocolate = within(ingredients).getByRole('checkbox', { name: /Dark chocolate/ })
+  expect(chocolate).not.toBeChecked()
+  fireEvent.click(chocolate)
+  expect(chocolate).toBeChecked()
 })
 
 test('a draft or unknown slug shows a not-found page linking to /recipes', async () => {
@@ -107,7 +133,7 @@ test('a draft or unknown slug shows a not-found page linking to /recipes', async
   renderAt('/recipes/not-published-yet')
 
   expect(await screen.findByRole('heading', { name: 'Recipe not found' })).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'All recipes' })).toHaveAttribute('href', '/recipes')
+  expect(within(screen.getByRole('main')).getByRole('link', { name: 'All recipes' })).toHaveAttribute('href', '/recipes')
 })
 
 test('the page says so when the recipe cannot be loaded', async () => {
@@ -155,7 +181,8 @@ test('a shared link opens Hobbyist at 1× with grams, and there is no Print butt
   expect(within(level).getByRole('radio', { name: 'Hobbyist' })).toHaveAttribute('aria-checked', 'true')
   const scale = screen.getByRole('radiogroup', { name: 'Batch size' })
   expect(within(scale).getByRole('radio', { name: '1×' })).toHaveAttribute('aria-checked', 'true')
-  expect(screen.getByRole('checkbox', { name: 'Show grams' })).toBeChecked()
+  const measurements = screen.getByRole('radiogroup', { name: 'Measurements' })
+  expect(within(measurements).getByRole('radio', { name: 'With grams' })).toHaveAttribute('aria-checked', 'true')
   expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
   expect(screen.queryByText(/AI-written/)).toBeNull()
   expect(screen.queryByRole('button', { name: /print/i })).toBeNull()
@@ -243,20 +270,20 @@ test('an unavailable scale is disabled, with its reason on hover or tap', async 
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 
-test('Show grams off asks for the page without grams', async () => {
+test('Measurements “As written” asks for the page without grams', async () => {
   const fetch = serve({
     '': {},
     'grams=false': { grams: false, groups: [{ name: '', lines: [{ ...BROWNIES.groups[0].lines[1], amount: '½ cup' }] }] },
   })
   renderAt('/recipes/brownies')
-  const grams = await screen.findByRole('checkbox', { name: 'Show grams' })
+  const measurements = await screen.findByRole('radiogroup', { name: 'Measurements' })
 
-  fireEvent.click(grams)
+  fireEvent.click(within(measurements).getByRole('radio', { name: 'As written' }))
 
   const ingredients = screen.getByRole('region', { name: 'Ingredients' })
   expect(await within(ingredients).findByText('½ cup')).toBeInTheDocument()
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?grams=false', expect.anything())
-  expect(grams).not.toBeChecked()
+  expect(within(measurements).getByRole('radio', { name: 'As written' })).toHaveAttribute('aria-checked', 'true')
 })
 
 test('a choice that fails to load keeps the page and says so', async () => {
@@ -298,7 +325,7 @@ test('a level the recipe has no Revision for is not offered', async () => {
   serve({ '': { levels: ['hobbyist'] } })
   renderAt('/recipes/brownies')
   const level = await screen.findByRole('radiogroup', { name: 'Expertise level' })
-  expect(within(level).getAllByRole('radio').map((r) => r.textContent)).toEqual(['Hobbyist'])
+  expect(within(level).getAllByRole('radio').map((r) => r.getAttribute('aria-label'))).toEqual(['Hobbyist'])
 })
 
 test('Keep screen on is not offered where the browser cannot do it', async () => {

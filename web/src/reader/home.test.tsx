@@ -58,6 +58,7 @@ test('the home page shows a card for each published Recipe, newest first', async
   expect(titles()).toEqual(['Pão de Queijo', 'Fudgy Brownies', 'Rosemary Focaccia'])
   const card = screen.getByRole('link', { name: /Pão de Queijo/ })
   expect(card).toHaveAttribute('href', '/recipes/pao-de-queijo')
+  expect(within(card).getByText('Breads')).toBeInTheDocument()
   expect(within(card).getByText('Makes 30 pieces')).toBeInTheDocument()
   expect(within(card).getByText('About 4 hr (1 hr 15 min active)')).toBeInTheDocument()
 })
@@ -72,15 +73,16 @@ test('a card with a photo shows it; one without shows a coloured block with its 
   expect(within(without).getAllByText('Pão de Queijo')).toHaveLength(2)
 })
 
-test('A–Z sorts by title, ignoring accents, and Newest goes back', async () => {
+test('A to Z sorts by title, ignoring accents, and Newest goes back', async () => {
   renderHome({ recipes: CARDS })
   await screen.findByRole('heading', { name: 'Pão de Queijo' })
 
-  fireEvent.click(screen.getByRole('button', { name: 'A–Z' }))
+  const sort = screen.getByRole('combobox', { name: 'Sort by' })
+  fireEvent.change(sort, { target: { value: 'az' } })
   expect(titles()).toEqual(['Fudgy Brownies', 'Pão de Queijo', 'Rosemary Focaccia'])
-  expect(screen.getByRole('button', { name: 'A–Z' })).toHaveAttribute('aria-pressed', 'true')
+  expect(sort).toHaveValue('az')
 
-  fireEvent.click(screen.getByRole('button', { name: 'Newest' }))
+  fireEvent.change(sort, { target: { value: 'newest' } })
   expect(titles()).toEqual(['Pão de Queijo', 'Fudgy Brownies', 'Rosemary Focaccia'])
 })
 
@@ -89,7 +91,7 @@ test('Category chips filter the grid; only Categories with a Recipe get one', as
   await screen.findByRole('heading', { name: 'Pão de Queijo' })
 
   const chips = within(screen.getByRole('group', { name: 'Categories' })).getAllByRole('button')
-  expect(chips.map((c) => c.textContent)).toEqual(['All 3', 'Bars & brownies 1', 'Breads 2'])
+  expect(chips.map((c) => c.textContent)).toEqual(['All', 'Bars & brownies', 'Breads'])
 
   fireEvent.click(screen.getByRole('button', { name: /^Breads/ }))
   expect(titles()).toEqual(['Pão de Queijo', 'Rosemary Focaccia'])
@@ -99,12 +101,32 @@ test('Category chips filter the grid; only Categories with a Recipe get one', as
   expect(titles()).toHaveLength(3)
 })
 
-test('there is no search', async () => {
+test('search narrows the grid by title or Category, ignoring case and accents', async () => {
   renderHome({ recipes: CARDS })
   await screen.findByRole('heading', { name: 'Pão de Queijo' })
 
-  expect(screen.queryByRole('searchbox')).toBeNull()
-  expect(screen.queryByRole('textbox')).toBeNull()
+  const search = screen.getByRole('searchbox', { name: 'Search recipes' })
+  fireEvent.change(search, { target: { value: 'QUEIJO' } })
+  expect(titles()).toEqual(['Pão de Queijo'])
+
+  fireEvent.change(search, { target: { value: 'bread' } })
+  expect(titles()).toEqual(['Pão de Queijo', 'Rosemary Focaccia'])
+
+  fireEvent.change(search, { target: { value: 'lasagne' } })
+  expect(screen.queryByRole('list', { name: 'Recipes' })).toBeNull()
+  expect(screen.getByText('No recipes match “lasagne”.')).toBeInTheDocument()
+
+  fireEvent.change(search, { target: { value: '' } })
+  expect(titles()).toHaveLength(3)
+})
+
+test('search and a Category chip combine', async () => {
+  renderHome({ recipes: CARDS })
+  await screen.findByRole('heading', { name: 'Pão de Queijo' })
+
+  fireEvent.click(screen.getByRole('button', { name: /^Breads/ }))
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search recipes' }), { target: { value: 'rose' } })
+  expect(titles()).toEqual(['Rosemary Focaccia'])
 })
 
 test('with nothing published, the page says so', async () => {

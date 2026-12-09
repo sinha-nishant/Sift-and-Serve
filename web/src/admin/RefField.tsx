@@ -51,7 +51,7 @@ export type RefFieldProps = {
 
 type Picker = { props: SuggestionProps<PickerItem, MentionNodeAttrs>; element: HTMLElement; active: number }
 
-const chipClass = (kind: string) => `rounded px-1 ${CHIP_COLOURS[kind] ?? 'bg-stone-200'}`
+const chipClass = (kind: string) => `rounded px-1 ${CHIP_COLOURS[kind] ?? 'bg-line-strong'}`
 // In the text, a chip never breaks across lines (TipTap’s own CSS says otherwise, hence the !).
 const textChipClass = (kind: string) => `${chipClass(kind)} whitespace-nowrap!`
 
@@ -169,7 +169,7 @@ function editorOptions(ctx: Context): UseEditorOptions {
         'aria-multiline': String(!ctx.singleLine),
         autocapitalize: 'sentences',
         spellcheck: 'true',
-        class: `${inputClass} whitespace-pre-wrap break-words text-base leading-7 sm:text-sm ${ctx.singleLine ? '' : 'min-h-20'} focus:outline-2 focus:outline-stone-900`,
+        class: `${inputClass} whitespace-pre-wrap break-words text-base leading-7 sm:text-sm ${ctx.singleLine ? '' : 'min-h-20'} focus:outline-2 focus:outline-ink`,
       },
       // Pasted text comes in plain; any "{rN}" in it becomes a chip.
       handlePaste: (view, event) => {
@@ -248,12 +248,12 @@ export default function RefField({
         >
           Add a link
         </button>
-        <span className="text-xs text-stone-500">
+        <span className="text-xs text-muted">
           Or type @ or / for an ingredient, pan, time, temperature or amount.
         </span>
       </div>
       {shownRef && (
-        <div className="flex items-start justify-between gap-2 rounded border border-stone-200 p-2 text-sm">
+        <div className="flex items-start justify-between gap-2 rounded-xl border border-line bg-card p-3 text-sm">
           <p role="status">
             <span className={chipClass(shownRef.kind)}>{shownRef.label}</span>
             {` links to ${shownItem?.text ?? shownRef.label} (${kindHeading(shownRef.kind)}). To change it, save, then click it in the step.`}
@@ -261,7 +261,7 @@ export default function RefField({
           <button
             type="button"
             aria-label="Close"
-            className="h-6 w-6 shrink-0 rounded-full hover:bg-stone-100"
+            className="h-6 w-6 shrink-0 rounded-full hover:bg-seg"
             onClick={() => setShown(undefined)}
           >
             ×
@@ -297,18 +297,18 @@ function PickerList({ picker, onActive }: { picker: Picker; onActive: (n: number
       ref={list}
       role="listbox"
       aria-label="Links"
-      className="relative max-h-[40vh] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto rounded border border-stone-300 bg-white p-1 text-sm shadow-lg"
+      className="relative max-h-[40vh] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto rounded-[10px] border border-line-strong bg-card p-1 text-sm shadow-lg"
       // Keeps the editor focused (and a phone's keyboard up) while picking.
       onMouseDown={(e) => e.preventDefault()}
     >
       {items.length === 0 ? (
-        <p className="p-2 text-stone-600">
+        <p className="p-2 text-muted">
           {`Nothing matches “${query}”. Links are made when the recipe is processed; new ones can't be added here.`}
         </p>
       ) : (
         kinds.map((kind) => (
           <Fragment key={kind}>
-            <p className="px-2 pt-2 pb-1 text-xs font-semibold text-stone-500" aria-hidden="true">
+            <p className="px-2 pt-2 pb-1 text-xs font-semibold text-muted" aria-hidden="true">
               {kindHeading(kind)}
             </p>
             <ul>
@@ -319,7 +319,7 @@ function PickerList({ picker, onActive }: { picker: Picker; onActive: (n: number
                     ref={n === picker.active ? active : undefined}
                     role="option"
                     aria-selected={n === picker.active}
-                    className={`flex min-h-10 cursor-pointer items-center gap-2 rounded px-2 py-1 ${n === picker.active ? 'bg-stone-100' : ''}`}
+                    className={`flex min-h-10 cursor-pointer items-center gap-2 rounded px-2 py-1 ${n === picker.active ? 'bg-seg' : ''}`}
                     onMouseEnter={() => onActive(n)}
                     onClick={() => command({ id: item.id })}
                   >

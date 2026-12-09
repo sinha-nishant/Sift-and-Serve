@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { AdminHeader } from '../SiteChrome'
 import { Noindex } from './Noindex'
 
 // The Admin area's plain page frame. Never linked from Reader pages.
@@ -8,25 +9,30 @@ export function AdminFrame({
   children,
 }: {
   title: string
-  wide?: boolean
+  // narrow: sign-in forms; wide: lists; full: a draft beside its progress rail.
+  wide?: boolean | 'full'
   children: ReactNode
 }) {
+  const width = wide === 'full' ? 'max-w-[1184px]' : wide ? 'max-w-3xl' : 'max-w-sm'
   return (
-    <main className={`mx-auto p-6 ${wide ? 'max-w-3xl' : 'max-w-sm'}`}>
-      <Noindex />
-      <title>{`${title} · Recipes Admin`}</title>
-      <h1 className="text-2xl font-semibold">{title}</h1>
-      <div className="mt-6 space-y-4">{children}</div>
-    </main>
+    <div className="min-h-screen bg-page text-ink">
+      <AdminHeader nav={Boolean(wide)} />
+      <main className={`mx-auto px-4 py-8 sm:px-6 ${width}`}>
+        <Noindex />
+        <title>{`${title} · Recipes Admin`}</title>
+        <h1 className="font-display text-[32px] leading-tight font-bold tracking-[-0.02em]">{title}</h1>
+        <div className="mt-6 space-y-4">{children}</div>
+      </main>
+    </div>
   )
 }
 
-export const inputClass = 'mt-1 block w-full rounded border border-stone-300 px-3 py-2'
+export const inputClass = 'mt-1 block w-full rounded-[10px] border border-line-strong bg-card px-3 py-2'
 // Buttons: the site's one style is in ../buttons.ts.
 
 export function ErrorText({ error }: { error: string }) {
   return error ? (
-    <p role="alert" className="text-sm text-red-700">
+    <p role="alert" className="text-sm text-warn">
       {error}
     </p>
   ) : null

@@ -1,13 +1,13 @@
-// The site's one button style, for the Admin area and the Reader pages alike: a rounded box
-// with the same padding and type everywhere, never underlined (underlines are for links).
-// Primary is black; secondary is outlined in the text's own colour, so it suits both the Admin
-// area's stone and the Reader pages' cocoa. Inside a card (a bordered box), a button is close to
-// the card's full width and centred.
+// The site's one button style, for the Admin area and the Reader pages alike: a pill with the
+// same padding and type everywhere, never underlined (underlines are for links). Primary is the
+// accent green; secondary sits on the card colour with a quiet outline. Inside a card (a bordered
+// box), a button is close to the card's full width and centred. Colours come from index.css, so
+// both follow dark mode.
 
 const shape =
-  'items-center justify-center gap-2 rounded px-4 py-2 text-center text-sm font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-50'
-const primary = 'bg-stone-900 text-white hover:bg-stone-700'
-const secondary = 'border border-current bg-transparent hover:bg-stone-900/5'
+  'items-center justify-center gap-2 rounded-full px-5 py-2.5 min-h-10 text-center text-sm font-semibold no-underline transition-colors disabled:cursor-not-allowed disabled:opacity-50'
+const primary = 'bg-accent text-on-accent hover:bg-accent-hover hover:text-on-accent'
+const secondary = 'border border-line-strong bg-card text-ink hover:border-edge'
 const inCard = 'mx-auto flex w-11/12'
 
 export const buttonClass = `inline-flex ${shape} ${primary}`

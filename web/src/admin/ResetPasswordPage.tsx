@@ -114,7 +114,7 @@ export function ResetPasswordView({
   return (
     <AdminFrame title="Reset your password">
       <ErrorText error={error} />
-      {step === 'loading' && !error && <p className="text-stone-600">Loading…</p>}
+      {step === 'loading' && !error && <p className="text-muted">Loading…</p>}
 
       {step === 'expired' && (
         <p>

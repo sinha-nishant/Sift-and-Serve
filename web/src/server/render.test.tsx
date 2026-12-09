@@ -116,7 +116,7 @@ test('after hydrating, Level, scale and grams still ask the API', async () => {
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=expert', expect.anything())
   fireEvent.click(within(container).getByRole('radio', { name: '2×' }))
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=expert&scale=2', expect.anything())
-  fireEvent.click(within(container).getByRole('checkbox', { name: 'Show grams' }))
+  fireEvent.click(within(container).getByRole('radio', { name: 'As written' }))
   expect(fetch).toHaveBeenLastCalledWith(
     '/recipes/api/recipes/brownies?level=expert&scale=2&grams=false',
     expect.anything(),

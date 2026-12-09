@@ -41,7 +41,7 @@ export function EditView({ author, error = '' }: { author: AuthorStatus; error?:
       {author.kind === 'error' && <ErrorText error={author.message} />}
       {error && <ErrorText error={error} />}
       {!error && (author.kind === 'loading' || author.kind === 'signed-in') && (
-        <p className="text-stone-600">Opening…</p>
+        <p className="text-muted">Opening…</p>
       )}
     </AdminFrame>
   )

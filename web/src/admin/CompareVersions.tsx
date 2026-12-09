@@ -47,16 +47,16 @@ export function CompareVersions({
   const label = started ? 'Write both versions again' : 'Write Beginner and Expert versions'
 
   return (
-    <section id="section-revisions" aria-label="Compare versions" className="space-y-4 rounded border border-stone-200 p-4">
+    <section id="section-revisions" aria-label="Compare versions" className="space-y-4 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7">
       <h2 className="font-semibold">Compare versions</h2>
       {!started && (
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-muted">
           When your steps look right, the AI writes a Beginner version (more explanation, cues
           and warnings) and an Expert one (short and direct) from them, at the same time.
         </p>
       )}
       {stale && (
-        <p className="text-sm text-stone-700">
+        <p className="text-sm text-ink">
           You changed your steps after these versions were written.
         </p>
       )}
@@ -71,7 +71,7 @@ export function CompareVersions({
             {writing ? 'Starting…' : label}
           </button>
           {blocked && (
-            <p className="text-center text-sm text-stone-600">Fix the items marked “Must fix” first.</p>
+            <p className="text-center text-sm text-muted">Fix the items marked “Must fix” first.</p>
           )}
         </div>
       )}
@@ -89,7 +89,7 @@ export function CompareVersions({
             onRewrite={onRewrite}
             onChangeNote={onChangeNote}
           />
-          <div className="rounded border border-stone-200 p-3">
+          <div className="rounded-2xl border border-line bg-card p-4">
             <h3 className="mb-2 font-semibold">Hobbyist (yours)</h3>
             <Steps method={copy.method} references={copy.references} newReferences={[]} />
           </div>
@@ -136,14 +136,14 @@ function Column({
   onChangeNote: (noteId: number, text: string | null) => Promise<void>
 }) {
   return (
-    <div className="rounded border border-stone-200 p-3" data-testid={`version-${level}`}>
+    <div className="rounded-2xl border border-line bg-card p-4" data-testid={`version-${level}`}>
       <h3 className="mb-2 font-semibold">{title}</h3>
       <RevisionSteps title={title} revision={revision} references={references} />
       <Notes title={title} notes={notes} onChange={onChangeNote} />
       {revision && !busy && (
         <RewriteForm level={level} title={title} blocked={blocked} onRewrite={onRewrite} />
       )}
-      {busy && <p className="mt-3 text-sm text-stone-600">Writing the {title} version…</p>}
+      {busy && <p className="mt-3 text-sm text-muted">Writing the {title} version…</p>}
     </div>
   )
 }
@@ -159,18 +159,18 @@ export function RevisionSteps({
   revision: Revision | undefined
   references: Record<string, Reference>
 }) {
-  if (!revision) return <p className="text-sm text-stone-600">Not written yet.</p>
+  if (!revision) return <p className="text-sm text-muted">Not written yet.</p>
   return (
     <>
       {revision.checks.length > 0 && (
-        <ul className="mb-2 list-disc pl-5 text-sm text-red-800">
+        <ul className="mb-2 list-disc pl-5 text-sm text-warn">
           {revision.checks.map((check) => (
             <li key={check}>{check}</li>
           ))}
         </ul>
       )}
       {revision.new_references.length > 0 && (
-        <p className="mb-2 text-sm text-stone-700">
+        <p className="mb-2 text-sm text-ink">
           <NewMark /> marks a time or size {title} added. Check each one.
         </p>
       )}
@@ -180,7 +180,7 @@ export function RevisionSteps({
         newReferences={revision.new_references}
       />
       {revision.sources.length > 0 && (
-        <p className="mt-3 text-sm text-stone-600">
+        <p className="mt-3 text-sm text-muted">
           Sources:{' '}
           {revision.sources.map((source, n) => (
             <span key={source.url}>
@@ -214,9 +214,9 @@ function Notes({
 }) {
   if (notes.length === 0) return null
   return (
-    <section aria-label={`${title} notes`} className="mt-3 border-t border-stone-200 pt-3">
+    <section aria-label={`${title} notes`} className="mt-3 border-t border-line pt-3">
       <h4 className="text-sm font-semibold">Your notes for {title}</h4>
-      <p className="text-xs text-stone-600">Every rewrite of {title} follows these.</p>
+      <p className="text-xs text-muted">Every rewrite of {title} follows these.</p>
       <ul className="mt-2 space-y-2">
         {notes.map((note) => (
           <NoteItem key={note.id} note={note} onChange={onChange} />
@@ -347,7 +347,7 @@ function RewriteForm({
   }
 
   return (
-    <div className="mt-3 space-y-2 border-t border-stone-200 pt-3">
+    <div className="mt-3 space-y-2 border-t border-line pt-3">
       <label className="block text-sm">
         Instruction for the {title} rewrite (optional)
         <textarea
@@ -359,7 +359,7 @@ function RewriteForm({
           onChange={(e) => setInstruction(e.target.value)}
         />
       </label>
-      <p className="text-xs text-stone-600">
+      <p className="text-xs text-muted">
         Saved as a note: every later rewrite of {title} follows it.
       </p>
       <button
@@ -371,7 +371,7 @@ function RewriteForm({
         {starting ? 'Starting…' : `Rewrite ${title}`}
       </button>
       {blocked && (
-        <p className="text-sm text-stone-600">Fix the items marked “Must fix” first.</p>
+        <p className="text-sm text-muted">Fix the items marked “Must fix” first.</p>
       )}
       <ErrorText error={error} />
     </div>
@@ -391,14 +391,14 @@ function Steps({
     <ol className="space-y-2 text-sm">
       {method.map((step) => (
         <li key={step.number} className="grid grid-cols-[1.25rem_1fr] gap-1">
-          <span className="text-stone-500">{step.number}</span>
+          <span className="text-muted">{step.number}</span>
           <div>
             <Text text={step.text} references={references} newReferences={newReferences} />
             {step.substeps.length > 0 && (
-              <ol className="mt-1 space-y-1 border-l-2 border-stone-200 pl-2">
+              <ol className="mt-1 space-y-1 border-l-2 border-line pl-2">
                 {step.substeps.map((sub, n) => (
                   <li key={n}>
-                    <span className="mr-1 text-stone-500">
+                    <span className="mr-1 text-muted">
                       {step.number}.{n + 1}
                     </span>
                     <Text text={sub} references={references} newReferences={newReferences} />
@@ -427,11 +427,11 @@ function Text({
       {splitReferences(text, references).map((piece, n) => {
         if (typeof piece === 'string') return piece
         const added = newReferences.includes(piece.ref)
-        const colour = CHIP_COLOURS[piece.reference.kind] ?? 'bg-stone-200'
+        const colour = CHIP_COLOURS[piece.reference.kind] ?? 'bg-line-strong'
         return (
           <span
             key={n}
-            className={`rounded px-1 ${colour} ${added ? 'font-semibold ring-2 ring-amber-500' : ''}`}
+            className={`rounded px-1 ${colour} ${added ? 'font-semibold ring-2 ring-tm' : ''}`}
             title={`${piece.ref}: ${piece.reference.kind.replace('_', ' ')}${added ? ', added by Beginner' : ''}`}
             data-new-reference={added ? piece.ref : undefined}
           >
@@ -446,7 +446,7 @@ function Text({
 
 function NewMark() {
   return (
-    <span aria-label="new" className="mr-0.5 text-amber-700">
+    <span aria-label="new" className="mr-0.5 text-tip-ink">
       ✦
     </span>
   )

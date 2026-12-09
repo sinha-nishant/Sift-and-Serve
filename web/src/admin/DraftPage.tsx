@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import {
   changeRevisionNote,
@@ -55,13 +55,8 @@ export function DraftPage() {
  * (DraftStepsView). */
 export function DraftView({ author, children }: { author: AuthorStatus; children?: ReactNode }) {
   return (
-    <AdminFrame title="New recipe" wide>
-      <p>
-        <Link className="text-sm underline" to="/admin">
-          All recipes
-        </Link>
-      </p>
-      {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
+    <AdminFrame title="New recipe" wide="full">
+      {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
       {author.kind === 'signed-in' && children}
@@ -236,7 +231,10 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
   const [writing, setWriting] = useState(false)
   const [writeError, setWriteError] = useState('')
   const [publishing, setPublishing] = useState(false)
-  const [refusal, setRefusal] = useState<{ message: string; reasons: string[] }>()
+  const [refusal, setRefusal] = useState<{
+    message: string
+    reasons: string[]
+  }>()
   const [editing, setEditing] = useState(false)
 
   // "Edit" on a published Recipe: its live content is copied into pending changes, shown afresh.
@@ -259,7 +257,10 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
     try {
       await change(() => publishRecipe(supabase, id))
     } catch (err) {
-      setRefusal({ message: errorMessage(err), reasons: err instanceof PublishError ? err.reasons : [] })
+      setRefusal({
+        message: errorMessage(err),
+        reasons: err instanceof PublishError ? err.reasons : [],
+      })
     } finally {
       setPublishing(false)
     }
@@ -397,7 +398,7 @@ export function DraftStepsView({
   onPaste,
   photo,
 }: DraftStepsViewProps) {
-  if (!draft) return error ? <ErrorText error={error} /> : <p className="text-stone-600">Loading…</p>
+  if (!draft) return error ? <ErrorText error={error} /> : <p className="text-muted">Loading…</p>
   const pending = draft.recipe.pending_changes === true
   const publishable = draft.recipe.state === 'draft' || (draft.recipe.state === 'published' && pending)
   if (draft.recipe.state === 'archived') {
@@ -410,115 +411,208 @@ export function DraftStepsView({
     )
   }
   return (
-    <div className="space-y-6">
-      <ErrorText error={error} />
-      {draft.recipe.first_published_at && (
-        <p className="text-sm">
-          <Link className="underline" to={`/admin/recipes/${id}/milestones`}>
-            Milestones
-          </Link>{' '}
-          <span className="text-stone-600">(each Publish that changed it; view or restore one)</span>
+    <div className="lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <ProgressRail draft={draft} publishable={publishable} />
+      <div className="min-w-0 space-y-6">
+        <ErrorText error={error} />
+        {draft.recipe.first_published_at && (
+          <p className="text-sm">
+            <Link className="underline" to={`/admin/recipes/${id}/milestones`}>
+              Milestones
+            </Link>{' '}
+            <span className="text-muted">(each Publish that changed it; view or restore one)</span>
+          </p>
+        )}
+        {draft.recipe.state === 'unpublished' && (
+          <UnpublishedStep
+            onEdit={pending ? undefined : onEdit}
+            editing={editing}
+            status={draft.publish_changes}
+          />
+        )}
+        {pending && (
+          <PendingChanges draft={draft} onPaste={onPaste} onDiscard={onDiscard} onPasted={onReload} />
+        )}
+        {draft.processing && (
+          <div id="step-processing" className="scroll-mt-6">
+            <StageRow
+              stage={draft.processing}
+              clock={clocks.processing}
+              label="Processing"
+              title="Processing your recipe"
+              about="Ingredients, steps and every link between them."
+              placeholder="Thinking it through…"
+              retrying={retrying === 'processing'}
+              onRetry={() => onRetry('processing')}
+            />
+          </div>
+        )}
+        {draft.weight_lookups && draft.processing?.state === 'done' && (
+          <div id="step-weights" className="scroll-mt-6">
+            <StageRow
+              stage={draft.weight_lookups}
+              clock={clocks.weight_lookups}
+              label="Weight lookups"
+              title="Looking up missing weights"
+              about="Grams for liquids measured by volume, and volumes for weighed ingredients, each with its source."
+              placeholder="Starting the lookups…"
+              retrying={retrying === 'weight_lookups'}
+              onRetry={() => onRetry('weight_lookups')}
+            />
+          </div>
+        )}
+        {draft.working_copy && (
+          <div id="step-review" className="scroll-mt-6">
+            <ReviewView key={generation} draft={draft} save={save} stale={stale} onReload={onReload} />
+          </div>
+        )}
+        {draft.working_copy &&
+          REVISION_STAGES.map(
+            ({ level, label, title, about }) =>
+              draft[level] && (
+                <StageRow
+                  key={level}
+                  stage={draft[level]}
+                  clock={clocks[level]}
+                  label={label}
+                  title={title}
+                  about={about}
+                  placeholder="Starting…"
+                  retryLabel={`Retry ${label.replace(' version', '')}`}
+                  retrying={retrying === level}
+                  blocked={draft.working_copy!.issues.must_fix.length > 0}
+                  onRetry={() => onRetry(level)}
+                />
+              ),
+          )}
+        {draft.working_copy && (
+          <div id="step-compare" className="scroll-mt-6">
+            <CompareVersions
+              draft={draft}
+              writing={writing}
+              error={writeError}
+              onWrite={onWrite}
+              onRewrite={onRewrite}
+              onChangeNote={changeNote}
+            />
+          </div>
+        )}
+        {draft.scales && (
+          <div id="step-scales" className="scroll-mt-6">
+            <ScalesStep scales={draft.scales} save={saveOverrides} onSaved={onShow} />
+          </div>
+        )}
+        {draft.working_copy && (draft.recipe.state === 'draft' || pending) && isFinished(draft) && (
+          // A published Recipe's new photo is a pending change: the live one stays until Publish.
+          <div key="working-copy" id="step-photo" className="scroll-mt-6">
+            {photo(true)}
+          </div>
+        )}
+        {draft.recipe.state === 'published' && !pending && (
+          <div key="live" id="step-photo" className="scroll-mt-6">
+            {photo(false)}
+          </div>
+        )}
+        {draft.recipe.state === 'published' && !pending && (
+          <PublishedStep slug={draft.recipe.slug} onEdit={onEdit} editing={editing} />
+        )}
+        {draft.working_copy && publishable && isFinished(draft) && (
+          <div id="step-publish" className="scroll-mt-6">
+            <PublishStep
+              mustFix={draft.working_copy.issues.must_fix}
+              onPublish={onPublish}
+              publishing={publishing}
+              refusal={refusal}
+              action={pending ? 'Publish changes' : 'Publish'}
+              status={draft.publish_changes}
+            />
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+type RailState = 'done' | 'running' | 'fix' | 'todo' | 'failed'
+
+const DOTS: Record<RailState, string> = {
+  done: 'bg-accent',
+  running: 'bg-tm animate-pulse',
+  fix: 'bg-warn',
+  failed: 'bg-warn',
+  todo: 'border-[1.5px] border-edge bg-card',
+}
+
+const RAIL_WORDS: Record<RailState, string> = {
+  done: 'done',
+  running: 'running',
+  fix: 'to fix',
+  failed: 'failed',
+  todo: 'not yet',
+}
+
+function stageRail(stage: ProcessingStage | null | undefined): RailState {
+  if (!stage) return 'todo'
+  return stage.state === 'done'
+    ? 'done'
+    : stage.state === 'failed'
+      ? 'failed'
+      : stage.state === 'running'
+        ? 'running'
+        : 'todo'
+}
+
+// The draft's steps down the side (wide screens), each a link to its section with a status dot.
+function ProgressRail({ draft, publishable }: { draft: Draft; publishable: boolean }) {
+  const mustFix = draft.working_copy?.issues.must_fix.length ?? 0
+  const finished = draft.working_copy !== null && draft.working_copy !== undefined && isFinished(draft)
+  const items: [string, string, RailState, boolean][] = [
+    ['step-processing', 'Processed', stageRail(draft.processing), Boolean(draft.processing)],
+    [
+      'step-weights',
+      'Weights looked up',
+      stageRail(draft.weight_lookups),
+      Boolean(draft.weight_lookups) && draft.processing?.state === 'done',
+    ],
+    [
+      'step-review',
+      mustFix ? `Review (${mustFix} to fix)` : 'Review',
+      mustFix ? 'fix' : 'done',
+      Boolean(draft.working_copy),
+    ],
+    ['step-compare', 'Compare versions', 'todo', Boolean(draft.working_copy)],
+    ['step-scales', 'Scales', 'done', Boolean(draft.scales)],
+    ['step-photo', 'Photo', 'todo', finished],
+    ['step-publish', 'Publish', mustFix ? 'fix' : 'todo', finished && publishable],
+  ]
+  const shown = items.filter(([, , , show]) => show)
+  if (shown.length === 0) return null
+  return (
+    <nav aria-label="Draft progress" className="hidden lg:sticky lg:top-6 lg:block">
+      <Link to="/admin" className="text-sm text-muted no-underline hover:text-ink">
+        ← All recipes
+      </Link>
+      <h2 className="mt-5 mb-3 text-xs font-semibold tracking-wider text-faint uppercase">Draft progress</h2>
+      <ol className="flex flex-col gap-0.5 text-sm">
+        {shown.map(([anchor, label, state]) => (
+          <li key={anchor}>
+            <a
+              href={`#${anchor}`}
+              className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-ink no-underline hover:bg-seg hover:text-ink"
+            >
+              <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${DOTS[state]}`} />
+              {label}
+              <span className="sr-only">, {RAIL_WORDS[state]}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+      {publishable && mustFix > 0 && (
+        <p className="mt-4 px-2.5 text-xs text-warn">
+          Fix {mustFix} {mustFix === 1 ? 'item' : 'items'} before Publish.
         </p>
       )}
-      {draft.recipe.state === 'unpublished' && (
-        <UnpublishedStep
-          onEdit={pending ? undefined : onEdit}
-          editing={editing}
-          status={draft.publish_changes}
-        />
-      )}
-      {pending && (
-        <PendingChanges
-          draft={draft}
-          onPaste={onPaste}
-          onDiscard={onDiscard}
-          onPasted={onReload}
-        />
-      )}
-      {draft.processing && (
-        <StageRow
-          stage={draft.processing}
-          clock={clocks.processing}
-          label="Processing"
-          title="Processing your recipe"
-          about="Ingredients, steps and every link between them."
-          placeholder="Thinking it through…"
-          retrying={retrying === 'processing'}
-          onRetry={() => onRetry('processing')}
-        />
-      )}
-      {draft.weight_lookups && draft.processing?.state === 'done' && (
-        <StageRow
-          stage={draft.weight_lookups}
-          clock={clocks.weight_lookups}
-          label="Weight lookups"
-          title="Looking up missing weights"
-          about="Grams for liquids measured by volume, and volumes for weighed ingredients, each with its source."
-          placeholder="Starting the lookups…"
-          retrying={retrying === 'weight_lookups'}
-          onRetry={() => onRetry('weight_lookups')}
-        />
-      )}
-      {draft.working_copy && (
-        <ReviewView key={generation} draft={draft} save={save} stale={stale} onReload={onReload} />
-      )}
-      {draft.working_copy &&
-        REVISION_STAGES.map(
-          ({ level, label, title, about }) =>
-            draft[level] && (
-              <StageRow
-                key={level}
-                stage={draft[level]}
-                clock={clocks[level]}
-                label={label}
-                title={title}
-                about={about}
-                placeholder="Starting…"
-                retryLabel={`Retry ${label.replace(' version', '')}`}
-                retrying={retrying === level}
-                blocked={draft.working_copy!.issues.must_fix.length > 0}
-                onRetry={() => onRetry(level)}
-              />
-            ),
-        )}
-      {draft.working_copy && (
-        <CompareVersions
-          draft={draft}
-          writing={writing}
-          error={writeError}
-          onWrite={onWrite}
-          onRewrite={onRewrite}
-          onChangeNote={changeNote}
-        />
-      )}
-      {draft.scales && (
-        <ScalesStep
-          scales={draft.scales}
-          save={saveOverrides}
-          onSaved={onShow}
-        />
-      )}
-      {draft.working_copy && (draft.recipe.state === 'draft' || pending) && isFinished(draft) && (
-        // A published Recipe's new photo is a pending change: the live one stays until Publish.
-        <Fragment key="working-copy">{photo(true)}</Fragment>
-      )}
-      {draft.recipe.state === 'published' && !pending && (
-        <Fragment key="live">{photo(false)}</Fragment>
-      )}
-      {draft.recipe.state === 'published' && !pending && (
-        <PublishedStep slug={draft.recipe.slug} onEdit={onEdit} editing={editing} />
-      )}
-      {draft.working_copy && publishable && isFinished(draft) && (
-        <PublishStep
-          mustFix={draft.working_copy.issues.must_fix}
-          onPublish={onPublish}
-          publishing={publishing}
-          refusal={refusal}
-          action={pending ? 'Publish changes' : 'Publish'}
-          status={draft.publish_changes}
-        />
-      )}
-    </div>
+    </nav>
   )
 }
 
@@ -535,7 +629,10 @@ function UnpublishedStep({
   status?: PublishChangesStatus | null
 }) {
   return (
-    <section aria-label="Unpublished" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+    <section
+      aria-label="Unpublished"
+      className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm"
+    >
       <p className="font-semibold">Unpublished.</p>
       <p>
         Readers can’t open it. Republish it from the{' '}
@@ -545,12 +642,12 @@ function UnpublishedStep({
         {onEdit ? '.' : ', with these changes or with what was last live.'}
       </p>
       {status?.state === 'rewriting' && (
-        <p role="status" className="text-stone-600">
+        <p role="status" className="text-muted">
           Publishing the changes: rewriting the stale versions first.
         </p>
       )}
       {status?.state === 'needs_attention' && (
-        <div role="alert" className="text-red-700">
+        <div role="alert" className="text-warn">
           <p className="font-semibold">Needs attention: nothing went live.</p>
           <ul className="mt-1 list-disc pl-5">
             {status.reasons.map((reason) => (
@@ -570,7 +667,10 @@ function UnpublishedStep({
 
 function ArchivedStep() {
   return (
-    <section aria-label="Archived" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+    <section
+      aria-label="Archived"
+      className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm"
+    >
       <p className="font-semibold">Archived.</p>
       <p>
         It is kept whole. Unarchive it from the{' '}
@@ -626,7 +726,7 @@ function Spinner() {
     <span
       aria-hidden="true"
       data-testid="spinner"
-      className="inline-block size-4 animate-spin rounded-full border-2 border-stone-300 border-t-stone-700 motion-reduce:animate-none"
+      className="inline-block size-4 animate-spin rounded-full border-2 border-line-strong border-t-ink motion-reduce:animate-none"
     />
   )
 }
@@ -659,29 +759,24 @@ function StageRow({
   const seconds = elapsed === null ? '' : ` · ${elapsed} s of about ${stage.estimate_seconds} s`
   const busy = stage.state === 'waiting' || stage.state === 'running'
   return (
-    <section aria-label={label} className="rounded border border-stone-200 p-4">
+    <section aria-label={label} className="rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="flex items-center gap-2 font-semibold">
           {busy && <Spinner />}
           {title}
         </h2>
-        <span className="text-sm text-stone-600" data-testid="stage-state">
+        <span className="text-sm text-muted" data-testid="stage-state">
           {STAGE_TEXT[stage.state]}
           {seconds}
         </span>
       </div>
-      <p className="text-sm text-stone-600">{about}</p>
+      <p className="text-sm text-muted">{about}</p>
       {stage.state === 'failed' && (
         <div className="mt-2 space-y-2">
           <ErrorText error={stage.error ?? `${label} failed.`} />
           {stage.error_link && (
             <p className="text-sm">
-              <a
-                className="underline"
-                href={stage.error_link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <a className="underline" href={stage.error_link.url} target="_blank" rel="noopener noreferrer">
                 {stage.error_link.label}
               </a>
             </p>
@@ -697,14 +792,14 @@ function StageRow({
                 {retrying ? 'Retrying…' : retryLabel}
               </button>
               {blocked && (
-                <p className="text-center text-sm text-stone-600">Fix the items marked “Must fix” first.</p>
+                <p className="text-center text-sm text-muted">Fix the items marked “Must fix” first.</p>
               )}
             </div>
           )}
         </div>
       )}
       {stage.state === 'running' && (
-        <p className="mt-2 whitespace-pre-line border-l-2 border-stone-300 pl-3 text-sm italic text-stone-600">
+        <p className="mt-2 whitespace-pre-line border-l-2 border-line-strong pl-3 text-sm italic text-muted">
           {stage.progress || placeholder}
         </p>
       )}

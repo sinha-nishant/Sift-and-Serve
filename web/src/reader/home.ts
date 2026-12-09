@@ -45,3 +45,11 @@ export function categoryChips(cards: RecipeCard[]): { name: string; count: numbe
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name)))
 }
+
+// Whether a card answers the Reader's search: every word of it in the title or the Category,
+// ignoring case and accents ("queijo" finds "Pão de Queijo", "bread" every Bread).
+export function matchesSearch(card: RecipeCard, search: string): boolean {
+  const words = sortKey(search).split(/\s+/).filter(Boolean)
+  const text = sortKey(`${card.title} ${card.category ?? ''}`)
+  return words.every((word) => text.includes(word))
+}

@@ -21,7 +21,7 @@ export function ScalesStep({
   return (
     <section aria-label="Scales" className="space-y-3">
       <h3 className="font-semibold">Scales</h3>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         Worked out by arithmetic. Override anything you've actually tested.
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -45,12 +45,12 @@ function isOverridden(scale: Scale): boolean {
 }
 
 function status(scale: Scale): { text: string; className: string } {
-  if (!scale.available) return { text: 'Unavailable', className: 'text-red-700' }
+  if (!scale.available) return { text: 'Unavailable', className: 'text-warn' }
   if (scale.untested_warning)
-    return { text: 'Pan changes: Readers see “not tested”', className: 'text-amber-800' }
-  if (isOverridden(scale)) return { text: 'Your overrides: no warning', className: 'text-green-800' }
-  if (scale.factor === 1) return { text: 'As written', className: 'text-stone-600' }
-  return { text: 'No warning', className: 'text-stone-600' }
+    return { text: 'Pan changes: Readers see “not tested”', className: 'text-tip-ink' }
+  if (isOverridden(scale)) return { text: 'Your overrides: no warning', className: 'text-accent' }
+  if (scale.factor === 1) return { text: 'As written', className: 'text-muted' }
+  return { text: 'No warning', className: 'text-muted' }
 }
 
 function ScaleCard({
@@ -68,7 +68,7 @@ function ScaleCard({
   return (
     <article
       aria-label={`Scale ${scale.label}`}
-      className="space-y-2 rounded border border-stone-200 p-3 text-sm"
+      className="space-y-2 rounded-2xl border border-line bg-card p-4 text-sm"
     >
       <div className="flex items-baseline justify-between gap-2">
         <h4 className="text-base font-semibold">{scale.label}</h4>
@@ -76,32 +76,32 @@ function ScaleCard({
           {text}
         </span>
       </div>
-      {!scale.available && <p className="text-red-700">{scale.reason}</p>}
+      {!scale.available && <p className="text-warn">{scale.reason}</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-2">
         {scale.pan && (
           <>
-            <dt className="text-stone-600">Pan</dt>
+            <dt className="text-muted">Pan</dt>
             <dd>{scale.pan}</dd>
           </>
         )}
-        <dt className="text-stone-600">Makes</dt>
+        <dt className="text-muted">Makes</dt>
         <dd>{scale.yield || 'Yield missing'}</dd>
         {scale.bake_time && (
           <>
-            <dt className="text-stone-600">Bake</dt>
+            <dt className="text-muted">Bake</dt>
             <dd>{scale.bake_time}</dd>
           </>
         )}
         {scale.oven_temperature && (
           <>
-            <dt className="text-stone-600">Oven</dt>
+            <dt className="text-muted">Oven</dt>
             <dd>{scale.oven_temperature}</dd>
           </>
         )}
       </dl>
       {scale.opening_note && <p className="italic">{scale.opening_note}</p>}
       <details>
-        <summary className="cursor-pointer text-stone-600">Ingredients at {scale.label}</summary>
+        <summary className="cursor-pointer text-muted">Ingredients at {scale.label}</summary>
         {scale.groups.map((group, g) => (
           <div key={g} className="mt-1">
             {group.name && <h5 className="font-medium">{group.name}</h5>}
@@ -205,7 +205,7 @@ function OverridesForm({
 
   return (
     <details open={isOverridden(scale) || undefined}>
-      <summary className="cursor-pointer text-stone-600">Override pan, time or temperature</summary>
+      <summary className="cursor-pointer text-muted">Override pan, time or temperature</summary>
       <form className="mt-2 space-y-2" onSubmit={onSubmit} aria-label={`Overrides for ${scale.label}`}>
         {!scales.no_pan && (
           <div>
@@ -233,7 +233,7 @@ function OverridesForm({
                 </select>
               </label>
             )}
-            {stale.has('pan') && <p className="text-amber-800">{STALE_TEXT}</p>}
+            {stale.has('pan') && <p className="text-tip-ink">{STALE_TEXT}</p>}
           </div>
         )}
         <fieldset>
@@ -255,7 +255,7 @@ function OverridesForm({
               onChange={(e) => setBakeMax(e.target.value)}
             />
           </div>
-          {stale.has('bake_time') && <p className="text-amber-800">{STALE_TEXT}</p>}
+          {stale.has('bake_time') && <p className="text-tip-ink">{STALE_TEXT}</p>}
         </fieldset>
         <label className="block">
           Oven temperature (°F)
@@ -266,7 +266,7 @@ function OverridesForm({
             onChange={(e) => setOven(e.target.value)}
           />
         </label>
-        {stale.has('oven_temperature') && <p className="text-amber-800">{STALE_TEXT}</p>}
+        {stale.has('oven_temperature') && <p className="text-tip-ink">{STALE_TEXT}</p>}
         <ErrorText error={error} />
         <div className="space-y-2">
           <button

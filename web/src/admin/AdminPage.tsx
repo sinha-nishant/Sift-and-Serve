@@ -49,7 +49,7 @@ export function AdminView({ author, recipeList, storage, onSignOut }: AdminViewP
 
   return (
     <AdminFrame title="Admin" wide>
-      {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
+      {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'signed-in' && (
         <>
           <p>Signed in as {author.email ?? 'the Author'}.</p>

@@ -135,7 +135,7 @@ export function Turnstile({
     <div>
       <div ref={container} />
       {problem && (
-        <div className="text-sm text-red-700">
+        <div className="text-sm text-warn">
           <p>{messages[problem]}</p>
           <button
             type="button"

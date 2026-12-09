@@ -1,6 +1,6 @@
-import { useContext, useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
-import { secondaryButtonClass } from '../buttons'
+import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { InitialRecipe } from './initialRecipe'
 import { limitedMessage } from './limited'
 import {
@@ -16,9 +16,9 @@ import {
   type Step,
 } from './recipe'
 
-// The Reader's recipe page (spec §3, §8; prototype Variant D): one column, photo, title and
-// facts, Equipment, Ingredients with the scale and grams controls and their Sources, then the
-// Method with the Expertise Level control and step cards. Every number comes formatted from
+// The Reader's recipe page (spec §3, §8; Claude Design, "Recipe · laptop"): title, headnote and
+// facts beside the photo, Equipment as tiles, then Ingredients (scale, measurements, Sources)
+// beside the Method (Expertise Level, steps the Reader taps off as they finish them). Every number comes formatted from
 // the server for the Reader's choices; the page only lays it out.
 //
 // RecipePage reads the slug from the address and loads the Recipe for the Reader's choices;
@@ -26,7 +26,8 @@ import {
 // test) with a sample Recipe.
 
 // A failure past the rate limit carries the server's message (limited.ts).
-export type Loaded = { kind: 'found'; recipe: ReaderRecipe } | { kind: 'missing' } | { kind: 'failed'; limited?: string }
+export type Loaded =
+  { kind: 'found'; recipe: ReaderRecipe } | { kind: 'missing' } | { kind: 'failed'; limited?: string }
 
 export function RecipePage() {
   const { slug = '' } = useParams()
@@ -119,15 +120,22 @@ export type RecipeViewProps = {
   onChoose: (next: Partial<Choices>) => void
 }
 
-/** The Reader's recipe page: photo, title and facts, Equipment, Ingredients with the scale and
- * grams controls, then the Method with the Expertise Level control and step cards. */
-export function RecipeView({ loaded, choices, busy, switchFailed, switchLimited, onChoose }: RecipeViewProps) {
+/** The Reader's recipe page: title, facts and photo, Equipment, then Ingredients with the scale
+ * and measurement controls beside the Method with the Expertise Level control and its steps. */
+export function RecipeView({
+  loaded,
+  choices,
+  busy,
+  switchFailed,
+  switchLimited,
+  onChoose,
+}: RecipeViewProps) {
   if (loaded?.kind === 'missing') return <RecipeNotFound />
   return (
-    <div className="min-h-screen bg-flour text-cocoa antialiased">
-      {loaded === undefined && <p className="mx-auto max-w-2xl px-5 py-10 text-crumb">Loading…</p>}
+    <ReaderFrame>
+      {loaded === undefined && <p className="py-10 text-muted">Loading…</p>}
       {loaded?.kind === 'failed' && (
-        <p role="alert" className="mx-auto max-w-2xl px-5 py-10">
+        <p role="alert" className="py-10">
           {loaded.limited ?? 'This recipe couldn’t be loaded. Please try again in a moment.'}
         </p>
       )}
@@ -141,6 +149,23 @@ export function RecipeView({ loaded, choices, busy, switchFailed, switchLimited,
           choose={onChoose}
         />
       )}
+    </ReaderFrame>
+  )
+}
+
+// The page's header, its width and its footer.
+function ReaderFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-screen flex-col bg-page text-ink">
+      <SiteHeader />
+      <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-20 sm:px-6">{children}</main>
+      <SiteFooter
+        link={
+          <Link to="/" className={footerLinkClass}>
+            More recipes
+          </Link>
+        }
+      />
     </div>
   )
 }
@@ -151,15 +176,18 @@ function choicesOf({ level, factor, grams }: ReaderRecipe): Choices {
 
 export function RecipeNotFound() {
   return (
-    <main className="min-h-screen bg-flour px-5 py-10 text-cocoa">
-      <div className="mx-auto max-w-2xl">
-        <h1 className="font-display text-3xl">Recipe not found</h1>
-        <p className="mt-3 text-crumb">There’s no published recipe at this address.</p>
-        <Link to="/" className="mt-4 inline-block font-semibold underline underline-offset-4">
+    <ReaderFrame>
+      <div className="max-w-2xl py-16">
+        <h1 className="font-display text-4xl font-bold tracking-[-0.02em]">Recipe not found</h1>
+        <p className="mt-3 text-muted">There’s no published recipe at this address.</p>
+        <Link
+          to="/"
+          className="mt-4 inline-block font-semibold text-accent no-underline hover:text-accent-hover"
+        >
           All recipes
         </Link>
       </div>
-    </main>
+    </ReaderFrame>
   )
 }
 
@@ -173,63 +201,78 @@ type RecipeProps = {
   choose: (next: Partial<Choices>) => void
 }
 
+// The page's white boxes.
+const card = 'rounded-[20px] border border-line bg-card p-5 sm:p-7'
+const h2 = 'font-display text-[22px] font-bold sm:text-[26px]'
+
 function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: RecipeProps) {
   return (
-    <article aria-busy={busy} className="mx-auto max-w-2xl px-5 pb-24">
-      {/* The 1600 px photo, straight from Supabase's CDN (spec §9), whole: never cropped. A
-          Recipe without one starts at its title. */}
-      {recipe.photo && (
-        <img
-          src={recipe.photo.large}
-          alt={recipe.title}
-          fetchPriority="high"
-          className="-mx-5 block max-h-[75vh] w-[calc(100%+2.5rem)] max-w-none bg-[#2b1a15] object-contain sm:mx-0 sm:mt-6 sm:w-full sm:rounded-2xl"
-        />
-      )}
+    <article aria-busy={busy}>
+      <nav aria-label="Breadcrumb" className="pt-6 pb-2 text-sm">
+        <Link to="/" className="text-muted no-underline hover:text-ink">
+          ← All recipes
+        </Link>
+      </nav>
 
-      <header className="pt-6">
-        <h1 className="font-display text-4xl leading-tight sm:text-5xl">{recipe.title}</h1>
-        {recipe.headnote && <p className="mt-3 text-lg leading-8 text-crumb italic">{recipe.headnote}</p>}
-        <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-          {recipe.makes && (
-            <div>
-              <dt className="inline text-crumb">Makes </dt>
-              <dd className="inline font-semibold">{recipe.makes}</dd>
-            </div>
+      <header
+        className={`grid items-center gap-8 pt-4 pb-10 lg:gap-12 ${recipe.photo ? 'md:grid-cols-2' : ''}`}
+      >
+        <div className="flex max-w-[640px] flex-col gap-5">
+          <h1 className="font-display text-[36px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[48px]">
+            {recipe.title}
+          </h1>
+          {recipe.headnote && <p className="text-lg text-muted">{recipe.headnote}</p>}
+          {(recipe.makes || recipe.pan) && (
+            <dl className="grid grid-cols-2 gap-3 border-y border-line py-4">
+              {recipe.makes && <Fact label="Makes" value={recipe.makes} />}
+              {recipe.pan && <Fact label="Pan" value={recipe.pan} />}
+            </dl>
           )}
-          {recipe.pan && (
-            <div>
-              <dt className="inline text-crumb">Pan </dt>
-              <dd className="inline font-semibold">{recipe.pan}</dd>
-            </div>
-          )}
-        </dl>
-        <nav className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <a
-            href="#method"
-            className="text-sm font-semibold underline decoration-line underline-offset-4 hover:decoration-pistachio"
-          >
-            Jump to method
-          </a>
-          <KeepScreenOn />
-          <AuthorEdit slug={recipe.slug} />
-        </nav>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href="#method"
+              className="inline-flex min-h-11 items-center rounded-full bg-accent px-[22px] py-3 text-[15px] font-semibold text-on-accent no-underline hover:bg-accent-hover hover:text-on-accent"
+            >
+              Jump to method
+            </a>
+            <KeepScreenOn />
+            <AuthorEdit slug={recipe.slug} />
+          </div>
+        </div>
+        {/* The 1600 px photo, straight from Supabase's CDN (spec §9), whole: never cropped. */}
+        {recipe.photo && (
+          <img
+            src={recipe.photo.large}
+            alt={recipe.title}
+            fetchPriority="high"
+            className="block max-h-[75vh] w-full rounded-[20px] bg-photo object-contain"
+          />
+        )}
       </header>
 
       {switchFailed && (
-        <p role="alert" className="mt-6 rounded-xl bg-berry-soft px-4 py-3 text-sm text-berry">
+        <p
+          role="alert"
+          className="mb-6 rounded-2xl border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn"
+        >
           {switchLimited ?? 'That version couldn’t be loaded. Try again in a moment.'}
         </p>
       )}
 
       {recipe.equipment.length > 0 && (
-        <section aria-labelledby="equipment" className="mt-10">
-          <h2 id="equipment" className="mb-3 font-display text-2xl">
+        <section aria-labelledby="equipment" className={`${card} mb-8 sm:mb-12`}>
+          <h2 id="equipment" className="mb-4 font-display text-xl font-bold">
             Equipment
           </h2>
-          <ul aria-label="Equipment" className="flex flex-wrap gap-2">
+          <ul aria-label="Equipment" className="flex flex-wrap gap-x-5 gap-y-4">
             {recipe.equipment.map((name, i) => (
-              <li key={i} className="rounded-full bg-white px-3 py-1 text-sm ring-1 ring-line">
+              <li
+                key={i}
+                className="flex w-[92px] flex-col items-center gap-2 text-center text-[13px] leading-[1.35]"
+              >
+                <span className="flex size-16 items-center justify-center rounded-2xl border border-tile-line bg-tile">
+                  <EquipmentIcon name={name} />
+                </span>
                 {name}
               </li>
             ))}
@@ -237,104 +280,127 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
         </section>
       )}
 
-      <section aria-labelledby="ingredients" className="mt-10">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="ingredients" className="font-display text-2xl">
+      <div className="flex flex-wrap items-start gap-6">
+        <section
+          aria-labelledby="ingredients"
+          className={`${card} flex min-w-0 flex-[1_1_300px] flex-col gap-[18px] lg:max-w-[400px]`}
+        >
+          <h2 id="ingredients" className={h2}>
             Ingredients
           </h2>
-          <div className="flex flex-wrap items-center gap-4">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-semibold">
-              <input
-                type="checkbox"
-                checked={choices.grams}
-                onChange={(e) => choose({ grams: e.target.checked })}
-                className="h-4 w-4 accent-pistachio"
-              />
-              Show grams
-            </label>
-            <ScaleControl scales={recipe.scales} factor={choices.factor} choose={(factor) => choose({ factor })} />
+          <ScaleControl
+            scales={recipe.scales}
+            factor={choices.factor}
+            choose={(factor) => choose({ factor })}
+          />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-sm text-muted">Measurements</span>
+            <Segmented
+              label="Measurements"
+              small
+              options={[
+                [false, 'As written'],
+                [true, 'With grams'],
+              ]}
+              value={choices.grams}
+              choose={(grams) => choose({ grams })}
+            />
           </div>
-        </div>
-        {recipe.untested_warning && (
-          <p role="status" className="mb-5 rounded-xl bg-berry-soft px-4 py-3 text-sm text-berry">
-            <FirstSentenceBold text={recipe.untested_warning} />
-          </p>
-        )}
-        {recipe.groups.map((group, i) => (
-          <div key={i} className="mb-5">
-            {group.name && <h3 className="mb-1.5 text-sm font-semibold text-pistachio">{group.name}</h3>}
-            <ul className="space-y-1.5">
-              {group.lines.map((line, j) => (
-                <IngredientLine key={j} line={line} />
-              ))}
-            </ul>
-          </div>
-        ))}
-      </section>
-
-      {recipe.sources.length > 0 && (
-        <section id="sources" aria-labelledby="sources-heading" className="mt-6 scroll-mt-4 text-sm text-crumb">
-          <h2 id="sources-heading" className="font-semibold text-cocoa">
-            Sources
-          </h2>
-          <p className="mt-1">Gram weights marked * were looked up, not weighed by the author.</p>
-          <ul className="mt-2 space-y-1">
-            {recipe.sources.map((s, i) => (
-              <li key={i}>
-                <span className="text-cocoa">{s.item}</span>:{' '}
-                {s.sources.map((source, j) => (
-                  <span key={j}>
-                    {j > 0 && ', '}
-                    {source.url ? (
-                      <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                        {source.name}
-                      </a>
-                    ) : (
-                      source.name
-                    )}
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ul>
+          {recipe.untested_warning && (
+            <p role="status" className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+              <FirstSentenceBold text={recipe.untested_warning} />
+            </p>
+          )}
+          <Ingredients key={`${recipe.slug}-${choices.factor}`} groups={recipe.groups} />
+          <p className="text-[13px] text-faint">Tick ingredients off as you measure them.</p>
+          {recipe.sources.length > 0 && <Sources sources={recipe.sources} />}
         </section>
-      )}
 
-      <section id="method" aria-labelledby="method-heading" className="mt-10 scroll-mt-4">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="method-heading" className="font-display text-2xl">
+        <section
+          id="method"
+          aria-labelledby="method-heading"
+          className={`${card} flex min-w-0 flex-[999_1_520px] scroll-mt-4 flex-col gap-[18px] sm:px-8`}
+        >
+          <h2 id="method-heading" className={h2}>
             Method
           </h2>
           <LevelControl level={choices.level} levels={recipe.levels} choose={(level) => choose({ level })} />
-        </div>
-        {recipe.thermometer_warning && (
-          <p role="note" className="mb-4 rounded-xl bg-butter/60 px-4 py-3 text-sm">
-            <b>This recipe needs a food thermometer.</b>
-          </p>
-        )}
-        {recipe.opening_note && <p className="mb-4 leading-7">{recipe.opening_note}</p>}
-        <ol className="space-y-4">
-          {recipe.method.map((step) => (
-            <li key={step.number}>
-              <StepCard step={step} />
-            </li>
-          ))}
-        </ol>
-        {recipe.method_sources.length > 0 && (
-          <p className="mt-5 text-sm text-crumb">
-            <span className="font-semibold text-cocoa">Sources</span> for the beginner tips:{' '}
-            {recipe.method_sources.map((source, i) => (
-              <span key={i}>
-                {i > 0 && ', '}
-                <a href={source.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                  {source.title || hostOf(source.url)}
-                </a>
+          {recipe.thermometer_warning && (
+            <p role="note" className="rounded-xl bg-tip px-4 py-3 text-sm text-tip-ink">
+              <b>This recipe needs a food thermometer.</b>
+            </p>
+          )}
+          {recipe.opening_note && <p className="leading-7">{recipe.opening_note}</p>}
+          <Method key={choices.level} steps={recipe.method} />
+          {recipe.method_sources.length > 0 && (
+            <p className="border-t border-line pt-5 text-sm text-muted">
+              <span className="font-semibold text-ink">Sources</span> for the beginner tips:{' '}
+              {recipe.method_sources.map((source, i) => (
+                <span key={i}>
+                  {i > 0 && ', '}
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-accent underline underline-offset-2"
+                  >
+                    {source.title || hostOf(source.url)}
+                  </a>
+                </span>
+              ))}
+            </p>
+          )}
+        </section>
+      </div>
+    </article>
+  )
+}
+
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-[13px] text-faint">{label}</dt>
+      <dd className="mt-0.5 font-semibold">{value}</dd>
+    </div>
+  )
+}
+
+function Sources({ sources }: { sources: ReaderRecipe['sources'] }) {
+  return (
+    <section
+      id="sources"
+      aria-labelledby="sources-heading"
+      className="scroll-mt-4 border-t border-line pt-4 text-sm text-muted"
+    >
+      <h3 id="sources-heading" className="font-semibold text-ink">
+        Sources
+      </h3>
+      <p className="mt-1">Gram weights marked * were looked up, not weighed by the author.</p>
+      <ul className="mt-2 space-y-1">
+        {sources.map((s, i) => (
+          <li key={i}>
+            <span className="text-ink">{s.item}</span>:{' '}
+            {s.sources.map((source, j) => (
+              <span key={j}>
+                {j > 0 && ', '}
+                {source.url ? (
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-accent underline underline-offset-2"
+                  >
+                    {source.name}
+                  </a>
+                ) : (
+                  source.name
+                )}
               </span>
             ))}
-          </p>
-        )}
-      </section>
-    </article>
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -357,23 +423,144 @@ function hostOf(url: string) {
   }
 }
 
-// ---------- the Reader's controls ----------
+// ---------- equipment ----------
 
-const segment = 'inline-flex rounded-full bg-white p-1 ring-1 ring-line'
+// A line drawing for a piece of Equipment, picked by a word in its name; anything else gets a bowl.
+const ICONS: [RegExp, ReactNode][] = [
+  [
+    /saucepan|pot\b|skillet|frying|wok|dutch oven/i,
+    <>
+      <path d="M2.5 11h13v5a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3z" />
+      <path d="M15.5 13h6" />
+      <path d="M6.5 8c0-1.2 1-1.2 1-2.5M10.5 8c0-1.2 1-1.2 1-2.5" />
+    </>,
+  ],
+  [
+    /parchment|paper|foil|liner|wrap/i,
+    <>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M15 3v4h4" />
+      <path d="M9 12h6M9 16h4" />
+    </>,
+  ],
+  [
+    /whisk|mixer|beater/i,
+    <>
+      <path d="M12 14v7.5" />
+      <path d="M12 14c-4 0-5-5-5-8a5 5 0 0 1 10 0c0 3-1 8-5 8z" />
+      <path d="M12 14c-1.5 0-2.2-5-2.2-8S10.5 2 12 2s2.2 1 2.2 4-.7 8-2.2 8z" />
+    </>,
+  ],
+  [
+    /spatula|spoon|scraper/i,
+    <>
+      <rect x="8" y="2.5" width="8" height="10" rx="3" />
+      <path d="M12 12.5v9" />
+    </>,
+  ],
+  [
+    /pan|tin|dish|sheet|tray|mold|mould|ramekin/i,
+    <>
+      <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
+      <rect x="6.5" y="8.5" width="11" height="7" rx="1" />
+    </>,
+  ],
+  [
+    /thermometer/i,
+    <>
+      <path d="M12 3a2 2 0 0 0-2 2v9.5a4 4 0 1 0 4 0V5a2 2 0 0 0-2-2z" />
+      <path d="M12 9v8" />
+    </>,
+  ],
+]
 
-function segmentButton(on: boolean, disabled = false) {
-  const state = on
-    ? 'bg-cocoa text-flour'
-    : disabled
-      ? 'cursor-not-allowed text-crumb/50 line-through decoration-1'
-      : 'text-cocoa hover:bg-pistachio-soft'
-  return `rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${state}`
+const BOWL = (
+  <>
+    <path d="M3 11h18a9 9 0 0 1-18 0z" />
+    <path d="M8 20h8" />
+  </>
+)
+
+function EquipmentIcon({ name }: { name: string }) {
+  const drawing = ICONS.find(([words]) => words.test(name))?.[1] ?? BOWL
+  return (
+    <svg
+      aria-hidden="true"
+      width="32"
+      height="32"
+      viewBox="0 0 24 24"
+      fill="none"
+      className="stroke-ink"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {drawing}
+    </svg>
+  )
 }
 
-const LEVELS: [Level, string][] = [
-  ['beginner', 'Beginner'],
-  ['hobbyist', 'Hobbyist'],
-  ['expert', 'Expert'],
+// ---------- the Reader's controls ----------
+
+// A row of choices on a soft track, the chosen one raised in white: Batch size and Measurements.
+function Segmented<T extends string | number | boolean>({
+  label,
+  options,
+  value,
+  choose,
+  small = false,
+  unavailable,
+  noteId,
+}: {
+  label: string
+  options: [T, string][]
+  value: T
+  choose: (value: T) => void
+  small?: boolean
+  // Why an option can't be picked, by its value; picking it says why instead.
+  unavailable?: (value: T) => string | undefined
+  noteId?: string
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={`flex bg-seg ${small ? 'gap-0.5 rounded-[10px] p-[3px]' : 'gap-1 rounded-xl p-1'}`}
+    >
+      {options.map(([option, text]) => {
+        const on = option === value
+        const why = unavailable?.(option)
+        return (
+          <button
+            key={String(option)}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-disabled={why ? true : undefined}
+            aria-label={why ? `${text}, unavailable` : undefined}
+            aria-describedby={why ? noteId : undefined}
+            title={why}
+            onClick={() => choose(option)}
+            className={`cursor-pointer border-0 ${small ? 'min-h-8 rounded-lg px-3 text-[13px]' : 'min-h-10 flex-1 rounded-[9px] text-[15px]'} ${
+              on
+                ? 'bg-card font-semibold text-ink shadow-sm'
+                : why
+                  ? 'cursor-not-allowed bg-transparent font-medium text-faint/60 line-through decoration-1'
+                  : 'bg-transparent font-medium text-muted hover:text-ink'
+            }`}
+          >
+            {text}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+const LEVELS: [Level, string, string][] = [
+  ['beginner', 'Beginner', 'Talk me through it, with tips at every step'],
+  ['hobbyist', 'Hobbyist', 'Light supervision'],
+  ['expert', 'Expert', 'I don’t need instructions, I need a stopwatch'],
 ]
 
 const DISCLAIMER = 'AI-written from the Hobbyist version. Amounts, times and temperatures are unchanged.'
@@ -387,23 +574,54 @@ function LevelControl({
   levels: Level[]
   choose: (level: Level) => void
 }) {
+  const offered = LEVELS.filter(([value]) => levels.includes(value))
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <div role="radiogroup" aria-label="Expertise level" className={segment}>
-        {LEVELS.filter(([value]) => levels.includes(value)).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            role="radio"
-            aria-checked={value === level}
-            onClick={() => choose(value)}
-            className={segmentButton(value === level)}
-          >
-            {label}
-          </button>
-        ))}
+    <div className="flex flex-col gap-2.5">
+      <div
+        role="radiogroup"
+        aria-label="Expertise level"
+        className={`grid gap-2.5 ${offered.length === 3 ? 'sm:grid-cols-3' : offered.length === 2 ? 'sm:grid-cols-2' : ''}`}
+      >
+        {offered.map(([value, label, caption]) => {
+          const on = value === level
+          return (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={label}
+              onClick={() => choose(value)}
+              className={`flex h-full w-full cursor-pointer flex-col gap-0.5 rounded-[14px] px-4 py-3.5 text-left text-ink ${
+                on ? 'border-[1.5px] border-accent bg-card' : 'border border-seg bg-seg hover:border-edge'
+              }`}
+            >
+              <span className="flex items-center gap-2 font-semibold">
+                {on && (
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className="stroke-accent"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="m5 12 5 5 9-10" />
+                  </svg>
+                )}
+                {label}
+              </span>
+              <span aria-hidden="true" className="text-sm text-muted">
+                {caption}
+              </span>
+            </button>
+          )
+        })}
       </div>
-      {level !== 'hobbyist' && <p className="max-w-[16rem] text-xs leading-snug text-crumb">{DISCLAIMER}</p>}
+      {level !== 'hobbyist' && <p className="text-xs leading-snug text-faint">{DISCLAIMER}</p>}
     </div>
   )
 }
@@ -420,36 +638,32 @@ function ScaleControl({
   // An unavailable scale says why on hover (its title) or on a tap (this note).
   const [why, setWhy] = useState('')
   const noteId = useId()
+  const reasonOf = (f: ScaleChoice['factor']) => {
+    const scale = scales.find((s) => s.factor === f)
+    return scale && !scale.available ? scale.reason : undefined
+  }
   return (
     <div className="relative">
-      <div role="radiogroup" aria-label="Batch size" className={segment}>
-        {scales.map((scale) => (
-          <button
-            key={scale.factor}
-            type="button"
-            role="radio"
-            aria-checked={scale.factor === factor}
-            aria-disabled={!scale.available || undefined}
-            aria-describedby={!scale.available && why === scale.reason ? noteId : undefined}
-            aria-label={scale.available ? undefined : `${scale.label}, unavailable`}
-            title={scale.available ? undefined : scale.reason}
-            onClick={() => {
-              if (scale.available) {
-                setWhy('')
-                choose(scale.factor)
-              } else setWhy(why === scale.reason ? '' : scale.reason)
-            }}
-            className={segmentButton(scale.factor === factor, !scale.available)}
-          >
-            {scale.label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Batch size"
+        options={scales.map((s) => [s.factor, s.label])}
+        value={factor as ScaleChoice['factor']}
+        unavailable={reasonOf}
+        noteId={why ? noteId : undefined}
+        choose={(f) => {
+          const reason = reasonOf(f)
+          if (reason) setWhy(why === reason ? '' : reason)
+          else {
+            setWhy('')
+            choose(f)
+          }
+        }}
+      />
       {why && (
         <p
           id={noteId}
           role="status"
-          className="absolute right-0 z-10 mt-2 w-60 rounded-xl bg-cocoa px-3 py-2 text-xs leading-snug text-flour shadow-lg"
+          className="absolute left-0 z-10 mt-2 w-64 rounded-xl bg-ink px-3 py-2 text-xs leading-snug text-page shadow-lg"
         >
           {why}
         </p>
@@ -457,6 +671,10 @@ function ScaleControl({
     </div>
   )
 }
+
+// The hero's outlined pills: Keep screen on and Edit.
+const pillClass =
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-card px-5 py-3 text-[15px] font-medium text-ink no-underline hover:bg-seg hover:text-ink'
 
 // For a browser fact read once, with a different answer on the server (useSyncExternalStore).
 const unchanging = () => () => {}
@@ -480,13 +698,14 @@ function hasAuthorSession(storage: Storage | undefined = globalThis.localStorage
 // at Review for this Recipe's pending changes. Readers never see it.
 function AuthorEdit({ slug }: { slug: string }) {
   // Never in the server's HTML (it can't know), so hydration matches; shown just after.
-  const signedIn = useSyncExternalStore(unchanging, () => hasAuthorSession(), () => false)
+  const signedIn = useSyncExternalStore(
+    unchanging,
+    () => hasAuthorSession(),
+    () => false,
+  )
   if (!signedIn) return null
   return (
-    <Link
-      to={`/admin/edit/${encodeURIComponent(slug)}`}
-      className={secondaryButtonClass}
-    >
+    <Link to={`/admin/edit/${encodeURIComponent(slug)}`} className={pillClass}>
       Edit
     </Link>
   )
@@ -497,7 +716,11 @@ function AuthorEdit({ slug }: { slug: string }) {
 function KeepScreenOn() {
   const [on, setOn] = useState(false)
   // Not in the server's HTML, like the Edit link.
-  const supported = useSyncExternalStore(unchanging, () => 'wakeLock' in navigator, () => false)
+  const supported = useSyncExternalStore(
+    unchanging,
+    () => 'wakeLock' in navigator,
+    () => false,
+  )
 
   useEffect(() => {
     if (!on) return
@@ -537,8 +760,21 @@ function KeepScreenOn() {
       type="button"
       aria-pressed={on}
       onClick={() => setOn(!on)}
-      className={`${secondaryButtonClass} ${on ? 'text-pistachio' : ''}`}
+      className={`${pillClass} ${on ? 'border-accent text-accent' : ''}`}
     >
+      <svg
+        aria-hidden="true"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+      >
+        <rect x="6" y="2" width="12" height="20" rx="2" />
+        <path d="M11 18h2" />
+      </svg>
       {on ? 'Screen stays on ✓' : 'Keep screen on'}
     </button>
   )
@@ -546,75 +782,167 @@ function KeepScreenOn() {
 
 // ---------- ingredients and steps ----------
 
-function IngredientLine({ line }: { line: Line }) {
+// Each line with a box the Reader ticks as they measure it; the ticks last until the page changes.
+function Ingredients({ groups }: { groups: ReaderRecipe['groups'] }) {
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set())
+  const toggle = (key: string) =>
+    setTicked((now) => {
+      const next = new Set(now)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
   return (
-    <li className="grid grid-cols-[7.5rem_1fr] gap-3 sm:grid-cols-[10.5rem_1fr]">
-      <span className="font-semibold tabular-nums">
-        {line.amount}
-        {line.looked_up && (
-          <a href="#sources" aria-label="Looked up: see Sources" className="ml-0.5 text-pistachio no-underline">
-            *
-          </a>
-        )}
-      </span>
-      <span>
-        {line.item}
-        {line.brand && <span className="text-crumb"> · {line.brand}</span>}
-        {line.prep_note && <span className="text-crumb">, {line.prep_note}</span>}
-        {line.optional && <span className="text-crumb"> (optional)</span>}
-        {line.substitution_note && (
-          <span className="mt-0.5 block text-xs text-crumb">Swap: {line.substitution_note}</span>
-        )}
-      </span>
+    <div className="flex flex-col gap-4">
+      {groups.map((group, i) => (
+        <div key={i}>
+          {group.name && <h3 className="mb-1 text-sm font-semibold text-accent">{group.name}</h3>}
+          <ul className="border-t border-line">
+            {group.lines.map((line, j) => (
+              <IngredientLine
+                key={j}
+                line={line}
+                ticked={ticked.has(`${i}.${j}`)}
+                onTick={() => toggle(`${i}.${j}`)}
+              />
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function IngredientLine({ line, ticked, onTick }: { line: Line; ticked: boolean; onTick: () => void }) {
+  return (
+    <li className="border-b border-line">
+      <label className="flex cursor-pointer items-start gap-3 py-3">
+        <input type="checkbox" checked={ticked} onChange={onTick} className="mt-[3px] size-[18px] shrink-0" />
+        <span className={ticked ? 'text-done line-through decoration-1' : ''}>
+          {line.amount && <strong className="font-semibold tabular-nums">{line.amount}</strong>}
+          {line.looked_up && (
+            <a
+              href="#sources"
+              aria-label="Looked up: see Sources"
+              className="ml-0.5 text-accent no-underline"
+            >
+              *
+            </a>
+          )}{' '}
+          {line.item}
+          {line.brand && <span className="text-faint"> · {line.brand}</span>}
+          {line.prep_note && <span className="text-faint">, {line.prep_note}</span>}
+          {line.optional && <span className="text-faint"> (optional)</span>}
+          {line.substitution_note && (
+            <span className="mt-0.5 block text-xs text-faint">Swap: {line.substitution_note}</span>
+          )}
+        </span>
+      </label>
     </li>
   )
 }
 
-function StepCard({ step }: { step: Step }) {
+// The steps, each with a number the Reader taps when it's done; a new Level starts afresh.
+function Method({ steps }: { steps: Step[] }) {
+  const [done, setDone] = useState<Set<number>>(() => new Set())
+  const toggle = (n: number) =>
+    setDone((now) => {
+      const next = new Set(now)
+      if (next.has(n)) next.delete(n)
+      else next.add(n)
+      return next
+    })
+  return (
+    <>
+      <p className="text-sm text-faint">Tap a number when you finish a step.</p>
+      <ol className="flex flex-col">
+        {steps.map((step) => (
+          <li key={step.number}>
+            <StepRow step={step} done={done.has(step.number)} onToggle={() => toggle(step.number)} />
+          </li>
+        ))}
+      </ol>
+    </>
+  )
+}
+
+function StepRow({ step, done, onToggle }: { step: Step; done: boolean; onToggle: () => void }) {
   return (
     <article
       aria-label={`Step ${step.number}`}
-      className="rounded-3xl bg-white p-5 ring-1 ring-line break-inside-avoid sm:p-7"
+      className="flex gap-4 border-t border-line py-5 sm:gap-[18px]"
     >
-      <div className="flex items-baseline gap-3">
-        <span aria-hidden="true" className="font-display text-4xl text-pistachio">
-          {step.number}
-        </span>
-        <span className="text-sm text-crumb">{`${step.number} of ${step.of}`}</span>
+      <button
+        type="button"
+        aria-pressed={done}
+        aria-label={`Mark step ${step.number} ${done ? 'not done' : 'done'}`}
+        onClick={onToggle}
+        className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full font-display text-base font-bold ${
+          done
+            ? 'border-0 bg-accent text-on-accent'
+            : 'border-[1.5px] border-edge bg-card text-ink hover:border-accent'
+        }`}
+      >
+        {done ? (
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m5 12 5 5 9-10" />
+          </svg>
+        ) : (
+          step.number
+        )}
+      </button>
+      <div className={`flex min-w-0 flex-col gap-2.5 pt-2 transition-colors ${done ? 'text-done' : ''}`}>
+        {step.needs.length > 0 && (
+          <ul aria-label="You’ll need" className="flex flex-wrap gap-1.5">
+            {step.needs.map((need, i) => (
+              <li key={i} className="rounded-full border border-tile-line bg-tile px-3 py-0.5 text-sm">
+                <span className="font-semibold">{need.amount}</span> {need.item}
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-[17px] leading-[1.6]">
+          <StepText parts={step.parts} />
+        </p>
+        {step.substeps.length > 0 && (
+          <ol className="space-y-2 border-l-2 border-line pl-4">
+            {step.substeps.map((sub) => (
+              <li key={sub.number} className="leading-7">
+                <span className="mr-1.5 text-faint tabular-nums">{sub.number}</span>
+                <StepText parts={sub.parts} />
+              </li>
+            ))}
+          </ol>
+        )}
       </div>
-      {step.needs.length > 0 && (
-        <ul aria-label="You’ll need" className="mt-3 flex flex-wrap gap-1.5">
-          {step.needs.map((need, i) => (
-            <li key={i} className="rounded-full bg-butter/60 px-3 py-1 text-sm">
-              <span className="font-semibold">{need.amount}</span> {need.item}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-3 text-lg leading-8">
-        <StepText parts={step.parts} />
-      </p>
-      {step.substeps.length > 0 && (
-        <ol className="mt-3 space-y-2 border-l-2 border-pistachio-soft pl-4">
-          {step.substeps.map((sub) => (
-            <li key={sub.number} className="leading-7">
-              <span className="mr-1.5 text-crumb tabular-nums">{sub.number}</span>
-              <StepText parts={sub.parts} />
-            </li>
-          ))}
-        </ol>
-      )}
     </article>
   )
 }
 
-// Temperatures and times stand out; everything else reads as plain text.
+// Ingredients are underlined in sage; temperatures and times stand out in bold.
 function StepText({ parts }: { parts: Part[] }) {
   return parts.map((part, i) =>
     part.kind === 'temperature' || part.kind === 'duration' ? (
       <strong key={i} className="font-semibold">
         {part.text}
       </strong>
+    ) : part.kind === 'ingredient' ? (
+      <mark
+        key={i}
+        className="bg-transparent text-inherit underline decoration-ul decoration-2 underline-offset-[5px]"
+      >
+        {part.text}
+      </mark>
     ) : (
       <span key={i}>{part.text}</span>
     ),

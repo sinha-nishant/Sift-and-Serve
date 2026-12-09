@@ -74,17 +74,17 @@ export type PhotoStepViewProps = {
 export function PhotoStepView({ title, editable, photo, uploading, error, onUpload }: PhotoStepViewProps) {
   const inputId = useId()
   return (
-    <section aria-label="Photo" className="space-y-3 rounded border border-stone-200 p-4 text-sm">
+    <section aria-label="Photo" className="space-y-3 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
       <h2 className="text-base font-semibold">Photo</h2>
-      {photo === undefined && !error && <p className="text-stone-600">Loading…</p>}
+      {photo === undefined && !error && <p className="text-muted">Loading…</p>}
       {photo && (
         <img
           src={photo.small}
           alt={`Photo of ${title}`}
-          className="max-h-64 w-auto max-w-full rounded bg-stone-100"
+          className="max-h-64 w-auto max-w-full rounded bg-seg"
         />
       )}
-      {photo === null && <p className="text-stone-600">No photo yet. A Recipe can be published without one.</p>}
+      {photo === null && <p className="text-muted">No photo yet. A Recipe can be published without one.</p>}
       {editable && (photo !== undefined || error) && (
         <div>
           <label htmlFor={inputId} className="block font-medium">
@@ -95,14 +95,14 @@ export function PhotoStepView({ title, editable, photo, uploading, error, onUplo
             type="file"
             accept={ACCEPT}
             disabled={uploading}
-            className="mt-1 block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-stone-900 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-stone-700"
+            className="mt-1 block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-ink file:px-4 file:py-2 file:text-sm file:font-semibold file:text-page hover:file:bg-ink"
             onChange={(event) => {
               const file = event.target.files?.[0]
               event.target.value = ''
               if (file) onUpload(file)
             }}
           />
-          <p className="mt-1 text-stone-600">
+          <p className="mt-1 text-muted">
             {uploading ? 'Uploading…' : 'JPEG, PNG, WebP or HEIC, up to 20 MB. Never cropped.'}
           </p>
         </div>

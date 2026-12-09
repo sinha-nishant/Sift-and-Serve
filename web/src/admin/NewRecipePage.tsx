@@ -57,7 +57,7 @@ export type NewRecipeViewProps = {
 export function NewRecipeView({ author, text, busy, error, onTextChange, onSubmit }: NewRecipeViewProps) {
   return (
     <AdminFrame title="New recipe" wide>
-      {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
+      {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
       {author.kind === 'signed-in' && (
@@ -65,7 +65,7 @@ export function NewRecipeView({ author, text, busy, error, onTextChange, onSubmi
           <label className="block">
             Paste the recipe as you'd write it: ingredients, steps, notes, all of it.
             <textarea
-              className="mt-2 block w-full rounded border border-stone-300 p-3 font-mono text-sm"
+              className="mt-2 block w-full rounded-[10px] border border-line-strong bg-card p-3 font-mono text-sm"
               name="recipe"
               rows={18}
               required
@@ -77,7 +77,7 @@ export function NewRecipeView({ author, text, busy, error, onTextChange, onSubmi
             <button className={buttonClass} type="submit" disabled={busy || !text.trim()}>
               Process my recipe
             </button>
-            <span className="text-sm text-stone-600">
+            <span className="text-sm text-muted">
               Takes about a minute. You can leave this page: the draft is saved as it goes.
             </span>
           </div>

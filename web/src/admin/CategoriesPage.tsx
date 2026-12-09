@@ -59,7 +59,7 @@ export function CategoriesView({ author, categories, error = '', rename }: Categ
           Admin
         </Link>
       </p>
-      {author.kind === 'loading' && <p className="text-stone-600">Loading…</p>}
+      {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
       {author.kind === 'signed-in' && <CategoryList categories={categories} error={error} rename={rename} />}
@@ -77,10 +77,10 @@ function CategoryList({ categories, error, rename }: Omit<CategoriesViewProps, '
   const [saved, setSaved] = useState('')
 
   if (error) return <ErrorText error={error} />
-  if (categories === null) return <p className="text-stone-600">Loading…</p>
+  if (categories === null) return <p className="text-muted">Loading…</p>
   if (categories.length === 0) {
     return (
-      <p className="text-stone-600">
+      <p className="text-muted">
         No Categories yet. One joins the list when a Recipe in it is published.
       </p>
     )
@@ -93,13 +93,13 @@ function CategoryList({ categories, error, rename }: Omit<CategoriesViewProps, '
 
   return (
     <>
-      <p className="text-sm text-stone-600">
+      <p className="text-sm text-muted">
         A new Category joins the list when the Recipe that proposed it is published.
       </p>
-      <p role="status" className="text-sm text-green-800">
+      <p role="status" className="text-sm text-accent">
         {saved}
       </p>
-      <ul className="divide-y divide-stone-200 border-y border-stone-200">
+      <ul className="divide-y divide-line border-y border-line">
         {categories.map((category) => (
           <li key={category.id} className="py-3">
             {editing === category.id ? (
@@ -113,7 +113,7 @@ function CategoryList({ categories, error, rename }: Omit<CategoriesViewProps, '
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <div className="font-medium">{category.name}</div>
-                  <div className="text-sm text-stone-600">{recipesText(category)}</div>
+                  <div className="text-sm text-muted">{recipesText(category)}</div>
                 </div>
                 <button
                   className={secondaryButtonClass}

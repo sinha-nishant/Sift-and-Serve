@@ -113,12 +113,12 @@ export function RecipeListView({ archived, list, error = '', onToggleArchived, m
         </button>
       </div>
       <ErrorText error={error} />
-      {!list && !error && <p className="text-stone-600">Loading…</p>}
+      {!list && !error && <p className="text-muted">Loading…</p>}
       {list && list.recipes.length === 0 && (
-        <p className="text-stone-600">{archived ? 'No archived recipes.' : 'No recipes yet.'}</p>
+        <p className="text-muted">{archived ? 'No archived recipes.' : 'No recipes yet.'}</p>
       )}
       {list && list.recipes.length > 0 && (
-        <ul className="divide-y divide-stone-200 border-y border-stone-200">
+        <ul className="divide-y divide-line border-y border-line">
           {list.recipes.map((recipe) => (
             <Row key={recipe.id} move={move} recipe={recipe} onMoved={onMoved} />
           ))}
@@ -139,10 +139,10 @@ const ACTIONS: Record<ListedRecipe['state'], { move: Move; label: string }[]> = 
 }
 
 const BADGE: Record<ListedRecipe['state'], string> = {
-  draft: 'bg-stone-100 text-stone-700',
-  published: 'bg-green-100 text-green-800',
-  unpublished: 'bg-amber-100 text-amber-800',
-  archived: 'bg-stone-200 text-stone-600',
+  draft: 'bg-seg text-ink',
+  published: 'bg-accent-soft text-accent',
+  unpublished: 'bg-tip text-tip-ink',
+  archived: 'bg-line-strong text-muted',
 }
 
 function Row({
@@ -193,13 +193,13 @@ function Row({
               {STATE_TEXT[recipe.state]}
             </span>
             {recipe.pending_changes && (
-              <span className="rounded bg-amber-50 px-2 py-0.5 text-amber-800 ring-1 ring-amber-300">
+              <span className="rounded bg-tip px-2 py-0.5 text-tip-ink ring-1 ring-hl">
                 Pending changes
               </span>
             )}
             {progress && (
               <span
-                className={recipe.progress === 'needs_attention' ? 'text-red-700' : 'text-stone-600'}
+                className={recipe.progress === 'needs_attention' ? 'text-warn' : 'text-muted'}
                 data-testid="progress"
               >
                 {progress}
@@ -222,7 +222,7 @@ function Row({
         </div>
       </div>
       {choosing && (
-        <div role="group" aria-label="Republish" className="space-y-2 rounded border border-amber-300 bg-amber-50 p-3 text-sm">
+        <div role="group" aria-label="Republish" className="space-y-2 rounded-2xl bg-tip text-tip-ink p-3 text-sm">
           <p className="font-semibold">This Recipe has pending changes.</p>
           <p>Publish them, or republish what was last live and keep the changes pending?</p>
           <div className="space-y-2">

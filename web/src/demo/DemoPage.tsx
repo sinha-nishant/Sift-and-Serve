@@ -60,7 +60,7 @@ export function DemoPage() {
  * `children` is the demo itself (DemoFormView and its run). */
 export function DemoView({ config, children }: { config: DemoConfigState; children?: ReactNode }) {
   return (
-    <div className="min-h-screen bg-flour text-cocoa antialiased">
+    <div className="min-h-screen bg-page text-ink antialiased">
       <header className="mx-auto max-w-4xl px-5 pt-8 sm:pt-12">
         <p className="text-sm">
           <Link to="/" className="underline">
@@ -68,18 +68,18 @@ export function DemoView({ config, children }: { config: DemoConfigState; childr
           </Link>
         </p>
         <h1 className="mt-3 font-display text-4xl leading-none sm:text-5xl">Demo: try the recipe editor</h1>
-        <p className="mt-3 max-w-2xl text-crumb">
+        <p className="mt-3 max-w-2xl text-muted">
           Paste any recipe. It’s read into a structured recipe and checked for problems, and its steps
           are rewritten twice: once for a beginner, once for an expert. Then edit it the way an author
           does: its ingredients, its steps and the links between them.
         </p>
-        <p role="note" className="mt-4 max-w-2xl rounded border-2 border-cocoa/40 bg-white/60 p-3 font-semibold">
+        <p role="note" className="mt-4 max-w-2xl rounded border-2 border-ink/40 bg-card/60 p-3 font-semibold">
           This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30
           minutes.
         </p>
       </header>
       <main className="mx-auto max-w-4xl px-5 pb-24">
-        {config.kind === 'loading' && <p className="mt-8 text-crumb">Loading…</p>}
+        {config.kind === 'loading' && <p className="mt-8 text-muted">Loading…</p>}
         {config.kind === 'failed' && (
           <p role="alert" className="mt-8">
             {config.message}
@@ -89,7 +89,7 @@ export function DemoView({ config, children }: { config: DemoConfigState; childr
           <p className="mt-8">The demo isn’t available right now. Try again another day.</p>
         )}
         {config.kind === 'loaded' && config.config.available && children}
-        <p className="mt-12 border-t border-cocoa/20 pt-6 text-crumb">
+        <p className="mt-12 border-t border-ink/20 pt-6 text-muted">
           Publishing your own recipes needs an account. Sign-up is coming.
         </p>
       </main>
@@ -265,14 +265,14 @@ export function DemoFormView({
         <label className="block">
           <span className="font-semibold">Your recipe</span>
           <textarea
-            className="mt-2 block h-64 w-full rounded border border-cocoa/30 bg-white/70 p-3 text-sm"
+            className="mt-2 block h-64 w-full rounded border border-ink/30 bg-card/70 p-3 text-sm"
             value={text}
             maxLength={MAX_CHARACTERS}
             placeholder="Paste a recipe: its title, ingredients and steps."
             onChange={(event) => onTextChange(event.target.value)}
           />
         </label>
-        <p className="text-sm text-crumb" data-testid="demo-used">
+        <p className="text-sm text-muted" data-testid="demo-used">
           {usedText(used, limit)}
         </p>
         {captcha}
@@ -283,7 +283,7 @@ export function DemoFormView({
           <p className="text-sm">You’ve used today’s demo runs. Come back tomorrow for more.</p>
         )}
         {error && (
-          <p role="alert" className="text-sm text-red-800">
+          <p role="alert" className="text-sm text-warn">
             {error}
           </p>
         )}
@@ -326,7 +326,7 @@ function RunView({
   onRewritten: (next: DemoRun & { used: number }) => void
   onRefused: (error: unknown) => void
 }) {
-  if (run === undefined) return <p className="mt-10 text-crumb">Starting…</p>
+  if (run === undefined) return <p className="mt-10 text-muted">Starting…</p>
   const { recipe, working_copy: copy, lists } = run
   return (
     <div className="mt-10 space-y-10">
@@ -338,7 +338,7 @@ function RunView({
       {recipe && copy && lists && (
         <section aria-label="Your recipe in the editor" className="space-y-4">
           <h2 className="font-display text-3xl">Your recipe, in the editor</h2>
-          <p className="max-w-2xl text-crumb">
+          <p className="max-w-2xl text-muted">
             Change anything: an ingredient’s amount, a step’s words, or what a highlighted link points
             to. Each change is checked the way an author’s is.
           </p>
@@ -411,7 +411,7 @@ function Levels({
         <Level title="For an expert" name="Expert" stage={run.stages.expert} run={run} level="expert" />
       </div>
       {!busy && (
-        <div className="space-y-3 rounded border border-cocoa/20 p-4">
+        <div className="space-y-3 rounded border border-ink/20 p-4">
           <p>
             Edited the recipe? Have both versions written again from it. A rewrite counts as one of
             today’s demo runs.
@@ -430,7 +430,7 @@ function Levels({
             {rewriting ? 'Starting…' : 'Rewrite with my edits'}
           </button>
           {error && (
-            <p role="alert" className="text-sm text-red-800">
+            <p role="alert" className="text-sm text-warn">
               {error}
             </p>
           )}
@@ -459,9 +459,9 @@ function Level({
     <section aria-label={title}>
       <h3 className="mb-2 font-semibold">{title}</h3>
       {writing ? (
-        <p className="text-sm text-crumb">Being written…</p>
+        <p className="text-sm text-muted">Being written…</p>
       ) : stage.state === 'failed' ? (
-        <p className="text-sm text-red-800">{stage.error}</p>
+        <p className="text-sm text-warn">{stage.error}</p>
       ) : (
         <RevisionSteps title={name} revision={revision} references={run.working_copy?.references ?? {}} />
       )}
@@ -473,17 +473,17 @@ function StageRow({ title, stage }: { title: string; stage: DemoStage }) {
   const seconds =
     stage.elapsed_seconds === null ? '' : ` · ${stage.elapsed_seconds} s of about ${stage.estimate_seconds} s`
   return (
-    <div className="rounded border border-cocoa/20 p-4" data-testid={`stage-${title}`}>
+    <div className="rounded border border-ink/20 p-4" data-testid={`stage-${title}`}>
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="font-semibold">{title}</h3>
-        <span className="text-sm text-crumb">
+        <span className="text-sm text-muted">
           {STATE_TEXT[stage.state]}
           {stage.state === 'skipped' ? '' : seconds}
         </span>
       </div>
-      {stage.state === 'failed' && <p className="mt-2 text-sm text-red-800">{stage.error}</p>}
+      {stage.state === 'failed' && <p className="mt-2 text-sm text-warn">{stage.error}</p>}
       {stage.state === 'running' && stage.progress && (
-        <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-line border-l-2 border-cocoa/30 pl-3 text-sm italic text-crumb">
+        <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-line border-l-2 border-ink/30 pl-3 text-sm italic text-muted">
           {stage.progress}
         </p>
       )}

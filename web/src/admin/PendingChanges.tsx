@@ -59,7 +59,7 @@ export function PendingChanges({
   }
 
   return (
-    <section aria-label="Pending changes" className="space-y-3 rounded border border-amber-300 bg-amber-50 p-4 text-sm">
+    <section aria-label="Pending changes" className="space-y-3 rounded-2xl bg-tip text-tip-ink p-4 text-sm">
       <p className="font-semibold">Pending changes</p>
       <p>
         Readers see the live Recipe at{' '}
@@ -85,7 +85,7 @@ export function PendingChanges({
           <label className="block">
             New recipe text (starts the pending changes over; Processing runs again)
             <textarea
-              className="mt-2 block w-full rounded border border-stone-300 bg-white p-3 font-mono text-sm"
+              className="mt-2 block w-full rounded-[10px] border border-line-strong bg-card p-3 font-mono text-sm"
               name="recipe"
               rows={12}
               required

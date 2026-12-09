@@ -86,7 +86,7 @@ export function ReviewView({
       {stale && (
         <div
           role="status"
-          className="flex items-center justify-between gap-3 rounded border border-amber-300 bg-amber-50 p-3 text-sm"
+          className="flex items-center justify-between gap-3 rounded-2xl bg-tip text-tip-ink p-3 text-sm"
         >
           <span>Changed on another device — reload</span>
           <button type="button" className={secondaryButtonClass} onClick={onReload}>
@@ -96,7 +96,7 @@ export function ReviewView({
       )}
       <header>
         <h2 className="text-xl font-semibold">{copy.title}</h2>
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-muted">
           {copy.category.name || 'No category yet'}
           {copy.category.is_new && ' (new Category, proposed)'}
           {' · '}
@@ -175,9 +175,9 @@ function goTo(target: IssueTarget, open = true) {
 }
 
 const TIERS: { key: keyof IssueList; title: string; about: string; colour: string }[] = [
-  { key: 'must_fix', title: 'Must fix', about: 'These block Publish.', colour: 'text-red-700' },
-  { key: 'check', title: 'Check', about: 'Confirm each of these is right.', colour: 'text-amber-800' },
-  { key: 'fyi', title: 'FYI', about: 'For your information.', colour: 'text-stone-600' },
+  { key: 'must_fix', title: 'Must fix', about: 'These block Publish.', colour: 'text-warn' },
+  { key: 'check', title: 'Check', about: 'Confirm each of these is right.', colour: 'text-tip-ink' },
+  { key: 'fyi', title: 'FYI', about: 'For your information.', colour: 'text-muted' },
 ]
 
 function IssuesPanel({
@@ -204,24 +204,24 @@ function IssuesPanel({
   }
 
   return (
-    <section aria-label="Issues" className="space-y-3 rounded border border-stone-200 p-4 text-sm">
+    <section aria-label="Issues" className="space-y-3 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
       <h3 className="font-semibold">Issues</h3>
-      {empty && <p className="text-stone-600">Nothing to fix or check.</p>}
+      {empty && <p className="text-muted">Nothing to fix or check.</p>}
       {TIERS.filter(({ key }) => issues[key].length > 0).map(({ key, title, about, colour }) => (
         <div key={key} className="space-y-1">
           <h4 className={`font-semibold ${colour}`}>{title}</h4>
-          <p className="text-xs text-stone-500">{about}</p>
+          <p className="text-xs text-muted">{about}</p>
           <ul className="space-y-2">
             {issues[key].map((item, n) => (
               <li key={n} className="space-y-1">
                 {/* The item itself goes to where it is fixed: a row, not an underlined link. */}
                 <button
                   type="button"
-                  className="-mx-2 block w-[calc(100%+1rem)] rounded px-2 py-1 text-left hover:bg-stone-100 focus-visible:bg-stone-100"
+                  className="-mx-2 block w-[calc(100%+1rem)] rounded px-2 py-1 text-left hover:bg-seg focus-visible:bg-seg"
                   onClick={() => goTo(item.target)}
                 >
                   {item.text}
-                  <span aria-hidden="true" className="ml-1 text-stone-400">
+                  <span aria-hidden="true" className="ml-1 text-faint">
                     →
                   </span>
                 </button>
@@ -285,7 +285,7 @@ export function PublishStep({
   const rewriting = status?.state === 'rewriting'
   const count = `${mustFix.length} Must fix ${mustFix.length === 1 ? 'item' : 'items'}`
   return (
-    <section aria-label={action} className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+    <section aria-label={action} className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
       <button
         type="button"
         className={cardButtonClass}
@@ -296,12 +296,12 @@ export function PublishStep({
         {publishing || rewriting ? 'Publishing…' : action}
       </button>
       {rewriting && (
-        <p role="status" className="text-stone-600">
+        <p role="status" className="text-muted">
           {`Rewriting the ${status.levels.map(levelName).join(' and ')} ${status.levels.length === 1 ? 'version' : 'versions'} first; the changes go live when ${status.levels.length === 1 ? 'it passes its' : 'they pass their'} checks.`}
         </p>
       )}
       {status?.state === 'needs_attention' && (
-        <div role="alert" className="text-red-700">
+        <div role="alert" className="text-warn">
           <p className="font-semibold">Needs attention: nothing went live.</p>
           {status.reasons.length > 0 && (
             <ul className="mt-1 list-disc pl-5">
@@ -312,13 +312,13 @@ export function PublishStep({
           )}
         </div>
       )}
-      <p id="publish-why" className={blocked ? 'text-red-700' : 'text-stone-600'}>
+      <p id="publish-why" className={blocked ? 'text-warn' : 'text-muted'}>
         {blocked
           ? `Fix ${count} before publishing: ${mustFix.map((x) => x.text).join('; ')}.`
           : 'Nothing blocks Publish.'}
       </p>
       {refusal && (
-        <div role="alert" className="text-red-700">
+        <div role="alert" className="text-warn">
           <p>{refusal.message}</p>
           {refusal.reasons.length > 0 && (
             <ul className="mt-1 list-disc pl-5">
@@ -345,7 +345,7 @@ export function PublishedStep({
   editing?: boolean
 }) {
   return (
-    <section aria-label="Published" className="space-y-2 rounded border border-stone-200 p-4 text-sm">
+    <section aria-label="Published" className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
       <p className="font-semibold">Published.</p>
       <p>
         Readers can open it at{' '}
@@ -412,8 +412,8 @@ function Basics(props: BasicsProps) {
     ['Makes', copy.yield ? `${copy.yield}${kind ? ` (counts ${kind})` : ''}` : <em>Missing</em>],
     ['Total time', copy.times.total.text || <em>Missing</em>],
     ['Active time', copy.times.active.text || <em>Missing</em>],
-    ['Headnote', copy.headnote || <span className="text-stone-500">None</span>],
-    ['Category', category ?? <span className="text-stone-500">No category yet</span>],
+    ['Headnote', copy.headnote || <span className="text-muted">None</span>],
+    ['Category', category ?? <span className="text-muted">No category yet</span>],
     ...(draft.recipe.slug_editable ? [['Slug', draft.recipe.slug] as [string, ReactNode]] : []),
   ]
   return (
@@ -425,7 +425,7 @@ function Basics(props: BasicsProps) {
           <dl className="grid grid-cols-[6rem_1fr] gap-x-3 gap-y-1 text-sm">
             {rows.map(([label, value]) => (
               <Fragment key={label}>
-                <dt className="text-stone-500">{label}</dt>
+                <dt className="text-muted">{label}</dt>
                 <dd className="whitespace-pre-line">{value}</dd>
               </Fragment>
             ))}
@@ -547,7 +547,7 @@ function BasicsForm({ draft, copy, lists, save, onDone }: BasicsProps & { onDone
             onChange={(e) => setActive(e.target.value)}
           />
         </label>
-        <p className="col-span-2 text-xs text-stone-500">
+        <p className="col-span-2 text-xs text-muted">
           Total time runs from start to finish, including proofing, chilling and resting. Active
           time leaves those out.
         </p>
@@ -694,7 +694,7 @@ function EquipmentEditor({
           </select>
         </label>
       </div>
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-muted">
         Bowls and whisks aren’t Equipment: they stay plain words in the steps.
       </p>
       {newItem !== null && (
@@ -741,11 +741,11 @@ function EquipmentChip({
     <li
       id={`equipment-${item.id}`}
       tabIndex={-1}
-      className={`flex items-center gap-2 rounded-full border py-0.5 pl-3 pr-1 text-sm ${item.is_base_pan ? 'border-stone-900' : 'border-stone-300'}`}
+      className={`flex items-center gap-2 rounded-full border py-0.5 pl-3 pr-1 text-sm ${item.is_base_pan ? 'border-ink' : 'border-line-strong'}`}
     >
       <span>{item.name}</span>
       {item.new && (
-        <span className="rounded bg-sky-100 px-1 text-xs" title="Joins the Equipment list at Publish">
+        <span className="rounded bg-accent-soft px-1 text-xs" title="Joins the Equipment list at Publish">
           new
         </span>
       )}
@@ -754,7 +754,7 @@ function EquipmentChip({
           <select
             id={`equipment-${item.id}-size`}
             aria-label={`Size of ${item.name}`}
-            className="rounded bg-stone-100 px-1 py-0.5"
+            className="rounded bg-seg px-1 py-0.5"
             value={item.size}
             disabled={busy}
             onChange={(e) => resize(e.target.value)}
@@ -770,7 +770,7 @@ function EquipmentChip({
           <input
             id={`equipment-${item.id}-size`}
             aria-label={`Size of ${item.name}`}
-            className="w-24 rounded bg-stone-100 px-1 py-0.5"
+            className="w-24 rounded bg-seg px-1 py-0.5"
             placeholder={item.type === 'counted' ? '12 cups' : item.type === 'pot' ? 'size (optional)' : 'size?'}
             value={size}
             disabled={busy}
@@ -782,14 +782,14 @@ function EquipmentChip({
           />
         ))}
       {item.is_base_pan && (
-        <span className="text-xs text-stone-500">{item.proposed ? 'Base pan, proposed' : 'Base pan'}</span>
+        <span className="text-xs text-muted">{item.proposed ? 'Base pan, proposed' : 'Base pan'}</span>
       )}
       <button
         type="button"
         aria-label={`Remove ${item.name}`}
         title={removeTitle}
         disabled={busy || item.is_base_pan || linked}
-        className="h-6 w-6 rounded-full hover:bg-stone-100 disabled:cursor-not-allowed disabled:text-stone-300 disabled:hover:bg-transparent"
+        className="h-6 w-6 rounded-full hover:bg-seg disabled:cursor-not-allowed disabled:text-faint disabled:hover:bg-transparent"
         onClick={() => void run({ op: 'remove_equipment', id: item.id })}
       >
         ×
@@ -820,7 +820,7 @@ function NewEquipmentForm({
   return (
     <form
       aria-label="New item for the list"
-      className="space-y-3 rounded border border-stone-200 p-3 text-sm"
+      className="space-y-3 rounded-2xl border border-line bg-card p-4 text-sm"
       onSubmit={(event) => {
         event.preventDefault()
         void onAdd({ name, type, size: type === 'shaped_pan' ? size : '' })
@@ -861,7 +861,7 @@ function NewEquipmentForm({
           />
         </label>
       )}
-      <p className="text-xs text-stone-500">It joins your Equipment list when this Recipe is published.</p>
+      <p className="text-xs text-muted">It joins your Equipment list when this Recipe is published.</p>
       <div className="space-y-2">
         <button className={cardButtonClass} type="submit" disabled={busy || !name.trim() || !type}>
           Add to this recipe
@@ -882,7 +882,7 @@ function IngredientsEditor({ copy, save }: { copy: WorkingCopy; save: Save }) {
       {copy.groups.map((group) => (
         <div key={group.id} className="space-y-1">
           {group.name && <h4 className="font-medium">{group.name}</h4>}
-          <ul className="divide-y divide-stone-200">
+          <ul className="divide-y divide-line">
             {group.lines.map((line) => (
               <LineRow key={line.id} line={line} copy={copy} save={save} />
             ))}
@@ -897,7 +897,7 @@ function IngredientsEditor({ copy, save }: { copy: WorkingCopy; save: Save }) {
 function LookedUp({ measure }: { measure: Measure }) {
   const about = measure.note ?? measure.source
   return about ? (
-    <span className="ml-1 rounded bg-sky-100 px-1 align-middle text-xs" title={about}>
+    <span className="ml-1 rounded bg-accent-soft px-1 align-middle text-xs" title={about}>
       {`looked up: ${about}`}
     </span>
   ) : null
@@ -907,7 +907,7 @@ function LookedUp({ measure }: { measure: Measure }) {
 function LookedUpValues({ values }: { values: LookedUp[] }) {
   if (values.length === 0) return null
   return (
-    <div className="text-sm text-stone-600" data-testid="looked-up">
+    <div className="text-sm text-muted" data-testid="looked-up">
       {values.map((value, n) => (
         <span key={n} title={value.note}>
           {n > 0 && '; '}
@@ -944,7 +944,7 @@ function LineRow({ line, copy, save }: { line: Line; copy: WorkingCopy; save: Sa
               </>
             )}
             {line.substitution_note && (
-              <div className="text-sm text-stone-600">
+              <div className="text-sm text-muted">
                 <RefText text={line.substitution_note} references={references} />
               </div>
             )}
@@ -1095,7 +1095,7 @@ function LineForm({
               {kind === 'volume' && (
                 <select
                   aria-label="Volume unit"
-                  className="rounded border border-stone-300 px-2 py-2"
+                  className="rounded-[10px] border border-line-strong bg-card px-2 py-2"
                   value={m.unit}
                   onChange={(e) => setMeasure(kind, { unit: e.target.value, unit_plural: e.target.value })}
                 >
@@ -1109,14 +1109,14 @@ function LineForm({
                   <input
                     aria-label="Count unit"
                     placeholder="large"
-                    className="w-24 rounded border border-stone-300 px-2 py-2"
+                    className="w-24 rounded-[10px] border border-line-strong bg-card px-2 py-2"
                     value={m.unit}
                     onChange={(e) => setMeasure(kind, { unit: e.target.value })}
                   />
                   <input
                     aria-label="Count unit, more than one"
                     placeholder="large"
-                    className="w-24 rounded border border-stone-300 px-2 py-2"
+                    className="w-24 rounded-[10px] border border-line-strong bg-card px-2 py-2"
                     value={m.unit_plural}
                     onChange={(e) => setMeasure(kind, { unit_plural: e.target.value })}
                   />
@@ -1135,7 +1135,7 @@ function LineForm({
             </div>
           )
         })}
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-muted">
           Change a looked-up value and it becomes yours. For a line like “to taste”, leave every
           amount empty and pick an Amount placeholder.
         </p>
@@ -1227,8 +1227,8 @@ function Chip({
   selected?: boolean
   onClick?: () => void
 }) {
-  const colour = CHIP_COLOURS[reference.kind] ?? 'bg-stone-200'
-  const className = `rounded px-1 ${colour} ${selected ? 'ring-2 ring-stone-900' : ''}`
+  const colour = CHIP_COLOURS[reference.kind] ?? 'bg-line-strong'
+  const className = `rounded px-1 ${colour} ${selected ? 'ring-2 ring-ink' : ''}`
   const title = `${name}: ${kindName(reference.kind)}`
   return onClick ? (
     <button type="button" className={className} title={title} onClick={onClick}>
@@ -1302,7 +1302,7 @@ function LinkedText({
       </span>
       <Suspense
         fallback={
-          <div className={`${inputClass} text-stone-500`} aria-busy="true">
+          <div className={`${inputClass} text-muted`} aria-busy="true">
             Loading…
           </div>
         }
@@ -1324,7 +1324,7 @@ function StepsEditor({ copy, save }: { copy: WorkingCopy; save: Save }) {
   const [selected, setSelected] = useState<{ ref: string; step: number }>()
   return (
     <Section title="Your steps (Hobbyist)" id="section-steps">
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-muted">
         Click a coloured link to change what it points to. Beginner and Expert are written from
         these steps; you never type them.
       </p>
@@ -1370,7 +1370,7 @@ function StepRow({
   const refs = copy.references
   return (
     <li id={`step-${step.number}`} tabIndex={-1} className="grid grid-cols-[1.75rem_1fr] gap-2 outline-offset-2">
-      <span className="font-semibold text-stone-500">{step.number}</span>
+      <span className="font-semibold text-muted">{step.number}</span>
       <div className="space-y-2">
         {editing ? (
           <StepForm step={step} copy={copy} save={save} onDone={() => setEditing(false)} />
@@ -1382,10 +1382,10 @@ function StepRow({
                   <RefText text={step.text} references={refs} selected={selected} onSelect={onSelect} />
                 </p>
                 {step.substeps.length > 0 && (
-                  <ol className="mt-1 space-y-1 border-l-2 border-stone-200 pl-3">
+                  <ol className="mt-1 space-y-1 border-l-2 border-line pl-3">
                     {step.substeps.map((sub, n) => (
                       <li key={n} className="leading-7">
-                        <span className="mr-1 text-stone-500">{`${step.number}.${n + 1}`}</span>
+                        <span className="mr-1 text-muted">{`${step.number}.${n + 1}`}</span>
                         <RefText text={sub} references={refs} selected={selected} onSelect={onSelect} />
                       </li>
                     ))}
@@ -1466,7 +1466,7 @@ function StepForm({
           </button>
         </div>
       ))}
-      <p className="text-xs text-stone-500">
+      <p className="text-xs text-muted">
         Links carry every amount, time and temperature, so type no numbers.
       </p>
       <div className="flex flex-wrap items-center gap-3">
@@ -1546,7 +1546,7 @@ function ReferenceEditor({
   return (
     <form
       aria-label={`Link ${reference.label}`}
-      className="flex flex-wrap items-end gap-3 rounded border border-stone-900 p-3 text-sm"
+      className="flex flex-wrap items-end gap-3 rounded-2xl border border-ink bg-card p-4 text-sm"
       onSubmit={async (event) => {
         event.preventDefault()
         if (await run(edit())) onDone()
