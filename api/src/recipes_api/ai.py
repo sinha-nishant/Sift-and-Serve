@@ -24,7 +24,7 @@ message) gets no breakpoint: it is rarely sent twice. A prefix under the model's
 tokens for the 5.5 models) simply isn't cached. What was read and written is in the usage
 (`cache_read_input_tokens`, `cache_creation_input_tokens`), and `usage.cost` is the price paid.
 
-Every call: adaptive thinking, low effort, a strict `output_config.format` JSON schema, no
+Every call: adaptive thinking, low effort (a Processing stage may ask for more: `effort`), a strict `output_config.format` JSON schema, no
 `temperature`, and the caller checks `stop_reason`. The streamed one also has summarized
 thinking display (so progress lines stream) and `max_tokens` ≥ 32k.
 
@@ -64,7 +64,8 @@ PROCESSING_MODEL = "anthropic/claude-haiku-5.5"
 BEGINNER_MODEL = "anthropic/claude-opus-5.5"
 EXPERT_MODEL = "anthropic/claude-sonnet-5.5"
 MAX_TOKENS = 48_000
-EFFORT: Literal["low"] = "low"
+Effort = Literal["low", "medium", "high"]
+EFFORT: Effort = "low"
 # Waits before the second and third attempts (spec §6: about 2 s, then 8 s).
 RETRY_DELAYS = (2.0, 8.0)
 # A longer `retry-after` is cut to this, so a stage never goes quiet for the 60 s that marks it
@@ -194,9 +195,11 @@ class AIClient(Protocol):
         on_thinking: Callable[[str], None],
         on_text: Callable[[str], None],
         on_retry: Callable[[float], None] = ...,
+        effort: Effort = ...,
     ) -> AIResult:
         """Stream one answer constrained to `schema`, calling back with each thinking-summary
-        and JSON text delta, and with the wait before each retry. Raises AIError."""
+        and JSON text delta, and with the wait before each retry. `effort` defaults to EFFORT.
+        Raises AIError."""
         ...
 
 
@@ -348,9 +351,10 @@ class OpenRouterClient:
         on_thinking: Callable[[str], None],
         on_text: Callable[[str], None],
         on_retry: Callable[[float], None] = _no_retry_listener,
+        effort: Effort = EFFORT,
     ) -> AIResult:
         return with_retries(
-            lambda: self._stream_once(system, user, schema, on_thinking, on_text),
+            lambda: self._stream_once(system, user, schema, on_thinking, on_text, effort),
             label=self.model,
             on_retry=on_retry,
             sleep=self._sleep,
@@ -364,6 +368,7 @@ class OpenRouterClient:
         schema: dict[str, Any],
         on_thinking: Callable[[str], None],
         on_text: Callable[[str], None],
+        effort: Effort = EFFORT,
     ) -> AIResult:
         final_usage: object = None
         with self._client.messages.stream(
@@ -373,7 +378,7 @@ class OpenRouterClient:
             messages=[{"role": "user", "content": user}],
             thinking={"type": "adaptive", "display": "summarized"},
             output_config={
-                "effort": EFFORT,
+                "effort": effort,
                 "format": {"type": "json_schema", "schema": schema},
             },
             extra_body={"provider": PROVIDER},

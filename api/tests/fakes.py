@@ -12,7 +12,7 @@ import anthropic
 import httpx2
 import psycopg
 
-from recipes_api.ai import AIError, AIResult, OpenRouterClient
+from recipes_api.ai import EFFORT, AIError, AIResult, Effort, OpenRouterClient
 from recipes_api.db import Database
 from recipes_api.revisions import ResearchResult
 from recipes_api.weight_lookups import Density, SearchFailed
@@ -68,6 +68,7 @@ class Call:
     system: str
     user: str
     schema: dict[str, Any]
+    effort: Effort = EFFORT
 
 
 class FakeAI:
@@ -90,8 +91,9 @@ class FakeAI:
         on_thinking: Callable[[str], None],
         on_text: Callable[[str], None],
         on_retry: Callable[[float], None] = lambda _: None,
+        effort: Effort = EFFORT,
     ) -> AIResult:
-        self.calls.append(Call(system, user, schema))
+        self.calls.append(Call(system, user, schema, effort))
         answer = self.answers.pop(0)
         if answer.error is not None:
             raise answer.error

@@ -14,13 +14,15 @@ with a message for the Author, and `retry` puts a failed stage back to waiting a
 stuck or interrupted meanwhile is superseded: its later writes are refused (`Superseded`), so it
 stops at its next save and can't overwrite a newer run. `interrupt_unfinished` runs at startup.
 
-`parse_recipe` is the AI part on its own: calls, checks and the retry, with no database.
+`parse_recipe` is the AI part on its own: calls, checks and the retry, with no database. With
+PROCESSING_PIPELINE=split, `parse_split.parse_recipe_split` does that part in stages instead.
 """
 
 import json
 import logging
+import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -40,6 +42,8 @@ from recipes_api.parse_checks import (
 )
 from recipes_api.parse_cleanup import clean_parsed
 from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT, retry_message, user_message
+from recipes_api.parse_split import STOP_PROBLEMS, StageFailed, parse_recipe_split
+from recipes_api.parse_split import UNUSABLE_RESULT as UNUSABLE_RESULT
 from recipes_api.progress import ProgressBatcher
 from recipes_api.scales import recompute_scales
 from recipes_api.weight_lookups import WeightSearch, lookup_weights
@@ -66,7 +70,6 @@ from recipes_api.working_copy import (
 logger = logging.getLogger("uvicorn.error")
 
 UNEXPECTED_ERROR = "Something went wrong while processing your recipe."
-UNUSABLE_RESULT = "Processing didn't produce a recipe the app can store."
 LOOKUPS_FAILED = "The weight lookups stopped. Your processed recipe is kept."
 
 
@@ -127,11 +130,7 @@ def _attempt(
         result.stop_reason,
     )
     if result.stop_reason != "end_turn":
-        problems = {
-            "max_tokens": "The AI's answer was cut off.",
-            "refusal": "The AI declined to process this text.",
-        }
-        return Attempt(result, None, problem=problems.get(str(result.stop_reason), UNUSABLE_RESULT))
+        return Attempt(result, None, problem=STOP_PROBLEMS.get(str(result.stop_reason), UNUSABLE_RESULT))
     try:
         data = json.loads(result.text)
     except json.JSONDecodeError:
@@ -174,6 +173,32 @@ def parse_recipe(
     return ParseOutcome(best.recipe, sorted(failures(best.checks)), calls)
 
 
+PIPELINE_ENV = "PROCESSING_PIPELINE"
+PIPELINES = ("single", "split")
+
+
+def pipeline_from_env(env: Mapping[str, str]) -> str:
+    """PROCESSING_PIPELINE: "split" for Processing in stages, else (and by default) one call."""
+    value = env.get(PIPELINE_ENV, "single").strip().lower() or "single"
+    if value not in PIPELINES:
+        logger.warning("Unknown %s %r: Processing runs as one call", PIPELINE_ENV, value)
+        return "single"
+    return value
+
+
+def parse_with(
+    pipeline: str, ai: AIClient, source: str, categories: list[str], progress: ProgressBatcher
+) -> ParseOutcome:
+    """Process `source` with the chosen pipeline. Raises ProcessingFailed."""
+    if pipeline != "split":
+        return parse_recipe(ai, source, categories, progress)
+    try:
+        split = parse_recipe_split(ai, source, categories, progress)
+    except StageFailed as exc:
+        raise ProcessingFailed(exc.message) from exc
+    return ParseOutcome(split.recipe, split.failed_checks, split.calls)
+
+
 def _inline(task: Callable[[], None]) -> None:
     task()
 
@@ -189,8 +214,10 @@ class Processing:
         search: WeightSearch | None = None,
         submit: Callable[[Callable[[], None]], object] | None = None,
         clock: Callable[[], float] = time.monotonic,
+        pipeline: str | None = None,
     ) -> None:
         self._database = database
+        self._pipeline = pipeline_from_env(os.environ) if pipeline is None else pipeline
         self._ai = ai
         self._search = search
         self._executor: ThreadPoolExecutor | None = None
@@ -352,7 +379,7 @@ class Processing:
     def _process(self, recipe_id: int, run: datetime, source: str, categories: list[str]) -> None:
         assert self._ai is not None
         progress = ProgressBatcher(lambda text: self._save_progress(recipe_id, run, text), self._clock)
-        outcome = parse_recipe(self._ai, source, categories, progress)
+        outcome = parse_with(self._pipeline, self._ai, source, categories, progress)
         with self._database.connection() as conn:
             # First, so a superseded run rolls back before storing anything.
             stage_done(conn, recipe_id, run, outcome.failed_checks)
