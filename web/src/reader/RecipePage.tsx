@@ -311,7 +311,8 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
               <FirstSentenceBold text={recipe.untested_warning} />
             </p>
           )}
-          <Ingredients key={`${recipe.slug}-${choices.factor}`} groups={recipe.groups} />
+          {/* Keyed by the amounts on screen: the ticks go when new amounts arrive, not before. */}
+          <Ingredients key={`${recipe.slug}-${recipe.factor}`} groups={recipe.groups} />
           <p className="text-[13px] text-faint">Tick ingredients off as you measure them.</p>
           {recipe.sources.length > 0 && <Sources sources={recipe.sources} />}
         </section>
@@ -428,7 +429,7 @@ function hostOf(url: string) {
 // A line drawing for a piece of Equipment, picked by a word in its name; anything else gets a bowl.
 const ICONS: [RegExp, ReactNode][] = [
   [
-    /saucepan|pot\b|skillet|frying|wok|dutch oven/i,
+    /\b(saucepans?|pots?|skillets?|frying pans?|woks?|dutch ovens?)\b/i,
     <>
       <path d="M2.5 11h13v5a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3z" />
       <path d="M15.5 13h6" />
@@ -436,7 +437,7 @@ const ICONS: [RegExp, ReactNode][] = [
     </>,
   ],
   [
-    /parchment|paper|foil|liner|wrap/i,
+    /\b(parchment|paper|foil|liners?|wrap)\b/i,
     <>
       <path d="M6 3h9l4 4v14H6z" />
       <path d="M15 3v4h4" />
@@ -444,7 +445,7 @@ const ICONS: [RegExp, ReactNode][] = [
     </>,
   ],
   [
-    /whisk|mixer|beater/i,
+    /\b(whisks?|mixers?|beaters?)\b/i,
     <>
       <path d="M12 14v7.5" />
       <path d="M12 14c-4 0-5-5-5-8a5 5 0 0 1 10 0c0 3-1 8-5 8z" />
@@ -452,21 +453,21 @@ const ICONS: [RegExp, ReactNode][] = [
     </>,
   ],
   [
-    /spatula|spoon|scraper/i,
+    /\b(spatulas?|spoons?|scrapers?)\b/i,
     <>
       <rect x="8" y="2.5" width="8" height="10" rx="3" />
       <path d="M12 12.5v9" />
     </>,
   ],
   [
-    /pan|tin|dish|sheet|tray|mold|mould|ramekin/i,
+    /\b(pans?|tins?|dish(es)?|sheets?|trays?|mou?lds?|ramekins?)\b/i,
     <>
       <rect x="3.5" y="5.5" width="17" height="13" rx="2" />
       <rect x="6.5" y="8.5" width="11" height="7" rx="1" />
     </>,
   ],
   [
-    /thermometer/i,
+    /\bthermometers?\b/i,
     <>
       <path d="M12 3a2 2 0 0 0-2 2v9.5a4 4 0 1 0 4 0V5a2 2 0 0 0-2-2z" />
       <path d="M12 9v8" />

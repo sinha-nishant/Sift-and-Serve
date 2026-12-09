@@ -112,7 +112,7 @@ function SearchBox({ search, onSearch }: { search: string; onSearch: (value: str
         event.preventDefault()
         ;(document.activeElement as HTMLElement | null)?.blur()
       }}
-      className="mt-2 flex w-full max-w-[520px] items-center gap-2.5 rounded-full border border-line-strong bg-card py-1.5 pr-1.5 pl-[18px]"
+      className="mt-2 flex w-full max-w-[520px] items-center gap-2.5 rounded-full border border-line-strong bg-card py-1.5 pr-1.5 pl-[18px] has-[input:focus-visible]:border-accent has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-accent"
     >
       <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" className="shrink-0 stroke-faint" strokeWidth="2" strokeLinecap="round">
         <circle cx="11" cy="11" r="7" />

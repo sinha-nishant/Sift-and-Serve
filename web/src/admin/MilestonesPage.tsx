@@ -69,7 +69,7 @@ export type MilestonesViewProps = {
 /** A Recipe's Milestones, newest first, with number and date. */
 export function MilestonesView({ id, loading, error, list }: MilestonesViewProps) {
   return (
-    <AdminFrame title="Milestones" wide>
+    <AdminFrame title="Milestones" wide nav>
       {loading && <p className="text-muted">Loading…</p>}
       <ErrorText error={error} />
       {list && (
@@ -192,7 +192,7 @@ export function MilestoneView({
 }: MilestoneViewProps) {
   const restorable = recipe == null || recipe.state === 'published' || recipe.state === 'unpublished'
   return (
-    <AdminFrame title={`Milestone ${number}`} wide>
+    <AdminFrame title={`Milestone ${number}`} wide nav>
       {loading && <p className="text-muted">Loading…</p>}
       <ErrorText error={problem} />
       <p>

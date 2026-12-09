@@ -55,7 +55,7 @@ export function DraftPage() {
  * (DraftStepsView). */
 export function DraftView({ author, children }: { author: AuthorStatus; children?: ReactNode }) {
   return (
-    <AdminFrame title="New recipe" wide="full">
+    <AdminFrame title="New recipe" wide="full" nav>
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
@@ -533,7 +533,7 @@ export function DraftStepsView({
   )
 }
 
-type RailState = 'done' | 'running' | 'fix' | 'todo' | 'failed'
+type RailState = 'done' | 'running' | 'fix' | 'todo' | 'failed' | 'optional'
 
 const DOTS: Record<RailState, string> = {
   done: 'bg-accent',
@@ -541,6 +541,7 @@ const DOTS: Record<RailState, string> = {
   fix: 'bg-warn',
   failed: 'bg-warn',
   todo: 'border-[1.5px] border-edge bg-card',
+  optional: 'border-[1.5px] border-dashed border-edge bg-card',
 }
 
 const RAIL_WORDS: Record<RailState, string> = {
@@ -549,6 +550,7 @@ const RAIL_WORDS: Record<RailState, string> = {
   fix: 'to fix',
   failed: 'failed',
   todo: 'not yet',
+  optional: 'optional',
 }
 
 function stageRail(stage: ProcessingStage | null | undefined): RailState {
@@ -562,10 +564,23 @@ function stageRail(stage: ProcessingStage | null | undefined): RailState {
         : 'todo'
 }
 
+// Both versions written is done; either one running or failed shows that.
+function revisionsRail(draft: Draft): RailState {
+  const stages = [draft.beginner, draft.expert].filter((stage) => stage)
+  const states = stages.map(stageRail)
+  if (states.includes('failed')) return 'failed'
+  if (states.includes('running')) return 'running'
+  return states.length === 2 && states.every((state) => state === 'done') ? 'done' : 'todo'
+}
+
 // The draft's steps down the side (wide screens), each a link to its section with a status dot.
 function ProgressRail({ draft, publishable }: { draft: Draft; publishable: boolean }) {
   const mustFix = draft.working_copy?.issues.must_fix.length ?? 0
-  const finished = draft.working_copy !== null && draft.working_copy !== undefined && isFinished(draft)
+  const finished = Boolean(draft.working_copy) && isFinished(draft)
+  const pending = draft.recipe.pending_changes === true
+  // As DraftStepsView shows the photo: a draft's or pending one, or a published Recipe's live one.
+  const photoShown =
+    (finished && (draft.recipe.state === 'draft' || pending)) || (draft.recipe.state === 'published' && !pending)
   const items: [string, string, RailState, boolean][] = [
     ['step-processing', 'Processed', stageRail(draft.processing), Boolean(draft.processing)],
     [
@@ -580,9 +595,10 @@ function ProgressRail({ draft, publishable }: { draft: Draft; publishable: boole
       mustFix ? 'fix' : 'done',
       Boolean(draft.working_copy),
     ],
-    ['step-compare', 'Compare versions', 'todo', Boolean(draft.working_copy)],
+    ['step-compare', 'Compare versions', revisionsRail(draft), Boolean(draft.working_copy)],
     ['step-scales', 'Scales', 'done', Boolean(draft.scales)],
-    ['step-photo', 'Photo', 'todo', finished],
+    // The photo loads in its own section, so the rail can't say whether there is one.
+    ['step-photo', 'Photo', 'optional', photoShown],
     ['step-publish', 'Publish', mustFix ? 'fix' : 'todo', finished && publishable],
   ]
   const shown = items.filter(([, , , show]) => show)

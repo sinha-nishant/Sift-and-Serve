@@ -6,17 +6,20 @@ import { Noindex } from './Noindex'
 export function AdminFrame({
   title,
   wide = false,
+  nav = false,
   children,
 }: {
   title: string
   // narrow: sign-in forms; wide: lists; full: a draft beside its progress rail.
   wide?: boolean | 'full'
+  // The header's links: off on the sign-in pages, where they would only lead back to sign-in.
+  nav?: boolean
   children: ReactNode
 }) {
   const width = wide === 'full' ? 'max-w-[1184px]' : wide ? 'max-w-3xl' : 'max-w-sm'
   return (
     <div className="min-h-screen bg-page text-ink">
-      <AdminHeader nav={Boolean(wide)} />
+      <AdminHeader nav={nav} />
       <main className={`mx-auto px-4 py-8 sm:px-6 ${width}`}>
         <Noindex />
         <title>{`${title} · Recipes Admin`}</title>
