@@ -1,14 +1,28 @@
 # Recipes
 
-A personal baking-recipe site: one Author publishes their own recipes; anyone can read them, with AI help layered on top.
+A baking-recipe site: Authors publish their own recipes; anyone can read them, with AI help layered on top.
 
 ## Glossary
 
 **Author**
-The single person who publishes recipes (the site owner). The only role that signs in.
+A person with an account who publishes recipes on the site. All Authors are equal; each owns the recipes they publish. Accounts are only created from an Invitation or an approved Waitlist request. An Author's Publish needs no approval. Each Author has a monthly Processing allowance. When the Admin removes an Author, their Recipes are Unpublished and Archived.
+_Avoid_: user, member, contributor
 
-**Admin area**
-The signed-in part of the site (under `/recipes/admin`) where the Author publishes and edits Recipes. Never linked from Reader pages.
+**Admin**
+The site owner. An Author who can also edit, Publish, Unpublish or Archive any Author's recipe (the Author sees which unpublished changes and Milestones are the Admin's, and can restore an earlier Milestone), is emailed whenever any recipe is Published or republished, has no Processing allowance, is the only one who signs in with TOTP, and lets new Authors in through Invitations and Waitlist requests.
+
+**Invitation**
+The Admin's offer of an account to a named email address. Needs no further approval: accepting it creates an Author.
+
+**Waitlist request**
+A visitor's ask to become an Author, giving an email and the name that becomes their Byline. Creates no account until the Admin approves it.
+
+**Byline**
+The Author's name shown on their Recipe and its card. There are no Author pages.
+
+**Kitchen**
+The signed-in part of the site, shared by every Author, where they publish and edit their own Recipes and see their Processing allowance and which of their Recipes the Admin has locked. The Admin's Kitchen also holds Waitlist requests, Invitations, the Authors and every Author's Recipes. Never linked from Reader pages.
+_Avoid_: Admin area
 
 **Reader**
 Anyone viewing the site. Reads published Recipes and picks the Expertise Level, Scaling and grams; never signs in.
@@ -20,7 +34,7 @@ A baking recipe of the Author's, in one of four states: draft, published, unpubl
 What a Recipe makes: a number and a unit word with its plural. The unit is pieces (30 cookies), servings (serves 8), an amount (2 cups) or whole items (1 loaf). Pieces, servings and amounts scale by the factor; a whole item stays 1 when the scale picks a different pan, and becomes 2 when the scale uses two pans.
 
 **Category**
-The one grouping a Recipe belongs to on the home page (e.g. "Cookies", "Breads"). The list starts with Cookies, Cakes, Breads, Pies and pastries, Bars and brownies, Desserts, Candy, Indian sweets (mithai: barfi, halwa, ladoo; never Candy), Savory snacks, and Frostings and fillings. The Author grows the list and can rename a Category; none is ever removed. AI proposes one during Processing, preferring an existing Category; a new one joins the list only when the Recipe is published. Readers see only Categories that have a published Recipe. A renamed Category shows its new name everywhere, including in Milestones.
+The one grouping a Recipe belongs to on the home page (e.g. "Cookies", "Breads"). The list starts with Cookies, Cakes, Breads, Pies and pastries, Bars and brownies, Desserts, Candy, Indian sweets (mithai: barfi, halwa, ladoo; never Candy), Savory snacks, and Frostings and fillings. Any Author's Publish can grow the list; only the Admin renames a Category; none is ever removed. AI proposes one during Processing, preferring an existing Category; a new one joins the list only when the Recipe is published. Readers see only Categories that have a published Recipe. A renamed Category shows its new name everywhere, including in Milestones.
 _Avoid_: "tag", "type".
 
 **Ingredient group**
@@ -74,6 +88,9 @@ _Avoid_: "difficulty revision", "version".
 The AI's first pass over the Author's pasted text: it turns the free text into a structured Recipe (Ingredient groups, Steps, References, Equipment, Category) and looks up missing weights. The Author then reviews the result.
 _Avoid_: "reviewing" (that is the Author's job), "reading"; "parse" only in code.
 
+**Processing allowance**
+How many Processing runs an Author may start each month. Every run counts, including one started by replacing a draft's text; the Expertise Level rewrites that follow it don't count separately.
+
 **Review**
 The Author's check of a draft Recipe or of pending changes: the processed Recipe, the Revisions and the scales, before a Publish. Only the Author reviews; the AI processes.
 
@@ -81,7 +98,7 @@ The Author's check of a draft Recipe or of pending changes: the processed Recipe
 Make a draft Recipe, or a Recipe's pending changes, live for Readers. The first Publish moves a Recipe from draft to published; later ones replace what Readers see. A Publish that changes the Recipe saves a Milestone. Nothing goes live unless every Revision matches the Hobbyist version and passes its checks.
 
 **Publishing flow**
-The Author's step-by-step path in the Admin area from pasted text to a Publish: Processing, reviewing the result, comparing the Revisions, setting the scales, adding a photo.
+The Author's step-by-step path in the Kitchen from pasted text to a Publish: Processing, reviewing the result, comparing the Revisions, setting the scales, adding a photo.
 
 **Publishing stage**
 One AI step of the Publishing flow whose progress the Author watches: Processing, the weight lookups, the Beginner Revision or the Expert Revision. Each is waiting, running, done or failed.
@@ -94,14 +111,14 @@ _Avoid_: "draft" for edits to a published Recipe; those are pending changes.
 Edits to a published or unpublished Recipe that aren't live yet. Readers keep seeing the last published content until the Author publishes the changes; the Author can also discard them.
 
 **Milestone**
-A saved copy of a Recipe exactly as it was at one Publish that changed it, kept as its history. The Author can view a Milestone and restore it as pending changes (replacing any existing pending changes, after a warning); nothing goes live until those are published, which saves a new Milestone.
+A saved copy of a Recipe exactly as it was at one Publish that changed it, kept as its history, with who Published it (its Author or the Admin). The Author can view a Milestone and restore it as pending changes (replacing any existing pending changes, after a warning); nothing goes live until those are published, which saves a new Milestone.
 _Avoid_: "version" (confused with Revision), "snapshot", "backup".
 
 **Unpublish**
-Hide a published Recipe from Readers while keeping it, its Milestones and its photos. Republishing it brings back what was last live and saves no Milestone; it keeps its original place in "newest first". If it has pending changes, the Author chooses whether to republish with them or the last live version. Recipes are never deleted.
+Hide a published Recipe from Readers while keeping it, its Milestones and its photos. Republishing it brings back what was last live and saves no Milestone; it keeps its original place in "newest first". If it has pending changes, the Author chooses whether to republish with them or the last live version. Recipes are never deleted. When the Admin Unpublishes another Author's Recipe it is locked: its Author can't republish it until the Admin releases it.
 
 **Archive**
-Put a draft or unpublished Recipe away: hidden from Readers and, by default, from the Admin area's recipe list, but kept whole. A published Recipe must be unpublished first. Unarchiving always returns it to draft, never straight to published.
+Put a draft or unpublished Recipe away: hidden from Readers and, by default, from the Kitchen's recipe list, but kept whole. A published Recipe must be unpublished first. Unarchiving always returns it to draft, never straight to published.
 _Avoid_: "delete", "trash".
 
 **Scaling**
