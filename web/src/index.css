@@ -4,32 +4,34 @@
    Reader's choice, else the system's), and the header's moon button flips it (theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* The site's palette (Claude Design, "Recipe website design", 2026-12-09), light then dark.
+/* The site's palette: Blueberry, butter & cream (Claude Design, "Recipe website design",
+   "Three-colour schemes · round 2", 2026-12-09), light then dark. Blueberry for buttons, icons,
+   text and choices; butter for tiles, badges and tips; cream for the page. Warn stays red.
    Components use the Tailwind names in @theme below, never these values. */
 :root {
-  --bg: #faf7f2;
+  --bg: #fdfbf4;
   --card: #ffffff;
-  --ink: #2a2420;
-  --muted: #5e554e;
-  --faint: #6b625b;
-  --line: #ece5da;
-  --line-strong: #e3dacd;
-  --accent: #2f5a3c;
-  --accent-hover: #1f3f29;
-  --accent-soft: #e6efe3;
+  --ink: #1d2440;
+  --muted: #4d5574;
+  --faint: #5c6380;
+  --line: #ece8da;
+  --line-strong: #e2ddcc;
+  --accent: #2c3f75;
+  --accent-hover: #1f2e58;
+  --accent-soft: #dfe5f5;
   --on-accent: #ffffff;
-  --photo: #f1e9dd;
-  --tile: #f5f0e8;
-  --tile-line: #f5f0e8;
-  --seg: #f1ebe2;
-  --edge: #cfc4b5;
-  --done: #8a8079;
-  --tip: #fbedbe;
-  --tip-ink: #5a430e;
-  --hl: #f7da80;
-  --ul: #7fa57a;
+  --photo: #f8f1d2;
+  --tile: #fbf0c4;
+  --tile-line: #f6e08a;
+  --seg: #f3f1e7;
+  --edge: #b3bbd6;
+  --done: #757b94;
+  --tip: #fbf0c4;
+  --tip-ink: #2c3f75;
+  --hl: #f6e08a;
+  --ul: #8fa2d6;
   --eq: #c9774f;
-  --tm: #d49a2a;
+  --tm: #e0b93a;
   --warn: #8a2e1e;
   --warn-soft: #fbe6df;
   --warn-line: #f2cfc3;
@@ -37,29 +39,29 @@
 }
 
 .dark {
-  --bg: #191a16;
-  --card: #23241f;
-  --ink: #eeebe2;
-  --muted: #bdbaab;
-  --faint: #aba899;
-  --line: #34352d;
-  --line-strong: #3f4036;
-  --accent: #a3c49c;
-  --accent-hover: #c2dabb;
-  --accent-soft: #2c3a2a;
-  --on-accent: #171a14;
-  --photo: #2b2c25;
-  --tile: #3a3c32;
-  --tile-line: #6e7062;
-  --seg: #303128;
-  --edge: #5a5b4f;
-  --done: #7c7a6e;
-  --tip: #3e3416;
-  --tip-ink: #efd9a0;
-  --hl: #6e5517;
-  --ul: #8fb78a;
+  --bg: #141726;
+  --card: #1d2136;
+  --ink: #eceef6;
+  --muted: #b9bfd6;
+  --faint: #a6acc5;
+  --line: #2c3150;
+  --line-strong: #373d60;
+  --accent: #aebdf0;
+  --accent-hover: #c9d3f7;
+  --accent-soft: #273157;
+  --on-accent: #141726;
+  --photo: #242944;
+  --tile: #262c4a;
+  --tile-line: #8a7a3a;
+  --seg: #262b45;
+  --edge: #4b5277;
+  --done: #80869f;
+  --tip: #3d3518;
+  --tip-ink: #f3dc8a;
+  --hl: #6e5a17;
+  --ul: #7d91d4;
   --eq: #d9946f;
-  --tm: #d9a440;
+  --tm: #e3c14d;
   --warn: #f2b9a6;
   --warn-soft: #40261e;
   --warn-line: #5a3528;

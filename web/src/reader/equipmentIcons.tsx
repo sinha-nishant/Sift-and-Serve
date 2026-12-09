@@ -173,7 +173,7 @@ export function EquipmentIcon({ name }: { name: string }) {
       height="40"
       viewBox="0 0 64 64"
       fill="none"
-      className="stroke-ink"
+      className="stroke-accent"
       strokeWidth="2.6"
       strokeLinecap="round"
       strokeLinejoin="round"
