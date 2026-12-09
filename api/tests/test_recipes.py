@@ -21,9 +21,9 @@ def insert_recipe(conn: Conn, slug: str, state: RecipeState) -> None:
     """A Recipe in any state, written directly (the data layer only creates drafts so far)."""
     published = state in (RecipeState.PUBLISHED, RecipeState.UNPUBLISHED)
     conn.execute(
-        "insert into recipes (title, slug, state, first_published_at)"
-        " values ('Brownies', %s, %s, case when %s then now() end)",
-        (slug, state.value, published),
+        "insert into recipes (title, slug, state, first_published_at, author_id)"
+        " values ('Brownies', %s, %s, case when %s then now() end, %s)",
+        (slug, state.value, published, admin_id(conn)),
     )
 
 
@@ -77,6 +77,6 @@ def test_a_published_or_unpublished_recipe_has_a_first_published_at(
 ) -> None:
     with pytest.raises(errors.CheckViolation), conn.transaction():
         conn.execute(
-            "insert into recipes (title, slug, state) values ('Brownies', %s, %s)",
-            (unique_slug(), state.value),
+            "insert into recipes (title, slug, state, author_id) values ('Brownies', %s, %s, %s)",
+            (unique_slug(), state.value, admin_id(conn)),
         )

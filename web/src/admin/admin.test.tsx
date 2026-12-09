@@ -85,6 +85,9 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   if (url === `${BASE_PATH}/api/admin/recipes`) {
     return Promise.resolve(Response.json({ recipes: [], archived: 0 }))
   }
+  if (url === `${BASE_PATH}/api/admin/allowance`) {
+    return Promise.resolve(Response.json({ used: 3, allowance: 20 }))
+  }
   expect(url).toBe(`${BASE_PATH}/api/admin/me`)
   const authorization = new Headers(init?.headers).get('Authorization')
   if (authorization === 'Bearer aal2-token') {
@@ -133,6 +136,7 @@ test('the Author signs in with password and TOTP and reaches /recipes/kitchen', 
 
   expect(await screen.findByText('Signed in as author@example.com.')).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/recipes/kitchen')
+  expect(await screen.findByText('Processing runs this month: 3 of 20')).toBeInTheDocument()
   expect(fakeClient.auth.mfa.challengeAndVerify).toHaveBeenCalledWith({
     factorId: 'factor-1',
     code: '123456',

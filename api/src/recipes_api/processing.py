@@ -240,13 +240,17 @@ class Processing:
         if self._executor is not None:
             self._executor.shutdown(wait=False, cancel_futures=True)
 
-    def start(self, text: str, author_id: str) -> int:
+    def start(self, text: str, author_id: str, then: Callable[[Conn, int], object] | None = None) -> int:
         """A new draft of `author_id`'s from their text, its Processing running in the
-        background. Returns the Recipe's id. Raises AINotConfigured."""
+        background. Returns the Recipe's id. `then` runs with the new id in the same
+        transaction (using a Processing run), so if it raises nothing is made. Raises
+        AINotConfigured and whatever `then` raises."""
         if self._ai is None:
             raise AINotConfigured()
         with self._database.connection() as conn:
             recipe_id = create_from_paste(conn, clean_pasted_text(text), author_id)
+            if then is not None:
+                then(conn, recipe_id)
         self._submit(lambda: self.run(recipe_id))
         return recipe_id
 

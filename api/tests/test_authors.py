@@ -206,3 +206,84 @@ def test_the_admins_json_ld_links_to_their_site(conn: Conn, kitchen: Kitchen) ->
     data = Head(kitchen.client.get(f"/recipes/{slug}").text).json_ld[0]
 
     assert data["author"] == {"@type": "Person", "name": "Nishant Sinha", "url": "https://www.sinhanishant.com"}
+
+
+# ---------- Processing allowance (#88) ----------
+
+
+def use_runs(conn: Conn, author: Author, count: int, at: str = "now()") -> None:
+    recipe_id = create_from_paste(conn, "Brownies", author.user_id)
+    for _ in range(count):
+        conn.execute(
+            f"insert into processing_runs (author_id, recipe_id, started_at) values (%s, %s, {at})",  # noqa: S608
+            (author.user_id, recipe_id),
+        )
+
+
+def runs(conn: Conn, author: Author) -> int:
+    row = conn.execute("select count(*) from processing_runs where author_id = %s", (author.user_id,)).fetchone()
+    assert row is not None
+    return int(row[0])
+
+
+def test_a_new_paste_uses_one_processing_run(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    started = kitchen.as_(cook).post("/recipes/api/admin/recipes", json={"text": source("pao-de-queijo")})
+
+    assert started.status_code == 202
+    assert runs(conn, cook) == 1
+    assert kitchen.client.get("/recipes/api/admin/allowance").json() == {"used": 1, "allowance": 20}
+
+
+def test_past_the_allowance_a_new_paste_is_refused_with_when_it_resets(
+    conn: Conn, kitchen: Kitchen, cook: Author
+) -> None:
+    use_runs(conn, cook, 20)
+    before = conn.execute("select count(*) from recipes where author_id = %s", (cook.user_id,)).fetchone()
+
+    refused = kitchen.as_(cook).post("/recipes/api/admin/recipes", json={"text": source("pao-de-queijo")})
+
+    assert refused.status_code == 429
+    assert refused.json()["detail"].startswith("You've used this month's 20 Processing runs. More on ")
+    assert refused.headers["retry-after"].isdigit()
+    after = conn.execute("select count(*) from recipes where author_id = %s", (cook.user_id,)).fetchone()
+    assert after == before
+    assert runs(conn, cook) == 20
+
+
+def test_last_months_runs_dont_count(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    use_runs(conn, cook, 20, at="date_trunc('month', now() at time zone 'utc') at time zone 'utc' - interval '1 second'")
+
+    started = kitchen.as_(cook).post("/recipes/api/admin/recipes", json={"text": source("pao-de-queijo")})
+
+    assert started.status_code == 202
+
+
+def test_the_admin_has_no_allowance(conn: Conn, kitchen: Kitchen) -> None:
+    admin = the_admin(conn)
+    use_runs(conn, admin, 20)
+
+    started = kitchen.as_(admin).post("/recipes/api/admin/recipes", json={"text": source("pao-de-queijo")})
+
+    assert started.status_code == 202
+    assert kitchen.client.get("/recipes/api/admin/allowance").json()["allowance"] is None
+
+
+def test_pasting_over_a_draft_uses_a_run_and_is_refused_past_the_allowance(
+    conn: Conn, kitchen: Kitchen, cook: Author
+) -> None:
+    recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
+    conn.execute("delete from publishing_stages where recipe_id = %s", (recipe_id,))
+    client = kitchen.as_(cook)
+
+    assert client.post(f"/recipes/api/admin/recipes/{recipe_id}/paste", json={"text": "Blondies"}).status_code == 202
+    assert runs(conn, cook) == 1
+    conn.execute("delete from publishing_stages where recipe_id = %s", (recipe_id,))
+    use_runs(conn, cook, 19)
+
+    refused = client.post(f"/recipes/api/admin/recipes/{recipe_id}/paste", json={"text": "Cookies"})
+
+    assert refused.status_code == 429
+    pasted = conn.execute(
+        "select pasted_text from recipe_contents where recipe_id = %s and role = 'working_copy'", (recipe_id,)
+    ).fetchone()
+    assert pasted == ("Blondies",)

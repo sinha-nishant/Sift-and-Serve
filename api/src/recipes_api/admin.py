@@ -1,11 +1,13 @@
-"""The Admin API, `/recipes/api/admin/...` (spec §10).
+"""The Kitchen API, `/recipes/api/admin/...` (spec §10, §17).
 
-Every route here needs the Author's `aal2` token: the router's dependency checks it before any
-route runs, so a route can't be added without the check.
+Every route here needs an Author's token (the Admin's at `aal2`), and refuses another Author's
+Recipe: the router's dependencies check both before any route runs, so a route can't be added
+without the checks.
 """
 
 import logging
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 import psycopg
@@ -13,6 +15,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 
+from recipes_api.allowance import AllowanceUsed, allowance_view, use_a_run
 from recipes_api.auth import AdminDep, AuthorDep, require_author
 from recipes_api.categories import CategoryError, list_categories, rename_category
 from recipes_api.db import Database
@@ -39,6 +42,7 @@ from recipes_api.scales import OverrideInput, UnknownPan, load_overrides, set_ov
 from recipes_api.scaling import Pan
 from recipes_api.working_copy import (
     PROCESSING,
+    Conn,
     WEIGHT_LOOKUPS,
     fail_stuck_stages,
     has_content,
@@ -86,6 +90,25 @@ def _view(request: Request, conn: Any, recipe_id: int) -> dict[str, Any] | None:
     return view
 
 
+def _allowance_used(exc: AllowanceUsed) -> JSONResponse:
+    seconds = max(1, int((exc.resets_at - datetime.now(UTC)).total_seconds()))
+    headers = {**NO_STORE, "Retry-After": str(seconds)}
+    return JSONResponse({"detail": exc.detail, "resets_at": exc.resets_at.isoformat()}, 429, headers=headers)
+
+
+@admin.get("/allowance")
+def allowance(request: Request, author: AuthorDep) -> JSONResponse:
+    """"Processing runs this month: x of 20" (spec §17); `allowance` is null for the Admin."""
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            view = allowance_view(conn, author)
+    except psycopg.Error as exc:
+        logger.warning("Allowance unreadable: %s", type(exc).__name__)
+        return _database_unavailable()
+    return JSONResponse(view, headers=NO_STORE)
+
+
 @admin.post("/recipes")
 def process_recipe(paste: Paste, request: Request, author: AuthorDep) -> JSONResponse:
     """"Process my recipe" (spec §6 Phase 1): a new draft Recipe from the pasted text, with
@@ -95,7 +118,11 @@ def process_recipe(paste: Paste, request: Request, author: AuthorDep) -> JSONRes
         return JSONResponse({"detail": "Paste a recipe first."}, 422)
     processing: Processing = request.app.state.processing
     try:
-        recipe_id = processing.start(paste.text, author.user_id)
+        recipe_id = processing.start(
+            paste.text, author.user_id, then=lambda conn, recipe_id: use_a_run(conn, author, recipe_id)
+        )
+    except AllowanceUsed as exc:
+        return _allowance_used(exc)
     except AINotConfigured:
         logger.error("Processing refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
@@ -516,7 +543,7 @@ def discard_changes(recipe_id: int, request: Request) -> JSONResponse:
 
 
 @admin.post("/recipes/{recipe_id}/paste")
-def paste_again(recipe_id: int, paste: Paste, request: Request) -> JSONResponse:
+def paste_again(recipe_id: int, paste: Paste, request: Request, author: AuthorDep) -> JSONResponse:
     """"Paste" (spec §7 Editing): start the Recipe's Working copy over from new text, which
     Processing runs on again in the background (a published Recipe's pending changes are made
     first, if it has none). Readers keep seeing the live Recipe. Answers 202 at once; the page
@@ -527,10 +554,16 @@ def paste_again(recipe_id: int, paste: Paste, request: Request) -> JSONResponse:
     processing: Processing = request.app.state.processing
     try:
         # One transaction: a refused Paste leaves no pending changes behind.
-        if not processing.reprocess(recipe_id, paste.text, before=lambda conn: start_editing(conn, recipe_id)):
+        def before(conn: Conn) -> None:
+            use_a_run(conn, author, recipe_id)
+            start_editing(conn, recipe_id)
+
+        if not processing.reprocess(recipe_id, paste.text, before=before):
             return JSONResponse(
                 {"detail": "Wait for the steps still running to finish, then paste again."}, 409, headers=NO_STORE
             )
+    except AllowanceUsed as exc:
+        return _allowance_used(exc)
     except EditRefused as exc:
         return _edit_refused(exc)
     except LookupError:

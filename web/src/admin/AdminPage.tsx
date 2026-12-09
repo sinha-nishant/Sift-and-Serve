@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { ProcessingAllowance } from './ProcessingAllowance'
 import { RecipeList } from './RecipeList'
 import { StorageUsed } from './StorageUsed'
 import { buttonClass, secondaryButtonClass } from '../buttons'
@@ -24,6 +25,7 @@ export function AdminPage() {
     <AdminView
       author={author}
       recipeList={supabase && <RecipeList supabase={supabase} />}
+      allowance={supabase && <ProcessingAllowance supabase={supabase} />}
       storage={supabase && author.kind === 'signed-in' && author.isAdmin && <StorageUsed supabase={supabase} />}
       onSignOut={() => void signOut()}
     />
@@ -34,13 +36,15 @@ export type AdminViewProps = {
   author: AuthorStatus
   /** The recipe list (RecipeList, or RecipeListView with sample Recipes). */
   recipeList?: ReactNode
+  /** Processing runs this month (ProcessingAllowance, or ProcessingAllowanceView). */
+  allowance?: ReactNode
   /** Storage used (StorageUsed, or StorageUsedView). */
   storage?: ReactNode
   onSignOut: () => void
 }
 
 /** The Admin home: who is signed in, New recipe and Categories, every Recipe, Storage used. */
-export function AdminView({ author, recipeList, storage, onSignOut }: AdminViewProps) {
+export function AdminView({ author, recipeList, allowance, storage, onSignOut }: AdminViewProps) {
   const signOutButton = (
     <button className={buttonClass} onClick={onSignOut}>
       Sign out
@@ -63,6 +67,7 @@ export function AdminView({ author, recipeList, storage, onSignOut }: AdminViewP
               </Link>
             )}
           </p>
+          {allowance}
           {recipeList}
           {storage}
           {signOutButton}

@@ -261,7 +261,7 @@ def test_slugs() -> None:
 def test_free_slug_skips_taken_numbers(conn: Conn) -> None:
     base = f"test-slug-{create_from_paste(conn, 'x', admin_id(conn))}"
     for slug in (base, f"{base}-2"):
-        conn.execute("insert into recipes (title, slug) values ('x', %s)", (slug,))
+        conn.execute("insert into recipes (title, slug, author_id) values ('x', %s, %s)", (slug, admin_id(conn)))
     assert free_slug(conn, base, -1) == f"{base}-3"
 
 
