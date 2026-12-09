@@ -58,8 +58,23 @@ def test_grams_stay_from_a_tablespoon_up_and_on_a_line_with_only_grams() -> None
     assert cleaned["Cardamom powder"]["measures"] == [weight(2)]
 
 
-def test_processing_is_told_an_amount_under_a_tablespoon_gets_no_weight() -> None:
-    assert "under 1 tbsp (tsp, ½ tbsp, a pinch) gets NO weight" in SYSTEM_PROMPT
+def test_processing_keeps_every_weight_and_code_alone_drops_small_ones() -> None:
+    assert "Keep every weight the Author gives" in SYSTEM_PROMPT
+    assert "NO weight" not in SYSTEM_PROMPT
+
+
+# ---------- a value Reference's max ----------
+
+
+def test_a_value_reference_with_max_0_is_a_single_value() -> None:
+    recipe = parsed("brownie")
+    refs = {ref["id"]: ref for ref in recipe["refs"]}
+    refs["r1"]["max"] = 0  # the scaled 2 tbsp in the Espresso powder note
+    assert check_parse(recipe, source("brownie"))["bad_ref_values"] == ["r1 scaled_amount 2–0"]
+    cleaned = clean_parsed(recipe)
+    r1 = next(ref for ref in cleaned["refs"] if ref["id"] == "r1")
+    assert (r1["min"], r1["max"]) == (2, 2)
+    assert check_parse(cleaned, source("brownie"))["bad_ref_values"] == []
 
 
 # ---------- pans by shape and size, never material ----------

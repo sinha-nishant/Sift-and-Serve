@@ -1,9 +1,10 @@
 """Clean-up of Processing's answer by code, before its checks run (spec §4.1).
 
-The prompt asks for these too; this makes them hold whatever the model answers:
-
-- an amount under 1 tbsp (tsp, ½ tbsp, a pinch) has no weight: grams are dropped from it;
-- a pan is matched by its shape and size, never its material: "9 by 7 glass pan", "9x7 glass
+- an amount under 1 tbsp (tsp, ½ tbsp, a pinch) has no weight: grams are dropped from it. Only
+  code applies this: the prompt asks Processing to keep every weight the Author gives, as a
+  model told to drop small weights also dropped some that weren't small ("5 teaspoons (18g)");
+- a value Reference with max 0 (the schema's "unused" sentinel) is a single value: max = min;
+- a pan is matched (the prompt asks for this too; this makes it hold whatever the model answers) by its shape and size, never its material: "9 by 7 glass pan", "9x7 glass
   baking dish" and "9 x 7 inch pan" are all the rectangular pan, size "9x7". Sizes are written
   the way the Standard pans write them ("9x7", "8x8", "9 inch").
 """
@@ -12,7 +13,7 @@ import copy
 import re
 from typing import Any
 
-from recipes_api.parse_checks import ParsedRecipe, RawRecipe, lines_of
+from recipes_api.parse_checks import TARGET_KINDS, ParsedRecipe, RawRecipe, lines_of
 from recipes_api.parse_prompt import COUNTED, EQUIPMENT_NAMES, PAN_SIZES, POTS, TOOLS
 from recipes_api.scaling import under_a_tablespoon
 
@@ -128,6 +129,9 @@ def clean_parsed(parsed: ParsedRecipe) -> RawRecipe:
     recipe = dict(copy.deepcopy(parsed))
     for line in lines_of(recipe):
         drop_small_weights(line)
+    for ref in recipe["refs"]:
+        if ref["kind"] not in TARGET_KINDS and ref["max"] == 0 and ref["min"] > 0:
+            ref["max"] = ref["min"]
     for item in recipe["equipment"]:
         match_pan(item)
     return recipe
