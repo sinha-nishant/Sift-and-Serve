@@ -98,10 +98,9 @@ test('the method shows numbered steps with sub-steps and what each step needs', 
     '134 g dark chocolate',
     '½ cup (100 g) coconut oil',
   ])
-  // An ingredient named in a step is marked (underlined in sage); temperatures and times are bold.
-  expect(within(first).getByText('chocolate').tagName).toBe('MARK')
-  // So is an ingredient group, such as the espresso mixture.
-  expect(within(first).getByText('espresso mixture').tagName).toBe('MARK')
+  // Ingredients named in a step read as plain text (the chips list them); temperatures and
+  // times are bold.
+  expect(first.querySelector('mark')).toBeNull()
   expect(second).toHaveTextContent('Bake at 350°F (180°C) for 25 minutes.')
   expect(within(second).getByText('350°F (180°C)').tagName).toBe('STRONG')
   expect(within(second).queryByRole('list', { name: 'You’ll need' })).toBeNull()
@@ -119,6 +118,41 @@ test('tapping a step’s number marks it done, and tapping again undoes it', asy
 
   fireEvent.click(done)
   expect(within(method).getByRole('button', { name: 'Mark step 1 done' })).toBeInTheDocument()
+})
+
+test('tapping anywhere on a step marks it done, except on its ingredient chips', async () => {
+  stubFetch(Response.json(BROWNIES))
+  renderAt('/recipes/brownies')
+  const method = await screen.findByRole('region', { name: 'Method' })
+  const first = within(method).getByRole('article', { name: 'Step 1' })
+
+  const chip = within(within(first).getByRole('list', { name: 'You’ll need' })).getAllByRole('listitem')[0]
+  fireEvent.click(chip)
+  expect(within(method).getByRole('button', { name: 'Mark step 1 done' })).toHaveAttribute('aria-pressed', 'false')
+
+  fireEvent.click(within(first).getByText('1.1'))
+  expect(within(method).getByRole('button', { name: 'Mark step 1 not done' })).toHaveAttribute('aria-pressed', 'true')
+
+  fireEvent.click(first)
+  expect(within(method).getByRole('button', { name: 'Mark step 1 done' })).toBeInTheDocument()
+})
+
+test('the text size is remembered and sets the Ingredients and Method text on a phone', async () => {
+  localStorage.clear()
+  stubFetch(Response.json(BROWNIES))
+  renderAt('/recipes/brownies')
+  const sizes = await screen.findByRole('radiogroup', { name: 'Text size' })
+  expect(within(sizes).getByRole('radio', { name: 'Small text' })).toHaveAttribute('aria-checked', 'true')
+  const step = () => screen.getByText(/Melt the/).closest('p')
+
+  expect(step()).toHaveClass('text-sm')
+  fireEvent.click(within(sizes).getByRole('radio', { name: 'Large text' }))
+
+  expect(within(sizes).getByRole('radio', { name: 'Large text' })).toHaveAttribute('aria-checked', 'true')
+  expect(step()).toHaveClass('text-lg')
+  expect(screen.getAllByRole('list', { name: 'You’ll need' })[0].firstElementChild).toHaveClass('text-base')
+  expect(localStorage.getItem('recipes.textSize')).toBe('2')
+  fireEvent.click(within(sizes).getByRole('radio', { name: 'Small text' }))
 })
 
 test('ingredients can be ticked off as they are measured', async () => {
@@ -184,8 +218,7 @@ test('a shared link opens Hobbyist at 1× with grams, and there is no Print butt
 
   const level = await screen.findByRole('radiogroup', { name: 'Expertise level' })
   expect(within(level).getByRole('radio', { name: 'Hobbyist' })).toHaveAttribute('aria-checked', 'true')
-  const scale = screen.getByRole('radiogroup', { name: 'Batch size' })
-  expect(within(scale).getByRole('radio', { name: '1×' })).toHaveAttribute('aria-checked', 'true')
+  expect(screen.getByRole('button', { name: /Batch size/ })).toHaveTextContent('1× · 16 brownies')
   const measurements = screen.getByRole('radiogroup', { name: 'Measurements' })
   expect(within(measurements).getByRole('radio', { name: 'With grams' })).toHaveAttribute('aria-checked', 'true')
   expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
@@ -251,9 +284,12 @@ test('2× shows the stored scaled page with the untested-scale warning above the
     },
   })
   renderAt('/recipes/brownies')
-  const scale = await screen.findByRole('radiogroup', { name: 'Batch size' })
+  fireEvent.click(await screen.findByRole('button', { name: /Batch size/ }))
+  const scale = screen.getByRole('listbox', { name: 'Batch size' })
+  const double = within(scale).getByRole('option', { name: /^2× · 32 brownies/ })
+  expect(double).toHaveTextContent('9×13 rectangular pan · 30–35 minutes')
 
-  fireEvent.click(within(scale).getByRole('radio', { name: '2×' }))
+  fireEvent.click(double)
 
   expect(await screen.findByText('32 brownies')).toBeInTheDocument()
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?scale=2', expect.anything())
@@ -262,19 +298,18 @@ test('2× shows the stored scaled page with the untested-scale warning above the
   expect(within(warning).getByText('Not tested at double size.').tagName).toBe('B')
 })
 
-test('an unavailable scale is disabled, with its reason on hover or tap', async () => {
+test('an unavailable scale is greyed out with its reason, and picking it does nothing', async () => {
   const fetch = serve({ '': {} })
   renderAt('/recipes/brownies')
-  const scale = await screen.findByRole('radiogroup', { name: 'Batch size' })
-  const half = within(scale).getByRole('radio', { name: '½×, unavailable' })
+  fireEvent.click(await screen.findByRole('button', { name: /Batch size/ }))
+  const half = within(screen.getByRole('listbox', { name: 'Batch size' })).getByRole('option', { name: /^½×/ })
   expect(half).toHaveAttribute('aria-disabled', 'true')
-  expect(half).toHaveAttribute('title', 'No standard pan fits half this recipe')
+  expect(half).toHaveTextContent('No standard pan fits half this recipe')
 
   fireEvent.click(half)
 
-  expect(screen.getByRole('status')).toHaveTextContent('No standard pan fits half this recipe')
-  expect(half).toHaveAccessibleDescription('No standard pan fits half this recipe')
-  expect(half).toHaveAttribute('aria-checked', 'false')
+  expect(half).toHaveAttribute('aria-selected', 'false')
+  expect(screen.getByRole('listbox', { name: 'Batch size' })).toBeInTheDocument()
   expect(fetch).toHaveBeenCalledTimes(1)
 })
 

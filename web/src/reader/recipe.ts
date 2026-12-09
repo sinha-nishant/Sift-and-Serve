@@ -31,8 +31,17 @@ export type Step = {
 export type Level = 'beginner' | 'hobbyist' | 'expert'
 export type Factor = 0.5 | 1 | 2
 
-// One of the ½×/1×/2× choices; an unavailable one says why (spec §5).
-export type ScaleChoice = { factor: Factor; label: string; available: boolean; reason: string }
+// One of the ½×/1×/2× choices; an unavailable one says why (spec §5). Each says what it makes,
+// in which pan and for how long ("32 brownies", "9×13 rectangular pan", "27–30 minutes").
+export type ScaleChoice = {
+  factor: Factor
+  label: string
+  available: boolean
+  reason: string
+  makes: string
+  pan: string | null
+  bake_time: string
+}
 
 export type ReaderRecipe = {
   slug: string

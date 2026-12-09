@@ -264,12 +264,24 @@ def line_sources(line: dict[str, Any], kinds: list[str]) -> list[dict[str, Any]]
 SCALE_WORDS = {0.5: "half", 2.0: "double"}
 
 
-def scale_choices(scales: dict[float, Scale]) -> list[dict[str, Any]]:
-    """The ½×/1×/2× control: each stored scale, and why one is unavailable."""
-    return [
-        {"factor": f, "label": SCALE_LABELS[f], "available": s.available, "reason": s.reason}
-        for f, s in sorted(scales.items())
-    ]
+def scale_choices(recipe: ParsedRecipe, scales: dict[float, Scale]) -> list[dict[str, Any]]:
+    """The ½×/1×/2× control: each stored scale, why one is unavailable, and what it makes, in
+    which pan and for how long, so the Reader picks by outcome ("2× · 32 brownies")."""
+    choices = []
+    for f, s in sorted(scales.items()):
+        facts = scale_view(recipe, s, None)
+        choices.append(
+            {
+                "factor": f,
+                "label": SCALE_LABELS[f],
+                "available": s.available,
+                "reason": s.reason,
+                "makes": facts["yield"],
+                "pan": facts["pan"],
+                "bake_time": facts["bake_time"],
+            }
+        )
+    return choices
 
 
 def _a(noun: str) -> str:
@@ -401,7 +413,7 @@ def reader_recipe(
         **page,
         # The live photo's file names (`large`, `small`) or None; the route makes them URLs.
         "photo": live_photo(conn, recipe_id),
-        "scales": scale_choices(scales),
+        "scales": scale_choices(recipe, scales),
         "levels": written_levels(conn, recipe_id),
     }
 

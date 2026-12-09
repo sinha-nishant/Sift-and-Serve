@@ -1,9 +1,10 @@
-import { useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { EquipmentIcon } from './equipmentIcons'
 import { InitialRecipe } from './initialRecipe'
 import { limitedMessage } from './limited'
+import { chooseTextSize, useTextSize, type TextSize } from './textSize'
 import {
   DEFAULT_CHOICES,
   choicesQuery,
@@ -204,12 +205,13 @@ type RecipeProps = {
 
 // The page's white boxes.
 const card = 'rounded-[20px] border border-line bg-card p-5 sm:p-7'
-const h2 = 'font-display text-[22px] font-bold sm:text-[26px]'
+const h2 = 'font-display text-lg font-bold sm:text-[26px]'
 
 function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: RecipeProps) {
+  const textSize = useTextSize()
   return (
     <article aria-busy={busy}>
-      <nav aria-label="Breadcrumb" className="pt-6 pb-2 text-sm">
+      <nav aria-label="Breadcrumb" className="pt-6 pb-2 text-xs sm:text-sm">
         <Link to="/" className="text-muted no-underline hover:text-ink">
           ← All recipes
         </Link>
@@ -219,10 +221,10 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
         className={`grid items-center gap-8 pt-4 pb-10 lg:gap-12 ${recipe.photo ? 'md:grid-cols-2' : ''}`}
       >
         <div className="flex max-w-[640px] flex-col gap-5">
-          <h1 className="font-display text-[36px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[48px]">
+          <h1 className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[48px]">
             {recipe.title}
           </h1>
-          {recipe.headnote && <p className="text-lg text-muted">{recipe.headnote}</p>}
+          {recipe.headnote && <p className="text-sm text-muted sm:text-lg">{recipe.headnote}</p>}
           {(recipe.makes || recipe.pan || recipe.time) && (
             <dl className="grid grid-cols-2 gap-3 border-y border-line py-4 sm:grid-cols-3">
               {recipe.makes && <Fact label="Makes" value={recipe.makes} />}
@@ -233,7 +235,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           <div className="flex flex-wrap gap-3">
             <a
               href="#method"
-              className="inline-flex min-h-11 items-center rounded-full bg-accent px-[22px] py-3 text-[15px] font-semibold text-on-accent no-underline hover:bg-accent-hover hover:text-on-accent"
+              className="inline-flex min-h-11 items-center rounded-full bg-accent px-[22px] py-3 text-xs font-semibold text-on-accent sm:text-[15px] no-underline hover:bg-accent-hover hover:text-on-accent"
             >
               Jump to method
             </a>
@@ -255,7 +257,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
       {switchFailed && (
         <p
           role="alert"
-          className="mb-6 rounded-2xl border border-warn-line bg-warn-soft px-4 py-3 text-sm text-warn"
+          className="mb-6 rounded-2xl border border-warn-line bg-warn-soft px-4 py-3 text-xs text-warn sm:text-sm"
         >
           {switchLimited ?? 'That version couldn’t be loaded. Try again in a moment.'}
         </p>
@@ -263,14 +265,14 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
 
       {recipe.equipment.length > 0 && (
         <section aria-labelledby="equipment" className={`${card} mb-8 sm:mb-12`}>
-          <h2 id="equipment" className="mb-4 font-display text-xl font-bold">
+          <h2 id="equipment" className="mb-4 font-display text-base font-bold sm:text-xl">
             Equipment
           </h2>
           <ul aria-label="Equipment" className="flex flex-wrap gap-x-5 gap-y-4">
             {recipe.equipment.map((name, i) => (
               <li
                 key={i}
-                className="flex w-[92px] flex-col items-center gap-2 text-center text-[13px] leading-[1.35]"
+                className="flex w-[92px] flex-col items-center gap-2 text-center text-[10px] leading-[1.35] sm:text-[13px]"
               >
                 <span className="flex size-16 items-center justify-center rounded-2xl border border-tile-line bg-tile">
                   <EquipmentIcon name={name} />
@@ -296,7 +298,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             choose={(factor) => choose({ factor })}
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-sm text-muted">Measurements</span>
+            <span className="text-xs text-muted sm:text-sm">Measurements</span>
             <Segmented
               label="Measurements"
               small
@@ -309,13 +311,14 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             />
           </div>
           {recipe.untested_warning && (
-            <p role="status" className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
+            <p role="status" className="rounded-xl bg-warn-soft px-4 py-3 text-xs text-warn sm:text-sm">
               <FirstSentenceBold text={recipe.untested_warning} />
             </p>
           )}
+          <TextSizeControl size={textSize} choose={chooseTextSize} />
           {/* Keyed by the amounts on screen: the ticks go when new amounts arrive, not before. */}
-          <Ingredients key={`${recipe.slug}-${recipe.factor}`} groups={recipe.groups} />
-          <p className="text-[13px] text-faint">Tick ingredients off as you measure them.</p>
+          <Ingredients key={`${recipe.slug}-${recipe.factor}`} groups={recipe.groups} size={textSize} />
+          <p className="text-[10px] text-faint sm:text-[13px]">Tick ingredients off as you measure them.</p>
           {recipe.sources.length > 0 && <Sources sources={recipe.sources} />}
         </section>
 
@@ -333,10 +336,10 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             loading={busy && choices.level !== recipe.level && choices.level !== 'hobbyist' ? choices.level : undefined}
             choose={(level) => choose({ level })}
           />
-          {recipe.opening_note && <p className="leading-7">{recipe.opening_note}</p>}
-          <Method key={choices.level} steps={recipe.method} />
+          {recipe.opening_note && <p className={`leading-7 ${LINE_TEXT[textSize]}`}>{recipe.opening_note}</p>}
+          <Method key={choices.level} steps={recipe.method} size={textSize} />
           {recipe.method_sources.length > 0 && (
-            <p className="border-t border-line pt-5 text-sm text-muted">
+            <p className="border-t border-line pt-5 text-xs text-muted sm:text-sm">
               <span className="font-semibold text-ink">Sources</span> for the beginner tips:{' '}
               {recipe.method_sources.map((source, i) => (
                 <span key={i}>
@@ -362,8 +365,8 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <dt className="text-[13px] text-faint">{label}</dt>
-      <dd className="mt-0.5 font-semibold">{value}</dd>
+      <dt className="text-[10px] text-faint sm:text-[13px]">{label}</dt>
+      <dd className="mt-0.5 text-xs font-semibold sm:text-base">{value}</dd>
     </div>
   )
 }
@@ -373,7 +376,7 @@ function Sources({ sources }: { sources: ReaderRecipe['sources'] }) {
     <section
       id="sources"
       aria-labelledby="sources-heading"
-      className="scroll-mt-4 border-t border-line pt-4 text-sm text-muted"
+      className="scroll-mt-4 border-t border-line pt-4 text-xs text-muted sm:text-sm"
     >
       <h3 id="sources-heading" className="font-semibold text-ink">
         Sources
@@ -428,24 +431,19 @@ function hostOf(url: string) {
 
 // ---------- the Reader's controls ----------
 
-// A row of choices on a soft track, the chosen one raised in white: Batch size and Measurements.
+// A row of choices on a soft track, the chosen one raised in white: Measurements.
 function Segmented<T extends string | number | boolean>({
   label,
   options,
   value,
   choose,
   small = false,
-  unavailable,
-  noteId,
 }: {
   label: string
   options: [T, string][]
   value: T
   choose: (value: T) => void
   small?: boolean
-  // Why an option can't be picked, by its value; picking it says why instead.
-  unavailable?: (value: T) => string | undefined
-  noteId?: string
 }) {
   return (
     <div
@@ -455,24 +453,15 @@ function Segmented<T extends string | number | boolean>({
     >
       {options.map(([option, text]) => {
         const on = option === value
-        const why = unavailable?.(option)
         return (
           <button
             key={String(option)}
             type="button"
             role="radio"
             aria-checked={on}
-            aria-disabled={why ? true : undefined}
-            aria-label={why ? `${text}, unavailable` : undefined}
-            aria-describedby={why ? noteId : undefined}
-            title={why}
             onClick={() => choose(option)}
-            className={`cursor-pointer border-0 ${small ? 'min-h-8 rounded-lg px-3 text-[13px]' : 'min-h-10 flex-1 rounded-[9px] text-[15px]'} ${
-              on
-                ? 'bg-card font-semibold text-ink shadow-sm'
-                : why
-                  ? 'cursor-not-allowed bg-transparent font-medium text-faint/60 line-through decoration-1'
-                  : 'bg-transparent font-medium text-muted hover:text-ink'
+            className={`cursor-pointer border-0 ${small ? 'min-h-8 rounded-lg px-3 text-[10px] sm:text-[13px]' : 'min-h-10 flex-1 rounded-[9px] text-xs sm:text-[15px]'} ${
+              on ? 'bg-card font-semibold text-ink shadow-sm' : 'bg-transparent font-medium text-muted hover:text-ink'
             }`}
           >
             {text}
@@ -502,7 +491,7 @@ function SparkleIcon() {
 
 function AiBadge() {
   return (
-    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-tip px-2 py-0.5 text-xs font-semibold text-tip-ink">
+    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-tip px-2 py-0.5 text-[10px] font-semibold text-tip-ink sm:text-xs">
       <SparkleIcon />
       AI
     </span>
@@ -539,7 +528,7 @@ function LevelControl({
               aria-checked={on}
               aria-label={label}
               onClick={() => choose(value)}
-              className={`flex h-full w-full cursor-pointer flex-col gap-0.5 rounded-[14px] px-4 py-3.5 text-left text-ink ${
+              className={`flex h-full w-full cursor-pointer flex-col gap-0.5 rounded-[14px] px-4 py-3.5 text-left text-xs text-ink sm:text-base ${
                 on ? 'border-[1.5px] border-accent bg-card' : 'border border-seg bg-seg hover:border-edge'
               }`}
             >
@@ -568,7 +557,7 @@ function LevelControl({
                 {label}
                 {value !== 'hobbyist' && <AiBadge />}
               </span>
-              <span aria-hidden="true" className="text-sm text-muted">
+              <span aria-hidden="true" className="text-xs text-muted sm:text-sm">
                 {caption}
               </span>
             </button>
@@ -576,12 +565,12 @@ function LevelControl({
         })}
       </div>
       {loading && (
-        <p role="status" className="text-sm text-muted">
+        <p role="status" className="text-xs text-muted sm:text-sm">
           Loading the {LEVELS.find(([value]) => value === loading)?.[1]} version…
         </p>
       )}
       {level !== 'hobbyist' && (
-        <p className="flex items-start gap-2 rounded-xl bg-tip px-4 py-3 text-sm leading-snug text-tip-ink">
+        <p className="flex items-start gap-2 rounded-xl bg-tip px-4 py-3 text-xs leading-snug text-tip-ink sm:text-sm">
           <SparkleIcon />
           <span>
             <b className="font-semibold">AI-written.</b> {DISCLAIMER}
@@ -592,6 +581,8 @@ function LevelControl({
   )
 }
 
+// The batch size as a dropdown: the button says what the batch makes ("1× · 16 brownies"), and
+// each choice adds its pan and bake time, or why it's unavailable (spec §5).
 function ScaleControl({
   scales,
   factor,
@@ -601,46 +592,126 @@ function ScaleControl({
   factor: number
   choose: (factor: ScaleChoice['factor']) => void
 }) {
-  // An unavailable scale says why on hover (its title) or on a tap (this note).
-  const [why, setWhy] = useState('')
-  const noteId = useId()
-  const reasonOf = (f: ScaleChoice['factor']) => {
-    const scale = scales.find((s) => s.factor === f)
-    return scale && !scale.available ? scale.reason : undefined
-  }
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const listId = useId()
+  useEffect(() => {
+    if (!open) return
+    const outside = (event: PointerEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('pointerdown', outside)
+    document.addEventListener('keydown', escape)
+    return () => {
+      document.removeEventListener('pointerdown', outside)
+      document.removeEventListener('keydown', escape)
+    }
+  }, [open])
+  const summary = (s: ScaleChoice) => [s.label, s.makes].filter(Boolean).join(' · ')
+  const current = scales.find((s) => s.factor === factor)
   return (
-    <div className="relative">
-      <Segmented
-        label="Batch size"
-        options={scales.map((s) => [s.factor, s.label])}
-        value={factor as ScaleChoice['factor']}
-        unavailable={reasonOf}
-        noteId={why ? noteId : undefined}
-        choose={(f) => {
-          const reason = reasonOf(f)
-          if (reason) setWhy(why === reason ? '' : reason)
-          else {
-            setWhy('')
-            choose(f)
-          }
-        }}
-      />
-      {why && (
-        <p
-          id={noteId}
-          role="status"
-          className="absolute left-0 z-10 mt-2 w-64 rounded-xl bg-ink px-3 py-2 text-xs leading-snug text-page shadow-lg"
+    <div ref={box} className="relative">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        onClick={() => setOpen(!open)}
+        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-left text-ink hover:border-edge"
+      >
+        <span className="flex flex-col">
+          <span className="text-[10px] text-faint sm:text-xs">Batch size</span>
+          <span className="text-xs font-semibold sm:text-[15px]">{current ? summary(current) : ''}</span>
+        </span>
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 stroke-faint" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          id={listId}
+          role="listbox"
+          aria-label="Batch size"
+          className="absolute inset-x-0 z-10 mt-1.5 flex flex-col gap-0.5 rounded-xl border border-line-strong bg-card p-1 shadow-lg"
         >
-          {why}
-        </p>
+          {scales.map((s) => {
+            const on = s.factor === factor
+            const detail = s.available ? [s.pan, s.bake_time].filter(Boolean).join(' · ') : s.reason
+            return (
+              <button
+                key={s.factor}
+                type="button"
+                role="option"
+                aria-selected={on}
+                aria-disabled={s.available ? undefined : true}
+                onClick={() => {
+                  if (!s.available) return
+                  setOpen(false)
+                  if (!on) choose(s.factor)
+                }}
+                className={`flex min-h-11 items-center justify-between gap-3 rounded-lg border-0 px-3 py-2 text-left ${
+                  s.available ? `cursor-pointer text-ink ${on ? 'bg-accent-soft' : 'bg-transparent hover:bg-seg'}` : 'cursor-not-allowed bg-transparent text-faint/70'
+                }`}
+              >
+                <span className="flex flex-col">
+                  <span className="text-xs font-semibold sm:text-[15px]">{summary(s)}</span>
+                  {detail && <span className="text-[10px] text-faint sm:text-[13px]">{detail}</span>}
+                </span>
+                {on && (
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" className="shrink-0 stroke-accent" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m5 12 5 5 9-10" />
+                  </svg>
+                )}
+              </button>
+            )
+          })}
+        </div>
       )}
+    </div>
+  )
+}
+
+const TEXT_SIZES: [TextSize, string, string][] = [
+  [0, 'Small text', 'text-[13px]'],
+  [1, 'Medium text', 'text-[17px]'],
+  [2, 'Large text', 'text-[21px]'],
+]
+
+// Phones only: three A's, each drawn at its size, set the text of Ingredients and the Method.
+function TextSizeControl({ size, choose }: { size: TextSize; choose: (size: TextSize) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 sm:hidden">
+      <span className="text-xs text-muted">Text size</span>
+      <div role="radiogroup" aria-label="Text size" className="flex gap-0.5 rounded-xl bg-seg p-[3px]">
+        {TEXT_SIZES.map(([value, label, letter]) => {
+          const on = value === size
+          return (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={label}
+              onClick={() => choose(value)}
+              className={`flex size-11 cursor-pointer items-center justify-center rounded-[9px] border-0 font-semibold ${letter} ${
+                on ? 'bg-card text-ink shadow-sm' : 'bg-transparent text-muted'
+              }`}
+            >
+              A
+            </button>
+          )
+        })}
+      </div>
     </div>
   )
 }
 
 // The hero's outlined pills: Keep screen on and Edit.
 const pillClass =
-  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-card px-5 py-3 text-[15px] font-medium text-ink no-underline hover:bg-seg hover:text-ink'
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-card px-5 py-3 text-xs font-medium text-ink sm:text-[15px] no-underline hover:bg-seg hover:text-ink'
 
 // For a browser fact read once, with a different answer on the server (useSyncExternalStore).
 const unchanging = () => () => {}
@@ -748,8 +819,17 @@ function KeepScreenOn() {
 
 // ---------- ingredients and steps ----------
 
+// Ingredients and steps at the Reader's text size on a phone (Small, Medium, Large); from `sm`
+// up they keep one size. Literal class names, so Tailwind finds them.
+const LINE_TEXT: Record<TextSize, string> = { 0: 'text-xs sm:text-base', 1: 'text-sm sm:text-base', 2: 'text-base' }
+const STEP_TEXT: Record<TextSize, string> = {
+  0: 'text-sm sm:text-[17px]',
+  1: 'text-base sm:text-[17px]',
+  2: 'text-lg sm:text-[17px]',
+}
+
 // Each line with a box the Reader ticks as they measure it; the ticks last until the page changes.
-function Ingredients({ groups }: { groups: ReaderRecipe['groups'] }) {
+function Ingredients({ groups, size }: { groups: ReaderRecipe['groups']; size: TextSize }) {
   const [ticked, setTicked] = useState<Set<string>>(() => new Set())
   const toggle = (key: string) =>
     setTicked((now) => {
@@ -762,8 +842,8 @@ function Ingredients({ groups }: { groups: ReaderRecipe['groups'] }) {
     <div className="flex flex-col gap-4">
       {groups.map((group, i) => (
         <div key={i}>
-          {group.name && <h3 className="mb-1 text-base font-semibold text-accent">{group.name}</h3>}
-          <ul className="border-t border-line">
+          {group.name && <h3 className={`mb-1 font-semibold text-accent ${LINE_TEXT[size]}`}>{group.name}</h3>}
+          <ul className={`border-t border-line ${LINE_TEXT[size]}`}>
             {group.lines.map((line, j) => (
               <IngredientLine
                 key={j}
@@ -800,7 +880,7 @@ function IngredientLine({ line, ticked, onTick }: { line: Line; ticked: boolean;
           {line.prep_note && <span className="text-faint">, {line.prep_note}</span>}
           {line.optional && <span className="text-faint"> (optional)</span>}
           {line.substitution_note && (
-            <span className="mt-0.5 block text-xs text-faint">Swap: {line.substitution_note}</span>
+            <span className="mt-0.5 block text-[10px] text-faint sm:text-xs">Swap: {line.substitution_note}</span>
           )}
         </span>
       </label>
@@ -808,8 +888,8 @@ function IngredientLine({ line, ticked, onTick }: { line: Line; ticked: boolean;
   )
 }
 
-// The steps, each with a number the Reader taps when it's done; a new Level starts afresh.
-function Method({ steps }: { steps: Step[] }) {
+// The steps, each one the Reader taps when it's done; a new Level starts afresh.
+function Method({ steps, size }: { steps: Step[]; size: TextSize }) {
   const [done, setDone] = useState<Set<number>>(() => new Set())
   const toggle = (n: number) =>
     setDone((now) => {
@@ -820,11 +900,11 @@ function Method({ steps }: { steps: Step[] }) {
     })
   return (
     <>
-      <p className="text-sm text-faint">Tap a number when you finish a step.</p>
+      <p className="text-xs text-faint sm:text-sm">Tap a step when you finish it.</p>
       <ol className="flex flex-col">
         {steps.map((step) => (
           <li key={step.number}>
-            <StepRow step={step} done={done.has(step.number)} onToggle={() => toggle(step.number)} />
+            <StepRow step={step} size={size} done={done.has(step.number)} onToggle={() => toggle(step.number)} />
           </li>
         ))}
       </ol>
@@ -832,18 +912,26 @@ function Method({ steps }: { steps: Step[] }) {
   )
 }
 
-function StepRow({ step, done, onToggle }: { step: Step; done: boolean; onToggle: () => void }) {
+// A tap anywhere on the step marks it done, except on its ingredient chips or while text is
+// selected; the number is the button keyboards and screen readers use.
+function StepRow({ step, size, done, onToggle }: { step: Step; size: TextSize; done: boolean; onToggle: () => void }) {
   return (
     <article
       aria-label={`Step ${step.number}`}
-      className="flex gap-4 border-t border-line py-5 sm:gap-[18px]"
+      onClick={() => {
+        if (!globalThis.getSelection?.()?.toString()) onToggle()
+      }}
+      className="flex cursor-pointer gap-4 border-t border-line py-5 sm:gap-[18px]"
     >
       <button
         type="button"
         aria-pressed={done}
         aria-label={`Mark step ${step.number} ${done ? 'not done' : 'done'}`}
-        onClick={onToggle}
-        className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full font-display text-base font-bold ${
+        onClick={(event) => {
+          event.stopPropagation()
+          onToggle()
+        }}
+        className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full font-display text-xs font-bold sm:text-base ${
           done
             ? 'border-0 bg-accent text-on-accent'
             : 'border-[1.5px] border-edge bg-card text-ink hover:border-accent'
@@ -869,19 +957,23 @@ function StepRow({ step, done, onToggle }: { step: Step; done: boolean; onToggle
       </button>
       <div className={`flex min-w-0 flex-col gap-2.5 pt-2 transition-colors ${done ? 'text-done' : ''}`}>
         {step.needs.length > 0 && (
-          <ul aria-label="You’ll need" className="flex flex-wrap gap-1.5">
+          <ul
+            aria-label="You’ll need"
+            onClick={(event) => event.stopPropagation()}
+            className="flex cursor-default flex-wrap gap-1.5"
+          >
             {step.needs.map((need, i) => (
-              <li key={i} className="rounded-full border border-tile-line bg-tile px-3 py-0.5 text-base">
+              <li key={i} className={`rounded-full border border-tile-line bg-tile px-3 py-0.5 ${LINE_TEXT[size]}`}>
                 <span className="font-semibold">{need.amount}</span> {need.item}
               </li>
             ))}
           </ul>
         )}
-        <p className="text-[17px] leading-[1.6]">
+        <p className={`leading-[1.6] ${STEP_TEXT[size]}`}>
           <StepText parts={step.parts} />
         </p>
         {step.substeps.length > 0 && (
-          <ol className="space-y-2 border-l-2 border-line pl-4">
+          <ol className={`space-y-2 border-l-2 border-line pl-4 ${LINE_TEXT[size]}`}>
             {step.substeps.map((sub) => (
               <li key={sub.number} className="leading-7">
                 <span className="mr-1.5 text-faint tabular-nums">{sub.number}</span>
@@ -895,21 +987,14 @@ function StepRow({ step, done, onToggle }: { step: Step; done: boolean; onToggle
   )
 }
 
-// Ingredients and ingredient groups ("the espresso mixture") are underlined in sage;
-// temperatures and times stand out in bold.
+// Temperatures and times stand out in bold; ingredients read as plain text (the chips above the
+// step list them, with amounts).
 function StepText({ parts }: { parts: Part[] }) {
   return parts.map((part, i) =>
     part.kind === 'temperature' || part.kind === 'duration' ? (
       <strong key={i} className="font-semibold">
         {part.text}
       </strong>
-    ) : part.kind === 'ingredient' || part.kind === 'group' ? (
-      <mark
-        key={i}
-        className="bg-transparent text-inherit underline decoration-ul decoration-2 underline-offset-[5px]"
-      >
-        {part.text}
-      </mark>
     ) : (
       <span key={i}>{part.text}</span>
     ),

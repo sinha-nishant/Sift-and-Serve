@@ -296,13 +296,17 @@ def test_two_pans_read_in_the_plural_with_the_divide_note() -> None:
     assert view["untested_warning"] == ""
 
 
-def test_the_scale_choices_name_an_unavailable_scale_and_its_reason() -> None:
+def test_the_scale_choices_name_an_unavailable_scale_and_what_each_makes() -> None:
     recipe = brownie()
     scales = {f: scale_recipe(recipe, f) for f in (2.0, 1.0, 0.5)}
-    assert scale_choices(scales) == [
-        {"factor": 0.5, "label": "½×", "available": False, "reason": "No standard pan fits half this recipe"},
-        {"factor": 1.0, "label": "1×", "available": True, "reason": ""},
-        {"factor": 2.0, "label": "2×", "available": True, "reason": ""},
+    bake = "27–30 minutes"
+    assert scale_choices(recipe, scales) == [
+        {"factor": 0.5, "label": "½×", "available": False, "reason": "No standard pan fits half this recipe",
+         "makes": "8 brownies", "pan": None, "bake_time": bake},
+        {"factor": 1.0, "label": "1×", "available": True, "reason": "",
+         "makes": "16 brownies", "pan": "8×8 square pan", "bake_time": bake},
+        {"factor": 2.0, "label": "2×", "available": True, "reason": "",
+         "makes": "32 brownies", "pan": "9×13 rectangular pan", "bake_time": bake},
     ]
 
 
