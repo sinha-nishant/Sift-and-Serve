@@ -56,7 +56,7 @@ export function CategoriesView({ author, categories, error = '', rename }: Categ
     <AdminFrame title="Categories" wide nav>
       <p>
         <Link className="text-sm underline" to="/kitchen">
-          Admin
+          Kitchen
         </Link>
       </p>
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}

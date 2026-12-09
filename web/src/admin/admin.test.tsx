@@ -3,6 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
+import { NEEDS_TOTP } from './signIn'
 
 // supabase-js is replaced by a fake that keeps the Author's sign-in state in memory.
 type Level = 'aal1' | 'aal2'
@@ -14,6 +15,7 @@ const auth = {
   factors: [] as FakeFactor[],
   goodPassword: 'right-password',
   goodCode: '123456',
+  isAdmin: true,
 }
 
 const err = (message: string) => ({ message, name: 'AuthApiError' })
@@ -93,11 +95,19 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   if (authorization === 'Bearer aal2-token') {
     return Promise.resolve(Response.json({ user_id: 'author', email: 'author@example.com' }))
   }
+  // The Admin needs TOTP; any other Author is in with a password (spec §17).
+  if (authorization === 'Bearer aal1-token') {
+    return Promise.resolve(
+      auth.isAdmin
+        ? Response.json({ detail: NEEDS_TOTP }, { status: 403 })
+        : Response.json({ user_id: 'cook', email: 'cook@example.com', byline: 'A Cook', is_admin: false }),
+    )
+  }
   return Promise.resolve(Response.json({ detail: 'no' }, { status: 401 }))
 })
 
 beforeEach(() => {
-  Object.assign(auth, { session: null, level: 'aal1', factors: [] })
+  Object.assign(auth, { session: null, level: 'aal1', factors: [], isAdmin: true })
   vi.clearAllMocks()
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -162,6 +172,17 @@ test('on the first sign-in the Author sets up TOTP from a QR code', async () => 
 
   expect(await screen.findByText('Signed in as author@example.com.')).toBeInTheDocument()
   expect(auth.factors).toEqual([{ id: 'new-factor', factor_type: 'totp', status: 'verified' }])
+})
+
+test('an invited Author signs in with a password alone', async () => {
+  auth.isAdmin = false
+  const router = renderAt('/recipes/kitchen/login')
+
+  await enterPassword('right-password')
+
+  expect(await screen.findByText('Signed in as A Cook.')).toBeInTheDocument()
+  expect(router.state.location.pathname).toBe('/recipes/kitchen')
+  expect(fakeClient.auth.mfa.enroll).not.toHaveBeenCalled()
 })
 
 test('a wrong password or code shows the error and stays put', async () => {

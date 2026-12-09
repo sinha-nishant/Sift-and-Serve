@@ -12,6 +12,16 @@ export type ResetStep = 'loading' | 'expired' | 'verify' | 'new-password'
 // supabase-js signs in from the link's tokens on load. With two-factor sign-in on, Supabase
 // only changes the password of an `aal2` session, so the TOTP code comes first.
 export function ResetPasswordPage() {
+  return <SetPasswordPage welcome={false} />
+}
+
+// `/recipes/kitchen/welcome`: where an Invitation's email lands (spec §17). The same as a reset:
+// the link signs the new Author in, and they choose a password.
+export function WelcomePage() {
+  return <SetPasswordPage welcome />
+}
+
+function SetPasswordPage({ welcome }: { welcome: boolean }) {
   const navigate = useNavigate()
   const [supabase, setSupabase] = useState<SupabaseClient>()
   const [step, setStep] = useState<ResetStep>('loading')
@@ -74,6 +84,7 @@ export function ResetPasswordPage() {
 
   return (
     <ResetPasswordView
+      welcome={welcome}
       step={step}
       error={error}
       busy={busy}
@@ -88,6 +99,8 @@ export function ResetPasswordPage() {
 }
 
 export type ResetPasswordViewProps = {
+  /** An Invitation's welcome rather than a password reset. */
+  welcome?: boolean
   step: ResetStep
   error: string
   busy: boolean
@@ -101,6 +114,7 @@ export type ResetPasswordViewProps = {
 
 /** Where a password-reset email lands: the authenticator code first, then the new password. */
 export function ResetPasswordView({
+  welcome = false,
   step,
   error,
   busy,
@@ -112,13 +126,13 @@ export function ResetPasswordView({
   onSavePassword,
 }: ResetPasswordViewProps) {
   return (
-    <AdminFrame title="Reset your password">
+    <AdminFrame title={welcome ? 'Welcome to the Kitchen' : 'Reset your password'}>
       <ErrorText error={error} />
       {step === 'loading' && !error && <p className="text-muted">Loading…</p>}
 
       {step === 'expired' && (
         <p>
-          This reset link has expired or was already used.{' '}
+          {welcome ? 'This invitation link has expired or was already used. Ask for a new one.' : 'This reset link has expired or was already used.'}{' '}
           <Link to="/kitchen/login" className="underline">
             Back to sign-in
           </Link>
@@ -137,8 +151,9 @@ export function ResetPasswordView({
 
       {step === 'new-password' && (
         <form className="space-y-4" onSubmit={onSavePassword}>
+          {welcome && <p>Choose a password. You’ll sign in with your email and this password.</p>}
           <label className="block">
-            New password
+            {welcome ? 'Password' : 'New password'}
             <input
               className={inputClass}
               type="password"

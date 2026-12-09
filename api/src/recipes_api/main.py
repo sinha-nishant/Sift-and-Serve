@@ -30,6 +30,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
+from recipes_api.authors_admin import authors_admin
+from recipes_api.invitations import Inviter, SupabaseInviter
 from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
 from recipes_api.admin import admin
 from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, OpenRouterClient
@@ -167,6 +169,7 @@ def create_app(
     renderer: Renderer | None = None,
     demo: Demo | None = None,
     authors: Authors | None = None,
+    inviter: Inviter | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -191,6 +194,8 @@ def create_app(
         photo_store = SupabaseStorage.from_env(os.environ)
     if renderer is None:
         renderer = renderer_from_env(os.environ)
+    if inviter is None:
+        inviter = SupabaseInviter.from_env(os.environ)
     if demo is None:
         demo = Demo.from_env(os.environ, lambda: _lists(database))
     if web_dist is None:
@@ -228,9 +233,11 @@ def create_app(
     app.add_middleware(ReaderLimit, limit=limits.reader)
     app.state.photo_store = photo_store
     app.state.renderer = renderer
+    app.state.inviter = inviter
 
     # Before `admin`, whose catch-all answers unknown admin paths.
     app.include_router(photo_admin, prefix="/recipes/api/admin")
+    app.include_router(authors_admin, prefix="/recipes/api/admin")
     app.include_router(recipe_list_admin, prefix="/recipes/api/admin")
     app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(home, prefix="/recipes/api")

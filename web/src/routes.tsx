@@ -52,6 +52,14 @@ export const routes: RouteObject[] = [
       Component: (await import('./admin/ResetPasswordPage')).ResetPasswordPage,
     }),
   },
+  {
+    path: '/kitchen/welcome',
+    lazy: async () => ({ Component: (await import('./admin/ResetPasswordPage')).WelcomePage }),
+  },
+  {
+    path: '/kitchen/authors',
+    lazy: async () => ({ Component: (await import('./admin/AuthorsPage')).AuthorsPage }),
+  },
   { path: '/admin', element: <ToKitchen /> },
   { path: '/admin/*', element: <ToKitchen /> },
   {
