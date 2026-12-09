@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin: review a draft</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root,.th{--ink:#2A2420;--muted:#6B625B;--muted2:#5E554E;--line:#ECE5DA;--line2:#E3DACD;--accent:#2F5A3C;--accent-hover:#1F3F29;--photo:#F1E9DD;--tile:#F5F0E8;--bg:#FAF7F2;--seg:#F1EBE2;--tip-bg:#FBEDBE;--tip-ink:#5A430E;--ul:#7FA57A;--eq:#C9774F;--tm:#D49A2A;--ring:#CFC4B5;--card:#FFFFFF;--on-solid:#FFFFFF;--warn-bg:#FBE6DF;--warn-ink:#8A2E1E;--warn-line:#F2CFC3;--ok-bg:#E6EFE3}
+.th.dark,:root:has(.th.dark){--ink:#EEEBE2;--muted:#ABA899;--muted2:#BDBAAB;--line:#34352D;--line2:#3F4036;--accent:#A3C49C;--accent-hover:#C2DABB;--photo:#2B2C25;--tile:#3A3C32;--bg:#191A16;--seg:#303128;--tip-bg:#3E3416;--tip-ink:#EFD9A0;--ul:#8FB78A;--eq:#D9946F;--tm:#D9A440;--ring:#5A5B4F;--card:#23241F;--on-solid:#171A14;--warn-bg:#40261E;--warn-ink:#F2B9A6;--warn-line:#5A3528;--ok-bg:#2C3A2A}
+.th{transition:background .2s}
+body{margin:0;background:var(--bg)}
+a{color:var(--accent);text-decoration:none}a:hover{color:var(--accent-hover)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px 32px;display:flex;flex-direction:column;gap:18px;scroll-margin-top:24px}
+.h2{margin:0;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:22px;line-height:1.25}
+.h3{margin:0;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:16px}
+.sub{margin:0;font-size:14px;color:var(--muted)}
+.btn{border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:999px;padding:0 16px;min-height:36px;font:inherit;font-size:14px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--seg)}
+.btn-solid{background:var(--accent);color:var(--on-solid);border-color:var(--accent);font-weight:600}
+.btn-solid:hover{background:var(--accent-hover)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn-sm{min-height:30px;padding:0 12px;font-size:13px}
+.icon-btn{width:30px;height:30px;border-radius:999px;border:0;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.icon-btn:hover{background:var(--seg);color:var(--ink)}
+.ref{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.ref:hover{background:var(--seg);border-radius:4px}
+.r-ing{text-decoration-color:var(--ul)}.r-eq{text-decoration-color:var(--eq)}.r-tm{text-decoration-color:var(--tm)}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--tile);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 14px;font-size:14px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.input{font:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:10px;padding:8px 12px;min-height:38px;box-sizing:border-box}
+textarea.input{resize:vertical;min-height:64px}
+.dt{font-size:13px;color:var(--muted)}.dd{margin:2px 0 0;font-weight:500}
+.rail a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:var(--ink);font-size:14px}
+.rail a:hover{background:var(--seg);color:var(--ink)}
+.dot{width:22px;height:22px;border-radius:999px;flex:none;display:flex;align-items:center;justify-content:center;box-sizing:border-box;font-size:11px;font-weight:700}
+.steps li{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.num{flex:none;width:28px;height:28px;border-radius:999px;border:1.5px solid var(--ring);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:13px}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="min-height: 100vh; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.55">
+
+<header style="border-bottom: 1px solid var(--line)">
+<div style="max-width: 1184px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; align-items: center; gap: 12px">
+<a href="#" style="display: flex; align-items: center; gap: 10px; color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 19px">
+<span style="width: 30px; height: 30px; border-radius: 9px; background: var(--accent); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" style="stroke: var(--on-solid)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h16a8 8 0 0 1-16 0Z"/><path d="M8 9c0-2 1.5-2 1.5-4M12 9c0-2 1.5-2 1.5-4M16 9c0-2 1.5-2 1.5-4"/></svg></span>
+Recipes</a>
+<span class="badge" style="background: var(--seg); color: var(--muted2)">Admin</span>
+</div>
+<nav aria-label="Admin" style="display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500">
+<a href="#" style="color: var(--ink)">All recipes</a>
+<a href="#" style="color: var(--muted2)">Categories</a>
+<a href="#" style="color: var(--muted2)">Sign out</a>
+<button type="button" aria-label="Dark mode" aria-pressed="{{dark}}" onClick="{{toggleDark}}" style="width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+</nav>
+</div>
+</header>
+
+<div style="max-width: 1184px; margin: 0 auto; padding: 32px 24px 80px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; align-items: start">
+
+<aside aria-label="Draft progress" style="position: sticky; top: 24px; display: flex; flex-direction: column; gap: 14px">
+<a href="#" style="font-size: 14px; color: var(--muted2); display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>All recipes</a>
+<nav class="rail" style="display: flex; flex-direction: column; gap: 2px">
+<a href="#processing"><span class="dot" style="background: var(--accent); color: var(--on-solid)"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>Processed</a>
+<a href="#processing"><span class="dot" style="background: var(--accent); color: var(--on-solid)"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>Weights looked up</a>
+<a href="#review" style="background: var(--seg); font-weight: 600"><span class="dot" style="background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn-line)">1</span>Review<span style="margin-left: auto; font-size: 12px; font-weight: 500; color: var(--warn-ink)">1 to fix</span></a>
+<a href="#versions"><span class="dot" style="background: var(--accent); color: var(--on-solid)"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>Compare versions</a>
+<a href="#scales"><span class="dot" style="border: 1.5px solid var(--ring)"></span>Scales</a>
+<a href="#photo"><span class="dot" style="border: 1.5px solid var(--ring)"></span>Photo</a>
+<a href="#publish" style="color: var(--muted)"><span class="dot" style="border: 1.5px solid var(--ring)"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>Publish</a>
+</nav>
+<div style="border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px">
+<button type="button" class="btn btn-solid" disabled style="width: 100%">Publish</button>
+<p class="sub" style="font-size: 13px">Fix 1 item first: <a href="#review">Missing yield</a>.</p>
+</div>
+</aside>
+
+<main style="display: flex; flex-direction: column; gap: 20px; min-width: 0">
+
+<div style="display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px">
+<div style="display: flex; align-items: center; gap: 10px">
+<span class="badge" style="background: var(--seg); color: var(--muted2)">Draft</span>
+<span style="font-size: 13px; color: var(--muted)">Saved 2 minutes ago</span>
+</div>
+<h1 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 36px; line-height: 1.1; letter-spacing: -0.02em">Pão de queijo</h1>
+<p style="margin: 0; color: var(--muted2); display: flex; gap: 8px; flex-wrap: wrap; align-items: center">Breads <span class="badge" style="background: var(--tip-bg); color: var(--tip-ink)">New category</span> · <span style="color: var(--warn-ink); font-weight: 500">Yield missing</span> · 40 min (20 min active)</p>
+</div>
+
+<section id="processing" aria-label="Processing" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+<div style="display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px">
+<span class="dot" style="background: var(--accent); color: var(--on-solid); margin-top: 1px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+<div><p style="margin: 0; font-weight: 600; font-size: 15px">Processed your recipe</p><p class="sub" style="font-size: 13px">Ingredients, steps and every link between them.</p></div>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px">
+<span class="dot" style="background: var(--accent); color: var(--on-solid); margin-top: 1px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></span>
+<div><p style="margin: 0; font-weight: 600; font-size: 15px">Looked up missing weights</p><p class="sub" style="font-size: 13px">Grams for cup measures and cups for weighed ingredients, each with a source.</p></div>
+</div>
+</section>
+
+<section id="review" class="card" aria-labelledby="issues-h">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px">
+<h2 id="issues-h" class="h2">Before you publish</h2>
+<span class="sub">2 items</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<a href="#basics" style="display: flex; align-items: center; gap: 14px; background: var(--warn-bg); border: 1px solid var(--warn-line); color: var(--warn-ink); border-radius: 14px; padding: 14px 16px">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>
+<span style="flex: 1"><strong style="font-weight: 600">Must fix: yield is missing.</strong> Add how many this makes. This blocks Publish.</span>
+<span style="font-weight: 600; font-size: 14px">Add yield →</span>
+</a>
+<a href="#basics" style="display: flex; align-items: center; gap: 14px; background: var(--tip-bg); color: var(--tip-ink); border-radius: 14px; padding: 14px 16px">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>
+<span style="flex: 1"><strong style="font-weight: 600">Check: new category “Breads”.</strong> It joins the category list when you publish.</span>
+<span style="font-weight: 600; font-size: 14px">Looks right</span>
+</a>
+</div>
+</section>
+
+<section id="basics" class="card" aria-labelledby="basics-h">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<h2 id="basics-h" class="h2">Basics</h2>
+<button type="button" class="icon-btn" aria-label="Edit basics" title="Edit basics" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button>
+</div>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 24px">
+<div><dt class="dt">Title</dt><dd class="dd">Pão de queijo</dd></div>
+<div><dt class="dt">Makes</dt><dd class="dd"><button type="button" class="btn btn-sm" style="border-color: var(--warn-line); background: var(--warn-bg); color: var(--warn-ink); margin-top: 2px">+ Add yield</button></dd></div>
+<div><dt class="dt">Category</dt><dd class="dd">Breads <span style="color: var(--muted); font-weight: 400">(new)</span></dd></div>
+<div><dt class="dt">Total time</dt><dd class="dd">40 minutes</dd></div>
+<div><dt class="dt">Active time</dt><dd class="dd">20 minutes</dd></div>
+<div><dt class="dt">Web address</dt><dd class="dd" style="font-size: 14px">/pao-de-queijo</dd></div>
+<div style="grid-column: 1 / -1"><dt class="dt">Headnote</dt><dd class="dd" style="color: var(--muted); font-weight: 400">None yet. A sentence or two about the recipe, shown under the title.</dd></div>
+</dl>
+</section>
+
+<section class="card" aria-labelledby="equip-h">
+<h2 id="equip-h" class="h2">Equipment</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span class="chip" style="border-color: var(--accent)">Half sheet pan <span style="color: var(--muted)">13×18 in</span><span class="badge" style="background: var(--ok-bg); color: var(--accent); padding: 2px 8px">Base pan</span><button type="button" class="icon-btn" aria-label="Remove half sheet pan" style="width: 24px; height: 24px">×</button></span>
+<span class="chip">Parchment paper<button type="button" class="icon-btn" aria-label="Remove parchment paper" style="width: 24px; height: 24px">×</button></span>
+<span class="chip">Sieve<button type="button" class="icon-btn" aria-label="Remove sieve" style="width: 24px; height: 24px">×</button></span>
+<span class="chip">Stand mixer<button type="button" class="icon-btn" aria-label="Remove stand mixer" style="width: 24px; height: 24px">×</button></span>
+</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+<label class="field">Base pan (sets the size for scaling)<select class="input"><option>Half sheet pan (13×18 in)</option><option>Square pan (8×8 in)</option><option>Rectangular pan (9×13 in)</option><option>No pan</option></select></label>
+<label class="field">Add equipment<select class="input"><option>Choose…</option><option>Square pan</option><option>Cooling rack</option><option>New item for the list…</option></select></label>
+</div>
+<p class="sub" style="font-size: 13px">Bowls and whisks aren’t listed as equipment; they stay as plain words in the steps.</p>
+</section>
+
+<section class="card" aria-labelledby="ing-h">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px">
+<h2 id="ing-h" class="h2">Ingredients</h2>
+<span class="sub">6 ingredients · 2 weights looked up</span>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0">
+<li style="display: grid; grid-template-columns: 170px 1fr auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line)"><strong style="font-weight: 600">260 g <span style="color: var(--muted); font-weight: 400">(2¼ cups)</span></strong><span>Tapioca flour <span style="display: block; font-size: 13px; color: var(--muted)">Cups looked up · <a href="#">source</a></span></span><button type="button" class="icon-btn" aria-label="Edit tapioca flour" title="Edit tapioca flour" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+<li style="display: grid; grid-template-columns: 170px 1fr auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line)"><strong style="font-weight: 600">1 cup <span style="color: var(--muted); font-weight: 400">(240 g)</span></strong><span>Whole milk <span style="display: block; font-size: 13px; color: var(--muted)">Grams looked up · <a href="#">source</a></span></span><button type="button" class="icon-btn" aria-label="Edit milk" title="Edit milk" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+<li style="display: grid; grid-template-columns: 170px 1fr auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line)"><strong style="font-weight: 600">½ cup <span style="color: var(--muted); font-weight: 400">(110 g)</span></strong><span>Vegetable oil</span><button type="button" class="icon-btn" aria-label="Edit vegetable oil" title="Edit vegetable oil" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+<li style="display: grid; grid-template-columns: 170px 1fr auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line)"><strong style="font-weight: 600">1 tsp <span style="color: var(--muted); font-weight: 400">(6 g)</span></strong><span>Fine salt</span><button type="button" class="icon-btn" aria-label="Edit salt" title="Edit salt" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+<li style="display: grid; grid-template-columns: 170px 1fr auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line)"><strong style="font-weight: 600">2 large</strong><span>Eggs<span style="color: var(--muted)">, room temperature</span></span><button type="button" class="icon-btn" aria-label="Edit eggs" title="Edit eggs" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+<li style="display: grid; grid-template-columns: 170px 1fr auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)"><strong style="font-weight: 600">150 g <span style="color: var(--muted); font-weight: 400">(1½ cups)</span></strong><span>Parmesan<span style="color: var(--muted)">, finely grated</span></span><button type="button" class="icon-btn" aria-label="Edit Parmesan" title="Edit Parmesan" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+</ul>
+<button type="button" class="btn btn-sm" style="align-self: flex-start">+ Add ingredient</button>
+</section>
+
+<section class="card" aria-labelledby="steps-h">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h2 id="steps-h" class="h2">Your steps <span style="font-weight: 500; color: var(--muted); font-size: 16px">· Hobbyist</span></h2>
+<p class="sub">Click an underlined word to change what it points to. The Beginner and Expert versions are written from these steps.</p>
+</div>
+<div style="display: flex; gap: 18px; font-size: 13px; color: var(--muted)">
+<span><span class="ref r-ing" style="cursor: default">Ingredient</span></span>
+<span><span class="ref r-eq" style="cursor: default">Equipment</span></span>
+<span><span class="ref r-tm" style="cursor: default">Time or temperature</span></span>
+</div>
+<ol class="steps" style="list-style: none; margin: 0; padding: 0">
+<li><span class="num">1</span><p style="margin: 3px 0 0; flex: 1">Heat the oven to <button type="button" class="ref r-tm">400°F (200°C)</button>. Line the <button type="button" class="ref r-eq">half sheet pan</button> with <button type="button" class="ref r-eq">parchment paper</button>.</p><button type="button" class="icon-btn" aria-label="Edit step 1" title="Edit step 1" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+<li><span class="num">2</span><p style="margin: 3px 0 0; flex: 1">Bring the <button type="button" class="ref r-ing">milk</button>, <button type="button" class="ref r-ing">oil</button> and <button type="button" class="ref r-ing">salt</button> to a simmer, then pour over the <button type="button" class="ref r-ing">tapioca flour</button> in the bowl of the <button type="button" class="ref r-eq">stand mixer</button>.</p><button type="button" class="icon-btn" aria-label="Edit step 2" title="Edit step 2" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+<li><span class="num">3</span><p style="margin: 3px 0 0; flex: 1">Mix until smooth and cool for <button type="button" class="ref r-tm">10 minutes</button>. Beat in the <button type="button" class="ref r-ing">eggs</button> one at a time, then the <button type="button" class="ref r-ing">Parmesan</button>.</p><button type="button" class="icon-btn" aria-label="Edit step 3" title="Edit step 3" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+<li style="border-bottom: 1px solid var(--line)"><span class="num">4</span><p style="margin: 3px 0 0; flex: 1">Scoop into balls on the pan and bake for <button type="button" class="ref r-tm">15–18 minutes</button>, until puffed and lightly golden.</p><button type="button" class="icon-btn" aria-label="Edit step 4" title="Edit step 4" style="width: 40px; height: 40px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m14.5 5.5 3 3"/></svg></button></li>
+</ol>
+</section>
+
+<section id="versions" class="card" aria-labelledby="versions-h">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<div><h2 id="versions-h" class="h2">Compare versions</h2><p class="sub">Written from your steps. Read each one; rewrite with a note if something’s off.</p></div>
+<button type="button" class="btn btn-sm" disabled title="Fix the Must fix item first">Write both again</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+
+<div style="border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<h3 class="h3">Beginner</h3>
+<p style="margin: 0; font-size: 13px; color: var(--tip-ink); background: var(--tip-bg); border-radius: 10px; padding: 8px 10px">✦ marks a time or size Beginner added. Check each one.</p>
+<ol style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px">
+<li>Heat the oven to 400°F (200°C). Line the half sheet pan with parchment paper.</li>
+<li>Warm the milk, oil and salt in a saucepan until small bubbles appear at the edge, about <strong style="font-weight: 600">✦ 4 minutes</strong>.</li>
+<li>Pour it over the tapioca flour and mix on low until smooth and stretchy.</li>
+<li>Let it cool for 10 minutes so it won’t cook the eggs. Beat in the eggs one at a time, then the Parmesan.</li>
+<li>Scoop <strong style="font-weight: 600">✦ 1½ tbsp</strong> balls, 2 in apart, and bake 15–18 minutes until puffed and golden.</li>
+</ol>
+<p style="margin: 0; font-size: 12px; color: var(--muted)">Sources: <a href="#">Pão de queijo tips</a></p>
+<label class="field">Note for the next rewrite (optional)<textarea class="input" placeholder="e.g. Explain what “stretchy” looks like"></textarea></label>
+<button type="button" class="btn btn-sm" disabled style="align-self: flex-start">Rewrite Beginner</button>
+</div>
+
+<div style="border: 1.5px solid var(--accent); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<h3 class="h3" style="display: flex; align-items: center; gap: 8px">Hobbyist <span class="badge" style="background: var(--ok-bg); color: var(--accent)">Yours</span></h3>
+<ol style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px">
+<li>Heat the oven to 400°F (200°C). Line the half sheet pan with parchment paper.</li>
+<li>Bring the milk, oil and salt to a simmer, then pour over the tapioca flour in the bowl of the stand mixer.</li>
+<li>Mix until smooth and cool for 10 minutes. Beat in the eggs one at a time, then the Parmesan.</li>
+<li>Scoop into balls on the pan and bake for 15–18 minutes, until puffed and lightly golden.</li>
+</ol>
+<p style="margin: 0; font-size: 12px; color: var(--muted)">Edit these in “Your steps” above.</p>
+</div>
+
+<div style="border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<h3 class="h3">Expert</h3>
+<ol style="margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 8px">
+<li>Oven 400°F (200°C); line half sheet pan.</li>
+<li>Scald milk, oil, salt; pour over tapioca flour and mix smooth. Cool 10 min.</li>
+<li>Beat in eggs, then Parmesan. Scoop, bake 15–18 min to golden.</li>
+</ol>
+<label class="field">Note for the next rewrite (optional)<textarea class="input"></textarea></label>
+<button type="button" class="btn btn-sm" disabled style="align-self: flex-start">Rewrite Expert</button>
+</div>
+
+</div>
+<p class="sub" style="font-size: 13px">Rewrites unlock once the Must fix item is done. Notes are saved, and every later rewrite follows them.</p>
+</section>
+
+<section id="scales" class="card" aria-labelledby="scales-h">
+<div><h2 id="scales-h" class="h2">Scales</h2><p class="sub">Worked out by arithmetic. Override anything you’ve actually tested.</p></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+
+<div style="border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; background: var(--bg)">
+<div style="display: flex; align-items: center; justify-content: space-between"><h3 class="h3" style="font-size: 20px">½×</h3><span class="badge" style="background: var(--seg); color: var(--muted2)">Not offered</span></div>
+<p style="margin: 0; color: var(--muted2)">No standard pan fits half. Readers see ½× struck out.</p>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; color: var(--muted)">
+<dt>Makes</dt><dd style="margin: 0">12 puffs</dd><dt>Bake</dt><dd style="margin: 0">15–18 min</dd><dt>Oven</dt><dd style="margin: 0">400°F (200°C)</dd>
+</dl>
+<p style="margin: 0; font-size: 13px; color: var(--tip-ink); background: var(--tip-bg); border-radius: 10px; padding: 8px 10px">1 large egg: whisk 2, use 50 g</p>
+<button type="button" class="btn btn-sm" style="align-self: flex-start">Override pan, time or oven</button>
+</div>
+
+<div style="border: 1.5px solid var(--accent); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h3 class="h3" style="font-size: 20px">1×</h3><span class="badge" style="background: var(--ok-bg); color: var(--accent)">As written</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px">
+<dt style="color: var(--muted)">Pan</dt><dd style="margin: 0">Half sheet, 13×18 in</dd><dt style="color: var(--muted)">Makes</dt><dd style="margin: 0; color: var(--warn-ink)">Missing</dd><dt style="color: var(--muted)">Bake</dt><dd style="margin: 0">15–18 min</dd><dt style="color: var(--muted)">Oven</dt><dd style="margin: 0">400°F (200°C)</dd>
+</dl>
+<ul style="margin: 0; padding: 10px 0 0; list-style: none; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; color: var(--muted2)">
+<li>260 g tapioca flour</li><li>240 g milk</li><li>110 g oil</li><li>2 large eggs</li><li>150 g Parmesan</li>
+</ul>
+</div>
+
+<div style="border: 1px solid var(--line); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; font-size: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h3 class="h3" style="font-size: 20px">2×</h3><span class="badge" style="background: var(--tip-bg); color: var(--tip-ink)">Pan changes</span></div>
+<dl style="margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px">
+<dt style="color: var(--muted)">Pan</dt><dd style="margin: 0">2 half sheet pans</dd><dt style="color: var(--muted)">Makes</dt><dd style="margin: 0">48 puffs</dd><dt style="color: var(--muted)">Bake</dt><dd style="margin: 0">18–22 min</dd><dt style="color: var(--muted)">Oven</dt><dd style="margin: 0">400°F (200°C)</dd>
+</dl>
+<p style="margin: 0; font-size: 13px; color: var(--muted)">Readers see “not tested” until you override or confirm.</p>
+<div style="border-top: 1px solid var(--line); padding-top: 12px; display: flex; flex-direction: column; gap: 10px">
+<label class="field">Pan<select class="input"><option>As worked out</option><option>Rectangular pan (9×13 in)</option><option>Half sheet pan (13×18 in)</option></select></label>
+<div style="display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: end"><label class="field">Bake (min)<input class="input" value="20"></label><span style="padding-bottom: 9px; color: var(--muted)">to</span><label class="field"><span style="visibility: hidden">to</span><input class="input" value="24"></label></div>
+<label class="field">Oven (°F)<input class="input" value="400"></label>
+<button type="button" class="btn btn-sm btn-solid" style="align-self: flex-start">Save overrides</button>
+</div>
+</div>
+
+</div>
+</section>
+
+<section id="photo" class="card" aria-labelledby="photo-h">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+<div><h2 id="photo-h" class="h2">Photo</h2><p class="sub">JPEG, PNG, WebP or HEIC, up to 20 MB. Never cropped.</p></div>
+<button type="button" class="btn btn-sm">Replace photo</button>
+</div>
+<div data-picture-slot style="width: 100%; max-width: 520px; aspect-ratio: 4 / 3; border-radius: 16px; background: var(--photo); color: var(--muted); font-size: 14px; display: flex; align-items: center; justify-content: center">Pão de queijo photo</div>
+</section>
+
+<section id="publish" class="card" aria-labelledby="publish-h" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 24px">
+<div><h2 id="publish-h" class="h2">Publish</h2><p class="sub">Fix 1 Must fix item first: <a href="#review">missing yield</a>.</p></div>
+<button type="button" class="btn btn-solid" disabled style="min-height: 44px; padding: 0 28px">Publish recipe</button>
+</section>
+
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3900}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { dark: false }; }
+renderVals() {
+return { themeClass: this.state.dark ? 'th dark' : 'th', dark: !!this.state.dark, toggleDark: () => this.setState({ dark: !this.state.dark }) };
+}
+}
+</script>
+</body>
+</html>

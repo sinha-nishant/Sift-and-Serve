@@ -1,0 +1,104 @@
+{
+  "pkg": "recipes-web",
+  "globalName": "RecipesWeb",
+  "shape": "package",
+  "buildCmd": "./.design-sync/build.sh",
+  "srcDir": "../web/src",
+  "tsconfig": "../web/tsconfig.app.json",
+  "cssEntry": ".cache/web.css",
+  "provider": {
+    "component": "RecipesRouter"
+  },
+  "componentSrcMap": {
+    "RecipesRouter": null
+  },
+  "docsMap": {
+    "HomeView": "groups/reader.md",
+    "RecipeView": "groups/reader.md",
+    "RecipeNotFound": "groups/reader.md",
+    "NotFound": "groups/reader.md",
+    "DemoView": "groups/reader.md",
+    "DemoFormView": "groups/reader.md",
+    "AdminLoginView": "groups/admin-screens.md",
+    "ResetPasswordView": "groups/admin-screens.md",
+    "AdminView": "groups/admin-screens.md",
+    "NewRecipeView": "groups/admin-screens.md",
+    "EditView": "groups/admin-screens.md",
+    "CategoriesView": "groups/admin-screens.md",
+    "DraftView": "groups/admin-screens.md",
+    "DraftStepsView": "groups/admin-screens.md",
+    "MilestonesView": "groups/admin-screens.md",
+    "MilestoneView": "groups/admin-screens.md",
+    "RecipeListView": "groups/admin.md",
+    "StorageUsedView": "groups/admin.md",
+    "PhotoStepView": "groups/admin.md",
+    "PendingChanges": "groups/admin.md",
+    "ScalesStep": "groups/admin.md",
+    "ReviewView": "groups/admin.md",
+    "PublishStep": "groups/admin.md",
+    "PublishedStep": "groups/admin.md",
+    "CompareVersions": "groups/admin.md",
+    "RevisionSteps": "groups/admin.md",
+    "RefField": "groups/admin.md",
+    "AdminFrame": "groups/basics.md",
+    "ErrorText": "groups/basics.md",
+    "CodeField": "groups/basics.md"
+  },
+  "overrides": {
+    "HomeView": {
+      "cardMode": "column"
+    },
+    "RecipeView": {
+      "cardMode": "column"
+    },
+    "DemoView": {
+      "cardMode": "column"
+    },
+    "DemoFormView": {
+      "cardMode": "column"
+    },
+    "AdminLoginView": {
+      "cardMode": "column"
+    },
+    "ResetPasswordView": {
+      "cardMode": "column"
+    },
+    "AdminView": {
+      "cardMode": "column"
+    },
+    "NewRecipeView": {
+      "cardMode": "column"
+    },
+    "EditView": {
+      "cardMode": "column"
+    },
+    "CategoriesView": {
+      "cardMode": "column"
+    },
+    "DraftView": {
+      "cardMode": "column"
+    },
+    "DraftStepsView": {
+      "cardMode": "column"
+    },
+    "MilestonesView": {
+      "cardMode": "column"
+    },
+    "MilestoneView": {
+      "cardMode": "column"
+    },
+    "ReviewView": {
+      "cardMode": "column"
+    },
+    "CompareVersions": {
+      "cardMode": "column"
+    },
+    "RecipeListView": {
+      "cardMode": "column"
+    },
+    "ScalesStep": {
+      "cardMode": "column"
+    }
+  },
+  "readmeHeader": ".design-sync/conventions.md"
+}

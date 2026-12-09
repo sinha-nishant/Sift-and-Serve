@@ -1,0 +1,147 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "AdminPending.dc.html": {
+      "expand": "fill",
+      "h": 4000,
+      "title": "Admin · published, pending changes",
+      "w": 1280,
+      "x": 6440,
+      "y": 0
+    },
+    "AdminReview.dc.html": {
+      "expand": "fill",
+      "h": 3900,
+      "title": "Admin · review a draft",
+      "w": 1280,
+      "x": 5080,
+      "y": 0
+    },
+    "HighlightOptions.dc.html": {
+      "h": 1500,
+      "title": "Ingredient highlight options",
+      "w": 1280,
+      "x": 0,
+      "y": 1560
+    },
+    "HomeMobile.dc.html": {
+      "h": 1450,
+      "is_interactive": true,
+      "title": "Home · phone",
+      "w": 390,
+      "x": 2720,
+      "y": 0
+    },
+    "IngredientText.dc.html": {
+      "h": 2000,
+      "title": "Option 4 · text colours",
+      "w": 1280,
+      "x": 0,
+      "y": 3140
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1460,
+      "is_interactive": true,
+      "title": "Home · laptop",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "Recipe.dc.html": {
+      "expand": "fill",
+      "h": 2300,
+      "is_interactive": true,
+      "title": "Recipe · laptop",
+      "w": 1280,
+      "x": 1360,
+      "y": 0
+    },
+    "RecipeMobile.dc.html": {
+      "h": 3900,
+      "is_interactive": true,
+      "title": "Recipe · phone",
+      "w": 390,
+      "x": 3190,
+      "y": 0
+    },
+    "RecipeSwap.dc.html": {
+      "expand": "fill",
+      "h": 2300,
+      "is_interactive": true,
+      "title": "Recipe · laptop · yellow tips, sage underline",
+      "w": 1280,
+      "x": 1360,
+      "y": 2440
+    },
+    "UnderlineColours.dc.html": {
+      "h": 2000,
+      "title": "Option 3 · underline colours",
+      "w": 1280,
+      "x": 0,
+      "y": 5220
+    },
+    "UnderlineStyles.dc.html": {
+      "h": 2300,
+      "title": "Underline styles",
+      "w": 1280,
+      "x": 0,
+      "y": 7300
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-09T12:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "laptop",
+    "phone",
+    "admin"
+  ],
+  "notes": {
+    "admin": {
+      "kind": "title1",
+      "maxW": 2640,
+      "text": "Admin",
+      "w": 240,
+      "x": 5080,
+      "y": -300
+    },
+    "laptop": {
+      "kind": "title1",
+      "maxW": 2640,
+      "text": "Laptop",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    },
+    "phone": {
+      "kind": "title1",
+      "maxW": 860,
+      "text": "Phone",
+      "w": 240,
+      "x": 2720,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Recipe.dc.html",
+    "RecipeSwap.dc.html",
+    "HomeMobile.dc.html",
+    "RecipeMobile.dc.html",
+    "HighlightOptions.dc.html",
+    "IngredientText.dc.html",
+    "UnderlineColours.dc.html",
+    "UnderlineStyles.dc.html",
+    "AdminReview.dc.html",
+    "AdminPending.dc.html"
+  ],
+  "pages": [],
+  "title": "Recipe website design"
+}

@@ -1,0 +1,16 @@
+{
+  // Typechecks the previews and their sample data against the web app's own types, so a
+  // change in an API shape or a view's props fails the build instead of a preview drifting.
+  "extends": "../web/tsconfig.app.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "noUnusedLocals": false,
+    "types": ["../web/node_modules/vite/client"],
+    "paths": {
+      "recipes-web": ["./entry.tsx"],
+      "react-router": ["../web/node_modules/react-router"]
+    }
+  },
+  "include": ["previews/*.tsx", "samples.ts"],
+  "exclude": []
+}

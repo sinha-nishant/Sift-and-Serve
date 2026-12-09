@@ -1,0 +1,18 @@
+{
+  // Declarations for the design-sync converter: web/src's types as .d.ts, entry.tsx as the root.
+  "extends": "../web/tsconfig.app.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "..",
+    "outDir": ".cache/types",
+    "tsBuildInfoFile": ".cache/types.tsbuildinfo",
+    "noUnusedLocals": false,
+    "types": ["../web/node_modules/vite/client"],
+    // entry.tsx imports react-router itself (RecipesRouter): the web app's copy.
+    "paths": { "react-router": ["../web/node_modules/react-router"] }
+  },
+  "include": ["entry.tsx"],
+  "exclude": []
+}

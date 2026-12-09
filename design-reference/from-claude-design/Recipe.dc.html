@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Recipe: Fudgy brownies</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root,.th{--ink:#2A2420;--muted:#6B625B;--muted2:#5E554E;--line:#ECE5DA;--line2:#E3DACD;--accent:#2F5A3C;--accent-hover:#1F3F29;--photo:#F1E9DD;--tile:#F5F0E8;--bg:#FAF7F2;--seg:#F1EBE2;--hl:#F7DA80;--tip-bg:#FBEDBE;--tip-ink:#5A430E;--ul:#7FA57A;--ring:#CFC4B5;--done:#8A8079;--card:#FFFFFF;--on-solid:#FFFFFF;--tile-line:#F5F0E8}
+.th.dark,:root:has(.th.dark){--ink:#EEEBE2;--muted:#ABA899;--muted2:#BDBAAB;--line:#34352D;--line2:#3F4036;--accent:#A3C49C;--accent-hover:#C2DABB;--photo:#2B2C25;--tile:#3A3C32;--bg:#191A16;--seg:#303128;--hl:#6E5517;--tip-bg:#3E3416;--tip-ink:#EFD9A0;--ul:#8FB78A;--ring:#5A5B4F;--done:#7C7A6E;--card:#23241F;--on-solid:#171A14;--tile-line:#6E7062}
+.th{transition:background .2s}
+body{margin:0;background:var(--bg)}
+a{color:var(--accent);text-decoration:none}a:hover{color:var(--accent-hover)}
+input[type=checkbox]{accent-color:var(--accent)}
+</style>
+</helmet>
+<div class="{{themeClass}}" style="min-height: 100vh; background: var(--bg); color: var(--ink); font-family: Inter, system-ui, sans-serif; font-size: 16px; line-height: 1.55">
+
+<header style="border-bottom: 1px solid var(--line)">
+<div style="max-width: 1120px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: var(--ink); font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 20px">
+<span style="width: 32px; height: 32px; border-radius: 10px; background: var(--accent); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" style="stroke: var(--on-solid)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h16a8 8 0 0 1-16 0Z"/><path d="M8 9c0-2 1.5-2 1.5-4M12 9c0-2 1.5-2 1.5-4M16 9c0-2 1.5-2 1.5-4"/></svg></span>
+Recipes</a>
+<nav aria-label="Main" style="display: flex; align-items: center; gap: 28px; font-size: 15px; font-weight: 500">
+<a href="Main.dc.html" style="color: var(--ink)">All recipes</a>
+<a href="#" style="color: var(--muted2)">About</a>
+<button type="button" aria-label="Dark mode" aria-pressed="{{dark}}" onClick="{{toggleDark}}" style="width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--line2); background: var(--card); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+</nav>
+</div>
+</header>
+
+<main style="max-width: 1120px; margin: 0 auto; padding: 0 24px 80px">
+
+<nav aria-label="Breadcrumb" style="padding: 24px 0 8px; font-size: 14px; color: var(--muted); display: flex; gap: 8px">
+<a href="Main.dc.html" style="color: var(--muted2)">All recipes</a><span aria-hidden="true">/</span><a href="Main.dc.html" style="color: var(--muted2)">Bars &amp; brownies</a>
+</nav>
+
+<section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 48px; align-items: center; padding: 16px 0 40px">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<h1 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 48px; line-height: 1.08; letter-spacing: -0.02em">Fudgy brownies</h1>
+<p style="margin: 0; font-size: 18px; color: var(--muted2)">Dense, chocolatey and made in one saucepan. No mixer needed, and very hard to get wrong, which makes them a good first bake.</p>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 16px 0">
+<div><dt style="font-size: 13px; color: var(--muted)">Total time</dt><dd style="margin: 2px 0 0; font-weight: 600">1 hr 15 min</dd></div>
+<div><dt style="font-size: 13px; color: var(--muted)">Hands-on</dt><dd style="margin: 2px 0 0; font-weight: 600">20 min</dd></div>
+<div><dt style="font-size: 13px; color: var(--muted)">Makes</dt><dd style="margin: 2px 0 0; font-weight: 600">{{yieldText}}</dd></div>
+</dl>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<a href="#method" style="display: inline-flex; align-items: center; gap: 8px; background: var(--accent); color: var(--on-solid); border-radius: 999px; padding: 12px 22px; min-height: 44px; box-sizing: border-box; font-weight: 600; font-size: 15px">Jump to method</a>
+<button type="button" onClick="{{toggleWake}}" aria-pressed="{{wake}}" style="display: inline-flex; align-items: center; gap: 8px; background: var(--card); color: var(--ink); border: 1px solid var(--line2); border-radius: 999px; padding: 12px 20px; min-height: 44px; font: inherit; font-weight: 500; font-size: 15px; cursor: pointer">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>
+{{wakeLabel}}</button>
+</div>
+</div>
+<div data-picture-slot style="width: 100%; aspect-ratio: 4 / 3; border-radius: 20px; background: var(--photo); color: var(--muted); font-size: 14px; display: flex; align-items: center; justify-content: center">Brownie photo</div>
+</section>
+
+<section aria-labelledby="before-h" style="background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 18px; margin-bottom: 48px">
+<h2 id="before-h" style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 20px">Equipment</h2>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px 20px">
+<li style="width: 92px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 13px; line-height: 1.35"><span style="width: 64px; height: 64px; border-radius: 16px; box-sizing: border-box; border: 1px solid var(--tile-line); background: var(--tile); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" style="stroke: var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><rect x="6.5" y="8.5" width="11" height="7" rx="1"/></svg></span>{{pan}}</li>
+<li style="width: 92px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 13px; line-height: 1.35"><span style="width: 64px; height: 64px; border-radius: 16px; box-sizing: border-box; border: 1px solid var(--tile-line); background: var(--tile); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" style="stroke: var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h4"/></svg></span>Parchment paper</li>
+<li style="width: 92px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 13px; line-height: 1.35"><span style="width: 64px; height: 64px; border-radius: 16px; box-sizing: border-box; border: 1px solid var(--tile-line); background: var(--tile); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" style="stroke: var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 11h13v5a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3z"/><path d="M15.5 13h6"/><path d="M6.5 8c0-1.2 1-1.2 1-2.5M10.5 8c0-1.2 1-1.2 1-2.5"/></svg></span>Medium saucepan</li>
+<li style="width: 92px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 13px; line-height: 1.35"><span style="width: 64px; height: 64px; border-radius: 16px; box-sizing: border-box; border: 1px solid var(--tile-line); background: var(--tile); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" style="stroke: var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14v7.5"/><path d="M12 14c-4 0-5-5-5-8a5 5 0 0 1 10 0c0 3-1 8-5 8z"/><path d="M12 14c-1.5 0-2.2-5-2.2-8S10.5 2 12 2s2.2 1 2.2 4-.7 8-2.2 8z"/></svg></span>Whisk</li>
+<li style="width: 92px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; font-size: 13px; line-height: 1.35"><span style="width: 64px; height: 64px; border-radius: 16px; box-sizing: border-box; border: 1px solid var(--tile-line); background: var(--tile); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" style="stroke: var(--ink)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2.5" width="8" height="10" rx="3"/><path d="M12 12.5v9"/></svg></span>Spatula</li>
+</ul>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<section aria-labelledby="ing-h" style="flex: 1 1 300px; max-width: 400px; min-width: 0; box-sizing: border-box; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 18px">
+<h2 id="ing-h" style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 26px">Ingredients</h2>
+<div role="group" aria-label="Recipe size" style="display: flex; background: var(--seg); border-radius: 12px; padding: 4px; gap: 4px">
+<sc-for list="{{scales}}" as="s" hint-placeholder-count="3">
+<sc-if value="{{s.on}}" hint-placeholder-val="{{false}}"><button type="button" aria-pressed="true" onClick="{{s.pick}}" style="flex: 1; border: 0; border-radius: 9px; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; font-size: 15px; min-height: 40px; cursor: pointer">{{s.label}}</button></sc-if>
+<sc-if value="{{s.off}}" hint-placeholder-val="{{true}}"><button type="button" aria-pressed="false" onClick="{{s.pick}}" style="flex: 1; border: 0; border-radius: 9px; background: transparent; color: var(--muted2); font: inherit; font-weight: 500; font-size: 15px; min-height: 40px; cursor: pointer">{{s.label}}</button></sc-if>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: var(--muted2)">Makes {{yieldText}} · {{pan}}</p>
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap">
+<span style="font-size: 14px; color: var(--muted2)">Measurements</span>
+<div role="group" aria-label="Measurements" style="display: flex; background: var(--seg); border-radius: 10px; padding: 3px; gap: 2px">
+<sc-for list="{{unitOpts}}" as="u" hint-placeholder-count="3">
+<sc-if value="{{u.on}}" hint-placeholder-val="{{false}}"><button type="button" aria-pressed="true" onClick="{{u.pick}}" style="border: 0; border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; font-size: 13px; min-height: 32px; padding: 0 12px; cursor: pointer">{{u.label}}</button></sc-if>
+<sc-if value="{{u.off}}" hint-placeholder-val="{{true}}"><button type="button" aria-pressed="false" onClick="{{u.pick}}" style="border: 0; border-radius: 8px; background: transparent; color: var(--muted2); font: inherit; font-weight: 500; font-size: 13px; min-height: 32px; padding: 0 12px; cursor: pointer">{{u.label}}</button></sc-if>
+</sc-for>
+</div>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line)">
+<sc-for list="{{ingredients}}" as="ing" hint-placeholder-count="8">
+<li style="border-bottom: 1px solid var(--line)">
+<label style="display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; cursor: pointer">
+<input type="checkbox" style="width: 18px; height: 18px; margin: 3px 0 0; flex: none">
+<span><strong style="font-weight: 600">{{ing.amount}}</strong><sc-if value="{{ing.alt}}" hint-placeholder-val="{{true}}"><span style="color: var(--muted)"> ({{ing.alt}})</span></sc-if> {{ing.name}}<sc-if value="{{ing.prep}}" hint-placeholder-val="{{false}}"><span style="color: var(--muted)">, {{ing.prep}}</span></sc-if></span>
+</label>
+</li>
+</sc-for>
+</ul>
+<p style="margin: 0; font-size: 13px; color: var(--muted)">Tick ingredients off as you measure them.</p>
+</section>
+
+<section id="method" aria-labelledby="method-h" style="flex: 999 1 520px; min-width: 0; box-sizing: border-box; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+<h2 id="method-h" style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 26px">Method</h2>
+<div role="group" aria-label="How much detail" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="3">
+<sc-if value="{{l.on}}" hint-placeholder-val="{{false}}"><button type="button" aria-pressed="true" onClick="{{l.pick}}" style="width: 100%; height: 100%; text-align: left; border: 1.5px solid var(--accent); background: var(--card); border-radius: 14px; padding: 14px 16px; font: inherit; color: var(--ink); display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; cursor: pointer"><span style="font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" style="stroke: var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>{{l.label}}</span><span style="font-size: 14px; color: var(--muted2)">{{l.caption}}</span></button></sc-if>
+<sc-if value="{{l.off}}" hint-placeholder-val="{{true}}"><button type="button" aria-pressed="false" onClick="{{l.pick}}" style="width: 100%; height: 100%; text-align: left; border: 1px solid var(--seg); background: var(--seg); border-radius: 14px; padding: 14px 16px; font: inherit; color: var(--ink); display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; cursor: pointer"><span style="font-weight: 600; font-size: 16px">{{l.label}}</span><span style="font-size: 14px; color: var(--muted2)">{{l.caption}}</span></button></sc-if>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 14px; color: var(--muted)">Tap a number when you finish a step.</p>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="6">
+<li style="display: flex; gap: 18px; padding: 20px 0; border-top: 1px solid var(--line)">
+<sc-if value="{{st.done}}" hint-placeholder-val="{{false}}"><button type="button" aria-label="Mark step {{st.n}} not done" onClick="{{st.toggle}}" style="flex: none; width: 44px; height: 44px; border-radius: 999px; border: 0; background: var(--accent); color: var(--on-solid); display: flex; align-items: center; justify-content: center; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg></button></sc-if>
+<sc-if value="{{st.todo}}" hint-placeholder-val="{{true}}"><button type="button" aria-label="Mark step {{st.n}} done" onClick="{{st.toggle}}" style="flex: none; width: 44px; height: 44px; border-radius: 999px; border: 1.5px solid var(--ring); background: var(--card); color: var(--ink); font: inherit; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 700; font-size: 16px; cursor: pointer">{{st.n}}</button></sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px; padding-top: 9px; min-width: 0">
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: {{st.color}}"><sc-for list="{{st.parts}}" as="p" hint-placeholder-count="3"><sc-if value="{{p.plain}}" hint-placeholder-val="{{true}}">{{p.t}}</sc-if><sc-if value="{{p.ing}}" hint-placeholder-val="{{false}}"><mark style="background: none; color: inherit; text-decoration: underline; text-decoration-color: var(--ul); text-decoration-thickness: 2px; text-underline-offset: 5px">{{p.t}}</mark></sc-if><sc-if value="{{p.key}}" hint-placeholder-val="{{false}}"><strong style="font-weight: 600">{{p.t}}</strong></sc-if></sc-for></p>
+<sc-if value="{{st.tip}}" hint-placeholder-val="{{false}}"><p style="margin: 0; opacity: {{st.tipFade}}; transition: opacity .2s; font-size: 15px; color: var(--tip-ink); background: var(--tip-bg); border-radius: 12px; padding: 10px 14px"><strong style="font-weight: 600">Tip:</strong> {{st.tip}}</p></sc-if>
+</div>
+</li>
+</sc-for>
+</ol>
+<div style="border-top: 1px solid var(--line); padding-top: 24px; display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 600; font-size: 18px">Storing</h3>
+<p style="margin: 0; color: var(--muted2)">Keep covered at room temperature for up to 4 days, or freeze for up to 3 months.</p>
+</div>
+</section>
+</div>
+</main>
+
+<footer style="border-top: 1px solid var(--line)">
+<div style="max-width: 1120px; margin: 0 auto; padding: 28px 24px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--muted)">
+<span>Made at home, tested in a home oven.</span>
+<a href="Main.dc.html" style="color: var(--muted2)">More recipes</a>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startLevel":{"editor":"enum","options":["beginner","hobbyist","expert"],"default":"beginner"},"$preview":{"width":1280,"height":2260}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { level: null, scale: '1', units: 'both', wake: false, done: {}, dark: false };
+  }
+  renderVals() {
+    const level = this.state.level || this.props.startLevel || 'beginner';
+    const sc = this.state.scale;
+    const ix = { h: 0, '1': 1, '2': 2 }[sc];
+    const pan = ['8×4 in loaf pan', '8×8 in square pan', '9×13 in pan'][ix];
+    const bake = ['20 to 22 minutes', '22 to 25 minutes', '28 to 32 minutes'][ix];
+    const yieldText = ['8 brownies', '16 brownies', '32 brownies'][ix];
+    const ING = [
+      ['Unsalted butter', '', ['4 tbsp', '8 tbsp', '1 cup'], [57, 113, 226]],
+      ['Granulated sugar', '', ['½ cup', '1 cup', '2 cups'], [100, 200, 400]],
+      ['Large eggs', 'room temperature', ['1', '2', '4'], [50, 100, 200]],
+      ['Vanilla extract', '', ['½ tsp', '1 tsp', '2 tsp'], [2, 4, 8]],
+      ['Cocoa powder', '', ['3 tbsp', '⅓ cup', '⅔ cup'], [20, 40, 80]],
+      ['All-purpose flour', '', ['¼ cup', '½ cup', '1 cup'], [33, 65, 130]],
+      ['Fine salt', '', ['⅛ tsp', '¼ tsp', '½ tsp'], [1, 2, 4]],
+      ['Chocolate chips', '', ['¼ cup', '½ cup', '1 cup'], [43, 85, 170]],
+    ];
+    const ingredients = ING.map(([name, prep, a, g]) => ({
+      name, prep, amount: this.state.units === 'grams' ? g[ix] + ' g' : a[ix], alt: this.state.units === 'both' ? g[ix] + ' g' : '',
+    }));
+    const STEPS = {
+      beginner: [
+        ['Heat the oven to {350°F (175°C)}. Line the {PAN} with parchment, leaving extra hanging over two sides so you can lift the brownies out later.', 'Most ovens take about 15 minutes to heat. Start the next steps while you wait.'],
+        ['Melt the [butter] in a {saucepan} over low heat. Take it off the heat as soon as it has melted.', ''],
+        ['Whisk in the [sugar] for about {1 minute}. It will look grainy at first; that is normal.', ''],
+        ['Whisk in the [eggs] one at a time, then the [vanilla]. The batter should turn thick and glossy.', 'If the butter is still very hot, wait 5 minutes first so the eggs don’t cook.'],
+        ['Sift in the [cocoa], [flour] and [salt]. Stir gently with a spatula just until you can’t see any dry flour.', 'Stop as soon as it is mixed. Extra stirring makes brownies cakey instead of fudgy.'],
+        ['Fold in the [chocolate chips] and spread the batter evenly in the pan.', ''],
+        ['Bake for {BAKE}, until the edges are set and a toothpick in the middle comes out with moist crumbs, not wet batter.', ''],
+        ['Let them cool in the pan for at least {1 hour} before cutting. They firm up as they cool.', ''],
+      ],
+      hobbyist: [
+        ['Heat the oven to {350°F (175°C)} and line the {PAN} with parchment.', ''],
+        ['Melt the [butter], then whisk in the [sugar] until combined.', ''],
+        ['Whisk in the [eggs] and [vanilla] until glossy.', ''],
+        ['Fold in the [cocoa], [flour], [salt] and [chocolate chips] until just combined. Spread in the pan.', ''],
+        ['Bake {BAKE}, until the edges are set. Cool {1 hour} before cutting.', ''],
+      ],
+      expert: [
+        ['Oven to {350°F (175°C)}; line the {PAN}.', ''],
+        ['Melt [butter]; whisk in [sugar], then [eggs] and [vanilla] until glossy. Fold in [cocoa], [flour], [salt] and [chocolate chips].', ''],
+        ['Bake {BAKE}, to moist crumbs on a tester. Cool {1 hour}, then cut.', ''],
+      ],
+    };
+    const parse = (s) => {
+      s = s.replace('PAN', pan).replace('BAKE', bake);
+      const out = []; const re = /\[(.+?)\]|\{(.+?)\}/g; let i = 0, m;
+      while ((m = re.exec(s))) {
+        if (m.index > i) out.push({ t: s.slice(i, m.index), plain: true });
+        out.push(m[1] ? { t: m[1], ing: true } : { t: m[2], key: true });
+        i = re.lastIndex;
+      }
+      if (i < s.length) out.push({ t: s.slice(i), plain: true });
+      return out;
+    };
+    const steps = STEPS[level].map(([text, tip], i) => {
+      const k = level + i; const done = !!this.state.done[k];
+      return {
+        n: i + 1, tip, done, todo: !done, parts: parse(text),
+        color: done ? 'var(--done)' : 'var(--ink)',
+        tipFade: done ? '0.45' : '1',
+        toggle: () => this.setState({ done: { ...this.state.done, [k]: !done } }),
+      };
+    });
+    const mk = (opts, cur, key) => opts.map(([v, label]) => ({
+      label, on: v === cur, off: v !== cur, pick: () => this.setState({ [key]: v }),
+    }));
+    const notes = { beginner: 'Talk me through it, with tips at every step.', hobbyist: 'Light supervision.', expert: 'I don’t need instructions, I need a stopwatch.' };
+    return {
+      themeClass: this.state.dark ? 'th dark' : 'th', dark: !!this.state.dark, toggleDark: () => this.setState({ dark: !this.state.dark }),
+      pan, yieldText, ingredients, steps,
+      wake: this.state.wake,
+      wakeLabel: this.state.wake ? 'Screen stays on' : 'Keep screen on',
+      toggleWake: () => this.setState({ wake: !this.state.wake }),
+      unitOpts: mk([['cups', 'Cups'], ['grams', 'Grams'], ['both', 'Both']], this.state.units, 'units'),
+      scales: mk([['h', '½×'], ['1', '1×'], ['2', '2×']], sc, 'scale'),
+      levels: mk([['beginner', 'Beginner'], ['hobbyist', 'Hobbyist'], ['expert', 'Expert']], level, 'level').map((l, i) => ({ ...l, caption: [notes.beginner, notes.hobbyist, notes.expert][i].replace(/\.$/, '') })),
+      levelNote: notes[level],
+    };
+  }
+}
+</script>
+</body>
+</html>

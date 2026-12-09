@@ -1,0 +1,1 @@
+{"name": "recipes-web", "private": true, "types": ".cache/types/index.d.ts", "description": "Marks .design-sync/ as the package root for the design-sync converter: entry.tsx re-exports web/src, build.sh writes the types."}
