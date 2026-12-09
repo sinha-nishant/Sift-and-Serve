@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
-import { clockSeconds, nextClock, splitReferences, type Draft } from './drafts'
+import { clockSeconds, estimateText, nextClock, splitReferences, type Draft } from './drafts'
 import { processedDraft, recipe, stage } from './testDraft'
 
 // The Author is signed in with TOTP; FastAPI is a fake that serves the draft's stages in turn.
@@ -306,4 +306,10 @@ test('the clock starts once per run and a check never pulls it back', () => {
   expect(clockSeconds(later, 101_000)).toBe(13)
   expect(nextClock(later, stage('done') as Draft['processing'], 102_000)).toBeUndefined()
   expect(nextClock(later, stage('waiting') as Draft['processing'], 102_000)).toBeUndefined()
+})
+
+test('an estimate with a top shows as a range', () => {
+  expect(estimateText({ estimate_seconds: 60, estimate_max_seconds: 90 })).toBe('60-90 s')
+  expect(estimateText({ estimate_seconds: 20, estimate_max_seconds: null })).toBe('20 s')
+  expect(estimateText({ estimate_seconds: 20 })).toBe('20 s')
 })

@@ -22,6 +22,7 @@ export type DemoStage = {
   error: string
   elapsed_seconds: number | null
   estimate_seconds: number
+  estimate_max_seconds?: number | null
 }
 
 // A run: its stages, and once Processing is done the recipe in the Admin area's draft shape

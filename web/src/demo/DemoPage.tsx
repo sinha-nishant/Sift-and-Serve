@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
 import { RevisionSteps } from '../admin/CompareVersions'
-import type { Edit } from '../admin/drafts'
+import { estimateText, type Edit } from '../admin/drafts'
 import { ReviewView, type ReviewDraft } from '../admin/Review'
 import { Turnstile, type TurnstileHandle } from '../admin/Turnstile'
 import { buttonClass } from '../buttons'
@@ -473,7 +473,7 @@ function Level({
 
 function StageRow({ title, stage }: { title: string; stage: DemoStage }) {
   const seconds =
-    stage.elapsed_seconds === null ? '' : ` · ${stage.elapsed_seconds} s of about ${stage.estimate_seconds} s`
+    stage.elapsed_seconds === null ? '' : ` · ${stage.elapsed_seconds} s of about ${estimateText(stage)}`
   return (
     <div className="rounded border border-ink/20 p-4" data-testid={`stage-${title}`}>
       <div className="flex items-baseline justify-between gap-3">

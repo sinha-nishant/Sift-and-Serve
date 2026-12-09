@@ -61,6 +61,7 @@ def test_processing_a_paste_answers_at_once_and_the_draft_page_follows_it(
     assert waiting["recipe"]["state"] == "draft"
     assert waiting["processing"]["state"] == "waiting"
     assert waiting["processing"]["estimate_seconds"] == 60
+    assert waiting["processing"]["estimate_max_seconds"] == 90
     # The page's clock ticks from the run's start; a waiting stage hasn't started.
     assert waiting["processing"]["started_at"] is None
     assert waiting["working_copy"] is None

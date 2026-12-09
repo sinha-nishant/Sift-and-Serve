@@ -27,6 +27,7 @@ import {
   type PublishChangesStatus,
   type RevisionLevel,
   type StageClock,
+  estimateText,
 } from './drafts'
 import { CompareVersions } from './CompareVersions'
 import { PendingChanges } from './PendingChanges'
@@ -772,7 +773,7 @@ function StageRow({
   onRetry: () => void
 }) {
   const elapsed = useElapsed(clock)
-  const seconds = elapsed === null ? '' : ` · ${elapsed} s of about ${stage.estimate_seconds} s`
+  const seconds = elapsed === null ? '' : ` · ${elapsed} s of about ${estimateText(stage)}`
   const busy = stage.state === 'waiting' || stage.state === 'running'
   return (
     <section aria-label={label} className="rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7">

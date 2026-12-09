@@ -56,6 +56,7 @@ from recipes_api.progress import ProgressBatcher
 from recipes_api.rate_limit import Limit, client_key
 from recipes_api.recipe_model import Lists, Recipe, normalize
 from recipes_api.recipe_view import (
+    PROCESSING_ESTIMATE_MAX_SECONDS,
     PROCESSING_ESTIMATE_SECONDS,
     REVISION_ESTIMATE_SECONDS,
     revision_issues,
@@ -372,6 +373,7 @@ class Demo:
                     "error": s.error,
                     "elapsed_seconds": _seconds(s.started, s.finished or now),
                     "estimate_seconds": estimates[name],
+                    "estimate_max_seconds": PROCESSING_ESTIMATE_MAX_SECONDS if name == PROCESSING else None,
                 }
                 for name, s in run.stages.items()
             },

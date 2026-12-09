@@ -19,6 +19,8 @@ export type ProcessingStage = {
   // Seconds since started_at, by the server's clock, when it answered.
   elapsed_seconds: number | null
   estimate_seconds: number
+  // The top of the range when the estimate is one (Processing: about 60-90 s), else null.
+  estimate_max_seconds?: number | null
 }
 
 export type Reference = {
@@ -498,4 +500,11 @@ export function splitReferences(text: string, references: Record<string, Referen
   }
   if (last < text.length) pieces.push(text.slice(last))
   return pieces
+}
+
+// A stage's estimate as the page says it: "60 s", or "60-90 s" for a range.
+export function estimateText(stage: { estimate_seconds: number; estimate_max_seconds?: number | null }): string {
+  return stage.estimate_max_seconds
+    ? `${stage.estimate_seconds}-${stage.estimate_max_seconds} s`
+    : `${stage.estimate_seconds} s`
 }

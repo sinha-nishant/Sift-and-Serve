@@ -41,8 +41,10 @@ from recipes_api.working_copy import (
     stages,
 )
 
-# Processing takes about 40–80 s (spec §4.1); the page shows this as its estimate.
+# Processing takes about 40–80 s (spec §4.1), and longer on a long recipe; the page shows
+# "about 60-90 s".
 PROCESSING_ESTIMATE_SECONDS = 60
+PROCESSING_ESTIMATE_MAX_SECONDS = 90
 # A weight lookup takes about 5–10 s, and a recipe needs a few.
 WEIGHT_LOOKUPS_ESTIMATE_SECONDS = 20
 # Beginner is a research call with a web search and then the rewrite on Opus; Expert one rewrite
@@ -504,7 +506,9 @@ def error_link(stage: Stage) -> dict[str, str] | None:
     return None
 
 
-def stage_view(stage: Stage | None, now: datetime, estimate_seconds: int) -> dict[str, Any] | None:
+def stage_view(
+    stage: Stage | None, now: datetime, estimate_seconds: int, estimate_max_seconds: int | None = None
+) -> dict[str, Any] | None:
     if stage is None:
         return None
     # A waiting stage hasn't started; after a Retry its row still holds the failed run's start.
@@ -521,6 +525,8 @@ def stage_view(stage: Stage | None, now: datetime, estimate_seconds: int) -> dic
         "started_at": None if started is None else started.isoformat(),
         "elapsed_seconds": _seconds(started, stage.finished_at or now),
         "estimate_seconds": estimate_seconds,
+        # The top of the range when the estimate is one ("about 60-90 s"), else null.
+        "estimate_max_seconds": estimate_max_seconds,
     }
 
 
@@ -624,7 +630,7 @@ def admin_recipe(conn: Conn, recipe_id: int) -> dict[str, Any] | None:
         },
         # The Working copy's last save: the page's 5 s check compares it (spec §6).
         "version": None if content is None else content[1],
-        "processing": stage_view(stage, now, PROCESSING_ESTIMATE_SECONDS),
+        "processing": stage_view(stage, now, PROCESSING_ESTIMATE_SECONDS, PROCESSING_ESTIMATE_MAX_SECONDS),
         "weight_lookups": stage_view(lookups, now, WEIGHT_LOOKUPS_ESTIMATE_SECONDS),
         "working_copy": working_copy,
         # Phase 2: the Beginner and Expert stages (null until first queued) and the Revisions
