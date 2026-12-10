@@ -84,6 +84,16 @@ const navLink = 'text-muted no-underline hover:text-ink aria-[current=page]:text
 const headerPill = 'h-10 py-0'
 const iconOnPhone = `${headerPill} max-sm:w-10 max-sm:px-0`
 
+/** A play button in a circle: the demo plays a recipe through, Level by Level. */
+function PlayIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" />
+      <path d="m10 8.5 5 3.5-5 3.5z" />
+    </svg>
+  )
+}
+
 /** A house: home, the list of all recipes. */
 function HomeIcon() {
   return (
@@ -174,6 +184,7 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
               here (the server's HTML), it's shown, as most visitors are Readers. */}
           {account.kind !== 'signed-in' && (
             <Link to="/demo" className={`${buttonClass} ${headerPill}`} aria-current={here('demo')}>
+              <PlayIcon />
               Demo
             </Link>
           )}
