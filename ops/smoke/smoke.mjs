@@ -29,7 +29,7 @@ try {
   // Home: the header, the demo link, the theme toggle.
   check((await open('/recipes')) === 200, 'home answers 200')
   check(await page.getByRole('heading', { level: 1 }).waitFor().then(() => true, () => false), 'home shows its heading')
-  const demoLink = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Try the demo' })
+  const demoLink = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Demo', exact: true })
   check(await demoLink.isVisible(), 'the navbar links the demo')
   const dark = () => page.evaluate(() => document.documentElement.classList.contains('dark'))
   const before = await dark()
