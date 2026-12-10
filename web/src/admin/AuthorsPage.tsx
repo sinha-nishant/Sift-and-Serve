@@ -12,7 +12,8 @@ import {
 } from './authors'
 import { errorMessage } from './signIn'
 import { buttonClass, secondaryButtonClass } from '../buttons'
-import { AdminFrame, ErrorText, inputClass } from './ui'
+import { AdminFrame, ErrorText } from './ui'
+import { inputClass } from '../surfaces'
 import { useAuthor, type AuthorStatus } from './useAuthor'
 
 // `/recipes/kitchen/authors` (spec §17): the Admin's Authors, Invitations and Waitlist requests.
