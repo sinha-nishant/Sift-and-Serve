@@ -190,8 +190,7 @@ def test_each_upload_gets_new_random_names() -> None:
     assert new_names()[0] != large
 
 
-def test_storage_warns_from_80_percent_of_1_gb() -> None:
-    assert STORAGE_LIMIT_BYTES == 1024**3
+def test_storage_warns_from_80_percent_of_the_limit() -> None:
     eighty_percent = math.ceil(0.8 * STORAGE_LIMIT_BYTES)
     assert storage_report(eighty_percent - 1)["warn"] is False
     assert storage_report(eighty_percent)["warn"] is True

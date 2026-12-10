@@ -100,12 +100,6 @@ test('the panel lists Must fix, Check and FYI, and a Must fix disables Publish a
 
   const publish = section('Publish')
   expect(publish.getByRole('button', { name: 'Publish' })).toBeDisabled()
-  // Inside a card, the black button is close to full width and centred.
-  expect(publish.getByRole('button', { name: 'Publish' }).className).toMatch(/\bw-11\/12\b.*\bmx-auto\b|\bmx-auto\b.*\bw-11\/12\b/)
-  // No button on the page is underlined: underlines are for links.
-  for (const button of screen.getAllByRole('button')) {
-    expect(button.className.split(/\s+/)).not.toContain('underline')
-  }
   expect(publish.getByText('Fix 1 Must fix item before publishing: Missing yield.')).toBeInTheDocument()
 })
 

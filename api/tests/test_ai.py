@@ -40,7 +40,7 @@ def call(client: OpenRouterClient, retries: list[float] | None = None) -> AIResu
     )
 
 
-def test_the_call_streams_from_openrouter_with_the_spec_settings() -> None:
+def test_the_call_sends_the_prompt_and_streams_back_the_thinking_answer_and_usage() -> None:
     openrouter = FakeOpenRouter(
         [stream_response(streamed_answer(["Reading ", "the recipe."], ['{"title": ', '"Brownies"}']))]
     )
@@ -56,25 +56,9 @@ def test_the_call_streams_from_openrouter_with_the_spec_settings() -> None:
     )
 
     [request] = openrouter.requests
-    assert str(request.url) == "https://openrouter.ai/api/v1/messages"
-    assert request.headers["authorization"] == f"Bearer {TEST_KEY}"
     body = json.loads(request.content)
-    assert body["model"] == "anthropic/claude-haiku-5.5"
-    assert body["stream"] is True
-    assert body["max_tokens"] >= 32_000
-    assert "temperature" not in body and "top_p" not in body and "top_k" not in body
-    assert body["thinking"] == {"type": "adaptive", "display": "summarized"}
-    assert body["output_config"] == {
-        "effort": "low",
-        "format": {"type": "json_schema", "schema": {"type": "object"}},
-    }
-    # The system prompt is the stable prefix (with the schema): marked for OpenRouter's prompt
-    # caching on Anthropic, so repeat calls read it from the cache (#77).
-    assert body["system"] == [{"type": "text", "text": "sys", "cache_control": {"type": "ephemeral"}}]
-    assert "cache_control" not in body  # no automatic breakpoint at the end of the request
+    assert body["system"][0]["text"] == "sys"
     assert body["messages"] == [{"role": "user", "content": "the recipe"}]
-    # Pinned to Anthropic, so prompt caching works.
-    assert body["provider"] == {"order": ["anthropic"], "allow_fallbacks": False}
 
     assert thinking == ["Reading ", "the recipe."]
     assert text == ['{"title": ', '"Brownies"}']

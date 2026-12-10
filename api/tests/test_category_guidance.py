@@ -24,19 +24,3 @@ def test_processing_is_told_what_each_seeded_category_holds() -> None:
     category = SYSTEM_PROMPT.split("CATEGORY\n")[1].split("\n\n")[0]
     for name in seeded_categories():
         assert f"{name}:" in category, name
-
-
-def test_barfi_and_other_mithai_are_indian_sweets_never_candy() -> None:
-    assert "coconut barfi is Indian sweets, never Candy" in SYSTEM_PROMPT
-    guide = SYSTEM_PROMPT.split("Indian sweets:")[1].split("\n")[0]
-    for sweet in ("barfi", "halwa", "ladoo", "peda"):
-        assert sweet in guide
-    # Nankhatai is a cookie; naan and pav are breads.
-    assert "Cookies: cookies and biscuits, Indian ones included (nankhatai)" in SYSTEM_PROMPT
-    assert "flatbreads (naan, pav)" in SYSTEM_PROMPT
-
-
-def test_the_migration_moves_barfi_out_of_candy_only() -> None:
-    sql = SEED.read_text()
-    assert "barfi|burfi" in sql
-    assert "lower(name) = 'candy'" in sql

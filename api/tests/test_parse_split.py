@@ -23,7 +23,6 @@ from recipes_api.parse_split import (
 from recipes_api.parse_stages import (
     BASICS_PROMPT,
     INGREDIENTS_PROMPT,
-    INGREDIENTS_SCHEMA,
     METHOD_PROMPT,
     REVIEW_PROMPT,
     sections,
@@ -507,13 +506,6 @@ def test_measures_written_in_parts_become_the_recipes_measures(
 def test_a_range_is_added_up_at_both_ends() -> None:
     measure = {"kind": "volume", "parts": [{"min": 1, "max": 2, "unit": "cup"}], "unit_plural": "cups"}
     assert combine(measure) == {"kind": "volume", "min": 1, "max": 2, "unit": "cup", "unit_plural": "cups"}
-
-
-def test_the_ingredients_form_asks_for_amounts_as_written() -> None:
-    measure = INGREDIENTS_SCHEMA["properties"]["groups"]["items"]["properties"]["lines"]["items"]["properties"]["measures"]
-    assert set(measure["items"]["properties"]) == {"kind", "parts", "unit_plural"}
-    assert "don't convert or choose yourself" in INGREDIENTS_PROMPT
-    assert "Prefer cups over ml" not in INGREDIENTS_PROMPT  # code chooses now
 
 
 # ---------- what code finds left over ----------

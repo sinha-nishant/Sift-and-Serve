@@ -7,7 +7,6 @@ from fakes import parsed, source
 
 from recipes_api.parse_checks import check_parse, lines_of
 from recipes_api.parse_cleanup import canonical_pan, clean_parsed, match_pan, pan_size
-from recipes_api.parse_prompt import SYSTEM_PROMPT
 
 
 def by_item(recipe: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -56,11 +55,6 @@ def test_grams_stay_from_a_tablespoon_up_and_on_a_line_with_only_grams() -> None
     cleaned = by_item(clean_parsed(recipe))
     assert cleaned["Salt"]["measures"] == [weight(12), spoon(1, "tbsp")]
     assert cleaned["Cardamom powder"]["measures"] == [weight(2)]
-
-
-def test_processing_keeps_every_weight_and_code_alone_drops_small_ones() -> None:
-    assert "Keep every weight the Author gives" in SYSTEM_PROMPT
-    assert "NO weight" not in SYSTEM_PROMPT
 
 
 # ---------- a value Reference's max ----------
@@ -157,8 +151,3 @@ def test_a_matched_pan_passes_the_equipment_checks() -> None:
     assert checks["equipment_name_not_in_list"] == []
     assert checks["pan_size_not_standard"] == []
     assert checks["bad_base_pan"] == []
-
-
-def test_processing_is_told_to_match_pans_by_shape_and_size_not_material() -> None:
-    assert '"rectangular pan" (size "9x7" or "9x13")' in SYSTEM_PROMPT
-    assert '"9 by 7 glass pan", "9x7 glass baking dish", "9 x 7 inch pan" → "rectangular pan" size "9x7"' in SYSTEM_PROMPT

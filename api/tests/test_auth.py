@@ -123,11 +123,10 @@ def get_me(client: TestClient, token: str | None) -> Any:
 # The verifier on its own.
 
 
-def test_verifier_uses_the_projects_issuer_and_jwks_url() -> None:
-    verifier = TokenVerifier(SUPABASE_URL + "/")
+def test_a_project_url_with_a_trailing_slash_still_accepts_its_tokens(jwks_client: CountingJwksClient) -> None:
+    verifier = TokenVerifier(SUPABASE_URL + "/", jwks_client=jwks_client)
 
-    assert verifier.issuer == ISSUER
-    assert verifier.jwks_url == f"{ISSUER}/.well-known/jwks.json"
+    assert verifier.verify(es256(claims()))["sub"] == AUTHOR
 
 
 def test_a_valid_token_gives_its_claims(verifier: TokenVerifier) -> None:

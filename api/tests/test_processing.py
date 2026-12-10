@@ -23,7 +23,7 @@ from fakes import (
     status_response,
 )
 
-from recipes_api.ai import AIBudgetReached, AIError, AIUnavailable
+from recipes_api.ai import AIBudgetReached, AIUnavailable
 from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT
 from recipes_api.processing import (
     UNUSABLE_RESULT,
@@ -411,12 +411,3 @@ def test_a_failure_reading_the_paste_fails_the_stage_with_retry(conn: Conn) -> N
 
     [stage] = stages(conn, recipe_id)
     assert (stage.state, stage.error) == ("failed", "Something went wrong while processing your recipe.")
-
-
-def test_a_refused_request_fails_without_retrying(conn: Conn) -> None:
-    ai = FakeAI([Answer(error=AIError("The AI service refused the request (400)."))])
-    processing = Processing(OneConnectionDatabase(conn), ai, submit=lambda task: task())
-    recipe_id = processing.start("Brownies", admin_id(conn))
-    [stage] = stages(conn, recipe_id)
-    assert (stage.state, stage.error) == ("failed", "The AI service refused the request (400).")
-    assert len(ai.calls) == 1

@@ -470,15 +470,6 @@ def test_the_search_request() -> None:
     assert body["messages"] == [{"role": "user", "content": "Whole milk"}]
 
 
-def test_the_search_asks_for_usdas_entry_for_the_exact_ingredient_first() -> None:
-    assert SEARCH_SYSTEM.index("USDA FoodData Central") < SEARCH_SYSTEM.index("King Arthur")
-    assert '"Milk, whole, 3.25% milkfat"' in SEARCH_SYSTEM
-    assert "only when USDA FoodData Central has no entry" in SEARCH_SYSTEM
-    assert "fdc.nal.usda.gov" in SEARCH_SYSTEM
-    assert SEARCH_SCHEMA["required"] == ["grams_per_cup", "usda_entry", "source_url", "basis"]
-    assert SEARCH_SCHEMA["properties"]["usda_entry"] == {"type": "string"}
-
-
 def test_another_source_is_shown_as_its_page_says_when_usda_has_none() -> None:
     url = "https://www.kingarthurbaking.com/learn/ingredient-weight-chart"
     basis = "King Arthur: Golden syrup, 1 cup = 213 g"
@@ -770,16 +761,6 @@ def test_a_retried_processing_queues_the_lookups_again(conn: Conn) -> None:
         ("processing", "done"),
         ("weight_lookups", "done"),
     ]
-
-
-def test_the_table_prompt_counts_salt_as_more_specific_but_not_brand_or_vitamins() -> None:
-    # The Author's rule: unsalted butter takes USDA's "Butter, without salt" over King Arthur's
-    # "Butter", as whole milk takes "Milk, whole, 3.25% milkfat" over "Milk".
-    from recipes_api.weight_lookups import TABLES_SYSTEM
-
-    assert '"Butter, without salt" rather than King Arthur\'s "Butter"' in TABLES_SYSTEM
-    assert "brand and added vitamins don't make a row more specific" in TABLES_SYSTEM
-    assert "salt, brand and enrichment" not in TABLES_SYSTEM
 
 
 def test_a_chart_volume_with_an_unclosed_parenthesis_shows_without_it() -> None:

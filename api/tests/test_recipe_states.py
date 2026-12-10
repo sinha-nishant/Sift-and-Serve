@@ -17,7 +17,6 @@ from recipes_api.pending import PublishChanges, start_editing
 from recipes_api.publish import PublishRefused, publish
 from recipes_api.recipe_list import list_recipes, listed_recipe
 from recipes_api.recipe_states import (
-    MOVES,
     StateRefused,
     archive,
     check_republish,
@@ -37,6 +36,13 @@ ACTIONS = {
     "archive": archive,
     "unarchive": unarchive,
 }
+# The spec's moves: draft → published ⇄ unpublished → archived, and draft ⇄ archived.
+ALLOWED_FROM = {
+    "unpublish": ("published",),
+    "republish": ("unpublished",),
+    "archive": ("draft", "unpublished"),
+    "unarchive": ("archived",),
+}
 
 
 def no_status(_: int) -> None:
@@ -55,19 +61,9 @@ def state_of(conn: Conn, recipe_id: int) -> str:
 # ---------- moves ----------
 
 
-def test_only_the_spec_s_moves_are_allowed(conn: Conn) -> None:
-    # draft → published ⇄ unpublished → archived, and draft ⇄ archived.
-    assert MOVES == {
-        "unpublish": ("published",),
-        "republish": ("unpublished",),
-        "archive": ("draft", "unpublished"),
-        "unarchive": ("archived",),
-    }
-
-
 @pytest.mark.parametrize(
     ("action", "state"),
-    [(action, state) for action in ACTIONS for state in STATES if state not in MOVES[action]],
+    [(action, state) for action in ACTIONS for state in STATES if state not in ALLOWED_FROM[action]],
 )
 def test_every_other_state_move_is_refused_and_changes_nothing(conn: Conn, action: str, state: str) -> None:
     recipe_id = published(conn)

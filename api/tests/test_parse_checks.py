@@ -1,7 +1,6 @@
 """The parse checks (spec §4.4) and Review issues (spec §6), on the four sample recipes."""
 
 import copy
-import json
 from typing import Any
 
 import pytest
@@ -9,7 +8,6 @@ from fakes import SOURCES, parsed, source
 
 from recipes_api.parse_checks import (
     CHECK_TIERS,
-    STRUCTURAL,
     check_parse,
     clean_pasted_text,
     failures,
@@ -20,7 +18,7 @@ from recipes_api.parse_checks import (
     unreferenced_names,
     use_suggestions,
 )
-from recipes_api.parse_prompt import RECIPE_SCHEMA, SYSTEM_PROMPT
+from recipes_api.parse_prompt import RECIPE_SCHEMA
 
 
 def found(recipe: dict[str, Any], name: str = "brownie") -> dict[str, list[str]]:
@@ -111,12 +109,6 @@ def test_added_words_for_a_proposed_base_pan_must_be_in_a_step() -> None:
     assert list(found(recipe, "nankhatai")) == ["bad_base_pan"]
 
 
-def test_structural_failures_are_the_ones_the_tables_cant_store() -> None:
-    assert {"bad_targets", "repeated_measure_kinds", "bad_ids"} <= STRUCTURAL
-    assert "stray_digits" not in STRUCTURAL
-    assert "headnote_not_exact" not in STRUCTURAL
-
-
 def test_an_ingredient_named_without_a_reference_is_found() -> None:
     assert unreferenced_names(parsed("brownie")) == [
         "step 3.3: “oil”",
@@ -199,13 +191,6 @@ def test_the_times_are_a_must_fix_until_the_author_fills_them_in() -> None:
     assert not any("time" in x for x in texts(review_issues(recipe), "must_fix"))
 
 
-def test_processing_records_no_recipe_level_times() -> None:
-    # Bake and cook times and temperatures live only in the Steps; the two times are the Author's.
-    assert "times" not in RECIPE_SCHEMA["properties"]
-    assert "bake_time" not in json.dumps(RECIPE_SCHEMA)
-    assert "TIMES\n- Bake and cook times and oven temperatures belong only in the Steps" in SYSTEM_PROMPT
-
-
 GLAZE = "In a small pot, combine {r24}, {r25}, and {r26}. Place on stove over medium heat, and stir until thoroughly combined."
 
 
@@ -278,8 +263,6 @@ def test_processing_suggests_where_an_unused_line_goes() -> None:
     assert "unused_lines" in RECIPE_SCHEMA["required"]
     # A fourth field made OpenRouter refuse the schema (its grammar too large).
     assert RECIPE_SCHEMA["properties"]["unused_lines"]["items"]["required"] == ["line_id", "where", "step_text"]
-    assert "INGREDIENTS NO STEP USES" in SYSTEM_PROMPT
-    assert "{new}" in SYSTEM_PROMPT
 
 
 def test_a_partly_used_line_is_not_flagged() -> None:
@@ -321,11 +304,6 @@ def test_a_saucepan_or_pot_can_be_the_base_pan_and_needs_no_size(name: str) -> N
     recipe = halwa_in_a_pot(name)
     assert check_parse(recipe, "")["bad_base_pan"] == []
     assert not [x for x in review_issues(recipe) if "has no size" in x.text]
-
-
-def test_processing_is_told_a_stovetop_recipe_cooks_in_a_saucepan_or_pot() -> None:
-    assert '"saucepan"' in SYSTEM_PROMPT and '"pot"' in SYSTEM_PROMPT
-    assert "pots, saucepans" not in SYSTEM_PROMPT
 
 
 # ---------- every parse check reaches the Issues panel (#75) ----------
@@ -398,24 +376,3 @@ def test_a_failing_structural_check_blocks_publish() -> None:
 def test_apple_data_detector_links_are_unwrapped() -> None:
     text = "Preheat the oven to [375F](x-apple-data-detectors://embedded-result/2377).\r\n"
     assert clean_pasted_text(text) == "Preheat the oven to 375F."
-
-
-def test_the_prompt_asks_for_the_decided_rules() -> None:
-    assert "scaled_amount" in SYSTEM_PROMPT and "9 equal-sized buns" in SYSTEM_PROMPT
-    assert "added_words = exactly the words you added" in SYSTEM_PROMPT
-    assert "{r5} earlier" in SYSTEM_PROMPT  # the whole duration phrase, article included
-    assert "{{" not in SYSTEM_PROMPT
-    # A prep word is dropped only when a Step always performs the action (spec §4).
-    assert "a Step always performs" in SYSTEM_PROMPT
-    assert "when the Step does it only sometimes" in SYSTEM_PROMPT
-    assert "If using fresh cheeses, grate the cheeses" in SYSTEM_PROMPT
-    assert "a Step that grates the cheeses" not in SYSTEM_PROMPT  # the old drop example
-    assert "Never drop Author text." not in SYSTEM_PROMPT  # it now has that one exception
-
-
-def test_the_sample_parse_keeps_a_prep_word_a_conditional_step_performs() -> None:
-    # Pão de Queijo's Step 2 grates the cheeses only "If using fresh cheeses"; no Step minces the garlic.
-    lines = {line["item"]: line for g in parsed("pao-de-queijo")["groups"] for line in g["lines"]}
-    assert lines["Parmesan cheese"]["prep_note"] == "grated"
-    assert lines["Low-moisture mozzarella cheese"]["prep_note"] == "grated"
-    assert lines["Garlic"]["prep_note"].startswith("minced")

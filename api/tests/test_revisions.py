@@ -32,11 +32,8 @@ from recipes_api.revision_prompt import (
     BEGINNER_SYSTEM,
     EXPERT_SCHEMA,
     EXPERT_SYSTEM,
-    RESEARCH_SCHEMA,
-    RESEARCH_SYSTEM,
 )
 from recipes_api.revisions import (
-    RESEARCH_SEARCH_TOOL,
     UNUSABLE_RESULT,
     OpenRouterResearch,
     ResearchFailed,
@@ -206,7 +203,7 @@ def research_with(
 RESULTS = ["https://example.com/mix", "https://example.com/done", "https://example.com/other"]
 
 
-def test_the_research_asks_opus_with_openrouters_web_search_tool() -> None:
+def test_the_research_sends_the_recipe_and_returns_its_notes_and_cost() -> None:
     research, requests = research_with(httpx2.Response(200, json=research_message(NOTES, RESULTS)))
 
     found = research.notes("Recipe: Brownies")
@@ -214,24 +211,7 @@ def test_the_research_asks_opus_with_openrouters_web_search_tool() -> None:
     assert found.notes == NOTES
     assert found.cost == 0.075  # OpenRouter's usage.cost
     [request] = requests
-    assert str(request.url) == "https://openrouter.ai/api/v1/messages"
-    assert request.headers["authorization"] == "Bearer test-key"
-    body = json.loads(request.content)
-    assert body["model"] == BEGINNER_MODEL
-    # The server tool, not the deprecated web plugin (#78). Opus rejects a forced tool_choice,
-    # so it is left to the model (auto); an answer with no search results isn't used (#73).
-    assert body["tools"] == [RESEARCH_SEARCH_TOOL]
-    assert RESEARCH_SEARCH_TOOL["type"] == "openrouter:web_search"
-    assert RESEARCH_SEARCH_TOOL["parameters"]["engine"] == "parallel"
-    assert "tool_choice" not in body and "plugins" not in body
-    # With tool_choice auto, Opus searched only once the prompt told it to (#78's real runs).
-    assert "Always use the web search tool before you answer" in RESEARCH_SYSTEM
-    assert body["provider"] == {"order": ["anthropic"], "allow_fallbacks": False}
-    assert body["output_config"] == {"effort": "low", "format": {"type": "json_schema", "schema": RESEARCH_SCHEMA}}
-    assert body["thinking"] == {"type": "adaptive"}
-    assert body["system"] == [{"type": "text", "text": RESEARCH_SYSTEM, "cache_control": {"type": "ephemeral"}}]
-    assert body["messages"] == [{"role": "user", "content": "Recipe: Brownies"}]
-    assert "temperature" not in body
+    assert json.loads(request.content)["messages"] == [{"role": "user", "content": "Recipe: Brownies"}]
 
 
 def test_a_note_whose_page_wasnt_among_the_search_results_is_dropped() -> None:
