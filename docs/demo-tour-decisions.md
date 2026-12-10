@@ -8,9 +8,9 @@ the recommended answer, not yet confirmed).
 ## Decided
 
 1. **Showcase Recipe = the Admin's oldest Recipe still published** (by first Publish; a
-   republished Recipe keeps its place). Not any Author's. *Code today uses any Author's: change.*
+   republished Recipe keeps its place). Not any Author's. *Done: the cards API returns `showcase`; the Demo and Tour use it.*
 2. **Every recipe address carries its Expertise Level**, Hobbyist included: a plain link becomes
-   `?level=hobbyist`. *Code today adds it only after the Reader picks one: change.*
+   `?level=hobbyist`. *Done: the page writes it on arrival (replace, no reload).*
 5. **The Tour is offered once per browser** (localStorage). Readers never sign in, so per person
    isn't possible; a second device or cleared site data offers it again. *As built.*
 6. **The before-and-after picture stays drawn** in the site's styles (follows dark mode, updates

@@ -16,7 +16,7 @@ beforeEach(() => {
     'fetch',
     vi.fn((url: string) => {
       const json = (body: unknown) => Promise.resolve(Response.json(body))
-      if (url === '/recipes/api/recipes') return json({ recipes: [{ slug: 'newest', title: 'New' }, { slug: 'brownies', title: 'Fudgy Brownies' }] })
+      if (url === '/recipes/api/recipes') return json({ recipes: [{ slug: 'newest', title: 'New' }, { slug: 'brownies', title: 'Fudgy Brownies' }], showcase: 'brownies' })
       if (url === '/recipes/api/demo') return json({ available: false, used: 0, limit: 5 })
       const level = new URL(url, 'http://x').searchParams.get('level') ?? 'hobbyist'
       if (url.startsWith('/recipes/api/recipes/brownies')) return json({ ...BROWNIES, level, levels: ['beginner', 'hobbyist', 'expert'] })

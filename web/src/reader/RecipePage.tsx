@@ -52,6 +52,20 @@ function RecipeAt({ slug }: { slug: string }) {
       setChoices((now) => (now.level === levelInAddress ? now : { ...now, level: levelInAddress }))
     }
   }, [levelInAddress])
+  // Every recipe address carries its Level: a plain link becomes ?level=hobbyist in the address bar,
+  // with no reload and no history entry. The canonical address in the head stays plain.
+  useEffect(() => {
+    if (!isLevel(levelInAddress)) {
+      setSearch(
+        (now) => {
+          const query = new URLSearchParams(now)
+          query.set('level', DEFAULT_CHOICES.level)
+          return query
+        },
+        { replace: true },
+      )
+    }
+  }, [levelInAddress, setSearch])
   // The page the server rendered this HTML from (#82), when it is this Recipe's at the defaults:
   // the first view shows it, as the server did, and asks the API for nothing.
   const initial = useContext(InitialRecipe)

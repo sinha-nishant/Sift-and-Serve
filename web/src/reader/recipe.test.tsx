@@ -456,6 +456,13 @@ test('a link with ?level=beginner opens the Beginner version', async () => {
   expect(within(level).getByRole('radio', { name: 'Beginner' })).toHaveAttribute('aria-checked', 'true')
 })
 
+test('a plain link gets ?level=hobbyist in the address', async () => {
+  serve({ '': {} })
+  const router = renderAt('/recipes/brownies')
+  await waitFor(() => expect(router.state.location.search).toBe('?level=hobbyist'))
+  expect(router.state.historyAction).toBe('REPLACE')
+})
+
 test('picking a Level puts it in the address', async () => {
   serve({ '': {}, 'level=expert': { level: 'expert' } })
   const router = renderAt('/recipes/brownies')

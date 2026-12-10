@@ -306,7 +306,7 @@ test('a demo that is off says so', async () => {
   expect(screen.queryByLabelText('Your recipe')).not.toBeInTheDocument()
 })
 
-test('the demo links the oldest published Recipe at Beginner, under a before-and-after picture', async () => {
+test('the demo links the Showcase Recipe at Beginner, under a before-and-after picture', async () => {
   const answer = fetchMock.getMockImplementation()!
   fetchMock.mockImplementation((url: string, init?: RequestInit) =>
     url === '/recipes/api/recipes'
@@ -315,6 +315,7 @@ test('the demo links the oldest published Recipe at Beginner, under a before-and
             { slug: 'newest', title: 'Newest Cake' },
             { slug: 'pao-de-queijo', title: 'Pão de Queijo' },
           ],
+          showcase: 'pao-de-queijo',
         })
       : answer(url, init),
   )
@@ -324,4 +325,16 @@ test('the demo links the oldest published Recipe at Beginner, under a before-and
   expect(example).toHaveAttribute('href', '/recipes/pao-de-queijo?level=beginner')
   expect(example.closest('p')).toHaveTextContent('Want to see a finished recipe?')
   expect(screen.getByText(/Before and after: a pasted recipe becomes steps/)).toBeInTheDocument()
+})
+
+test('with no Showcase Recipe the demo offers no finished recipe', async () => {
+  const answer = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+    url === '/recipes/api/recipes' ? json({ recipes: [{ slug: 'theirs', title: 'Theirs' }], showcase: null }) : answer(url, init),
+  )
+  renderDemo()
+
+  expect(await screen.findByText(/Before and after/)).toBeInTheDocument()
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(screen.queryByText(/Want to see a finished recipe/)).not.toBeInTheDocument()
 })

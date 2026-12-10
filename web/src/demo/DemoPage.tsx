@@ -20,7 +20,7 @@ import {
   type StageName,
 } from './demo'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
-import { fetchRecipeCards } from '../reader/home'
+import { fetchShowcase } from '../reader/home'
 import { BeforeAfter } from './BeforeAfter'
 
 // `/recipes/demo` (spec §6 Demo mode): anyone pastes a recipe and watches it processed, then
@@ -40,13 +40,12 @@ export function DemoPage() {
   const [config, setConfig] = useState<DemoConfigState>({ kind: 'loading' })
   const [finished, setFinished] = useState<FinishedRecipe>()
 
-  // The oldest Recipe still published (the list comes newest first), as the finished example.
+  // The Showcase Recipe, as the finished example; without one the link isn't shown.
   useEffect(() => {
     const controller = new AbortController()
-    fetchRecipeCards(controller.signal)
-      .then((cards) => {
-        const oldest = cards.at(-1)
-        if (oldest) setFinished({ slug: oldest.slug, title: oldest.title })
+    fetchShowcase(controller.signal)
+      .then((card) => {
+        if (card) setFinished({ slug: card.slug, title: card.title })
       })
       .catch(() => {})
     return () => controller.abort()

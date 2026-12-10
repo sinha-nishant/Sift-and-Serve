@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { buttonClass, secondaryButtonClass } from '../buttons'
-import { fetchRecipeCards } from '../reader/home'
+import { fetchShowcase } from '../reader/home'
 import { markOffered, setTourPlace, stepPath, stepsFor, useTourPlace, wasOffered, type TourPlace } from './tourState'
 
 // On the Reader's pages (it sits under SiteHeader): the one-time offer of a tour, and the tour's
@@ -31,10 +31,10 @@ function TourOffer() {
     setOpen(false)
     setTourPlace({ step: 0 })
     navigate('/demo')
-    // The finished Recipe the tour shows: the oldest still published (the list is newest first).
-    fetchRecipeCards()
-      .then((cards) => {
-        const slug = cards.at(-1)?.slug
+    // The finished Recipe the tour shows: the Showcase Recipe. Without one it ends after the Demo.
+    fetchShowcase()
+      .then((card) => {
+        const slug = card?.slug
         if (slug) setTourPlace({ step: 0, slug })
       })
       .catch(() => {})
