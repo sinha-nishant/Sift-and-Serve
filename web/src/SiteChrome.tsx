@@ -126,7 +126,7 @@ function AccountLink({ account }: { account: Account }) {
   )
 }
 
-/** The Reader pages' header: the logo (home), "All recipes", "Try the demo", dark mode and the
+/** The Reader pages' header: the logo (home), "All recipes", "Demo", dark mode and the
  * signed-in Author's name (or "Sign in"). */
 export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
   const here = (page: 'home' | 'demo') => (current === page ? ('page' as const) : undefined)
@@ -150,10 +150,10 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
               knows the site, so on a phone their header makes room for Add a recipe instead. */}
           <Link
             to="/demo"
-            className={`${buttonClass} min-h-11 whitespace-normal sm:min-h-10 sm:whitespace-nowrap ${account.kind === 'signed-in' ? 'max-sm:hidden' : ''}`}
+            className={`${buttonClass} min-h-11 sm:min-h-10 ${account.kind === 'signed-in' ? 'max-sm:hidden' : ''}`}
             aria-current={here('demo')}
           >
-            Try the demo
+            Demo
           </Link>
           <ThemeToggle />
           {/* Filled in by the browser, never by the server: it can't know who's signed in. */}

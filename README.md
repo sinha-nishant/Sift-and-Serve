@@ -19,7 +19,7 @@ Paste any recipe and watch it go through the same pipeline the Author uses to pu
 
 Nothing is saved: a demo run lives in the server's memory for 30 minutes after you last touch
 it. Each visitor gets 5 runs a day, each behind a Cloudflare Turnstile check. The demo is also
-linked from every Reader page's header ("Try the demo").
+linked from every Reader page's header ("Demo").
 
 ## What it does
 
