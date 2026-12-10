@@ -97,7 +97,8 @@ def test_a_phone_jpeg_carrying_a_second_image_is_a_jpeg() -> None:
 
     large = opened(make_webps(out.getvalue()).large)
     assert large.size == (LARGE_EDGE, 1200)
-    assert large.getpixel((10, 10))[:3] != (0, 0, 255)
+    pixel = large.getpixel((10, 10))
+    assert isinstance(pixel, tuple) and pixel[:3] != (0, 0, 255)
 
 
 def test_nothing_is_cropped_a_portrait_keeps_its_shape() -> None:
