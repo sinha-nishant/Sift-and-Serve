@@ -63,7 +63,6 @@ test('the home page shows a card for each published Recipe, newest first', async
   expect(card).toHaveAttribute('href', '/recipes/pao-de-queijo')
   expect(within(card).getByText('Breads')).toBeInTheDocument()
   expect(within(card).getByText('By A Cook')).toBeInTheDocument()
-  expect(within(card).getByText('Makes 30 pieces')).toBeInTheDocument()
   expect(within(card).getByText('About 4 hr (1 hr 15 min active)')).toBeInTheDocument()
 })
 

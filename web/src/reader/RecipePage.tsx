@@ -1,6 +1,7 @@
 import { readerCardClass } from '../surfaces'
 import { useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
+import { hasAuthorSession } from '../account'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { EquipmentIcon } from './equipmentIcons'
 import { InitialRecipe } from './initialRecipe'
@@ -785,21 +786,6 @@ const pillClass =
 
 // For a browser fact read once, with a different answer on the server (useSyncExternalStore).
 const unchanging = () => () => {}
-
-// Whether this browser holds a Supabase Auth session: the Admin area keeps it in localStorage
-// as `sb-<project>-auth-token` (admin/supabase.ts). Read without supabase-js, which Reader pages
-// never load; the Admin area checks the session itself before anything is edited.
-function hasAuthorSession(storage: Storage | undefined = globalThis.localStorage): boolean {
-  try {
-    if (!storage) return false
-    for (let i = 0; i < storage.length; i++) {
-      if (/^sb-.+-auth-token$/.test(storage.key(i) ?? '')) return true
-    }
-  } catch {
-    // Storage blocked (private mode, say): not signed in here.
-  }
-  return false
-}
 
 // "Edit", only when the Author is signed in on this browser (spec §8): opens the Publishing flow
 // at Review for this Recipe's pending changes. Readers never see it.

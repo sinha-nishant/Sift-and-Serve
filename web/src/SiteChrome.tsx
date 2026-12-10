@@ -1,4 +1,5 @@
-import { buttonClass } from './buttons'
+import { useAccount, type Account } from './account'
+import { buttonClass, secondaryButtonClass } from './buttons'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { setTheme, useTheme } from './theme'
@@ -78,9 +79,58 @@ export function ThemeToggle({ small = false }: { small?: boolean }) {
 
 const navLink = 'text-muted no-underline hover:text-ink aria-[current=page]:text-ink'
 
-/** The Reader pages' header: the logo (home), "All recipes", "Try the demo" and dark mode. */
+/** A person's head and shoulders, drawn in one flat line. */
+function PersonIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" />
+    </svg>
+  )
+}
+
+/** Top right of the header: for a signed-in Author, "Add a recipe" and their first name (which opens
+ * their Kitchen); for anyone else, "Sign in". */
+function AccountLink({ account }: { account: Account }) {
+  // Nothing until the browser has looked, so a signed-in Author never sees "Sign in" flash.
+  if (account.kind === 'unknown') return <span aria-hidden="true" className="size-10 shrink-0" />
+  if (account.kind === 'signed-out') {
+    return (
+      // On a phone just the person, to leave room for the rest of the header.
+      <Link to="/kitchen/login" aria-label="Sign in" className={`${secondaryButtonClass} min-h-11 px-3 sm:min-h-10 sm:px-5`}>
+        <PersonIcon />
+        <span className="hidden sm:inline">Sign in</span>
+      </Link>
+    )
+  }
+  return (
+    <>
+      {/* Just the plus until there's room for the words. */}
+      <Link to="/kitchen/new" aria-label="Add a recipe" className={`${secondaryButtonClass} min-h-11 px-3 sm:min-h-10 lg:px-5`}>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span className="hidden lg:inline">Add a recipe</span>
+      </Link>
+      <Link
+        to="/kitchen"
+        aria-label={`${account.firstName}: your Kitchen`}
+      className="flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-card py-1 pr-1 pl-1 font-semibold text-ink no-underline hover:border-edge hover:text-ink sm:pr-4"
+    >
+      <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
+        <PersonIcon />
+      </span>
+      <span className="hidden sm:inline">{account.firstName}</span>
+      </Link>
+    </>
+  )
+}
+
+/** The Reader pages' header: the logo (home), "All recipes", "Try the demo", dark mode and the
+ * signed-in Author's name (or "Sign in"). */
 export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
   const here = (page: 'home' | 'demo') => (current === page ? ('page' as const) : undefined)
+  const account = useAccount()
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-4 py-[18px] sm:px-6">
@@ -91,16 +141,25 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
           <Logo />
           Recipes
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-5 text-control font-medium sm:gap-7">
+        <nav aria-label="Main" className="flex items-center gap-3 text-control font-medium whitespace-nowrap sm:gap-5 lg:gap-7">
           {/* On a phone the logo is the way home, leaving room for the demo. */}
           <Link to="/" className={`hidden sm:inline ${navLink}`} aria-current={here('home')}>
             All recipes
           </Link>
-          {/* The demo is the call to action: a filled pill, not a plain link. */}
-          <Link to="/demo" className={`${buttonClass} min-h-11 sm:min-h-10`} aria-current={here('demo')}>
+          {/* The demo is the call to action: a filled pill, not a plain link. A signed-in Author
+              knows the site, so on a phone their header makes room for Add a recipe instead. */}
+          <Link
+            to="/demo"
+            className={`${buttonClass} min-h-11 sm:min-h-10 ${account.kind === 'signed-in' ? 'max-sm:hidden' : ''}`}
+            aria-current={here('demo')}
+          >
             Try the demo
           </Link>
           <ThemeToggle />
+          {/* Filled in by the browser, never by the server: it can't know who's signed in. */}
+          <span data-account className="contents">
+            <AccountLink account={account} />
+          </span>
         </nav>
       </div>
       <Tour />

@@ -32,14 +32,18 @@ test('an unknown /recipes path shows a not-found page linking home', async () =>
   expect(screen.getByRole('link', { name: 'Recipes home' })).toHaveAttribute('href', '/recipes')
 })
 
-test.each(['/recipes', '/recipes/no/such/page'])('%s never links to the Admin area', async (path) => {
+test.each([
+  ['/recipes', ['/recipes/kitchen/login']],
+  ['/recipes/no/such/page', []],
+])('%s links to the Kitchen only to sign in', async (path, kitchenLinks) => {
   stubFetch(Promise.resolve(Response.json({ recipes: [] })))
 
   renderAt(path)
 
   await screen.findByRole('heading')
+  if (kitchenLinks.length) await screen.findByRole('link', { name: 'Sign in' })
   const hrefs = screen.queryAllByRole('link').map((link) => link.getAttribute('href') ?? '')
-  expect(hrefs.filter((href) => href.includes('/kitchen'))).toEqual([])
+  expect(hrefs.filter((href) => href.includes('/kitchen'))).toEqual(kitchenLinks)
   expect(document.head.querySelector('meta[name="robots"]')).toBeNull()
 })
 

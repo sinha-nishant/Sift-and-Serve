@@ -230,16 +230,11 @@ function Card({ card }: { card: RecipeCard }) {
         {card.title}
       </h3>
       {card.byline && <span className="text-caption text-faint">By {card.byline}</span>}
-      {(card.time || card.makes) && (
-        <span className="flex flex-wrap gap-x-2.5 text-small text-muted">
-          {card.time && (
-            <span className="flex items-center gap-1.5">
-              <ClockIcon className="size-3 sm:size-3.5" />
-              <span className="sr-only">Time:</span>
-              {card.time}
-            </span>
-          )}
-          {card.makes && <span>Makes {card.makes}</span>}
+      {card.time && (
+        <span className="flex items-center gap-1.5 text-small text-muted">
+          <ClockIcon className="size-3 sm:size-3.5" />
+          <span className="sr-only">Time:</span>
+          {card.time}
         </span>
       )}
     </Link>

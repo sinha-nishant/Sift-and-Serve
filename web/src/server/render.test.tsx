@@ -89,6 +89,8 @@ function comparable(element: HTMLElement): HTMLElement {
   const comments: Node[] = []
   while (walker.nextNode()) comments.push(walker.currentNode)
   comments.forEach((comment) => comment.parentNode?.removeChild(comment))
+  // Who's signed in is filled in by the browser only.
+  copy.querySelectorAll('[data-account]').forEach((slot) => slot.replaceChildren())
   copy.normalize()
   return copy
 }
@@ -101,7 +103,10 @@ test('the browser hydrates the server’s HTML with no mismatch and no request f
   expect(errors).toEqual([])
   // Only the other Expertise Levels load (with the page); the page itself is the server's.
   expect(fetch.mock.calls.map(([url]) => String(url)).filter((url) => !url.includes('level='))).toEqual([])
-  expect(container.innerHTML).toBe(before)
+  // The same page, the header's account slot aside (filled in once the browser has looked).
+  const server = document.createElement('div')
+  server.innerHTML = before
+  expect(comparable(container).innerHTML).toBe(comparable(server).innerHTML)
   await act(async () => {})
   expect(document.title).toBe('Fudgy Brownies · Recipes · Nishant Sinha')
 })
