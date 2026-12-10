@@ -21,6 +21,11 @@ NOTIFY_FROM = "NOTIFY_FROM"
 
 
 class Notifier(Protocol):
+    @property
+    def configured(self) -> bool:
+        """False: nothing can be sent, so Announcements only logs (and reads nothing)."""
+        ...
+
     def send(self, to: str, subject: str, text: str) -> None:
         """Send one plain-text email. Raises on failure."""
         ...
@@ -33,6 +38,10 @@ class ResendNotifier:
         self._key = api_key
         self.sender = sender
         self._http = http or httpx2.Client(timeout=15)
+
+    @property
+    def configured(self) -> bool:
+        return bool(self._key and self.sender)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "ResendNotifier":
@@ -97,6 +106,9 @@ class Announcements:
 
     def published(self, recipe_id: int, by: str | None = None) -> None:
         """After a Publish or republish of `recipe_id` by `by` is saved. Never raises."""
+        if not self._notifier.configured:
+            logger.info("Email not sent (set RESEND_API_KEY and NOTIFY_FROM): Recipe %s published", recipe_id)
+            return
         try:
             self._submit(lambda: self._tell(recipe_id, by))
         except Exception:

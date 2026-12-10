@@ -89,6 +89,8 @@ def test_the_join_page_is_the_web_app(join: TestClient) -> None:
 
 
 class FakeNotifier:
+    configured = True
+
     def __init__(self) -> None:
         self.sent: list[tuple[str, str, str]] = []
 
@@ -130,6 +132,8 @@ def test_the_admins_publish_of_another_authors_recipe_sends_nothing(conn: Conn) 
 
 def test_a_failed_email_never_raises(conn: Conn) -> None:
     class Broken:
+        configured = True
+
         def send(self, to: str, subject: str, text: str) -> None:
             raise RuntimeError("down")
 

@@ -17,7 +17,7 @@ from recipes_api.processing import Processing
 from recipes_api.rate_limit import Limit, Limits, client_key
 from recipes_api.revisions import Revisions
 
-from fakes import Clock, OneConnectionDatabase
+from fakes import Clock, OneConnectionDatabase, the_admin
 from test_publish import draft
 
 Conn = psycopg.Connection[Any]
@@ -153,7 +153,11 @@ def app_client(
         revisions=Revisions(database, None, None, None, submit=lambda t: t()),
         limits=Limits.default(clock),
     )
-    app.dependency_overrides[require_author] = lambda: Author("author", "author@example.com", is_admin=True)
+    # On recipes-dev, the real Admin: a Publish records who published it (spec §17).
+    admin = the_admin(database.conn) if isinstance(database, OneConnectionDatabase) else Author(
+        "author", "author@example.com", is_admin=True
+    )
+    app.dependency_overrides[require_author] = lambda: admin
     return TestClient(app, client=(host, 50000))
 
 
