@@ -349,9 +349,9 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
       {recipe.equipment.length > 0 && (
         <section aria-labelledby="equipment" className={`${card} mb-8 sm:mb-12`}>
           <h2 id="equipment" className="mb-4 font-display text-heading font-bold">
-            Equipment
+            Special Equipment
           </h2>
-          <ul aria-label="Equipment" className="flex flex-wrap gap-x-5 gap-y-4">
+          <ul aria-label="Special Equipment" className="flex flex-wrap gap-x-5 gap-y-4">
             {recipe.equipment.map((name, i) => (
               <li
                 key={i}

@@ -48,7 +48,7 @@ test('a Reader opens a published recipe at /recipes/<slug>', async () => {
   // No photo: the page starts at its title.
   expect(screen.queryByRole('img')).not.toBeInTheDocument()
 
-  const equipment = screen.getByRole('list', { name: 'Equipment' })
+  const equipment = screen.getByRole('list', { name: 'Special Equipment' })
   expect(within(equipment).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
     '8×8 square pan',
     'parchment paper',
