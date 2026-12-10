@@ -27,6 +27,17 @@ _Avoid_: Admin area
 **Reader**
 Anyone viewing the site. Reads published Recipes and picks the Expertise Level, Scaling and grams; never signs in.
 
+**Demo**
+The page where anyone pastes a recipe to see it processed and rewritten at each Expertise Level, a few times a day; nothing is saved. It links the Showcase Recipe as a finished example.
+_Avoid_: test drive (as a term), tryout
+
+**Tour**
+A short guided walk for Readers through the Demo and the Showcase Recipe at each Expertise Level, showing the ingredients listed with each step. Offered once per browser, on the home page or the Demo, never on a recipe page; it ends after the Demo when there is no Showcase Recipe.
+_Avoid_: tutorial, onboarding
+
+**Showcase Recipe**
+The Admin's oldest Recipe still published, by its first Publish, which the Demo links (at Beginner) and the Tour walks through. There is none when the Admin has no published Recipe; another Author's Recipe is never the Showcase.
+
 **Recipe**
 A baking recipe of the Author's, in one of four states: draft, published, unpublished or archived. Readers see it only while it is published. Draft → published ⇄ unpublished → archived, and draft ⇄ archived; nothing reaches published except by a Publish from draft or a republish from unpublished.
 

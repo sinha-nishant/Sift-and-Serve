@@ -80,13 +80,25 @@ def published_cards(conn: Conn) -> list[dict[str, Any]]:
     ]
 
 
+def showcase_slug(conn: Conn) -> str | None:
+    """The Showcase Recipe (CONTEXT.md): the Admin's oldest Recipe still published, by its first
+    Publish, which the Demo links and the Tour walks through. None when the Admin has none."""
+    row = conn.execute(
+        "select r.slug from recipes r join authors a on a.user_id = r.author_id"
+        " where a.is_admin and r.state = 'published'"
+        " order by r.first_published_at, r.id limit 1"
+    ).fetchone()
+    return row[0] if row else None
+
+
 @home.get("/recipes")
 def published_recipes(request: Request) -> JSONResponse:
-    """The home page's cards (spec §8)."""
+    """The home page's cards (spec §8), and the Showcase Recipe's slug."""
     database: Database = request.app.state.database
     try:
         with database.connection() as conn:
             cards = published_cards(conn)
+            showcase = showcase_slug(conn)
     except psycopg.Error as exc:
         logger.warning("Recipe list unreadable: %s", type(exc).__name__)
         return JSONResponse(
@@ -96,4 +108,4 @@ def published_recipes(request: Request) -> JSONResponse:
     store: PhotoStore = request.app.state.photo_store
     for card in cards:
         card["photo"] = store.public_url(card["photo"]) if card["photo"] else None
-    return JSONResponse({"recipes": cards}, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"recipes": cards, "showcase": showcase}, headers={"Cache-Control": "no-store"})

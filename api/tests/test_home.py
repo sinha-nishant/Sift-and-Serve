@@ -6,9 +6,10 @@ from typing import Any
 
 import psycopg
 from fastapi.testclient import TestClient
+from fakes import new_author
 from test_publish import client, draft, recipe_row  # noqa: F401  (client is a fixture)
 
-from recipes_api.home import published_cards, time_text, times_text
+from recipes_api.home import published_cards, showcase_slug, time_text, times_text
 from recipes_api.publish import publish
 
 Conn = psycopg.Connection[Any]
@@ -108,3 +109,25 @@ def test_readers_get_the_cards_over_http(conn: Conn, client: TestClient) -> None
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
     assert slug in [card["slug"] for card in response.json()["recipes"]]
+
+
+def test_the_showcase_is_the_admins_oldest_recipe_still_published(conn: Conn) -> None:
+    old_id, old = published(conn)
+    _, newer = published(conn)
+    theirs_id, theirs = published(conn)
+    conn.execute("update recipes set first_published_at = '2000-01-02' where id = %s", (old_id,))
+    # Another Author's Recipe, older still, is never the Showcase.
+    conn.execute(
+        "update recipes set first_published_at = '2000-01-01', author_id = %s where id = %s",
+        (new_author(conn).user_id, theirs_id),
+    )
+    assert showcase_slug(conn) == old
+
+    conn.execute("update recipes set state = 'unpublished' where id = %s", (old_id,))
+    assert showcase_slug(conn) not in (old, theirs)
+
+
+def test_readers_get_the_showcase_with_the_cards(conn: Conn, client: TestClient) -> None:  # noqa: F811
+    recipe_id, slug = published(conn)
+    conn.execute("update recipes set first_published_at = '2000-01-01' where id = %s", (recipe_id,))
+    assert client.get("/recipes/api/recipes").json()["showcase"] == slug

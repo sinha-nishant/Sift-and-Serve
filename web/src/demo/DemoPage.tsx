@@ -20,6 +20,8 @@ import {
   type StageName,
 } from './demo'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
+import { fetchShowcase } from '../reader/home'
+import { BeforeAfter } from './BeforeAfter'
 
 // `/recipes/demo` (spec §6 Demo mode): anyone pastes a recipe and watches it processed, then
 // rewritten for a Beginner and an Expert, and edits the processed recipe in the Author's own
@@ -36,6 +38,18 @@ export type DemoConfigState = { kind: 'loading' } | { kind: 'failed'; message: s
 
 export function DemoPage() {
   const [config, setConfig] = useState<DemoConfigState>({ kind: 'loading' })
+  const [finished, setFinished] = useState<FinishedRecipe>()
+
+  // The Showcase Recipe, as the finished example; without one the link isn't shown.
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchShowcase(controller.signal)
+      .then((card) => {
+        if (card) setFinished({ slug: card.slug, title: card.title })
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -49,7 +63,7 @@ export function DemoPage() {
   }, [])
 
   return (
-    <DemoView config={config}>
+    <DemoView config={config} finished={finished}>
       {config.kind === 'loaded' && config.config.available && config.config.siteKey && (
         <Demo config={config.config} siteKey={config.config.siteKey} />
       )}
@@ -59,12 +73,23 @@ export function DemoPage() {
 
 /** The Demo page: what it is, that nothing is saved, and whether the demo is available;
  * `children` is the demo itself (DemoFormView and its run). */
-export function DemoView({ config, children }: { config: DemoConfigState; children?: ReactNode }) {
+export type FinishedRecipe = { slug: string; title: string }
+
+export function DemoView({
+  config,
+  finished,
+  children,
+}: {
+  config: DemoConfigState
+  /** The oldest published Recipe, linked at Beginner as a finished example. */
+  finished?: FinishedRecipe
+  children?: ReactNode
+}) {
   return (
     <div className="flex min-h-screen flex-col bg-page text-ink">
       <SiteHeader current="demo" />
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-20 sm:px-6">
-        <section className="flex flex-col gap-4 pt-10 pb-4 sm:pt-14">
+        <section data-tour="demo-summary" className="flex flex-col gap-4 pt-10 pb-4 sm:pt-14">
           <h1 className="font-display text-display leading-[1.08] font-bold tracking-[-0.02em]">
             Test-drive the recipe editor
           </h1>
@@ -77,6 +102,20 @@ export function DemoView({ config, children }: { config: DemoConfigState; childr
             This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30
             minutes.
           </p>
+        </section>
+        <section aria-label="What a demo makes" className="flex flex-col gap-4 pb-8">
+          <BeforeAfter />
+          {finished && (
+            <p className="text-body">
+              Want to see a finished recipe?{' '}
+              <Link
+                to={{ pathname: `/${finished.slug}`, search: '?level=beginner' }}
+                className="font-semibold text-accent underline"
+              >
+                {finished.title}
+              </Link>
+            </p>
+          )}
         </section>
         {config.kind === 'loading' && <p className="text-body text-muted">Loading…</p>}
         {config.kind === 'failed' && <p className="text-body" role="alert">{config.message}</p>}

@@ -21,6 +21,15 @@ export async function fetchRecipeCards(signal?: AbortSignal): Promise<RecipeCard
   return ((await response.json()) as { recipes: RecipeCard[] }).recipes
 }
 
+/** The Showcase Recipe's card (CONTEXT.md): the Admin's oldest Recipe still published, which the
+ * Demo links and the Tour walks through. None when the Admin has none published. */
+export async function fetchShowcase(signal?: AbortSignal): Promise<RecipeCard | undefined> {
+  const response = await fetch(`${BASE_PATH}/api/recipes`, { signal })
+  if (!response.ok) throw await responseError(response)
+  const body = (await response.json()) as { recipes: RecipeCard[]; showcase: string | null }
+  return body.recipes.find((card) => card.slug === body.showcase)
+}
+
 // "Pão de Queijo" sorts with the Ps; case and accents never change the order.
 const sortKey = (title: string) =>
   title
