@@ -65,7 +65,7 @@ export function NewRecipeView({ author, text, busy, error, onTextChange, onSubmi
           <label className="block">
             Paste the recipe as you'd write it: ingredients, steps, notes, all of it.
             <textarea
-              className="mt-2 block w-full rounded-[10px] border border-line-strong bg-card p-3 font-mono text-sm"
+              className="mt-2 block w-full rounded-field border border-line-strong bg-card p-3 font-mono text-sm"
               name="recipe"
               rows={18}
               required

@@ -1,3 +1,4 @@
+import { panelClass } from '../surfaces'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useId, useState } from 'react'
 import { ACCEPT, fetchPhoto, type Photo, uploadPhoto } from './photos'
@@ -74,7 +75,7 @@ export type PhotoStepViewProps = {
 export function PhotoStepView({ title, editable, photo, uploading, error, onUpload }: PhotoStepViewProps) {
   const inputId = useId()
   return (
-    <section aria-label="Photo" className="space-y-3 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
+    <section aria-label="Photo" className={`space-y-3 ${panelClass} text-sm`}>
       <h2 className="text-base font-semibold">Photo</h2>
       {photo === undefined && !error && <p className="text-muted">Loading…</p>}
       {photo && (

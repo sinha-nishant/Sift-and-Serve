@@ -85,7 +85,7 @@ export function PendingChanges({
           <label className="block">
             New recipe text (starts the pending changes over; Processing runs again)
             <textarea
-              className="mt-2 block w-full rounded-[10px] border border-line-strong bg-card p-3 font-mono text-sm"
+              className="mt-2 block w-full rounded-field border border-line-strong bg-card p-3 font-mono text-sm"
               name="recipe"
               rows={12}
               required

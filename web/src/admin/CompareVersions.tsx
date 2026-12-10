@@ -1,3 +1,4 @@
+import { panelClass } from '../surfaces'
 import { useState } from 'react'
 import { CHIP_COLOURS } from './chipColours'
 import {
@@ -47,7 +48,7 @@ export function CompareVersions({
   const label = started ? 'Write both versions again' : 'Write Beginner and Expert versions'
 
   return (
-    <section id="section-revisions" aria-label="Compare versions" className="space-y-4 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7">
+    <section id="section-revisions" aria-label="Compare versions" className={`space-y-4 ${panelClass}`}>
       <h2 className="font-semibold">Compare versions</h2>
       {!started && (
         <p className="text-sm text-muted">

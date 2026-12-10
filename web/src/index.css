@@ -36,6 +36,63 @@
   --warn-soft: #fbe6df;
   --warn-line: #f2cfc3;
   color-scheme: light;
+
+  /* Font sizes by role (phone, then 40 rem and wider below). Components use text-<role>. */
+  --fs-fine: 10px; --lh-fine: var(--inherit); /* small faint notes */
+  --fs-caption: 10px; --lh-caption: var(--inherit); /* field names and captions */
+  --fs-small: 12px; --lh-small: calc(1/0.75); /* secondary text */
+  --fs-control: 12px; --lh-control: calc(1/0.75); /* control values and buttons */
+  --fs-body: 12px; --lh-body: calc(1/0.75); /* main reading text */
+  --fs-body-lg: 14px; --lh-body-lg: calc(1.25/0.875); /* larger body text */
+  --fs-read-s: 14px; --lh-read-s: calc(1.25/0.875); /* Ingredients and Method at Text size small */
+  --fs-read-m: 16px; --lh-read-m: 1.5; /* ...medium */
+  --fs-read-l: 18px; --lh-read-l: calc(1.75/1.125); /* ...large (desktop: all 17 px) */
+  --fs-field: 16px; --lh-field: 1.5; /* text inputs: 16 px on phones stops iOS zooming */
+  --fs-lead: 14px; --lh-lead: calc(1.25/0.875); /* headnotes and intros */
+  --fs-lead-lg: 14px; --lh-lead-lg: calc(1.25/0.875); /* large intro */
+  --fs-heading: 16px; --lh-heading: 1.5; /* card headings */
+  --fs-section: 18px; --lh-section: calc(1.75/1.125); /* section headings */
+  --fs-title-sm: 20px; --lh-title-sm: calc(1.75/1.25); /* small page titles */
+  --fs-title: 24px; --lh-title: calc(2/1.5); /* page titles */
+  --fs-page-title: 32px; --lh-page-title: var(--inherit); /* Kitchen page titles */
+  --fs-display-md: 28px; --lh-display-md: var(--inherit); /* Join page title */
+  --fs-display: 28px; --lh-display: var(--inherit); /* recipe titles */
+  --fs-hero: 32px; --lh-hero: var(--inherit); /* home page headline */
+  --fs-logo: 19px; --lh-logo: var(--inherit); /* site name */
+  --fs-picker-s: 13px; --lh-picker-s: var(--inherit); /* Text size picker: small A */
+  --fs-picker-m: 17px; --lh-picker-m: var(--inherit); /* Text size picker: medium A */
+  --fs-picker-l: 21px; --lh-picker-l: var(--inherit); /* Text size picker: large A */
+  --fs-section-xl: 20px; --lh-section-xl: calc(1.75/1.25); /* larger section headings */
+
+  /* Corners by role. */
+  --r-card: 20px; /* cards and panels */
+  --r-field: 10px; /* inputs and small boxes */
+  --r-chip: 14px; /* level choices */
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --fs-display-md: 40px;
+    --fs-fine: 12px; --lh-fine: calc(1/0.75);
+    --fs-caption: 13px; --lh-caption: var(--inherit);
+    --fs-small: 14px; --lh-small: calc(1.25/0.875);
+    --fs-control: 15px; --lh-control: var(--inherit);
+    --fs-body: 16px; --lh-body: 1.5;
+    --fs-body-lg: 16px; --lh-body-lg: 1.5;
+    --fs-read-s: 17px; --lh-read-s: var(--inherit);
+    --fs-read-m: 17px; --lh-read-m: var(--inherit);
+    --fs-read-l: 17px; --lh-read-l: var(--inherit);
+    --fs-field: 14px; --lh-field: calc(1.25/0.875);
+    --fs-lead: 18px; --lh-lead: calc(1.75/1.125);
+    --fs-lead-lg: 19px; --lh-lead-lg: var(--inherit);
+    --fs-heading: 20px; --lh-heading: calc(1.75/1.25);
+    --fs-section: 26px; --lh-section: var(--inherit);
+    --fs-title-sm: 24px; --lh-title-sm: calc(2/1.5);
+    --fs-title: 30px; --lh-title: 1.2;
+    --fs-display: 48px; --lh-display: var(--inherit);
+    --fs-hero: 52px; --lh-hero: var(--inherit);
+    --fs-section-xl: 26px; --lh-section-xl: var(--inherit);
+  }
 }
 
 .dark {
@@ -95,6 +152,60 @@
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-warn-line: var(--warn-line);
+  /* Font sizes and corners by role (values in :root above). */
+  --text-fine: var(--fs-fine);
+  --text-fine--line-height: var(--lh-fine);
+  --text-caption: var(--fs-caption);
+  --text-caption--line-height: var(--lh-caption);
+  --text-small: var(--fs-small);
+  --text-small--line-height: var(--lh-small);
+  --text-control: var(--fs-control);
+  --text-control--line-height: var(--lh-control);
+  --text-body: var(--fs-body);
+  --text-body--line-height: var(--lh-body);
+  --text-body-lg: var(--fs-body-lg);
+  --text-body-lg--line-height: var(--lh-body-lg);
+  --text-read-s: var(--fs-read-s);
+  --text-read-s--line-height: var(--lh-read-s);
+  --text-read-m: var(--fs-read-m);
+  --text-read-m--line-height: var(--lh-read-m);
+  --text-read-l: var(--fs-read-l);
+  --text-read-l--line-height: var(--lh-read-l);
+  --text-field: var(--fs-field);
+  --text-field--line-height: var(--lh-field);
+  --text-lead: var(--fs-lead);
+  --text-lead--line-height: var(--lh-lead);
+  --text-lead-lg: var(--fs-lead-lg);
+  --text-lead-lg--line-height: var(--lh-lead-lg);
+  --text-heading: var(--fs-heading);
+  --text-heading--line-height: var(--lh-heading);
+  --text-section: var(--fs-section);
+  --text-section--line-height: var(--lh-section);
+  --text-title-sm: var(--fs-title-sm);
+  --text-title-sm--line-height: var(--lh-title-sm);
+  --text-title: var(--fs-title);
+  --text-title--line-height: var(--lh-title);
+  --text-page-title: var(--fs-page-title);
+  --text-page-title--line-height: var(--lh-page-title);
+  --text-display-md: var(--fs-display-md);
+  --text-display-md--line-height: var(--lh-display-md);
+  --text-display: var(--fs-display);
+  --text-display--line-height: var(--lh-display);
+  --text-hero: var(--fs-hero);
+  --text-hero--line-height: var(--lh-hero);
+  --text-logo: var(--fs-logo);
+  --text-logo--line-height: var(--lh-logo);
+  --text-picker-s: var(--fs-picker-s);
+  --text-picker-s--line-height: var(--lh-picker-s);
+  --text-picker-m: var(--fs-picker-m);
+  --text-picker-m--line-height: var(--lh-picker-m);
+  --text-picker-l: var(--fs-picker-l);
+  --text-picker-l--line-height: var(--lh-picker-l);
+  --text-section-xl: var(--fs-section-xl);
+  --text-section-xl--line-height: var(--lh-section-xl);
+  --radius-card: var(--r-card);
+  --radius-field: var(--r-field);
+  --radius-chip: var(--r-chip);
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 }

@@ -1,3 +1,4 @@
+import { panelClass } from '../surfaces'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -203,7 +204,7 @@ export function MilestoneView({
       </p>
       {milestone && (
         <>
-          <section aria-label="Restore" className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
+          <section aria-label="Restore" className={`space-y-2 ${panelClass} text-sm`}>
             <p>
               Published {milestoneDate(milestone.milestone.published_at)}. Restoring makes this the
               Recipe’s pending changes for you to review; Readers see nothing new until you choose

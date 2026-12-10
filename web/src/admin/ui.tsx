@@ -1,3 +1,4 @@
+import { inputClass } from '../surfaces'
 import type { ReactNode } from 'react'
 import { AdminHeader } from '../SiteChrome'
 import { Noindex } from './Noindex'
@@ -23,14 +24,13 @@ export function AdminFrame({
       <main className={`mx-auto px-4 py-8 sm:px-6 ${width}`}>
         <Noindex />
         <title>{`${title} · Recipes Admin`}</title>
-        <h1 className="font-display text-[32px] leading-tight font-bold tracking-[-0.02em]">{title}</h1>
+        <h1 className="font-display text-page-title leading-tight font-bold tracking-[-0.02em]">{title}</h1>
         <div className="mt-6 space-y-4">{children}</div>
       </main>
     </div>
   )
 }
 
-export const inputClass = 'mt-1 block w-full rounded-[10px] border border-line-strong bg-card px-3 py-2'
 // Buttons: the site's one style is in ../buttons.ts.
 
 export function ErrorText({ error }: { error: string }) {
@@ -60,3 +60,5 @@ export function CodeField({ value, onChange }: { value: string; onChange: (code:
     </label>
   )
 }
+
+export { inputClass }

@@ -169,7 +169,7 @@ function editorOptions(ctx: Context): UseEditorOptions {
         'aria-multiline': String(!ctx.singleLine),
         autocapitalize: 'sentences',
         spellcheck: 'true',
-        class: `${inputClass} whitespace-pre-wrap break-words text-base leading-7 sm:text-sm ${ctx.singleLine ? '' : 'min-h-20'} focus:outline-2 focus:outline-ink`,
+        class: `${inputClass} whitespace-pre-wrap break-words text-field leading-7 ${ctx.singleLine ? '' : 'min-h-20'} focus:outline-2 focus:outline-ink`,
       },
       // Pasted text comes in plain; any "{rN}" in it becomes a chip.
       handlePaste: (view, event) => {
@@ -297,7 +297,7 @@ function PickerList({ picker, onActive }: { picker: Picker; onActive: (n: number
       ref={list}
       role="listbox"
       aria-label="Links"
-      className="relative max-h-[40vh] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto rounded-[10px] border border-line-strong bg-card p-1 text-sm shadow-lg"
+      className="relative max-h-[40vh] w-[min(22rem,calc(100vw-1rem))] overflow-y-auto rounded-field border border-line-strong bg-card p-1 text-sm shadow-lg"
       // Keeps the editor focused (and a phone's keyboard up) while picking.
       onMouseDown={(e) => e.preventDefault()}
     >

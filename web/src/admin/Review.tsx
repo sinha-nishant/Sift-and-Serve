@@ -1,3 +1,4 @@
+import { panelClass } from '../surfaces'
 import { Fragment, lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BASE_PATH } from '../basePath'
@@ -215,7 +216,7 @@ function IssuesPanel({
   }
 
   return (
-    <section id="section-issues" tabIndex={-1} aria-label="Issues" className="space-y-3 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
+    <section id="section-issues" tabIndex={-1} aria-label="Issues" className={`space-y-3 ${panelClass} text-sm`}>
       <h3 className="font-semibold">Issues</h3>
       {empty && <p className="text-muted">Nothing to fix or check.</p>}
       {TIERS.filter(({ key }) => issues[key].length > 0).map(({ key, title, about, colour }) => (
@@ -306,7 +307,7 @@ export function PublishStep({
   const [warning, setWarning] = useState(false)
   const warn = warning && check.length > 0
   return (
-    <section aria-label={action} className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
+    <section aria-label={action} className={`space-y-2 ${panelClass} text-sm`}>
       <button
         type="button"
         className={cardButtonClass}
@@ -400,7 +401,7 @@ export function PublishedStep({
   editing?: boolean
 }) {
   return (
-    <section aria-label="Published" className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm">
+    <section aria-label="Published" className={`space-y-2 ${panelClass} text-sm`}>
       <p className="font-semibold">Published.</p>
       <p>
         Readers can open it at{' '}
@@ -1152,7 +1153,7 @@ function LineForm({
               {kind === 'volume' && (
                 <select
                   aria-label="Volume unit"
-                  className="rounded-[10px] border border-line-strong bg-card px-2 py-2"
+                  className="rounded-field border border-line-strong bg-card px-2 py-2"
                   value={m.unit}
                   onChange={(e) => setMeasure(kind, { unit: e.target.value, unit_plural: e.target.value })}
                 >
@@ -1166,14 +1167,14 @@ function LineForm({
                   <input
                     aria-label="Count unit"
                     placeholder="large"
-                    className="w-24 rounded-[10px] border border-line-strong bg-card px-2 py-2"
+                    className="w-24 rounded-field border border-line-strong bg-card px-2 py-2"
                     value={m.unit}
                     onChange={(e) => setMeasure(kind, { unit: e.target.value })}
                   />
                   <input
                     aria-label="Count unit, more than one"
                     placeholder="large"
-                    className="w-24 rounded-[10px] border border-line-strong bg-card px-2 py-2"
+                    className="w-24 rounded-field border border-line-strong bg-card px-2 py-2"
                     value={m.unit_plural}
                     onChange={(e) => setMeasure(kind, { unit_plural: e.target.value })}
                   />

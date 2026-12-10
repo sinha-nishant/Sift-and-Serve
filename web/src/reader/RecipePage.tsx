@@ -1,3 +1,4 @@
+import { readerCardClass } from '../surfaces'
 import { useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
@@ -205,14 +206,14 @@ type RecipeProps = {
 }
 
 // The page's white boxes.
-const card = 'rounded-[20px] border border-line bg-card p-5 sm:p-7'
-const h2 = 'font-display text-lg font-bold sm:text-[26px]'
+const card = readerCardClass
+const h2 = 'font-display text-section font-bold'
 
 function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: RecipeProps) {
   const textSize = useTextSize()
   return (
     <article aria-busy={busy}>
-      <nav aria-label="Breadcrumb" className="pt-6 pb-2 text-xs sm:text-sm">
+      <nav aria-label="Breadcrumb" className="pt-6 pb-2 text-small">
         <Link to="/" className="text-muted no-underline hover:text-ink">
           ← All recipes
         </Link>
@@ -222,17 +223,17 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
         className={`grid items-center gap-8 pt-4 pb-10 lg:gap-12 ${recipe.photo ? 'md:grid-cols-2' : ''}`}
       >
         <div className="flex max-w-[640px] flex-col gap-5">
-          <h1 className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[48px]">
+          <h1 className="font-display text-display leading-[1.08] font-bold tracking-[-0.02em]">
             {recipe.title}
           </h1>
-          {recipe.byline && <p className="text-xs font-medium text-muted sm:text-sm">By {recipe.byline}</p>}
-          {recipe.headnote && <p className="text-sm text-muted sm:text-lg">{recipe.headnote}</p>}
+          {recipe.byline && <p className="text-small font-medium text-muted">By {recipe.byline}</p>}
+          {recipe.headnote && <p className="text-lead text-muted">{recipe.headnote}</p>}
           {(recipe.category || recipe.time) && (
             <dl className="grid grid-cols-2 items-center gap-3 border-y border-line py-4 sm:grid-cols-3">
               {recipe.category && (
                 <div>
-                  <dt className="text-[10px] text-faint sm:text-[13px]">Category</dt>
-                  <dd className="mt-0.5 text-xs font-semibold sm:text-base">
+                  <dt className="text-caption text-faint">Category</dt>
+                  <dd className="mt-0.5 text-body font-semibold">
                     <Link
                       to={{ pathname: '/', search: `?${new URLSearchParams({ category: recipe.category })}` }}
                       className="text-accent underline decoration-line-strong underline-offset-[3px] hover:decoration-accent"
@@ -248,7 +249,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
                     <ClockIcon />
                     <span className="sr-only">Time</span>
                   </dt>
-                  <dd className="text-xs font-semibold sm:text-base">{recipe.time}</dd>
+                  <dd className="text-body font-semibold">{recipe.time}</dd>
                 </div>
               )}
             </dl>
@@ -256,7 +257,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           <div className="flex flex-wrap gap-3">
             <a
               href="#method"
-              className="inline-flex min-h-11 items-center rounded-full bg-accent px-[22px] py-3 text-xs font-semibold text-on-accent sm:text-[15px] no-underline hover:bg-accent-hover hover:text-on-accent"
+              className="inline-flex min-h-11 items-center rounded-full bg-accent px-[22px] py-3 text-control font-semibold text-on-accent no-underline hover:bg-accent-hover hover:text-on-accent"
             >
               Jump to method
             </a>
@@ -270,7 +271,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             src={recipe.photo.large}
             alt={recipe.title}
             fetchPriority="high"
-            className="block max-h-[75vh] w-full rounded-[20px] bg-photo object-contain"
+            className="block max-h-[75vh] w-full rounded-card bg-photo object-contain"
           />
         )}
       </header>
@@ -278,7 +279,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
       {switchFailed && (
         <p
           role="alert"
-          className="mb-6 rounded-2xl border border-warn-line bg-warn-soft px-4 py-3 text-xs text-warn sm:text-sm"
+          className="mb-6 rounded-2xl border border-warn-line bg-warn-soft px-4 py-3 text-small text-warn"
         >
           {switchLimited ?? 'That version couldn’t be loaded. Try again in a moment.'}
         </p>
@@ -286,14 +287,14 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
 
       {recipe.equipment.length > 0 && (
         <section aria-labelledby="equipment" className={`${card} mb-8 sm:mb-12`}>
-          <h2 id="equipment" className="mb-4 font-display text-base font-bold sm:text-xl">
+          <h2 id="equipment" className="mb-4 font-display text-heading font-bold">
             Equipment
           </h2>
           <ul aria-label="Equipment" className="flex flex-wrap gap-x-5 gap-y-4">
             {recipe.equipment.map((name, i) => (
               <li
                 key={i}
-                className="flex w-[92px] flex-col items-center gap-2 text-center text-[10px] leading-[1.35] sm:text-[13px]"
+                className="flex w-[92px] flex-col items-center gap-2 text-center text-caption leading-[1.35]"
               >
                 <span className="flex size-16 items-center justify-center rounded-2xl border border-tile-line bg-tile">
                   <EquipmentIcon name={name} />
@@ -319,7 +320,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             choose={(factor) => choose({ factor })}
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-xs text-muted sm:text-sm">Measurements</span>
+            <span className="text-small text-muted">Measurements</span>
             <Segmented
               label="Measurements"
               small
@@ -332,14 +333,14 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             />
           </div>
           {recipe.untested_warning && (
-            <p role="status" className="rounded-xl bg-warn-soft px-4 py-3 text-xs text-warn sm:text-sm">
+            <p role="status" className="rounded-xl bg-warn-soft px-4 py-3 text-small text-warn">
               <FirstSentenceBold text={recipe.untested_warning} />
             </p>
           )}
           <TextSizeControl size={textSize} choose={chooseTextSize} />
           {/* Keyed by the amounts on screen: the ticks go when new amounts arrive, not before. */}
           <Ingredients key={`${recipe.slug}-${recipe.factor}`} groups={recipe.groups} size={textSize} />
-          <p className="text-[10px] text-faint sm:text-[13px]">Tick ingredients off as you measure them.</p>
+          <p className="text-caption text-faint">Tick ingredients off as you measure them.</p>
           {recipe.sources.length > 0 && <Sources sources={recipe.sources} />}
         </section>
 
@@ -360,7 +361,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           {recipe.opening_note && <p className={`leading-7 ${LINE_TEXT[textSize]}`}>{recipe.opening_note}</p>}
           <Method key={choices.level} steps={recipe.method} size={textSize} />
           {recipe.method_sources.length > 0 && (
-            <p className="border-t border-line pt-5 text-xs text-muted sm:text-sm">
+            <p className="border-t border-line pt-5 text-small text-muted">
               <span className="font-semibold text-ink">Sources</span> for the beginner tips:{' '}
               {recipe.method_sources.map((source, i) => (
                 <span key={i}>
@@ -389,7 +390,7 @@ function Sources({ sources }: { sources: ReaderRecipe['sources'] }) {
     <section
       id="sources"
       aria-labelledby="sources-heading"
-      className="scroll-mt-4 border-t border-line pt-4 text-xs text-muted sm:text-sm"
+      className="scroll-mt-4 border-t border-line pt-4 text-small text-muted"
     >
       <h3 id="sources-heading" className="font-semibold text-ink">
         Sources
@@ -462,7 +463,7 @@ function Segmented<T extends string | number | boolean>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={`flex bg-seg ${small ? 'gap-0.5 rounded-[10px] p-[3px]' : 'gap-1 rounded-xl p-1'}`}
+      className={`flex bg-seg ${small ? 'gap-0.5 rounded-field p-[3px]' : 'gap-1 rounded-xl p-1'}`}
     >
       {options.map(([option, text]) => {
         const on = option === value
@@ -473,7 +474,7 @@ function Segmented<T extends string | number | boolean>({
             role="radio"
             aria-checked={on}
             onClick={() => choose(option)}
-            className={`cursor-pointer border-0 ${small ? 'min-h-8 rounded-lg px-3 text-[10px] sm:text-[13px]' : 'min-h-10 flex-1 rounded-[9px] text-xs sm:text-[15px]'} ${
+            className={`cursor-pointer border-0 ${small ? 'min-h-8 rounded-lg px-3 text-caption' : 'min-h-10 flex-1 rounded-field text-control'} ${
               on ? 'bg-card font-semibold text-ink shadow-sm' : 'bg-transparent font-medium text-muted hover:text-ink'
             }`}
           >
@@ -504,7 +505,7 @@ function SparkleIcon() {
 
 function AiBadge() {
   return (
-    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-tip px-2 py-0.5 text-[10px] font-semibold text-tip-ink sm:text-xs">
+    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-tip px-2 py-0.5 text-fine font-semibold text-tip-ink">
       <SparkleIcon />
       AI
     </span>
@@ -541,7 +542,7 @@ function LevelControl({
               aria-checked={on}
               aria-label={label}
               onClick={() => choose(value)}
-              className={`flex h-full w-full cursor-pointer flex-col gap-0.5 rounded-[14px] px-4 py-3.5 text-left text-xs text-ink sm:text-base ${
+              className={`flex h-full w-full cursor-pointer flex-col gap-0.5 rounded-chip px-4 py-3.5 text-left text-body text-ink ${
                 on ? 'border-[1.5px] border-accent bg-card' : 'border border-seg bg-seg hover:border-edge'
               }`}
             >
@@ -570,7 +571,7 @@ function LevelControl({
                 {label}
                 {value !== 'hobbyist' && <AiBadge />}
               </span>
-              <span aria-hidden="true" className="text-xs text-muted sm:text-sm">
+              <span aria-hidden="true" className="text-small text-muted">
                 {caption}
               </span>
             </button>
@@ -578,12 +579,12 @@ function LevelControl({
         })}
       </div>
       {loading && (
-        <p role="status" className="text-xs text-muted sm:text-sm">
+        <p role="status" className="text-small text-muted">
           Loading the {LEVELS.find(([value]) => value === loading)?.[1]} version…
         </p>
       )}
       {level !== 'hobbyist' && (
-        <p className="flex items-start gap-2 rounded-xl bg-tip px-4 py-3 text-xs leading-snug text-tip-ink sm:text-sm">
+        <p className="flex items-start gap-2 rounded-xl bg-tip px-4 py-3 text-small leading-snug text-tip-ink">
           <SparkleIcon />
           <span>
             <b className="font-semibold">AI-written.</b> {DISCLAIMER}
@@ -636,8 +637,8 @@ function ScaleControl({
         className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-left text-ink hover:border-edge"
       >
         <span className="flex flex-col">
-          <span className="text-[10px] text-faint sm:text-xs">Batch size</span>
-          <span className="text-xs font-semibold sm:text-[15px]">{current ? summary(current) : ''}</span>
+          <span className="text-fine text-faint">Batch size</span>
+          <span className="text-control font-semibold">{current ? summary(current) : ''}</span>
         </span>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 stroke-faint" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
@@ -670,8 +671,8 @@ function ScaleControl({
                 }`}
               >
                 <span className="flex flex-col">
-                  <span className="text-xs font-semibold sm:text-[15px]">{summary(s)}</span>
-                  {detail && <span className="text-[10px] text-faint sm:text-[13px]">{detail}</span>}
+                  <span className="text-control font-semibold">{summary(s)}</span>
+                  {detail && <span className="text-caption text-faint">{detail}</span>}
                 </span>
                 {on && (
                   <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" className="shrink-0 stroke-accent" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -688,9 +689,9 @@ function ScaleControl({
 }
 
 const TEXT_SIZES: [TextSize, string, string][] = [
-  [0, 'Small text', 'text-[13px]'],
-  [1, 'Medium text', 'text-[17px]'],
-  [2, 'Large text', 'text-[21px]'],
+  [0, 'Small text', 'text-picker-s'],
+  [1, 'Medium text', 'text-picker-m'],
+  [2, 'Large text', 'text-picker-l'],
 ]
 
 // Phones only: three A's, each drawn at its size, set the text of Ingredients and the Method.
@@ -709,7 +710,7 @@ function TextSizeControl({ size, choose }: { size: TextSize; choose: (size: Text
               aria-checked={on}
               aria-label={label}
               onClick={() => choose(value)}
-              className={`flex size-11 cursor-pointer items-center justify-center rounded-[9px] border-0 font-semibold ${letter} ${
+              className={`flex size-11 cursor-pointer items-center justify-center rounded-field border-0 font-semibold ${letter} ${
                 on ? 'bg-card text-ink shadow-sm' : 'bg-transparent text-muted'
               }`}
             >
@@ -724,7 +725,7 @@ function TextSizeControl({ size, choose }: { size: TextSize; choose: (size: Text
 
 // The hero's outlined pills: Keep screen on and Edit.
 const pillClass =
-  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-card px-5 py-3 text-xs font-medium text-ink sm:text-[15px] no-underline hover:bg-seg hover:text-ink'
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-card px-5 py-3 text-control font-medium text-ink no-underline hover:bg-seg hover:text-ink'
 
 // For a browser fact read once, with a different answer on the server (useSyncExternalStore).
 const unchanging = () => () => {}
@@ -834,11 +835,11 @@ function KeepScreenOn() {
 
 // Ingredients and steps at the Reader's text size on a phone (Small, Medium, Large); from `sm`
 // up they keep one size. Literal class names, so Tailwind finds them.
-const LINE_TEXT: Record<TextSize, string> = { 0: 'text-xs sm:text-base', 1: 'text-sm sm:text-base', 2: 'text-base' }
+const LINE_TEXT: Record<TextSize, string> = { 0: 'text-body', 1: 'text-body-lg', 2: 'text-base' }
 const STEP_TEXT: Record<TextSize, string> = {
-  0: 'text-sm sm:text-[17px]',
-  1: 'text-base sm:text-[17px]',
-  2: 'text-lg sm:text-[17px]',
+  0: 'text-read-s',
+  1: 'text-read-m',
+  2: 'text-read-l',
 }
 
 // Each line with a box the Reader ticks as they measure it; the ticks last until the page changes.
@@ -893,7 +894,7 @@ function IngredientLine({ line, ticked, onTick }: { line: Line; ticked: boolean;
           {line.prep_note && <span className="text-faint">, {line.prep_note}</span>}
           {line.optional && <span className="text-faint"> (optional)</span>}
           {line.substitution_note && (
-            <span className="mt-0.5 block text-[10px] text-faint sm:text-xs">Swap: {line.substitution_note}</span>
+            <span className="mt-0.5 block text-fine text-faint">Swap: {line.substitution_note}</span>
           )}
         </span>
       </label>
@@ -913,7 +914,7 @@ function Method({ steps, size }: { steps: Step[]; size: TextSize }) {
     })
   return (
     <>
-      <p className="text-xs text-faint sm:text-sm">Tap a step when you finish it.</p>
+      <p className="text-small text-faint">Tap a step when you finish it.</p>
       <ol className="flex flex-col">
         {steps.map((step) => (
           <li key={step.number}>
@@ -944,7 +945,7 @@ function StepRow({ step, size, done, onToggle }: { step: Step; size: TextSize; d
           event.stopPropagation()
           onToggle()
         }}
-        className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full font-display text-xs font-bold sm:text-base ${
+        className={`flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full font-display text-body font-bold ${
           done
             ? 'border-0 bg-accent text-on-accent'
             : 'border-[1.5px] border-edge bg-card text-ink hover:border-accent'

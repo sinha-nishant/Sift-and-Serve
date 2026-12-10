@@ -49,7 +49,7 @@ export function JoinView({ config, send }: JoinViewProps) {
     <div className="flex min-h-screen flex-col bg-page text-ink">
       <SiteHeader />
       <main className="mx-auto w-full max-w-xl flex-1 space-y-6 px-4 pt-10 pb-20 sm:px-6 sm:pt-14">
-        <h1 className="font-display text-[28px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[40px]">
+        <h1 className="font-display text-display-md leading-[1.08] font-bold tracking-[-0.02em]">
           Publish your own recipes
         </h1>
         <p className="text-muted">

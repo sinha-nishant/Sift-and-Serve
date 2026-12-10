@@ -1,3 +1,4 @@
+import { panelClass } from '../surfaces'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
@@ -659,7 +660,7 @@ function UnpublishedStep({
   return (
     <section
       aria-label="Unpublished"
-      className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm"
+      className={`space-y-2 ${panelClass} text-sm`}
     >
       <p className="font-semibold">Unpublished.</p>
       <p>
@@ -697,7 +698,7 @@ function ArchivedStep() {
   return (
     <section
       aria-label="Archived"
-      className="space-y-2 rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7 text-sm"
+      className={`space-y-2 ${panelClass} text-sm`}
     >
       <p className="font-semibold">Archived.</p>
       <p>
@@ -787,7 +788,7 @@ function StageRow({
   const seconds = elapsed === null ? '' : ` · ${elapsed} s of about ${estimateText(stage)}`
   const busy = stage.state === 'waiting' || stage.state === 'running'
   return (
-    <section aria-label={label} className="rounded-[20px] border border-line bg-card p-6 sm:px-8 sm:py-7">
+    <section aria-label={label} className={panelClass}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="flex items-center gap-2 font-semibold">
           {busy && <Spinner />}

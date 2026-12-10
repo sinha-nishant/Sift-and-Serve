@@ -152,11 +152,11 @@ test('the text size is remembered and sets the Ingredients and Method text on a 
   expect(within(sizes).getByRole('radio', { name: 'Small text' })).toHaveAttribute('aria-checked', 'true')
   const step = () => screen.getByText(/Melt the/).closest('p')
 
-  expect(step()).toHaveClass('text-sm')
+  expect(step()).toHaveClass('text-read-s')
   fireEvent.click(within(sizes).getByRole('radio', { name: 'Large text' }))
 
   expect(within(sizes).getByRole('radio', { name: 'Large text' })).toHaveAttribute('aria-checked', 'true')
-  expect(step()).toHaveClass('text-lg')
+  expect(step()).toHaveClass('text-read-l')
   expect(screen.getAllByRole('list', { name: 'You’ll need' })[0].firstElementChild).toHaveClass('text-base')
   expect(localStorage.getItem('recipes.textSize')).toBe('2')
   fireEvent.click(within(sizes).getByRole('radio', { name: 'Small text' }))
