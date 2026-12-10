@@ -1,5 +1,5 @@
 import { useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { EquipmentIcon } from './equipmentIcons'
 import { InitialRecipe } from './initialRecipe'
@@ -40,6 +40,18 @@ export function RecipePage() {
 
 function RecipeAt({ slug }: { slug: string }) {
   const [choices, setChoices] = useState<Choices>(DEFAULT_CHOICES)
+  // The Expertise Level is in the address (?level=beginner), so a link can open one. The
+  // server renders the default page, so the Level from the address applies after the first paint.
+  const [search, setSearch] = useSearchParams()
+  const levelInAddress = search.get('level')
+  // It follows the address too when a link (the tour's) changes it on the same page.
+  useEffect(() => {
+    if (isLevel(levelInAddress)) {
+      // The address is outside React; this follows it, like the server's page does.
+      // eslint-disable-next-line react/set-state-in-effect
+      setChoices((now) => (now.level === levelInAddress ? now : { ...now, level: levelInAddress }))
+    }
+  }, [levelInAddress])
   // The page the server rendered this HTML from (#82), when it is this Recipe's at the defaults:
   // the first view shows it, as the server did, and asks the API for nothing.
   const initial = useContext(InitialRecipe)
@@ -84,6 +96,17 @@ function RecipeAt({ slug }: { slug: string }) {
       setPages(({ [nextKey]: _failed, ...rest }) => rest)
     }
     setChoices({ ...showing, ...next })
+    if (next.level) {
+      const level = next.level
+      setSearch(
+        (now) => {
+          const query = new URLSearchParams(now)
+          query.set('level', level)
+          return query
+        },
+        { replace: true },
+      )
+    }
   }
 
   const title = shown?.kind === 'found' ? shown.recipe.title : ''
@@ -1012,4 +1035,8 @@ function StepText({ parts }: { parts: Part[] }) {
       <span key={i}>{part.text}</span>
     ),
   )
+}
+
+function isLevel(value: string | null): value is Level {
+  return value === 'beginner' || value === 'hobbyist' || value === 'expert'
 }

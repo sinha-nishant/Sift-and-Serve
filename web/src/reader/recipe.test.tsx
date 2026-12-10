@@ -9,6 +9,7 @@ import { BROWNIES } from './testRecipe'
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [path] })
   render(<RouterProvider router={router} />)
+  return router
 }
 
 function stubFetch(response: Response) {
@@ -444,4 +445,23 @@ test('the Edit link shows while a Supabase session is kept in this browser', asy
   } finally {
     localStorage.removeItem('sb-example-auth-token')
   }
+})
+
+test('a link with ?level=beginner opens the Beginner version', async () => {
+  serve({ '': {}, 'level=beginner': { level: 'beginner', method: [{ ...BROWNIES.method[0], parts: [{ text: 'Melt it gently.' }] }] } })
+  renderAt('/recipes/brownies?level=beginner')
+
+  expect(await screen.findByText('Melt it gently.')).toBeInTheDocument()
+  const level = screen.getByRole('radiogroup', { name: 'Expertise level' })
+  expect(within(level).getByRole('radio', { name: 'Beginner' })).toHaveAttribute('aria-checked', 'true')
+})
+
+test('picking a Level puts it in the address', async () => {
+  serve({ '': {}, 'level=expert': { level: 'expert' } })
+  const router = renderAt('/recipes/brownies')
+  const level = await screen.findByRole('radiogroup', { name: 'Expertise level' })
+
+  fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
+
+  await waitFor(() => expect(router.state.location.search).toBe('?level=expert'))
 })

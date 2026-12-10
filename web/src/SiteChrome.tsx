@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { setTheme, useTheme } from './theme'
+import { Tour } from './tour/Tour'
 
 // The header and footer every page shares (Claude Design, "Recipe website design"): the logo,
 // the page's links and the dark-mode switch; the Admin area's header adds an "Admin" badge.
@@ -100,6 +101,7 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
           <ThemeToggle />
         </nav>
       </div>
+      <Tour />
     </header>
   )
 }

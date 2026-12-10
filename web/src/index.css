@@ -113,3 +113,10 @@
     accent-color: var(--accent);
   }
 }
+
+/* What the Reader's tour is pointing at (tour/Tour.tsx). */
+.tour-target {
+  outline: 3px solid var(--accent);
+  outline-offset: 6px;
+  border-radius: 12px;
+}
