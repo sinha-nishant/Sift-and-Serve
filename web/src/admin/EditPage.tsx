@@ -36,7 +36,7 @@ export function EditPage() {
 /** Opening a live Recipe for editing: "Opening…" until Review opens, or what went wrong. */
 export function EditView({ author, error = '' }: { author: AuthorStatus; error?: string }) {
   return (
-    <AdminFrame title="Edit recipe" nav>
+    <AdminFrame title="Edit Recipe" nav>
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
       {error && <ErrorText error={error} />}

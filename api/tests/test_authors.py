@@ -156,6 +156,14 @@ def test_the_admins_list_shows_everyones_recipes_with_bylines(
     assert bylines[theirs] == "A Baker"
 
 
+def test_only_the_admin_lists_the_categories(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    refused = kitchen.as_(cook).get("/recipes/api/admin/categories")
+
+    assert refused.status_code == 403
+    assert refused.json()["detail"] == "Only the Admin can do that."
+    assert kitchen.as_(the_admin(conn)).get("/recipes/api/admin/categories").status_code == 200
+
+
 def test_only_the_admin_renames_a_category(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
     category = conn.execute("select id, name from categories order by id limit 1").fetchone()
     assert category is not None

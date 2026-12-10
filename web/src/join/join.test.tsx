@@ -32,7 +32,7 @@ function renderJoin(send = vi.fn(() => Promise.resolve())) {
 test('a visitor asks to join once Turnstile passes', async () => {
   const send = renderJoin()
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'keen@example.com' } })
-  fireEvent.change(screen.getByLabelText('Your name, as it appears on your recipes'), { target: { value: 'Keen Cook' } })
+  fireEvent.change(screen.getByLabelText('Your name, as it appears on your Recipes'), { target: { value: 'Keen Cook' } })
   expect(screen.getByRole('button', { name: 'Ask to join' })).toBeDisabled()
 
   await waitFor(() => expect(rendered).toBeDefined())
@@ -47,7 +47,7 @@ test('a visitor asks to join once Turnstile passes', async () => {
 test('a refusal is shown and the check starts again', async () => {
   renderJoin(vi.fn(() => Promise.reject(new Error('That address has asked 3 times today. Try again tomorrow.'))))
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'keen@example.com' } })
-  fireEvent.change(screen.getByLabelText('Your name, as it appears on your recipes'), { target: { value: 'Keen' } })
+  fireEvent.change(screen.getByLabelText('Your name, as it appears on your Recipes'), { target: { value: 'Keen' } })
   await waitFor(() => expect(rendered).toBeDefined())
   rendered?.callback('token-1')
   await waitFor(() => expect(screen.getByRole('button', { name: 'Ask to join' })).toBeEnabled())

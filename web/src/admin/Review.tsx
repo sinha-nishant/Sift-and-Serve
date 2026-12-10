@@ -922,7 +922,7 @@ function NewEquipmentForm({
       <p className="text-xs text-muted">It joins your Equipment list when this Recipe is published.</p>
       <div className="space-y-2">
         <button className={cardButtonClass} type="submit" disabled={busy || !name.trim() || !type}>
-          Add to this recipe
+          Add to this Recipe
         </button>
         <button type="button" className={cardSecondaryButtonClass} onClick={onCancel}>
           Cancel

@@ -251,7 +251,7 @@ test('"Add equipment…" offers the rest of the list, and a new item for the lis
   fireEvent.change(form.getByLabelText('Name'), { target: { value: 'tart pan' } })
   fireEvent.click(form.getByLabelText('A pan'))
   fireEvent.change(form.getByLabelText('Pan size'), { target: { value: '10 inch' } })
-  fireEvent.click(form.getByRole('button', { name: 'Add to this recipe' }))
+  fireEvent.click(form.getByRole('button', { name: 'Add to this Recipe' }))
   await waitFor(() => expect(edits).toHaveLength(2))
   expect(edits[1]).toEqual({
     op: 'add_equipment',

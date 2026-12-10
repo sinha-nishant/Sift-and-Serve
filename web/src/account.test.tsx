@@ -41,7 +41,7 @@ test('without a session the header offers Sign in and never asks who is signed i
 
   expect(await screen.findByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/kitchen/login')
   expect(screen.queryByRole('link', { name: 'Add a Recipe' })).not.toBeInTheDocument()
-  for (const name of ['All recipes', 'Demo']) expect(screen.getByRole('link', { name })).toBeInTheDocument()
+  for (const name of ['All Recipes', 'Demo']) expect(screen.getByRole('link', { name })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Dark mode' })).toBeInTheDocument()
   const { adminFetch } = await import('./admin/adminApi')
   expect(adminFetch).not.toHaveBeenCalled()

@@ -201,7 +201,7 @@ export function RecipeView({
       {loaded === undefined && <p className="py-10 text-muted">Loading…</p>}
       {loaded?.kind === 'failed' && (
         <p role="alert" className="py-10">
-          {loaded.limited ?? 'This recipe couldn’t be loaded. Please try again in a moment.'}
+          {loaded.limited ?? 'This Recipe couldn’t be loaded. Please try again in a moment.'}
         </p>
       )}
       {loaded?.kind === 'found' && (
@@ -227,7 +227,7 @@ function ReaderFrame({ children }: { children: ReactNode }) {
       <SiteFooter
         link={
           <Link to="/" className={footerLinkClass}>
-            More recipes
+            More Recipes
           </Link>
         }
       />
@@ -244,12 +244,12 @@ export function RecipeNotFound() {
     <ReaderFrame>
       <div className="max-w-2xl py-16">
         <h1 className="font-display text-4xl font-bold tracking-[-0.02em]">Recipe not found</h1>
-        <p className="mt-3 text-muted">There’s no published recipe at this address.</p>
+        <p className="mt-3 text-muted">There’s no published Recipe at this address.</p>
         <Link
           to="/"
           className="mt-4 inline-block font-semibold text-accent no-underline hover:text-accent-hover"
         >
-          All recipes
+          All Recipes
         </Link>
       </div>
     </ReaderFrame>
@@ -276,7 +276,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
     <article aria-busy={busy}>
       <nav aria-label="Breadcrumb" className="pt-6 pb-2 text-small">
         <Link to="/" className="text-muted no-underline hover:text-ink">
-          ← All recipes
+          ← All Recipes
         </Link>
       </nav>
 

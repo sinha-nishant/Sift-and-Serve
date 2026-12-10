@@ -107,7 +107,7 @@ export function DemoView({
           <BeforeAfter />
           {finished && (
             <p className="text-body">
-              Want to see a finished recipe?{' '}
+              Want to see a finished Recipe?{' '}
               <Link
                 to={{ pathname: `/${finished.slug}`, search: '?level=beginner' }}
                 className="font-semibold text-accent underline"
@@ -124,7 +124,7 @@ export function DemoView({
         )}
         {config.kind === 'loaded' && config.config.available && children}
         <p className="text-body mt-12 border-t border-line pt-6 text-muted">
-          Publishing your own recipes needs an account.{' '}
+          Publishing your own Recipes needs an account.{' '}
           <Link to="/join" className="underline">
             Ask to join
           </Link>
@@ -134,7 +134,7 @@ export function DemoView({
       <SiteFooter
         link={
           <Link to="/" className={footerLinkClass}>
-            All recipes
+            All Recipes
           </Link>
         }
       />

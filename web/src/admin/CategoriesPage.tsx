@@ -73,8 +73,8 @@ export function CategoriesView({ author, categories, error = '', rename }: Categ
 }
 
 function recipesText({ recipes, published }: Category): string {
-  if (recipes === 0) return 'No recipes yet'
-  return `${recipes} ${recipes === 1 ? 'recipe' : 'recipes'}, ${published} published`
+  if (recipes === 0) return 'No Recipes yet'
+  return `${recipes} ${recipes === 1 ? 'Recipe' : 'Recipes'}, ${published} published`
 }
 
 // Each Category's name opens the Kitchen's recipe list with just its Recipes. Only the Admin

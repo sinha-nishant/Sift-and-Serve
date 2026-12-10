@@ -35,7 +35,7 @@ export const TOUR_STEPS: TourStep[] = [
     level: 'hobbyist',
     target: '[aria-label="Expertise level"]',
     title: 'Choose how much help you want',
-    text: 'This is a finished recipe. Hobbyist is the recipe as its author wrote it. Next, the same recipe for a beginner.',
+    text: 'This is a finished Recipe. Hobbyist is the Recipe as its author wrote it. Next, the same Recipe for a beginner.',
   },
   {
     page: 'recipe',

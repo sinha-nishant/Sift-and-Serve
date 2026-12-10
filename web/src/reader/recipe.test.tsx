@@ -186,7 +186,7 @@ test('a draft or unknown slug shows a not-found page linking to /recipes', async
   renderAt('/recipes/not-published-yet')
 
   expect(await screen.findByRole('heading', { name: 'Recipe not found' })).toBeInTheDocument()
-  expect(within(screen.getByRole('main')).getByRole('link', { name: 'All recipes' })).toHaveAttribute('href', '/recipes')
+  expect(within(screen.getByRole('main')).getByRole('link', { name: 'All Recipes' })).toHaveAttribute('href', '/recipes')
 })
 
 test('the page says so when the recipe cannot be loaded', async () => {
@@ -194,7 +194,7 @@ test('the page says so when the recipe cannot be loaded', async () => {
 
   renderAt('/recipes/brownies')
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('This recipe couldn’t be loaded')
+  expect(await screen.findByRole('alert')).toHaveTextContent('This Recipe couldn’t be loaded')
 })
 
 test('past the rate limit the page shows the server’s message and that it’s temporary', async () => {

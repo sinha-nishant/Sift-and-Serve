@@ -139,7 +139,7 @@ function Lists({ list, onInvite, onRevoke, onRemove, onApprove, onDecline }: Act
                 {a.byline}
                 <span className="ml-2 text-sm text-muted">
                   {a.is_admin ? 'Admin · ' : ''}
-                  {a.recipes} {a.recipes === 1 ? 'recipe' : 'recipes'}
+                  {a.recipes} {a.recipes === 1 ? 'Recipe' : 'Recipes'}
                   {a.removed_at ? ' · Removed' : ''}
                 </span>
               </span>

@@ -225,7 +225,7 @@ test('Archive moves a Recipe behind the filter; Unarchive brings it back as a dr
   fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
   fireEvent.click((await row('Scones')).getByRole('button', { name: 'Unarchive' }))
   await waitFor(() => expect(screen.queryByRole('link', { name: 'Scones' })).not.toBeInTheDocument())
-  fireEvent.click(screen.getByRole('button', { name: 'Show recipes' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Show Recipes' }))
   expect((await row('Scones')).getByTestId('state')).toHaveTextContent('Draft')
 })
 

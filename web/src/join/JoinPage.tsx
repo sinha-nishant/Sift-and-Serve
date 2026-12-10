@@ -50,7 +50,7 @@ export function JoinView({ config, send }: JoinViewProps) {
       <SiteHeader />
       <main className="mx-auto w-full max-w-xl flex-1 space-y-6 px-4 pt-10 pb-20 sm:px-6 sm:pt-14">
         <h1 className="font-display text-display-md leading-[1.08] font-bold tracking-[-0.02em]">
-          Publish your own recipes
+          Publish your own Recipes
         </h1>
         <p className="text-muted">
           Authors are invited. Ask here, and if there’s room you’ll get an email to set up your account.
@@ -67,7 +67,7 @@ export function JoinView({ config, send }: JoinViewProps) {
       <SiteFooter
         link={
           <Link to="/" className={footerLinkClass}>
-            All recipes
+            All Recipes
           </Link>
         }
       />
@@ -111,7 +111,7 @@ function JoinForm({ siteKey, send }: { siteKey: string; send: JoinViewProps['sen
         <input className={fieldClass} type="email" required maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       <label className="block">
-        Your name, as it appears on your recipes
+        Your name, as it appears on your Recipes
         <input className={fieldClass} required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
       <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />

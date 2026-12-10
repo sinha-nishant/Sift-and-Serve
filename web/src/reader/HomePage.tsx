@@ -120,7 +120,7 @@ function SearchBox({ search, onSearch }: { search: string; onSearch: (value: str
         <path d="m20 20-3.5-3.5" />
       </svg>
       <label htmlFor="search" className="sr-only">
-        Search recipes
+        Search Recipes
       </label>
       <input
         id="search"
@@ -159,7 +159,7 @@ function Browse({
   if (cards.length === 0) {
     return (
       <div className="max-w-md pb-20">
-        <h2 className="font-display text-title-sm font-bold">No recipes yet</h2>
+        <h2 className="font-display text-title-sm font-bold">No Recipes yet</h2>
         <p className="mt-2 text-body text-muted">The first one is on its way. Check back soon.</p>
       </div>
     )
@@ -170,7 +170,7 @@ function Browse({
     <section aria-labelledby="all-recipes" className="pt-2 pb-20">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <h2 id="all-recipes" className="font-display text-section-xl font-bold">
-          All recipes
+          All Recipes
         </h2>
         <div className="flex items-center gap-2.5 text-small text-muted">
           <label htmlFor="sort">Sort by</label>
@@ -192,7 +192,7 @@ function Browse({
         ))}
       </div>
       {shown.length === 0 ? (
-        <p className="text-body text-muted">No recipes match “{search.trim()}”.</p>
+        <p className="text-body text-muted">No Recipes match “{search.trim()}”.</p>
       ) : (
         <ul aria-label="Recipes" className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] sm:gap-x-6">
           {shown.map((card) => (

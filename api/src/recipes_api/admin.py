@@ -466,8 +466,9 @@ def edit_live_recipe(recipe_id: int, request: Request) -> JSONResponse:
 
 
 @admin.get("/categories")
-def categories(request: Request) -> JSONResponse:
-    """The Categories list (spec §10): every Category, A to Z. There is no delete."""
+def categories(request: Request, _admin: AdminDep) -> JSONResponse:
+    """The Categories list (spec §10): every Category, A to Z. There is no delete. The Admin's
+    only (spec §17), like renaming one."""
     try:
         with request.app.state.database.connection() as conn:
             listed = list_categories(conn)

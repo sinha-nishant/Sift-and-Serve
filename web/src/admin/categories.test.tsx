@@ -90,8 +90,8 @@ test('the Admin page links to the Categories list', async () => {
 test('the list shows every Category with its Recipes, and nothing deletes one', async () => {
   renderAt('/recipes/kitchen/categories')
 
-  expect(within(await row('Breads')).getByText('No recipes yet')).toBeInTheDocument()
-  expect(within(await row('Cookies')).getByText('3 recipes, 2 published')).toBeInTheDocument()
+  expect(within(await row('Breads')).getByText('No Recipes yet')).toBeInTheDocument()
+  expect(within(await row('Cookies')).getByText('3 Recipes, 2 published')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /delete|remove/i })).not.toBeInTheDocument()
 })
 
@@ -147,5 +147,5 @@ test('each Category opens its Recipes in the Kitchen', async () => {
   expect(await screen.findByRole('heading', { name: 'Recipes in Cookies' })).toBeInTheDocument()
   expect(router.state.location.search).toBe('?category=2')
   expect(listedUrls).toContain('/recipes?category=2')
-  expect(screen.getByRole('link', { name: 'Show all recipes' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Show all Recipes' })).toBeInTheDocument()
 })

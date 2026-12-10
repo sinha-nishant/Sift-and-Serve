@@ -137,7 +137,7 @@ export function RecipeListView({
     <section aria-label="Recipes" className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="text-lg font-semibold">
-          {archived ? 'Archived recipes' : 'Recipes'}
+          {archived ? 'Archived Recipes' : 'Recipes'}
           {category !== undefined && ` in ${category}`}
         </h2>
         <button
@@ -146,20 +146,20 @@ export function RecipeListView({
           aria-pressed={archived}
           onClick={onToggleArchived}
         >
-          {archived ? 'Show recipes' : `Archived${list ? ` (${list.archived})` : ''}`}
+          {archived ? 'Show Recipes' : `Archived${list ? ` (${list.archived})` : ''}`}
         </button>
       </div>
       {category !== undefined && (
         <p className="text-sm">
           <Link className="underline" to="/kitchen">
-            Show all recipes
+            Show all Recipes
           </Link>
         </p>
       )}
       <ErrorText error={error} />
       {!list && !error && <p className="text-muted">Loading…</p>}
       {list && list.recipes.length === 0 && (
-        <p className="text-muted">{archived ? 'No archived recipes.' : 'No recipes yet.'}</p>
+        <p className="text-muted">{archived ? 'No archived Recipes.' : 'No Recipes yet.'}</p>
       )}
       {list && list.recipes.length > 0 && (
         <ul className="divide-y divide-line border-y border-line">

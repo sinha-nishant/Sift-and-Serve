@@ -303,7 +303,7 @@ function PickerList({ picker, onActive }: { picker: Picker; onActive: (n: number
     >
       {items.length === 0 ? (
         <p className="p-2 text-muted">
-          {`Nothing matches “${query}”. Links are made when the recipe is processed; new ones can't be added here.`}
+          {`Nothing matches “${query}”. Links are made when the Recipe is processed; new ones can't be added here.`}
         </p>
       ) : (
         kinds.map((kind) => (

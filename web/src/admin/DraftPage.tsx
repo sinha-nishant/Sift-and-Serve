@@ -57,7 +57,7 @@ export function DraftPage() {
  * (DraftStepsView). */
 export function DraftView({ author, children }: { author: AuthorStatus; children?: ReactNode }) {
   return (
-    <AdminFrame title="New recipe" wide="full" nav>
+    <AdminFrame title="New Recipe" wide="full" nav>
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
@@ -451,7 +451,7 @@ export function DraftStepsView({
               stage={draft.processing}
               clock={clocks.processing}
               label="Processing"
-              title="Processing your recipe"
+              title="Processing your Recipe"
               about="Ingredients, steps and every link between them."
               placeholder="Thinking it through…"
               retrying={retrying === 'processing'}
@@ -619,7 +619,7 @@ function ProgressRail({ draft, publishable }: { draft: Draft; publishable: boole
   return (
     <nav aria-label="Draft progress" className="hidden lg:sticky lg:top-6 lg:block">
       <Link to="/kitchen" className="text-sm text-muted no-underline hover:text-ink">
-        ← All recipes
+        ← All Recipes
       </Link>
       <h2 className="mt-5 mb-3 text-xs font-semibold tracking-wider text-faint uppercase">Draft progress</h2>
       <ol className="flex flex-col gap-0.5 text-sm">
@@ -666,7 +666,7 @@ function UnpublishedStep({
       <p>
         Readers can’t open it. Republish it from the{' '}
         <Link to="/kitchen" className="underline">
-          recipe list
+          Recipe list
         </Link>
         {onEdit ? '.' : ', with these changes or with what was last live.'}
       </p>
@@ -704,7 +704,7 @@ function ArchivedStep() {
       <p>
         It is kept whole. Unarchive it from the{' '}
         <Link to="/kitchen" className="underline">
-          recipe list
+          Recipe list
         </Link>{' '}
         to edit it again: it comes back as a draft.
       </p>

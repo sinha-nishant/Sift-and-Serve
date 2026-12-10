@@ -308,12 +308,12 @@ export function SiteHeader({
           {/* A pill like the rest of the bar; on a phone just the house. Tinted on the home page. */}
           <Link
             to="/"
-            aria-label="All recipes"
+            aria-label="All Recipes"
             aria-current={here('home')}
             className={`${secondaryButtonClass} ${iconOnPhone} aria-[current=page]:bg-seg`}
           >
             <HomeIcon />
-            <span className="hidden sm:inline">All recipes</span>
+            <span className="hidden sm:inline">All Recipes</span>
           </Link>
           {/* The demo is the call to action for Readers: a filled pill, always with its word. A
               signed-in Author knows the site and never sees it. Until the browser knows who's

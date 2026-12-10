@@ -108,7 +108,7 @@ test('search narrows the grid by title or Category, ignoring case and accents', 
   renderHome({ recipes: CARDS })
   await screen.findByRole('heading', { name: 'Pão de Queijo' })
 
-  const search = screen.getByRole('searchbox', { name: 'Search recipes' })
+  const search = screen.getByRole('searchbox', { name: 'Search Recipes' })
   fireEvent.change(search, { target: { value: 'QUEIJO' } })
   expect(titles()).toEqual(['Pão de Queijo'])
 
@@ -117,7 +117,7 @@ test('search narrows the grid by title or Category, ignoring case and accents', 
 
   fireEvent.change(search, { target: { value: 'lasagne' } })
   expect(screen.queryByRole('list', { name: 'Recipes' })).toBeNull()
-  expect(screen.getByText('No recipes match “lasagne”.')).toBeInTheDocument()
+  expect(screen.getByText('No Recipes match “lasagne”.')).toBeInTheDocument()
 
   fireEvent.change(search, { target: { value: '' } })
   expect(titles()).toHaveLength(3)
@@ -128,14 +128,14 @@ test('search and a Category chip combine', async () => {
   await screen.findByRole('heading', { name: 'Pão de Queijo' })
 
   fireEvent.click(screen.getByRole('button', { name: /^Breads/ }))
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Search recipes' }), { target: { value: 'rose' } })
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search Recipes' }), { target: { value: 'rose' } })
   expect(titles()).toEqual(['Rosemary Focaccia'])
 })
 
 test('with nothing published, the page says so', async () => {
   renderHome({ recipes: [] })
 
-  expect(await screen.findByText('No recipes yet')).toBeInTheDocument()
+  expect(await screen.findByText('No Recipes yet')).toBeInTheDocument()
   expect(screen.queryByRole('group', { name: 'Categories' })).toBeNull()
 })
 

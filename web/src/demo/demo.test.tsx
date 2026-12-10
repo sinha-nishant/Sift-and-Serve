@@ -323,7 +323,7 @@ test('the demo links the Showcase Recipe at Beginner, under a before-and-after p
 
   const example = await screen.findByRole('link', { name: 'Pão de Queijo' })
   expect(example).toHaveAttribute('href', '/recipes/pao-de-queijo?level=beginner')
-  expect(example.closest('p')).toHaveTextContent('Want to see a finished recipe?')
+  expect(example.closest('p')).toHaveTextContent('Want to see a finished Recipe?')
   expect(screen.getByText(/Before and after: a pasted recipe becomes steps/)).toBeInTheDocument()
 })
 
@@ -336,5 +336,5 @@ test('with no Showcase Recipe the demo offers no finished recipe', async () => {
 
   expect(await screen.findByText(/Before and after/)).toBeInTheDocument()
   await new Promise((resolve) => setTimeout(resolve, 50))
-  expect(screen.queryByText(/Want to see a finished recipe/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/Want to see a finished Recipe/)).not.toBeInTheDocument()
 })

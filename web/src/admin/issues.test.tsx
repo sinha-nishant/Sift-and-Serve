@@ -270,7 +270,7 @@ test('"Add to list" opens the new item form with the equipment named', async () 
   expect(form.getByLabelText('Name')).toHaveFocus()
 
   fireEvent.click(form.getByLabelText('Another tool'))
-  fireEvent.click(form.getByRole('button', { name: 'Add to this recipe' }))
+  fireEvent.click(form.getByRole('button', { name: 'Add to this Recipe' }))
   await waitFor(() =>
     expect(edits).toEqual([{ op: 'add_equipment', new: { name: 'stand mixer', type: 'other', size: '' } }]),
   )
