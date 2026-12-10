@@ -46,7 +46,8 @@
   --fs-body-lg: 14px; --lh-body-lg: calc(1.25/0.875); /* larger body text */
   --fs-read-s: 14px; --lh-read-s: calc(1.25/0.875); /* Ingredients and Method at Text size small */
   --fs-read-m: 16px; --lh-read-m: 1.5; /* ...medium */
-  --fs-read-l: 18px; --lh-read-l: calc(1.75/1.125); /* ...large (desktop: all 17 px) */
+  --fs-read-l: 18px; --lh-read-l: calc(1.75/1.125); /* ...large (desktop: all 15 px) */
+  --fs-step-small: 14px; --lh-step-small: calc(1.25/0.875); /* a step's "You'll need" pills and substeps, from 40 rem up */
   --fs-field: 16px; --lh-field: 1.5; /* text inputs: 16 px on phones stops iOS zooming */
   --fs-lead: 14px; --lh-lead: calc(1.25/0.875); /* headnotes and intros */
   --fs-lead-lg: 14px; --lh-lead-lg: calc(1.25/0.875); /* large intro */
@@ -90,9 +91,9 @@
     --fs-control: 15px; --lh-control: var(--inherit);
     --fs-body: 16px; --lh-body: 1.5;
     --fs-body-lg: 16px; --lh-body-lg: 1.5;
-    --fs-read-s: 17px; --lh-read-s: var(--inherit);
-    --fs-read-m: 17px; --lh-read-m: var(--inherit);
-    --fs-read-l: 17px; --lh-read-l: var(--inherit);
+    --fs-read-s: 15px; --lh-read-s: var(--inherit);
+    --fs-read-m: 15px; --lh-read-m: var(--inherit);
+    --fs-read-l: 15px; --lh-read-l: var(--inherit);
     --fs-field: 14px; --lh-field: calc(1.25/0.875);
     --fs-lead: 18px; --lh-lead: calc(1.75/1.125);
     --fs-lead-lg: 19px; --lh-lead-lg: var(--inherit);
@@ -182,6 +183,8 @@
   --text-read-m--line-height: var(--lh-read-m);
   --text-read-l: var(--fs-read-l);
   --text-read-l--line-height: var(--lh-read-l);
+  --text-step-small: var(--fs-step-small);
+  --text-step-small--line-height: var(--lh-step-small);
   --text-field: var(--fs-field);
   --text-field--line-height: var(--lh-field);
   --text-lead: var(--fs-lead);

@@ -884,7 +884,7 @@ function KeepScreenOn() {
 // ---------- ingredients and steps ----------
 
 // Ingredients and steps at the Reader's text size on a phone (Small, Medium, Large); from `sm`
-// up they keep one size. Literal class names, so Tailwind finds them.
+// up they keep one size (steps 15 px; their "You'll need" pills and substeps 14 px). Literal class names, so Tailwind finds them.
 const LINE_TEXT: Record<TextSize, string> = { 0: 'text-body', 1: 'text-body-lg', 2: 'text-base' }
 const STEP_TEXT: Record<TextSize, string> = {
   0: 'text-read-s',
@@ -1027,7 +1027,7 @@ function StepRow({ step, size, done, onToggle }: { step: Step; size: TextSize; d
             className="flex cursor-default flex-wrap gap-1.5"
           >
             {step.needs.map((need, i) => (
-              <li key={i} className={`rounded-full border border-tile-line bg-tile px-3 py-0.5 ${LINE_TEXT[size]}`}>
+              <li key={i} className={`rounded-full border border-tile-line bg-tile px-3 py-0.5 ${LINE_TEXT[size]} sm:text-step-small`}>
                 <span className="font-semibold">{need.amount}</span> {need.item}
               </li>
             ))}
@@ -1037,7 +1037,7 @@ function StepRow({ step, size, done, onToggle }: { step: Step; size: TextSize; d
           <StepText parts={step.parts} />
         </p>
         {step.substeps.length > 0 && (
-          <ol className={`space-y-2 border-l-2 border-line pl-4 ${LINE_TEXT[size]}`}>
+          <ol className={`space-y-2 border-l-2 border-line pl-4 ${LINE_TEXT[size]} sm:text-step-small`}>
             {step.substeps.map((sub) => (
               <li key={sub.number} className="leading-7">
                 <span className="mr-1.5 text-faint tabular-nums">{sub.number}</span>

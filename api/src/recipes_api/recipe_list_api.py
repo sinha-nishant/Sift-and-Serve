@@ -30,6 +30,7 @@ from recipes_api.processing import AINotConfigured
 from recipes_api.publish import PublishRefused
 from recipes_api.rate_limit import count_publishing_run, publishing_refused
 from recipes_api.recipe_list import archived_count, list_recipes, listed_recipe
+from recipes_api import replies
 from recipes_api.recipe_states import (
     Choice,
     StateRefused,
@@ -46,7 +47,9 @@ logger = logging.getLogger("uvicorn.error")
 
 NO_STORE = {"Cache-Control": "no-store"}
 
-recipe_list_admin = APIRouter(dependencies=[Depends(require_author), Depends(refuse_others_recipes)])
+recipe_list_admin = APIRouter(
+    dependencies=[Depends(require_author), Depends(refuse_others_recipes)], responses=replies.ERRORS
+)
 
 
 def _database_unavailable() -> JSONResponse:
@@ -59,7 +62,7 @@ def _listed(conn: Conn, request: Request, recipe_id: int) -> dict[str, Any] | No
     return listed_recipe(conn, recipe_id, publish_changes.status)
 
 
-@recipe_list_admin.get("/recipes")
+@recipe_list_admin.get("/recipes", response_model=replies.RecipeList)
 def recipes(request: Request, author: AuthorDep, archived: bool = False, category: int | None = None) -> JSONResponse:
     """The recipe list, newest first: the archived Recipes with `archived`, else all the
     others, with how many are archived (for the "Archived" filter). With `category`, only the
@@ -122,7 +125,7 @@ def _move(
     return JSONResponse({"recipe": listed}, headers=NO_STORE)
 
 
-@recipe_list_admin.post("/recipes/{recipe_id}/unpublish")
+@recipe_list_admin.post("/recipes/{recipe_id}/unpublish", response_model=replies.MovedRecipe)
 def unpublish_recipe(recipe_id: int, request: Request, author: AuthorDep) -> JSONResponse:
     """Unpublish (spec §7): Readers get a 404; everything is kept. The Admin's Unpublish of
     another Author's Recipe locks it until the Admin releases it (spec §17)."""
@@ -135,7 +138,7 @@ def unpublish_recipe(recipe_id: int, request: Request, author: AuthorDep) -> JSO
     return _move(request, recipe_id, "unpublished", move)
 
 
-@recipe_list_admin.post("/recipes/{recipe_id}/release")
+@recipe_list_admin.post("/recipes/{recipe_id}/release", response_model=replies.MovedRecipe)
 def release_recipe(recipe_id: int, request: Request, _admin: AdminDep) -> JSONResponse:
     """Lift the Admin's lock (spec §17): its Author can make it live again."""
 
@@ -146,13 +149,13 @@ def release_recipe(recipe_id: int, request: Request, _admin: AdminDep) -> JSONRe
     return _move(request, recipe_id, "released", move)
 
 
-@recipe_list_admin.post("/recipes/{recipe_id}/archive")
+@recipe_list_admin.post("/recipes/{recipe_id}/archive", response_model=replies.MovedRecipe)
 def archive_recipe(recipe_id: int, request: Request) -> JSONResponse:
     """Archive (spec §7): a draft or unpublished Recipe is put away, whole."""
     return _move(request, recipe_id, "archived", lambda conn: archive(conn, recipe_id), forget=True)
 
 
-@recipe_list_admin.post("/recipes/{recipe_id}/unarchive")
+@recipe_list_admin.post("/recipes/{recipe_id}/unarchive", response_model=replies.MovedRecipe)
 def unarchive_recipe(recipe_id: int, request: Request) -> JSONResponse:
     """Unarchive (spec §7): always back to draft, keeping its slug, Milestones and photos."""
     return _move(request, recipe_id, "unarchived", lambda conn: unarchive(conn, recipe_id), forget=True)
@@ -163,7 +166,11 @@ class RepublishChoice(BaseModel):
     with_: Choice | None = Field(default=None, alias="with")
 
 
-@recipe_list_admin.post("/recipes/{recipe_id}/republish")
+@recipe_list_admin.post(
+    "/recipes/{recipe_id}/republish",
+    response_model=replies.MovedRecipe,
+    responses={202: {"model": replies.MovedRecipe}},
+)
 def republish_recipe(
     recipe_id: int, request: Request, author: AuthorDep, body: RepublishChoice | None = None
 ) -> JSONResponse:
@@ -197,9 +204,9 @@ def republish_recipe(
 
 
 def _republish_changes(request: Request, recipe_id: int, by: str) -> JSONResponse:
-    """Publish an unpublished Recipe's pending changes (pending.py's "Publish changes"). Past 10
-    publishing runs an hour, refused (429) before it runs (spec §12)."""
-    if (refused := publishing_refused(request)) is not None:
+    """Publish an unpublished Recipe's pending changes (pending.py's "Publish changes"). Past the
+    Author's 10 publishing runs an hour, refused (429) before it runs (spec §12)."""
+    if (refused := publishing_refused(request, by)) is not None:
         return refused
     publish_changes: PublishChanges = request.app.state.publish_changes
     try:
@@ -213,7 +220,7 @@ def _republish_changes(request: Request, recipe_id: int, by: str) -> JSONRespons
     except AINotConfigured:
         logger.error("Republish refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
-    count_publishing_run(request)
+    count_publishing_run(request, by)
     try:
         with request.app.state.database.connection() as conn:
             listed = _listed(conn, request, recipe_id)

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { adminFetch } from './adminApi'
+import { errorField } from '../api'
+import { kitchen } from './adminApi'
 
 // Where the Author is in signing in: no session yet, signed in with a password but TOTP still
 // to do (`verify`), or not yet set up (`enrol`, the Admin's first sign-in), or done.
@@ -18,12 +19,11 @@ export async function signInStep(supabase: SupabaseClient): Promise<SignInStep> 
   if (error) throw error
   if (data.currentLevel === 'aal2') return 'done'
   if (data.nextLevel === 'aal2') return 'verify'
-  const response = await adminFetch(supabase, '/me')
+  const me = await kitchen(supabase).GET('/recipes/api/admin/me')
   // The session's token isn't accepted: sign in again.
-  if (response.status === 401) return 'password'
-  if (response.status !== 403) return 'done'
-  const body = (await response.json().catch(() => ({}))) as { detail?: unknown }
-  return body.detail === NEEDS_TOTP ? 'enrol' : 'done'
+  if (me.response.status === 401) return 'password'
+  if (me.response.status !== 403) return 'done'
+  return errorField(me.error, 'detail') === NEEDS_TOTP ? 'enrol' : 'done'
 }
 
 // Checks a code from the Author's authenticator app against their verified TOTP factor. On

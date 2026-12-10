@@ -1,39 +1,19 @@
-import type { Draft, Edit, Revision, RevisionLevel } from '../admin/drafts'
-import { BASE_PATH } from '../basePath'
+import type { Edit } from '../admin/drafts'
+import { api, errorField, type Schemas } from '../api'
 
 // The demo's API (api/src/recipes_api/demo.py, spec §6 Demo mode): its settings and the
 // visitor's runs today, starting a run, a run as it goes, the visitor's edits to it and
 // "Rewrite with my edits". Nothing is saved: a run is kept in the server's memory for 30
 // minutes after the visitor last changed it.
 
-export type DemoConfig = {
-  available: boolean
-  siteKey: string | null
-  used: number
-  limit: number
-}
-
-export type StageName = 'processing' | 'beginner' | 'expert'
-export type StageState = 'waiting' | 'running' | 'done' | 'failed' | 'skipped'
-
-export type DemoStage = {
-  state: StageState
-  progress: string
-  error: string
-  elapsed_seconds: number | null
-  estimate_seconds: number
-  estimate_max_seconds?: number | null
-}
+export type DemoConfig = Schemas['DemoConfig']
+export type DemoStage = Schemas['DemoStage']
+export type StageName = keyof Schemas['DemoStages']
+export type StageState = DemoStage['state']
 
 // A run: its stages, and once Processing is done the recipe in the Admin area's draft shape
 // (the same Review view, lists and Revisions), so the demo shows the Author's own editor.
-export type DemoRun = Pick<Draft, 'working_copy' | 'lists'> & {
-  stages: Record<StageName, DemoStage>
-  recipe: Draft['recipe'] | null
-  revisions: Partial<Record<RevisionLevel, Revision>> | null
-}
-
-const API = `${BASE_PATH}/api/demo`
+export type DemoRun = Schemas['DemoRun']
 
 // A refused or failed call, with the server's words when it gave some.
 export class DemoError extends Error {
@@ -47,61 +27,52 @@ export class DemoError extends Error {
   }
 }
 
-async function failure(response: Response, fallback: string): Promise<DemoError> {
-  let detail = ''
-  let used: number | undefined
-  try {
-    const body = (await response.json()) as { detail?: unknown; used?: unknown }
-    if (typeof body.detail === 'string') detail = body.detail
-    if (typeof body.used === 'number') used = body.used
-  } catch {
-    // Not the API's JSON: the fallback words.
-  }
-  return new DemoError(detail || fallback, response.status, used)
+type Result<T> = { data?: T; error?: unknown; response: Response }
+
+// The reply's data, or a DemoError with the server's words (else `fallback`).
+async function demoCall<T>(call: Promise<Result<T>>, fallback: string): Promise<T> {
+  const { data, error, response } = await call
+  if (response.ok) return data as T
+  const detail = errorField(error, 'detail')
+  const used = errorField(error, 'used')
+  throw new DemoError(
+    (typeof detail === 'string' && detail) || fallback,
+    response.status,
+    typeof used === 'number' ? used : undefined,
+  )
 }
 
-export async function fetchDemoConfig(signal?: AbortSignal): Promise<DemoConfig> {
-  const response = await fetch(API, { signal })
-  if (!response.ok) throw await failure(response, 'The demo couldn’t be loaded. Refresh the page to try again.')
-  return (await response.json()) as DemoConfig
+const run = (id: string) => ({ params: { path: { run_id: id } } })
+
+export function fetchDemoConfig(signal?: AbortSignal): Promise<DemoConfig> {
+  return demoCall(
+    api.GET('/recipes/api/demo', { signal }),
+    'The demo couldn’t be loaded. Refresh the page to try again.',
+  )
 }
 
-export async function startDemoRun(text: string, captchaToken: string): Promise<{ id: string; used: number }> {
-  const response = await fetch(`${API}/runs`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text, captchaToken }),
-  })
-  if (!response.ok) throw await failure(response, 'The demo couldn’t start. Try again.')
-  return (await response.json()) as { id: string; used: number }
+export function startDemoRun(text: string, captchaToken: string): Promise<Schemas['DemoStarted']> {
+  return demoCall(api.POST('/recipes/api/demo/runs', { body: { text, captchaToken } }), 'The demo couldn’t start. Try again.')
 }
 
-export async function fetchDemoRun(id: string, signal?: AbortSignal): Promise<DemoRun> {
-  const response = await fetch(`${API}/runs/${encodeURIComponent(id)}`, { signal })
-  if (!response.ok) throw await failure(response, 'The demo run couldn’t be loaded.')
-  return (await response.json()) as DemoRun
+export function fetchDemoRun(id: string, signal?: AbortSignal): Promise<DemoRun> {
+  return demoCall(api.GET('/recipes/api/demo/runs/{run_id}', { ...run(id), signal }), 'The demo run couldn’t be loaded.')
 }
 
 // One Review edit to the run's recipe: the run as it is now, or the Author's refusal in words.
-export async function editDemoRun(id: string, edit: Edit): Promise<DemoRun> {
-  const response = await fetch(`${API}/runs/${encodeURIComponent(id)}/edits`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(edit),
-  })
-  if (!response.ok) throw await failure(response, 'That edit couldn’t be saved. Try again.')
-  return (await response.json()) as DemoRun
+export function editDemoRun(id: string, edit: Edit): Promise<DemoRun> {
+  return demoCall(
+    api.POST('/recipes/api/demo/runs/{run_id}/edits', { ...run(id), body: edit }),
+    'That edit couldn’t be saved. Try again.',
+  )
 }
 
 // "Rewrite with my edits": Beginner and Expert again, from the edited recipe. Counts as a run.
-export async function rewriteDemoRun(id: string, captchaToken: string): Promise<DemoRun & { used: number }> {
-  const response = await fetch(`${API}/runs/${encodeURIComponent(id)}/rewrite`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ captchaToken }),
-  })
-  if (!response.ok) throw await failure(response, 'The rewrite couldn’t start. Try again.')
-  return (await response.json()) as DemoRun & { used: number }
+export function rewriteDemoRun(id: string, captchaToken: string): Promise<Schemas['DemoRewriting']> {
+  return demoCall(
+    api.POST('/recipes/api/demo/runs/{run_id}/rewrite', { ...run(id), body: { captchaToken } }),
+    'The rewrite couldn’t start. Try again.',
+  )
 }
 
 export const STAGES: StageName[] = ['processing', 'beginner', 'expert']

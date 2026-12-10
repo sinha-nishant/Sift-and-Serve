@@ -36,6 +36,18 @@ from recipes_api.rate_limit import count_publishing_run, publishing_refused
 from recipes_api.recipe_states import refuse_archived
 from recipes_api.recipe_view import SCALE_NAMES, admin_recipe, pan_options
 from recipes_api.recipes import get_recipe
+from recipes_api.replies import (
+    ERRORS,
+    Allowance,
+    CategoryList,
+    Draft,
+    Editable,
+    Me,
+    Milestone,
+    MilestoneList,
+    RecipeId,
+    RenamedCategory,
+)
 from recipes_api.review import ReviewError, apply_edit
 from recipes_api.revision_store import MAX_NOTE_CHARACTERS, edit_note, remove_note
 from recipes_api.revisions import BEGINNER, EXPERT, LEVEL_NAMES, MustFixRemains, NotReady, Revisions
@@ -59,11 +71,12 @@ PICK_A_PAN = "Pick a pan from the list."
 
 # The Author check first; then no change to an archived Recipe (#81).
 admin = APIRouter(
-    dependencies=[Depends(require_author), Depends(refuse_others_recipes), Depends(refuse_archived)]
+    dependencies=[Depends(require_author), Depends(refuse_others_recipes), Depends(refuse_archived)],
+    responses=ERRORS,
 )
 
 
-@admin.get("/me")
+@admin.get("/me", response_model=Me)
 def me(author: AuthorDep) -> JSONResponse:
     """Who is signed in: the Kitchen calls this to confirm the API accepts it, and to know
     whether to show the Admin's pages."""
@@ -112,7 +125,7 @@ def _allowance_used(exc: AllowanceUsed) -> JSONResponse:
     return JSONResponse({"detail": exc.detail, "resets_at": exc.resets_at.isoformat()}, 429, headers=headers)
 
 
-@admin.get("/allowance")
+@admin.get("/allowance", response_model=Allowance)
 def allowance(request: Request, author: AuthorDep) -> JSONResponse:
     """"Processing runs this month: x of 20" (spec §17); `allowance` is null for the Admin."""
     database: Database = request.app.state.database
@@ -125,7 +138,7 @@ def allowance(request: Request, author: AuthorDep) -> JSONResponse:
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.post("/recipes")
+@admin.post("/recipes", response_model=RecipeId, status_code=202)
 def process_recipe(paste: Paste, request: Request, author: AuthorDep) -> JSONResponse:
     """"Process my recipe" (spec §6 Phase 1): a new draft Recipe from the pasted text, with
     Processing running in the background. Answers at once (202) with the draft's id; the page
@@ -148,7 +161,7 @@ def process_recipe(paste: Paste, request: Request, author: AuthorDep) -> JSONRes
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
 
 
-@admin.get("/recipes/{recipe_id}")
+@admin.get("/recipes/{recipe_id}", response_model=Draft)
 def recipe(recipe_id: int, request: Request) -> JSONResponse:
     """A Recipe, its Processing stage and its Working copy (the draft page's 5 s check). A
     running stage with no update for 60 s is marked failed first (spec §6, stuck stage)."""
@@ -165,7 +178,12 @@ def recipe(recipe_id: int, request: Request) -> JSONResponse:
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/stages/{stage}/retry", dependencies=[Depends(note_admin_change)])
+@admin.post(
+    "/recipes/{recipe_id}/stages/{stage}/retry",
+    dependencies=[Depends(note_admin_change)],
+    response_model=RecipeId,
+    status_code=202,
+)
 def retry_stage(recipe_id: int, stage: str, request: Request, author: AuthorDep) -> JSONResponse:
     """Retry a failed Publishing stage (spec §6, Failures): it goes back to waiting and runs
     again in the background, keeping the Working copy. Answers 202 at once; the page checks
@@ -219,7 +237,9 @@ def _fix_must_fix_first() -> JSONResponse:
     return JSONResponse({"detail": "Fix the items marked “Must fix” first."}, 409, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/revisions", dependencies=[Depends(note_admin_change)])
+@admin.post(
+    "/recipes/{recipe_id}/revisions", dependencies=[Depends(note_admin_change)], response_model=RecipeId, status_code=202
+)
 def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
     """Phase 2, from Review (spec §6): the Beginner and Expert Revisions are written in the
     background, in parallel, from the Hobbyist Method as it is now. Answers 202 at once; the
@@ -254,7 +274,12 @@ class RewriteRequest(BaseModel):
     instruction: str = Field(default="", max_length=MAX_NOTE_CHARACTERS)
 
 
-@admin.post("/recipes/{recipe_id}/revisions/{level}", dependencies=[Depends(note_admin_change)])
+@admin.post(
+    "/recipes/{recipe_id}/revisions/{level}",
+    dependencies=[Depends(note_admin_change)],
+    response_model=RecipeId,
+    status_code=202,
+)
 def rewrite_revision(recipe_id: int, level: str, body: RewriteRequest, request: Request) -> JSONResponse:
     """"Rewrite" on Beginner or Expert (spec §6 Review): only that level's stage runs again, in
     the background, with its checks. A non-blank instruction is saved as a Revision note for the
@@ -307,7 +332,9 @@ def _change_note(recipe_id: int, request: Request, change: Callable[[Any], bool]
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.put("/recipes/{recipe_id}/revision-notes/{note_id}", dependencies=[Depends(note_admin_change)])
+@admin.put(
+    "/recipes/{recipe_id}/revision-notes/{note_id}", dependencies=[Depends(note_admin_change)], response_model=Draft
+)
 def edit_revision_note(recipe_id: int, note_id: int, body: NoteText, request: Request) -> JSONResponse:
     """Edit a Revision note (spec §6 Review); the next rewrite of its level sends the new text."""
     if not body.text.strip():
@@ -315,7 +342,9 @@ def edit_revision_note(recipe_id: int, note_id: int, body: NoteText, request: Re
     return _change_note(recipe_id, request, lambda conn: edit_note(conn, recipe_id, note_id, body.text))
 
 
-@admin.delete("/recipes/{recipe_id}/revision-notes/{note_id}", dependencies=[Depends(note_admin_change)])
+@admin.delete(
+    "/recipes/{recipe_id}/revision-notes/{note_id}", dependencies=[Depends(note_admin_change)], response_model=Draft
+)
 def remove_revision_note(recipe_id: int, note_id: int, request: Request) -> JSONResponse:
     """Remove a Revision note; later rewrites of its level no longer send it."""
     return _change_note(recipe_id, request, lambda conn: remove_note(conn, recipe_id, note_id))
@@ -347,7 +376,9 @@ class ScaleOverrides(BaseModel):
     oven_temperature: float | None = Field(default=None, ge=150, le=600)
 
 
-@admin.put("/recipes/{recipe_id}/scales/{scale}", dependencies=[Depends(note_admin_change)])
+@admin.put(
+    "/recipes/{recipe_id}/scales/{scale}", dependencies=[Depends(note_admin_change)], response_model=Draft
+)
 def override_scale(
     recipe_id: int, scale: Literal["half", "double"], body: ScaleOverrides, request: Request
 ) -> JSONResponse:
@@ -386,7 +417,9 @@ def override_scale(
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/edits", dependencies=[Depends(note_admin_change)])
+@admin.post(
+    "/recipes/{recipe_id}/edits", dependencies=[Depends(note_admin_change)], response_model=Draft
+)
 def edit_recipe(recipe_id: int, edit: dict[str, Any], request: Request) -> JSONResponse:
     """One Review edit to the Working copy (spec §6 "Review: what the Author can edit"),
     named by `op`; see `review.apply_edit`. Answers with the Recipe as `GET /recipes/<id>`
@@ -413,7 +446,7 @@ def edit_recipe(recipe_id: int, edit: dict[str, Any], request: Request) -> JSONR
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/publish")
+@admin.post("/recipes/{recipe_id}/publish", response_model=Draft, responses={202: {"model": Draft}})
 def publish_recipe(recipe_id: int, request: Request, author: AuthorDep) -> JSONResponse:
     """Photo & publish (spec §6), and "Publish changes" (spec §7): make a reviewed draft, or a
     published Recipe's pending changes, live. Refused (409, with `reasons`) while a Must fix
@@ -423,9 +456,9 @@ def publish_recipe(recipe_id: int, request: Request, author: AuthorDep) -> JSONR
     Pending changes whose Revisions are stale (or not written, or whose last run failed) are
     rewritten first: then it answers 202 at once, with `publish_changes` "rewriting", and
     publishes in the background when the rewrites pass their checks; if they don't, nothing
-    goes live and `publish_changes` says "needs_attention". Past 10 runs an hour, refused (429)
-    before it runs (spec §12)."""
-    if (refused := publishing_refused(request)) is not None:
+    goes live and `publish_changes` says "needs_attention". Past 10 runs an hour for this
+    Author, refused (429) before it runs (spec §12)."""
+    if (refused := publishing_refused(request, author.user_id)) is not None:
         return refused
     database: Database = request.app.state.database
     publish_changes: PublishChanges = request.app.state.publish_changes
@@ -443,7 +476,7 @@ def publish_recipe(recipe_id: int, request: Request, author: AuthorDep) -> JSONR
         except AINotConfigured:
             logger.error("Publish changes refused: OPENROUTER_KEY isn't set")
             return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)
-        count_publishing_run(request)
+        count_publishing_run(request, author.user_id)
         with database.connection() as conn:
             view = _view(request, conn, recipe_id)
     except psycopg.Error as exc:
@@ -459,7 +492,7 @@ def _edit_refused(exc: EditRefused) -> JSONResponse:
     return JSONResponse({"detail": exc.detail}, exc.status, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/edit")
+@admin.post("/recipes/{recipe_id}/edit", response_model=Draft)
 def edit_live_recipe(recipe_id: int, request: Request) -> JSONResponse:
     """"Edit" (spec §7): a published or unpublished Recipe's live content is copied into a
     Working copy, its pending changes, for Review. Readers keep seeing the live Recipe. Pending
@@ -480,7 +513,7 @@ def edit_live_recipe(recipe_id: int, request: Request) -> JSONResponse:
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.get("/categories")
+@admin.get("/categories", response_model=CategoryList)
 def categories(request: Request, _admin: AdminDep) -> JSONResponse:
     """The Categories list (spec §10): every Category, A to Z. There is no delete. The Admin's
     only (spec §17), like renaming one."""
@@ -498,7 +531,7 @@ class CategoryName(BaseModel):
     name: str
 
 
-@admin.put("/categories/{category_id}")
+@admin.put("/categories/{category_id}", response_model=RenamedCategory)
 def rename_a_category(category_id: int, body: CategoryName, request: Request, _admin: AdminDep) -> JSONResponse:
     """Rename a Category (the Admin only, spec §17). Everything holds it by id, so the new name shows everywhere,
     Milestones included."""
@@ -521,7 +554,7 @@ def rename_a_category(category_id: int, body: CategoryName, request: Request, _a
     return JSONResponse({"category": category}, headers=NO_STORE)
 
 
-@admin.get("/slugs/{slug}")
+@admin.get("/slugs/{slug}", response_model=Editable)
 def may_edit(slug: str, request: Request) -> JSONResponse:
     """Whether the recipe page shows its signed-in Reader "Edit": yes for the Recipe's Author and
     the Admin. Another Author's Recipe is 404 (refuse_others_recipes), like a missing one."""
@@ -537,7 +570,7 @@ def may_edit(slug: str, request: Request) -> JSONResponse:
     return JSONResponse({"editable": True}, headers=NO_STORE)
 
 
-@admin.post("/slugs/{slug}/edit")
+@admin.post("/slugs/{slug}/edit", response_model=RecipeId)
 def edit_recipe_at(slug: str, request: Request) -> JSONResponse:
     """The recipe page's "Edit" (spec §8), which knows the Recipe by its slug: as `POST
     /recipes/<id>/edit`, answering with the Recipe's id for the draft page."""
@@ -558,7 +591,7 @@ def edit_recipe_at(slug: str, request: Request) -> JSONResponse:
     return JSONResponse({"id": row[0]}, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/discard")
+@admin.post("/recipes/{recipe_id}/discard", response_model=Draft)
 def discard_changes(recipe_id: int, request: Request) -> JSONResponse:
     """"Discard changes" (spec §7): a published or unpublished Recipe's pending changes are
     dropped, and the live Recipe is untouched. Answers with the Recipe as `GET /recipes/<id>`
@@ -580,7 +613,9 @@ def discard_changes(recipe_id: int, request: Request) -> JSONResponse:
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.post("/recipes/{recipe_id}/paste", dependencies=[Depends(note_admin_change)])
+@admin.post(
+    "/recipes/{recipe_id}/paste", dependencies=[Depends(note_admin_change)], response_model=RecipeId, status_code=202
+)
 def paste_again(recipe_id: int, paste: Paste, request: Request, author: AuthorDep) -> JSONResponse:
     """"Paste" (spec §7 Editing): start the Recipe's Working copy over from new text, which
     Processing runs on again in the background (a published Recipe's pending changes are made
@@ -622,7 +657,7 @@ UNREADABLE_MILESTONE = "This Milestone was saved in a shape this version of the 
 
 
 
-@admin.get("/recipes/{recipe_id}/milestones")
+@admin.get("/recipes/{recipe_id}/milestones", response_model=MilestoneList)
 def milestones(recipe_id: int, request: Request) -> JSONResponse:
     """A Recipe's Milestones, newest first, with number and date; and whether it has pending
     changes, which a restore would replace."""
@@ -651,7 +686,7 @@ def milestones(recipe_id: int, request: Request) -> JSONResponse:
     )
 
 
-@admin.get("/recipes/{recipe_id}/milestones/{number}")
+@admin.get("/recipes/{recipe_id}/milestones/{number}", response_model=Milestone)
 def milestone(recipe_id: int, number: int, request: Request) -> JSONResponse:
     """One Milestone in full: every Expertise Level, the scales and overrides, the Equipment,
     the photo and the Category under its name now."""
@@ -675,7 +710,9 @@ class RestoreRequest(BaseModel):
     replace_pending: bool = False
 
 
-@admin.post("/recipes/{recipe_id}/milestones/{number}/restore", dependencies=[Depends(note_admin_change)])
+@admin.post(
+    "/recipes/{recipe_id}/milestones/{number}/restore", dependencies=[Depends(note_admin_change)], response_model=Draft
+)
 def restore(recipe_id: int, number: int, request: Request, body: RestoreRequest | None = None) -> JSONResponse:
     """Restore a Milestone as pending changes, replacing any already there once the Author has
     been warned. Nothing goes live until "Publish changes", which saves a new Milestone. Refused
@@ -706,7 +743,7 @@ def restore(recipe_id: int, number: int, request: Request, body: RestoreRequest 
     return JSONResponse(view, headers=NO_STORE)
 
 
-@admin.api_route("/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"])
+@admin.api_route("/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
 def unknown_admin_path(path: str) -> JSONResponse:
     # After the check, so unknown admin paths don't reveal what exists. Keep it last.
     return JSONResponse({"detail": "Not Found"}, status_code=404)

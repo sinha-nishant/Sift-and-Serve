@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
 import { clockSeconds, detail, estimateText, nextClock, splitReferences, type Draft } from './drafts'
-import { processedDraft, recipe, stage } from './testDraft'
+import { NOTHING_ELSE, processedDraft, recipe, stage } from './testDraft'
 
 // The Author is signed in with TOTP; FastAPI is a fake that serves the draft's stages in turn.
 const fakeClient = {
@@ -29,6 +29,7 @@ vi.mock('./drafts', async (importOriginal) => ({
 
 const processed = processedDraft()
 const unprocessed = (processing: Draft['processing']): Draft => ({
+  ...NOTHING_ELSE,
   recipe,
   version: 'v0',
   processing,

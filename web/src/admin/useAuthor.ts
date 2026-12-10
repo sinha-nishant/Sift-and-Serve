@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { adminFetch } from './adminApi'
+import { errorText } from '../api'
+import { kitchen } from './adminApi'
 import { errorMessage, signInStep } from './signIn'
 import { getSupabase } from './supabase'
 
@@ -42,20 +43,17 @@ export function useAuthor(): AuthorState {
         if (!cancelled) navigate('/kitchen/login', { replace: true })
         return
       }
-      const response = await adminFetch(supabase, '/me')
+      const { data: me, error, response } = await kitchen(supabase).GET('/recipes/api/admin/me')
       if (cancelled) return
       if (response.status === 401) {
         navigate('/kitchen/login', { replace: true })
-      } else if (response.ok) {
-        const me = (await response.json()) as { email: string | null; byline: string; is_admin: boolean }
+      } else if (me) {
         setState({ kind: 'signed-in', supabase, email: me.email, byline: me.byline, isAdmin: me.is_admin })
+      } else if (response.status === 403) {
+        const detail = errorText(error, response.status)
+        setState({ kind: 'refused', supabase, detail: detail === 'HTTP 403' ? 'Not allowed.' : detail })
       } else {
-        const body = (await response.json().catch(() => ({}))) as { detail?: string }
-        if (response.status === 403) {
-          setState({ kind: 'refused', supabase, detail: body.detail ?? 'Not allowed.' })
-        } else {
-          setState({ kind: 'error', message: body.detail ?? `HTTP ${response.status}` })
-        }
+        setState({ kind: 'error', message: errorText(error, response.status) })
       }
     }
 

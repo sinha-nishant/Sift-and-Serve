@@ -30,6 +30,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
+from recipes_api import replies
 from recipes_api.notify import Announcements, Notifier, ResendNotifier
 from recipes_api.waitlist import Waitlist, waitlist_api
 from recipes_api.authors_admin import authors_admin
@@ -75,10 +76,11 @@ NO_STORE = "no-store"
 DEMO_PAGE = "demo"  # the demo's page, /recipes/demo (demo.py); never a Recipe's slug
 JOIN_PAGE = "join"  # the Waitlist request page, /recipes/join (waitlist.py); never a slug either
 
-api = APIRouter()
+api = APIRouter(responses=replies.ERRORS)
 
 
-@api.api_route("/health", methods=["GET", "HEAD"])
+# Not in the OpenAPI document: the uptime monitor and the deploy read it, not the web app.
+@api.api_route("/health", methods=["GET", "HEAD"], include_in_schema=False)
 def health(request: Request) -> JSONResponse:
     """For the uptime monitor (spec §13): 503 unless the database answers. It also says whether
     the renderer answers (#82), which the deploy checks; recipe pages are served without it, so
@@ -92,7 +94,7 @@ def health(request: Request) -> JSONResponse:
     )
 
 
-@api.get("/auth-config")
+@api.get("/auth-config", response_model=replies.AuthConfig)
 def auth_config(request: Request) -> JSONResponse:
     """What the web app's Admin area needs to sign in with supabase-js. Every value is public
     by design; served at run time so one build works with recipes-dev and production.
@@ -107,7 +109,7 @@ def auth_config(request: Request) -> JSONResponse:
     return JSONResponse(config, headers={"Cache-Control": NO_STORE})
 
 
-@api.get("/recipes/{slug}")
+@api.get("/recipes/{slug}", response_model=replies.ReaderRecipe)
 def published_recipe(
     slug: str,
     request: Request,
@@ -261,7 +263,9 @@ def create_app(
     app.include_router(acme_challenge_router(acme_webroot))
 
     @app.api_route(
-        "/recipes/api/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
+        "/recipes/api/{path:path}",
+        methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"],
+        include_in_schema=False,
     )
     def unknown_api_path(path: str) -> Response:
         # Keeps unknown API paths from falling through to the web app below.

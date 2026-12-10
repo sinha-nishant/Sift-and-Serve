@@ -27,10 +27,31 @@ export const stage = (
     estimate_seconds: 60,
   }) as Draft['processing']
 
-export const recipe = { id: 7, title: 'New recipe', slug: 'new-recipe-1a2b', state: 'draft', slug_editable: true }
+export const recipe: Draft['recipe'] = {
+  id: 7,
+  title: 'New recipe',
+  slug: 'new-recipe-1a2b',
+  state: 'draft',
+  slug_editable: true,
+  first_published_at: null,
+  pending_changes: false,
+}
+
+// What a draft without Revisions, scales or Admin changes sends besides its Working copy.
+export const NOTHING_ELSE = {
+  admin_changed: false,
+  locked: false,
+  beginner: null,
+  expert: null,
+  revisions: null,
+  revision_notes: { beginner: [], expert: [] },
+  scales: null,
+  publish_changes: null,
+} satisfies Partial<Draft>
 
 export function processedDraft(version = 'v1'): Draft {
   return {
+    ...NOTHING_ELSE,
     recipe: { ...recipe, title: 'Pão de Queijo', slug: 'pao-de-queijo' },
     version,
     processing: stage('done', 'Ingredients: 11 · Links: 18 · Steps: 8'),
@@ -100,6 +121,7 @@ export function processedDraft(version = 'v1'): Draft {
                   unit_plural: 'g',
                   text: '260 g',
                   source: null,
+                  note: null,
                 },
                 {
                   kind: 'volume',
@@ -136,6 +158,7 @@ export function processedDraft(version = 'v1'): Draft {
                   unit_plural: 'cups',
                   text: '1 cup',
                   source: null,
+                  note: null,
                 },
               ],
               looked_up: [],
@@ -148,11 +171,11 @@ export function processedDraft(version = 'v1'): Draft {
         { number: 2, text: 'Bake on the {r4} lined with {r5} for {r3}, until lightly golden.', substeps: [] },
       ],
       references: {
-        r1: { kind: 'ingredient', label: 'tapioca flour', target: 'i1', fraction: 1, min: 0, max: 0, convection: 0 },
-        r2: { kind: 'ingredient', label: 'milk', target: 'i2', fraction: 1, min: 0, max: 0, convection: 0 },
-        r3: { kind: 'duration', label: '15–18 minutes', target: '', fraction: 0, min: 15, max: 18, convection: 0 },
-        r4: { kind: 'equipment', label: 'half sheet pan', target: 'e1', fraction: 0, min: 0, max: 0, convection: 0 },
-        r5: { kind: 'equipment', label: 'parchment paper', target: 'e2', fraction: 0, min: 0, max: 0, convection: 0 },
+        r1: { kind: 'ingredient', label: 'tapioca flour', target: 'i1', fraction: 1, min: 0, max: 0, convection: 0, unit: '' },
+        r2: { kind: 'ingredient', label: 'milk', target: 'i2', fraction: 1, min: 0, max: 0, convection: 0, unit: '' },
+        r3: { kind: 'duration', label: '15–18 minutes', target: '', fraction: 0, min: 15, max: 18, convection: 0, unit: '' },
+        r4: { kind: 'equipment', label: 'half sheet pan', target: 'e1', fraction: 0, min: 0, max: 0, convection: 0, unit: '' },
+        r5: { kind: 'equipment', label: 'parchment paper', target: 'e2', fraction: 0, min: 0, max: 0, convection: 0, unit: '' },
       },
       issues: {
         must_fix: [issue('Missing yield', { field: 'yield' })],

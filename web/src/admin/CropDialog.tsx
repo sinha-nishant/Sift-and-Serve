@@ -33,11 +33,14 @@ export function CropDialog({
   file,
   onUse,
   onCancel,
+  inline = false,
 }: {
   file: File
   /** The square to keep, or null to let FastAPI keep the middle (no preview here). */
   onUse: (crop: CropFractions | null) => void
   onCancel: () => void
+  /** For design canvases (DialogFrame): no scroll lock, inert page or focus trap. */
+  inline?: boolean
 }) {
   const zoomId = useId()
   // undefined while decoding, '' when this browser can't show it, else its object URL.
@@ -71,7 +74,7 @@ export function CropDialog({
   }
 
   return (
-    <Dialog open onClose={onCancel} className="relative z-50">
+    <Dialog open onClose={onCancel} __demoMode={inline} className="relative z-50">
       <DialogBackdrop className="fixed inset-0 bg-black/60" />
       <div className="fixed inset-0 grid place-items-center overflow-y-auto p-4">
         <DialogPanel className="w-full max-w-sm space-y-4 rounded-card border border-line bg-card p-5 text-sm shadow-lg sm:p-6">

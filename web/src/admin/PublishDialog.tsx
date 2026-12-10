@@ -12,15 +12,24 @@ export type PublishShown =
   | { kind: 'publishing'; title: string }
   | { kind: 'live'; title: string; slug: string; photo: string | null; changes: boolean }
 
-export function PublishDialog({ shown, onDone }: { shown: PublishShown; onDone: () => void }) {
+export function PublishDialog({
+  shown,
+  onDone,
+  inline = false,
+}: {
+  shown: PublishShown
+  onDone: () => void
+  /** For design canvases (DialogFrame): no scroll lock, inert page or focus moves. */
+  inline?: boolean
+}) {
   const view = useRef<HTMLAnchorElement>(null)
   const [copied, setCopied] = useState<'' | 'copied' | 'failed'>('')
   const live = shown.kind === 'live'
 
   // Once live, focus goes to View the Recipe (while publishing there was nothing to press).
   useEffect(() => {
-    if (live) view.current?.focus()
-  }, [live])
+    if (live && !inline) view.current?.focus()
+  }, [live, inline])
 
   const path = live ? `${BASE_PATH}/${shown.slug}` : ''
 
@@ -36,7 +45,7 @@ export function PublishDialog({ shown, onDone }: { shown: PublishShown; onDone: 
   return (
     // Escape and a click outside close it once the Recipe is live; while publishing there's
     // nothing to close yet.
-    <Dialog open onClose={live ? onDone : () => {}} className="relative z-50">
+    <Dialog open onClose={live ? onDone : () => {}} __demoMode={inline} className="relative z-50">
       <DialogBackdrop className="fixed inset-0 bg-black/60" />
       <div className="fixed inset-0 grid place-items-center overflow-y-auto p-4">
         <DialogPanel className="flex w-full max-w-sm flex-col items-center gap-4 rounded-card border border-line bg-card p-6 text-center text-sm shadow-lg outline-none">

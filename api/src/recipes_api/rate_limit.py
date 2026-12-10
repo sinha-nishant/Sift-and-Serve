@@ -1,19 +1,26 @@
-"""Request limits (spec §12, Abuse protection), counted in memory.
+"""Request limits (spec §12, Abuse protection), counted in memory by the `limits` library.
 
 - **Reader API:** 60 requests a minute per IP, with 429 beyond. Counted for every path under
   `/recipes/api/` except the Admin API and the health check, so a Reader route added later is
   limited without wiring. The health check is left out so the Route 53 checkers and
   ops/deploy.sh, which probe it, never see a 429. Static files, the web app's pages and the
   personal site aren't counted (nor photos, which come from Supabase's CDN).
-- **Publishing:** 10 runs an hour for the whole app (there is one Author), refused with a
-  plain message. A run is a publish that happened: one refused for a Must fix, a missing
-  Recipe or a database error isn't counted.
+- **Publishing:** 10 runs an hour per Author (spec §12, §17), keyed by the signed-in Author's
+  user id and refused with a plain message. A run is a publish that happened: one refused for
+  a Must fix, a missing Recipe or a database error isn't counted.
+
+Each `Limit` is a `limits` moving window (`MovingWindowRateLimiter` on `MemoryStorage`): at
+most `count` hits per key in any `window` seconds, the same sliding behaviour as a log of
+timestamps, not a fixed window that resets on the clock. Refused hits aren't counted, so a
+client that keeps trying is let back in once its window clears. The storage drops expired
+hits itself (a timer thread), so memory follows the clients seen in the last window; a flood
+from very many addresses grows it, part of the accepted flood risk. The library reads
+`time.time()`, so tests freeze and move it with time-machine (fakes.frozen_time).
 
 In memory, because production is one process: `serve.py` runs one uvicorn server per port in
 one Python process, with no workers (ops/restart.sh runs one container). A restart clears the
-counts, which is accepted. A second process would need a shared store; that is not v1.
-Memory follows the clients seen in the last window or two (about 60 timestamps per busy
-client); a flood from very many addresses grows it, part of the accepted flood risk.
+counts, which is accepted. A second process would need a shared store (`limits` offers Redis
+and others); that is not v1.
 
 **The client is the socket's peer address.** There is no proxy: uvicorn terminates TLS itself
 and Docker publishes the ports with NAT on a network with IPv6 (ops/README.md), which keeps
@@ -29,14 +36,14 @@ streamed responses pass straight through.
 
 import ipaddress
 import math
-import threading
 import time
-from collections import deque
-from collections.abc import Callable
 from dataclasses import dataclass
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
+from limits import RateLimitItemPerSecond
+from limits.storage import MemoryStorage
+from limits.strategies import MovingWindowRateLimiter
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 READER_PER_MINUTE = 60
@@ -49,7 +56,6 @@ HEALTH = "/recipes/api/health"
 
 READER_REFUSED = "Too many requests. Wait a minute and try again."
 
-
 @dataclass(frozen=True)
 class Verdict:
     allowed: bool
@@ -58,59 +64,36 @@ class Verdict:
 
 
 class Limit:
-    """At most `count` hits per key in any `window` seconds (a sliding window). Refused hits
-    aren't counted, so a client that keeps trying is let back in once its window clears.
-    Thread-safe: sync routes run in a thread pool."""
+    """At most `count` hits per key in any `window` seconds (a `limits` moving window), in its
+    own memory. Thread-safe (the storage locks per key): sync routes run in a thread pool."""
 
-    def __init__(self, count: int, window: float, clock: Callable[[], float] = time.monotonic) -> None:
+    def __init__(self, count: int, window: int) -> None:
         if count < 1 or window <= 0:
             raise ValueError("a limit allows at least 1 hit in a positive window")
         self.count = count
-        self.window = window
-        self._clock = clock
-        self._hits: dict[str, deque[float]] = {}
-        self._lock = threading.Lock()
-        self._next_sweep = clock() + window
+        self._item = RateLimitItemPerSecond(count, window)
+        self._limiter = MovingWindowRateLimiter(MemoryStorage())
 
     def hit(self, key: str = "") -> Verdict:
         """Counts a hit, unless the key is at its limit."""
-        return self._verdict(key, count=True)
+        if self._limiter.hit(self._item, key):
+            return Verdict(True)
+        return self._refused(key)
 
     def check(self, key: str = "") -> Verdict:
         """Whether a hit would be allowed, without counting one."""
-        return self._verdict(key, count=False)
-
-    def _verdict(self, key: str, count: bool) -> Verdict:
-        with self._lock:
-            now = self._clock()
-            self._forget_quiet_keys(now)
-            hits = self._hits.setdefault(key, deque())
-            while hits and hits[0] <= now - self.window:
-                hits.popleft()
-            if len(hits) >= self.count:
-                return Verdict(False, max(1, math.ceil(hits[0] + self.window - now)))
-            if count:
-                hits.append(now)
+        if self._limiter.test(self._item, key):
             return Verdict(True)
+        return self._refused(key)
 
     def used(self, key: str = "") -> int:
         """How many hits the key has in the current window."""
-        with self._lock:
-            cutoff = self._clock() - self.window
-            return sum(1 for t in self._hits.get(key, ()) if t > cutoff)
+        return self.count - self._limiter.get_window_stats(self._item, key).remaining
 
-    def tracked(self) -> int:
-        """How many keys are held in memory."""
-        with self._lock:
-            return len(self._hits)
-
-    def _forget_quiet_keys(self, now: float) -> None:
-        # At most once a window, so memory follows the clients of the last window or two.
-        if now < self._next_sweep:
-            return
-        self._next_sweep = now + self.window
-        cutoff = now - self.window
-        self._hits = {key: hits for key, hits in self._hits.items() if hits and hits[-1] > cutoff}
+    def _refused(self, key: str) -> Verdict:
+        # The window's reset is when its oldest hit ages out.
+        reset = self._limiter.get_window_stats(self._item, key).reset_time
+        return Verdict(False, max(1, math.ceil(reset - time.time())))
 
 
 @dataclass(frozen=True)
@@ -121,11 +104,8 @@ class Limits:
     publishing: Limit
 
     @classmethod
-    def default(cls, clock: Callable[[], float] = time.monotonic) -> "Limits":
-        return cls(
-            reader=Limit(READER_PER_MINUTE, 60, clock),
-            publishing=Limit(PUBLISHING_PER_HOUR, 60 * 60, clock),
-        )
+    def default(cls) -> "Limits":
+        return cls(reader=Limit(READER_PER_MINUTE, 60), publishing=Limit(PUBLISHING_PER_HOUR, 60 * 60))
 
 
 def client_key(host: str | None) -> str:
@@ -172,11 +152,11 @@ class ReaderLimit:
         await self.app(scope, receive, send)
 
 
-def publishing_refused(request: Request) -> JSONResponse | None:
-    """The 429 to answer a Publish with once the hourly limit is reached, else None. Doesn't
-    count the run: `count_publishing_run` does, once it has published."""
+def publishing_refused(request: Request, author_id: str) -> JSONResponse | None:
+    """The 429 to answer the Author's Publish with once their hourly limit is reached, else
+    None. Doesn't count the run: `count_publishing_run` does, once it has published."""
     limits: Limits = request.app.state.limits
-    verdict = limits.publishing.check()
+    verdict = limits.publishing.check(author_id)
     if verdict.allowed:
         return None
     minutes = max(1, math.ceil(verdict.retry_after / 60))
@@ -185,6 +165,6 @@ def publishing_refused(request: Request) -> JSONResponse | None:
     return _refused(detail, verdict)
 
 
-def count_publishing_run(request: Request) -> None:
+def count_publishing_run(request: Request, author_id: str) -> None:
     limits: Limits = request.app.state.limits
-    limits.publishing.hit()
+    limits.publishing.hit(author_id)

@@ -32,7 +32,10 @@ import { inputClass } from '../surfaces'
 // saved draft. The Author never types Beginner or Expert text.
 
 // What Review needs of a draft: the Admin area passes its whole draft, the demo its run's.
-export type ReviewDraft = Pick<Draft, 'recipe' | 'working_copy' | 'lists'>
+// The demo's recipe (Schemas['DemoRecipe']) has no Publish history; Review needs none.
+export type ReviewDraft = Pick<Draft, 'working_copy' | 'lists'> & {
+  recipe: Omit<Draft['recipe'], 'first_published_at' | 'pending_changes'>
+}
 
 export type Save = (edit: Edit) => Promise<ReviewDraft>
 

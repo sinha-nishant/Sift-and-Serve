@@ -8,6 +8,7 @@ dependencies = [
     "cacheout>=0.17.0",
     "fastapi>=0.165.2",
     "httpx2>=2.18.0",
+    "limits>=5.8.0",
     "pillow>=13.0.0",
     "pillow-heif>=1.9.0",
     "psycopg-pool>=3.3.3",
@@ -25,6 +26,7 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
     "python-dotenv>=1.2.4",
+    "time-machine>=3.6.0",
 ]
 
 [tool.pytest.ini_options]

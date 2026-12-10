@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Turnstile, type TurnstileHandle } from '../admin/Turnstile'
-import { BASE_PATH } from '../basePath'
+import { api, errorField, type Schemas } from '../api'
 import { buttonClass } from '../buttons'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 
-const API = `${BASE_PATH}/api/join`
-
-export type JoinConfig = { available: boolean; siteKey: string | null }
-
-async function detail(response: Response, fallback: string): Promise<string> {
-  const body = (await response.json().catch(() => ({}))) as { detail?: unknown }
-  return typeof body.detail === 'string' ? body.detail : fallback
-}
+export type JoinConfig = Schemas['JoinConfig']
 
 // `/recipes/join` (spec §17): ask to become an Author, with an email and the name for the
 // Byline. Turnstile checks it; no account is made until the Admin approves it.
@@ -21,19 +14,19 @@ export function JoinPage() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetch(API, { signal: controller.signal })
-      .then((r) => (r.ok ? (r.json() as Promise<JoinConfig>) : Promise.reject(new Error())))
+    api
+      .GET('/recipes/api/join', { signal: controller.signal })
+      .then(({ data }) => data ?? Promise.reject(new Error()))
       .then(setConfig, () => !controller.signal.aborted && setConfig('failed'))
     return () => controller.abort()
   }, [])
 
   const send = async (email: string, name: string, captchaToken: string) => {
-    const response = await fetch(API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, name, captchaToken }),
-    })
-    if (!response.ok) throw new Error(await detail(response, 'Your request couldn’t be sent. Try again.'))
+    const { error, response } = await api.POST('/recipes/api/join', { body: { email, name, captchaToken } })
+    if (!response.ok) {
+      const detail = errorField(error, 'detail')
+      throw new Error(typeof detail === 'string' ? detail : 'Your request couldn’t be sent. Try again.')
+    }
   }
 
   return <JoinView config={config} send={send} />

@@ -152,7 +152,7 @@ type SignedIn = Extract<Account, { kind: 'signed-in' }>
 /** The signed-in Author's name, which opens their menu: Your Kitchen (and, for the Admin,
  * Categories and Authors), Sign out, and the email they're signed in with. Headless UI's Menu
  * does the rest: arrow keys, Escape, a click elsewhere, focus back on the name. */
-function AccountMenu({ account, onSignOut }: { account: SignedIn; onSignOut: () => void }) {
+export function AccountMenu({ account, onSignOut }: { account: SignedIn; onSignOut: () => void }) {
   return (
     <Menu>
       <MenuButton
@@ -238,7 +238,6 @@ export function SiteHeader({
   kitchen?: boolean
   nav?: boolean
 }) {
-  const here = (page: 'home' | 'demo') => (current === page ? ('page' as const) : undefined)
   const account = useAccount()
   const navigate = useNavigate()
   // A Reader page stays where it is, now signed out. The Kitchen has nothing left to show, so it
@@ -248,6 +247,39 @@ export function SiteHeader({
     if (kitchen) navigate('/', { replace: true })
     void signOut()
   }
+  return (
+    <SiteHeaderView
+      current={current}
+      kitchen={kitchen}
+      nav={nav}
+      account={account}
+      onSignOut={onSignOut}
+      tour={<Tour />}
+    />
+  )
+}
+
+export type SiteHeaderViewProps = {
+  current?: 'home' | 'demo'
+  kitchen?: boolean
+  nav?: boolean
+  /** Who's signed in (useAccount). */
+  account: Account
+  onSignOut: () => void
+  /** Under a Reader page's header: the tour's offer or the tour itself. */
+  tour?: ReactNode
+}
+
+/** SiteHeader drawn only from its props: the account is passed in rather than read. */
+export function SiteHeaderView({
+  current,
+  kitchen = false,
+  nav = true,
+  account,
+  onSignOut,
+  tour,
+}: SiteHeaderViewProps) {
+  const here = (page: 'home' | 'demo') => (current === page ? ('page' as const) : undefined)
   return (
     <header className="border-b border-line">
       <div
@@ -295,7 +327,7 @@ export function SiteHeader({
         </nav>
         )}
       </div>
-      {!kitchen && <Tour />}
+      {!kitchen && tour}
     </header>
   )
 }

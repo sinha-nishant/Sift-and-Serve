@@ -13,6 +13,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from recipes_api import replies
 from recipes_api.db import Database
 from recipes_api.demo import TURNSTILE_SITE_KEY, TurnstileVerifier, Verifier
 
@@ -61,10 +62,10 @@ def add_request(conn: Conn, email: str, name: str) -> bool:
     return True
 
 
-waitlist_api = APIRouter()
+waitlist_api = APIRouter(responses=replies.ERRORS)
 
 
-@waitlist_api.get("/join")
+@waitlist_api.get("/join", response_model=replies.JoinConfig)
 def join_config(request: Request) -> JSONResponse:
     waitlist: Waitlist = request.app.state.waitlist
     return JSONResponse(
@@ -79,7 +80,7 @@ class JoinRequest(BaseModel):
     captchaToken: str = Field(max_length=4096)
 
 
-@waitlist_api.post("/join")
+@waitlist_api.post("/join", response_model=replies.JoinRequested, status_code=201)
 def join(body: JoinRequest, request: Request) -> JSONResponse:
     waitlist: Waitlist = request.app.state.waitlist
     if not waitlist.available or waitlist.verifier is None:

@@ -117,8 +117,8 @@ beforeEach(() => {
   list = {
     recipe: { id: 7, title: 'Brownies', slug: 'brownies', state: 'published', pending_changes: false },
     milestones: [
-      { number: 2, published_at: '2026-12-07T08:00:00Z', title: 'Fudgier brownies' },
-      { number: 1, published_at: '2026-12-07T06:00:00Z', title: 'Brownies' },
+      { number: 2, published_at: '2026-12-07T08:00:00Z', title: 'Fudgier brownies', by_the_admin: false },
+      { number: 1, published_at: '2026-12-07T06:00:00Z', title: 'Brownies', by_the_admin: false },
     ],
   }
   vi.stubGlobal('fetch', fetchMock)

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
 import type { Draft, Scale } from './drafts'
+import { NOTHING_ELSE } from './testDraft'
 
 // The Scales step on a processed draft. FastAPI is a fake: the draft, then what each PUT answers.
 const fakeClient = {
@@ -56,7 +57,8 @@ const double = scale({
   overrides: noOverrides,
 })
 const draft = (scales: Scale[]): Draft => ({
-  recipe: { id: 7, title: 'Brownies', slug: 'brownies', state: 'draft', slug_editable: true },
+  ...NOTHING_ELSE,
+  recipe: { id: 7, title: 'Brownies', slug: 'brownies', state: 'draft', slug_editable: true, first_published_at: null, pending_changes: false },
   version: 'v1',
   lists: null,
   processing: {
@@ -66,6 +68,7 @@ const draft = (scales: Scale[]): Draft => ({
     started_at: '2026-12-07T03:40:00+00:00',
     elapsed_seconds: 60,
     estimate_seconds: 60,
+    estimate_max_seconds: null,
     error_link: null,
     can_retry: false,
   },

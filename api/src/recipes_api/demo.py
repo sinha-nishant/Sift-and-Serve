@@ -46,6 +46,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from recipes_api import replies
 from recipes_api.admin import MAX_PASTE_CHARACTERS
 from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, AIBudgetReached, AIClient, AIError, OpenRouterClient
 from recipes_api.edits import ReviewError, linked_from, next_ref_number
@@ -227,8 +228,8 @@ class Demo:
         self._read_lists = lists
         self._lists: tuple[float, Lists] | None = None
         self._clock = clock
-        self.limit = Limit(PER_DAY, DAY_SECONDS, clock)
-        self.edit_limit = Limit(EDITS_PER_MINUTE, 60, clock)
+        self.limit = Limit(PER_DAY, DAY_SECONDS)
+        self.edit_limit = Limit(EDITS_PER_MINUTE, 60)
         self._executors: list[ThreadPoolExecutor] = []
         if submit_run is None:
             pool = ThreadPoolExecutor(max_workers=CONCURRENT_RUNS, thread_name_prefix="demo")
@@ -554,7 +555,7 @@ class Demo:
 
 # ---------- routes, under /recipes/api ----------
 
-demo_api = APIRouter()
+demo_api = APIRouter(responses=replies.ERRORS)
 NO_STORE = {"Cache-Control": "no-store"}
 
 
@@ -583,13 +584,13 @@ def _refused(demo: Demo, refused: DemoRefused, key: str) -> JSONResponse:
     )
 
 
-@demo_api.get("/demo")
+@demo_api.get("/demo", response_model=replies.DemoConfig)
 def demo_config(request: Request) -> JSONResponse:
     demo: Demo = request.app.state.demo
     return JSONResponse(demo.config(_client(request)[0]), headers=NO_STORE)
 
 
-@demo_api.post("/demo/runs")
+@demo_api.post("/demo/runs", response_model=replies.DemoStarted, status_code=201)
 def start_demo_run(body: DemoStart, request: Request) -> JSONResponse:
     demo: Demo = request.app.state.demo
     key, host = _client(request)
@@ -602,7 +603,7 @@ def start_demo_run(body: DemoStart, request: Request) -> JSONResponse:
     return JSONResponse({"id": run_id, "used": demo.limit.used(key), "limit": PER_DAY}, 201, headers=NO_STORE)
 
 
-@demo_api.get("/demo/runs/{run_id}")
+@demo_api.get("/demo/runs/{run_id}", response_model=replies.DemoRun)
 def demo_run(run_id: str, request: Request) -> JSONResponse:
     demo: Demo = request.app.state.demo
     view = demo.view(run_id)
@@ -611,7 +612,7 @@ def demo_run(run_id: str, request: Request) -> JSONResponse:
     return JSONResponse(view, headers=NO_STORE)
 
 
-@demo_api.post("/demo/runs/{run_id}/edits")
+@demo_api.post("/demo/runs/{run_id}/edits", response_model=replies.DemoRun)
 def edit_demo_run(run_id: str, edit: dict[str, Any], request: Request) -> JSONResponse:
     """One Review edit to the run's recipe, as `POST /admin/recipes/<id>/edits` makes one to
     a Working copy: answers the run as `GET` shows it, or the Author's refusal."""
@@ -626,7 +627,7 @@ def edit_demo_run(run_id: str, edit: dict[str, Any], request: Request) -> JSONRe
     return JSONResponse(view, headers=NO_STORE)
 
 
-@demo_api.post("/demo/runs/{run_id}/rewrite")
+@demo_api.post("/demo/runs/{run_id}/rewrite", response_model=replies.DemoRewriting, status_code=202)
 def rewrite_demo_run(run_id: str, body: DemoRewrite, request: Request) -> JSONResponse:
     """"Rewrite with my edits": Beginner and Expert again, from the edited recipe."""
     demo: Demo = request.app.state.demo

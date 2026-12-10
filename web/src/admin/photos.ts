@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { adminFetch } from './adminApi'
+import { ok, type Schemas } from '../api'
+import { adminFetch, kitchen } from './adminApi'
 import type { CropFractions } from './crop'
 import { detail } from './drafts'
 
@@ -7,9 +8,9 @@ import { detail } from './drafts'
 // files and stores them in Supabase Storage; the browser loads them from Supabase's CDN.
 
 // The 1600 px square for the recipe page and the 600 px one for cards, as URLs.
-export type Photo = { large: string; small: string }
+export type Photo = Schemas['Photo']
 
-export type StorageUsed = { used_bytes: number; limit_bytes: number; warn: boolean }
+export type StorageUsed = Schemas['StorageUsed']
 
 export const MAX_PHOTO_BYTES = 20 * 1024 * 1024
 export const TOO_LARGE = 'That photo is over 20 MB. Pick a smaller one.'
@@ -19,20 +20,19 @@ export const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.he
 const photoPath = (id: string) => `/recipes/${encodeURIComponent(id)}/photo`
 
 export async function fetchPhoto(supabase: SupabaseClient, id: string): Promise<Photo | null> {
-  const response = await adminFetch(supabase, photoPath(id))
-  if (!response.ok) throw new Error(await detail(response))
-  return ((await response.json()) as { photo: Photo | null }).photo
+  const params = { path: { recipe_id: Number(id) } }
+  return (await ok(kitchen(supabase).GET('/recipes/api/admin/recipes/{recipe_id}/photo', { params }))).photo
 }
 
-// The file itself is the body, and the square to keep (from the crop dialog) is in the query;
-// without one FastAPI keeps the middle square. A file over 20 MB isn't sent at all (FastAPI
+// The file itself is the body (so a plain fetch, not the JSON client), and the square to keep
+// (from the crop dialog) is in the query; without one FastAPI keeps the middle square. A file over 20 MB isn't sent at all (FastAPI
 // would refuse it from its size before reading it).
 export async function uploadPhoto(
   supabase: SupabaseClient,
   id: string,
   file: File,
   crop: CropFractions | null = null,
-): Promise<Photo> {
+): Promise<Photo | null> {
   if (file.size > MAX_PHOTO_BYTES) throw new Error(TOO_LARGE)
   const query = crop
     ? `?${new URLSearchParams({ x: String(crop.x), y: String(crop.y), size: String(crop.size) })}`
@@ -43,13 +43,11 @@ export async function uploadPhoto(
     body: file,
   })
   if (!response.ok) throw new Error(await detail(response))
-  return ((await response.json()) as { photo: Photo }).photo
+  return ((await response.json()) as Schemas['RecipePhoto']).photo
 }
 
-export async function fetchStorageUsed(supabase: SupabaseClient): Promise<StorageUsed> {
-  const response = await adminFetch(supabase, '/storage')
-  if (!response.ok) throw new Error(await detail(response))
-  return (await response.json()) as StorageUsed
+export function fetchStorageUsed(supabase: SupabaseClient): Promise<StorageUsed> {
+  return ok(kitchen(supabase).GET('/recipes/api/admin/storage'))
 }
 
 // "12.4 MB", "1 GB": decimal places only below 10.

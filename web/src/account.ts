@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { Schemas } from './api'
 
 // Who's signed in, as the Reader pages' header shows it: an Author (first name, email, and whether
 // they're the Admin), or nobody. A Reader without a Supabase session never loads supabase-js: the
@@ -52,7 +53,7 @@ async function loadMe(): Promise<Me | null> {
   const supabase = await getSupabase()
   const response = await adminFetch(supabase, '/me')
   if (!response.ok) return null
-  const me = (await response.json()) as { byline?: string; email?: string | null; is_admin?: boolean }
+  const me = (await response.json()) as Partial<Schemas['Me']>
   const name = firstName(me.byline ?? '')
   return name ? { firstName: name, email: me.email ?? null, isAdmin: me.is_admin === true } : null
 }

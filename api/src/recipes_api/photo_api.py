@@ -20,6 +20,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
+from recipes_api import replies
 from recipes_api.auth import AdminDep, require_author
 from recipes_api.db import Database
 from recipes_api.moderation import note_admin_change
@@ -52,7 +53,8 @@ NOT_EDITABLE = "This Recipe has no changes in progress to add a photo to."
 
 # The Author check first; then no new photo on an archived Recipe (#81).
 photo_admin = APIRouter(
-    dependencies=[Depends(require_author), Depends(refuse_others_recipes), Depends(refuse_archived)]
+    dependencies=[Depends(require_author), Depends(refuse_others_recipes), Depends(refuse_archived)],
+    responses=replies.ERRORS,
 )
 
 
@@ -98,7 +100,9 @@ async def _not_editable(database: Database, recipe_id: int) -> JSONResponse:
     return _answer(NO_SUCH_RECIPE, 404)
 
 
-@photo_admin.put("/recipes/{recipe_id}/photo", dependencies=[Depends(note_admin_change)])
+@photo_admin.put(
+    "/recipes/{recipe_id}/photo", dependencies=[Depends(note_admin_change)], response_model=replies.RecipePhoto
+)
 async def upload_photo(recipe_id: int, request: Request) -> JSONResponse:
     """Photo & publish (spec §9): the Working copy's photo, replaced by this upload (the old
     files stay, for Milestones). The body is the file itself; `x`, `y` and `size` say which
@@ -163,7 +167,7 @@ async def upload_photo(recipe_id: int, request: Request) -> JSONResponse:
     )
 
 
-@photo_admin.get("/recipes/{recipe_id}/photo")
+@photo_admin.get("/recipes/{recipe_id}/photo", response_model=replies.RecipePhoto)
 def recipe_photo(recipe_id: int, request: Request) -> JSONResponse:
     """The Recipe's photo as the Photo & publish step shows it: its Working copy's, or else
     its live one. `photo` is null when there is none."""
@@ -179,7 +183,7 @@ def recipe_photo(recipe_id: int, request: Request) -> JSONResponse:
     return JSONResponse({"photo": photo_urls(store, names)}, headers=NO_STORE)
 
 
-@photo_admin.get("/storage")
+@photo_admin.get("/storage", response_model=replies.StorageUsed)
 def storage(request: Request, _admin: AdminDep) -> JSONResponse:
     """Storage used by photos, against the free plan's 1 GB; `warn` from 80% (spec §9). The
     whole site's, so the Admin's only (spec §17)."""

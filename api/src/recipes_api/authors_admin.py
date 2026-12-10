@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from recipes_api import replies
 from recipes_api.auth import AdminDep, require_admin
 from recipes_api.db import Database
 from recipes_api.invitations import InviteFailed, Inviter, invite, open_invitations, revoke
@@ -17,7 +18,7 @@ logger = logging.getLogger("uvicorn.error")
 
 NO_STORE = {"Cache-Control": "no-store"}
 
-authors_admin = APIRouter(dependencies=[Depends(require_admin)])
+authors_admin = APIRouter(dependencies=[Depends(require_admin)], responses=replies.ERRORS)
 
 Conn = psycopg.Connection[Any]
 
@@ -78,7 +79,7 @@ def remove_author(conn: Conn, user_id: str) -> int:
     return archived.rowcount
 
 
-@authors_admin.get("/authors")
+@authors_admin.get("/authors", response_model=replies.AuthorsPage)
 def authors_page(request: Request) -> JSONResponse:
     """The Admin's Authors page: Authors, open Invitations and waiting Waitlist requests."""
     database: Database = request.app.state.database
@@ -116,13 +117,13 @@ def _send(request: Request, email: str, byline: str, then: Any = None) -> JSONRe
     return JSONResponse({"invitation": sent}, 201, headers=NO_STORE)
 
 
-@authors_admin.post("/invitations")
+@authors_admin.post("/invitations", response_model=replies.SentInvitation, status_code=201)
 def send_invitation(body: NewInvitation, request: Request) -> JSONResponse:
     """Invite someone to be an Author, with their Byline."""
     return _send(request, body.email, body.byline)
 
 
-@authors_admin.post("/invitations/{invitation_id}/revoke")
+@authors_admin.post("/invitations/{invitation_id}/revoke", response_model=replies.RevokedInvitation)
 def revoke_invitation(invitation_id: int, request: Request) -> JSONResponse:
     database: Database = request.app.state.database
     try:
@@ -136,7 +137,7 @@ def revoke_invitation(invitation_id: int, request: Request) -> JSONResponse:
     return JSONResponse({"revoked": invitation_id}, headers=NO_STORE)
 
 
-@authors_admin.post("/authors/{user_id}/remove")
+@authors_admin.post("/authors/{user_id}/remove", response_model=replies.RemovedAuthor)
 def remove(user_id: str, request: Request, admin: AdminDep) -> JSONResponse:
     if user_id == admin.user_id:
         return JSONResponse({"detail": "The Admin can't be removed."}, 409, headers=NO_STORE)
@@ -166,7 +167,9 @@ def _waiting(conn: Conn, request_id: int) -> tuple[str, str] | None:
     return None if row is None else (row[0], row[1])
 
 
-@authors_admin.post("/waitlist/{request_id}/approve")
+@authors_admin.post(
+    "/waitlist/{request_id}/approve", response_model=replies.SentInvitation, status_code=201
+)
 def approve(request_id: int, request: Request, body: Approval | None = None) -> JSONResponse:
     """Approve a Waitlist request: send an Invitation with its name as the Byline."""
     database: Database = request.app.state.database
@@ -189,7 +192,7 @@ def approve(request_id: int, request: Request, body: Approval | None = None) -> 
     return _send(request, email, byline, then=decide)
 
 
-@authors_admin.post("/waitlist/{request_id}/decline")
+@authors_admin.post("/waitlist/{request_id}/decline", response_model=replies.DeclinedRequest)
 def decline(request_id: int, request: Request) -> JSONResponse:
     """Decline a Waitlist request. Nothing is emailed."""
     database: Database = request.app.state.database

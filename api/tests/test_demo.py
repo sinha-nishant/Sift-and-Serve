@@ -9,7 +9,7 @@ from typing import Any
 import httpx2
 import psycopg
 import pytest
-from fakes import Answer, Clock, FakeAI, FakeResearch, brownie_revision, parsed, source
+from fakes import Answer, Clock, FakeAI, FakeResearch, brownie_revision, frozen_time, parsed, source
 from fastapi.testclient import TestClient
 from test_edits import LISTS
 from test_rate_limit import ReachableDatabase
@@ -482,27 +482,27 @@ def test_a_failed_check_is_refused_and_not_counted() -> None:
 
 
 def test_five_runs_a_day_then_refused_without_checking_the_token() -> None:
-    clock = Clock()
-    verifier = FakeVerifier()
-    demo = make_demo(verifier=verifier, clock=clock, submit_run=held([]))
-    for _ in range(PER_DAY):
-        demo.start("recipe", "token", "a", "a")
-        clock.now += 60
-    assert demo.config("a")["used"] == PER_DAY
+    with frozen_time() as clock:
+        verifier = FakeVerifier()
+        demo = make_demo(verifier=verifier, clock=clock, submit_run=held([]))
+        for _ in range(PER_DAY):
+            demo.start("recipe", "token", "a", "a")
+            clock.now += 60
+        assert demo.config("a")["used"] == PER_DAY
 
-    with pytest.raises(DemoRefused) as refused:
-        demo.start("recipe", "token", "a", "a")
+        with pytest.raises(DemoRefused) as refused:
+            demo.start("recipe", "token", "a", "a")
 
-    assert refused.value.status == 429
-    assert "all 5 demo runs" in refused.value.message
-    assert "hours" in refused.value.message
-    assert len(verifier.calls) == PER_DAY
-    # Another address has its own five.
-    demo.start("recipe", "token", "b", "b")
-    # A day after the first run, one is free again.
-    clock.now = DAY_SECONDS + 1
-    assert demo.config("a")["used"] == PER_DAY - 1
-    demo.start("recipe", "token", "a", "a")
+        assert refused.value.status == 429
+        assert "all 5 demo runs" in refused.value.message
+        assert "hours" in refused.value.message
+        assert len(verifier.calls) == PER_DAY
+        # Another address has its own five.
+        demo.start("recipe", "token", "b", "b")
+        # A day after the first run, one is free again.
+        clock.now = DAY_SECONDS + 1
+        assert demo.config("a")["used"] == PER_DAY - 1
+        demo.start("recipe", "token", "a", "a")
 
 
 def test_off_without_a_site_key() -> None:

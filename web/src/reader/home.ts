@@ -1,33 +1,26 @@
-import { BASE_PATH } from '../basePath'
+import { api, type Schemas } from '../api'
 import { responseError } from './limited'
 
 // The home page's cards as FastAPI serves them (api/src/recipes_api/home.py), newest first:
 // the Yield and times are already worded there (spec §3).
-export type RecipeCard = {
-  slug: string
-  title: string
-  // The 600 px photo's URL (from Supabase's CDN); null for a Recipe without a photo.
-  photo: string | null
-  makes: string
-  time: string
-  category: string | null
-  // "By <byline>" (spec §17).
-  byline: string
+// The photo is the 600 px one's URL (from Supabase's CDN), null for a Recipe without one.
+export type RecipeCard = Schemas['RecipeCard']
+
+async function fetchCards(signal?: AbortSignal): Promise<Schemas['RecipeCards']> {
+  const { data, error, response } = await api.GET('/recipes/api/recipes', { signal })
+  if (!data) throw responseError(response.status, error)
+  return data
 }
 
 export async function fetchRecipeCards(signal?: AbortSignal): Promise<RecipeCard[]> {
-  const response = await fetch(`${BASE_PATH}/api/recipes`, { signal })
-  if (!response.ok) throw await responseError(response)
-  return ((await response.json()) as { recipes: RecipeCard[] }).recipes
+  return (await fetchCards(signal)).recipes
 }
 
 /** The Showcase Recipe's card (CONTEXT.md): the Admin's oldest Recipe still published, which the
  * Demo links and the Tour walks through. None when the Admin has none published. */
 export async function fetchShowcase(signal?: AbortSignal): Promise<RecipeCard | undefined> {
-  const response = await fetch(`${BASE_PATH}/api/recipes`, { signal })
-  if (!response.ok) throw await responseError(response)
-  const body = (await response.json()) as { recipes: RecipeCard[]; showcase: string | null }
-  return body.recipes.find((card) => card.slug === body.showcase)
+  const { recipes, showcase } = await fetchCards(signal)
+  return recipes.find((card) => card.slug === showcase)
 }
 
 // "Pão de Queijo" sorts with the Ps; case and accents never change the order.

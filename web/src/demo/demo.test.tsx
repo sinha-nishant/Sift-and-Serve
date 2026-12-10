@@ -30,6 +30,7 @@ const stage = (state: DemoStage['state'], extra: Partial<DemoStage> = {}): DemoS
   error: '',
   elapsed_seconds: state === 'waiting' ? null : 3,
   estimate_seconds: 60,
+  estimate_max_seconds: null,
   ...extra,
 })
 
@@ -46,7 +47,7 @@ function finishedRun(): DemoRun {
         method: [{ number: 1, text: 'Break the {r1} up, then bake for {r6}.', substeps: ['Use a fork.'] }],
         new_references: ['r6'],
         references: {
-          r6: { kind: 'duration', label: '2–3 minutes', target: '', fraction: 0, min: 2, max: 3, convection: 0 },
+          r6: { kind: 'duration', label: '2–3 minutes' },
         },
         sources: [{ url: 'https://example.com/a', title: 'Melting chocolate' }],
         checks: [],

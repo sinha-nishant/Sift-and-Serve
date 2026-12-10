@@ -42,6 +42,9 @@ function recipe(id: number, title: string, fields: Partial<ListedRecipe> = {}): 
     created_at: '2026-12-07T06:00:00Z',
     pending_changes: false,
     progress: null,
+    byline: 'A Cook',
+    locked: false,
+    admin_changed: false,
     ...fields,
   }
 }

@@ -84,8 +84,8 @@ test('the editor’s own nodes read back as text: a chip with no id is dropped, 
 
 test('the picker names each Reference in plain words, grouped by kind', () => {
   const copy = processedDraft().working_copy!
-  copy.references.r6 = { kind: 'temperature', label: '350°F' }
-  copy.references.r7 = { kind: 'ingredient', label: 'milk (½ cup)', target: 'i2', fraction: 0.5 }
+  copy.references.r6 = { kind: 'temperature', label: '350°F', target: '', fraction: 0, min: 350, max: 350, convection: 0, unit: '' }
+  copy.references.r7 = { kind: 'ingredient', label: 'milk (½ cup)', target: 'i2', fraction: 0.5, min: 0, max: 0, convection: 0, unit: '' }
   expect(pickerItems(copy)).toEqual([
     { id: 'r1', kind: 'ingredient', text: '260 g (2¼ cups) Tapioca flour' },
     { id: 'r2', kind: 'ingredient', text: '1 cup Milk' },

@@ -389,7 +389,7 @@ Everything is enforced in FastAPI:
 - **Reader API:** about 60 requests a minute per IP, with 429 beyond. Static files and photos aren't counted.
 - **Admin:**
   - Auth plus TOTP, with Supabase's built-in sign-in limits and CAPTCHA (Turnstile, §10).
-  - Publishing capped at about 10 runs an hour.
+  - Publishing capped at about 10 runs an hour per Author.
   - Uploads capped as in §9.
 - **Demo mode** (§6): Turnstile on every run and rewrite, 5 runs (rewrites included) per IP a day, 2 at once, 120 edits a minute.
 - **Media input:** the Recipe photo (§9) is the only file, image, audio or video input anywhere on the site; a test guards it.

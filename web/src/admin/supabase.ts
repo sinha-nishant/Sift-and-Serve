@@ -1,16 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { BASE_PATH } from '../basePath'
+import { api, type Schemas } from '../api'
 
 // The Admin area signs the Author in with Supabase Auth (spec §10). The project URL and
 // publishable key come from FastAPI at run time, so one build works against recipes-dev and
 // production. Only Admin pages import this module, so Reader pages never load supabase-js.
 
-type AuthConfig = {
-  supabaseUrl: string
-  supabasePublishableKey: string
-  // Set only where Supabase Auth's CAPTCHA (Cloudflare Turnstile) is on.
-  turnstileSiteKey?: string
-}
+// `turnstileSiteKey` is set only where Supabase Auth's CAPTCHA (Cloudflare Turnstile) is on.
+type AuthConfig = Schemas['AuthConfig']
 
 let config: Promise<AuthConfig> | undefined
 let client: Promise<SupabaseClient> | undefined
@@ -24,9 +20,9 @@ function getAuthConfig(): Promise<AuthConfig> {
 }
 
 async function loadAuthConfig(): Promise<AuthConfig> {
-  const response = await fetch(`${BASE_PATH}/api/auth-config`)
-  if (!response.ok) throw new Error(`Sign-in isn't available (HTTP ${response.status}).`)
-  return (await response.json()) as AuthConfig
+  const { data, response } = await api.GET('/recipes/api/auth-config')
+  if (!data) throw new Error(`Sign-in isn't available (HTTP ${response.status}).`)
+  return data
 }
 
 export function getSupabase(): Promise<SupabaseClient> {

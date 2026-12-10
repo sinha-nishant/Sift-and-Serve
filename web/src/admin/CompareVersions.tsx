@@ -4,7 +4,7 @@ import { CHIP_COLOURS } from './chipColours'
 import {
   splitReferences,
   type Draft,
-  type Reference,
+  type ReferenceLabel,
   type Revision,
   type RevisionLevel,
   type RevisionNote,
@@ -130,7 +130,7 @@ function Column({
   level: RevisionLevel
   title: string
   revision: Revision | undefined
-  references: Record<string, Reference>
+  references: Record<string, ReferenceLabel>
   notes: RevisionNote[]
   busy: boolean
   blocked: boolean
@@ -159,7 +159,7 @@ export function RevisionSteps({
 }: {
   title: string
   revision: Revision | undefined
-  references: Record<string, Reference>
+  references: Record<string, ReferenceLabel>
 }) {
   if (!revision) return <p className="text-sm text-muted">Not written yet.</p>
   return (
@@ -386,7 +386,7 @@ function Steps({
   newReferences,
 }: {
   method: Method
-  references: Record<string, Reference>
+  references: Record<string, ReferenceLabel>
   newReferences: string[]
 }) {
   return (
@@ -421,7 +421,7 @@ function Text({
   newReferences,
 }: {
   text: string
-  references: Record<string, Reference>
+  references: Record<string, ReferenceLabel>
   newReferences: string[]
 }) {
   return (

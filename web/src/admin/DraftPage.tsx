@@ -706,7 +706,7 @@ function ProgressRail({ draft, publishable }: { draft: Draft; publishable: boole
 // An unpublished Recipe (spec §7): Readers can't open it. It is republished from the recipe
 // list; "Edit" starts pending changes from what was last live, as on a published one. A
 // Republish with the changes shows here how it goes: rewriting, or why nothing went live.
-function UnpublishedStep({
+export function UnpublishedStep({
   onEdit,
   editing,
   status,
@@ -752,7 +752,7 @@ function UnpublishedStep({
   )
 }
 
-function ArchivedStep() {
+export function ArchivedStep() {
   return (
     <section
       aria-label="Archived"

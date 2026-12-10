@@ -1,17 +1,15 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
-import { adminFetch } from './adminApi'
-import { detail } from './drafts'
+import { ok, type Schemas } from '../api'
+import { kitchen } from './adminApi'
 import { errorMessage } from './signIn'
 
 // What `GET /admin/allowance` returns (api/src/recipes_api/allowance.py): this month's
 // Processing runs, against the allowance; `allowance` is null for the Admin, who has none.
-export type Allowance = { used: number; allowance: number | null }
+export type Allowance = Schemas['Allowance']
 
-export async function fetchAllowance(supabase: SupabaseClient): Promise<Allowance> {
-  const response = await adminFetch(supabase, '/allowance')
-  if (!response.ok) throw new Error(await detail(response))
-  return (await response.json()) as Allowance
+export function fetchAllowance(supabase: SupabaseClient): Promise<Allowance> {
+  return ok(kitchen(supabase).GET('/recipes/api/admin/allowance'))
 }
 
 // "Processing runs this month: x of 20" (spec §17).

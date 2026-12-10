@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { CHIP_COLOURS } from './chipColours'
-import { splitReferences, type Reference, type Revision, type Scale } from './drafts'
+import { splitReferences, type ReferenceLabel, type Revision, type Scale } from './drafts'
 import {
   fetchMilestone,
   fetchMilestones,
@@ -227,7 +227,7 @@ export function MilestoneView({
   )
 }
 
-function RefText({ text, references }: { text: string; references: Record<string, Reference> }) {
+function RefText({ text, references }: { text: string; references: Record<string, ReferenceLabel> }) {
   return (
     <>
       {splitReferences(text, references).map((piece, n) =>
@@ -243,7 +243,7 @@ function RefText({ text, references }: { text: string; references: Record<string
   )
 }
 
-function Steps({ method, references }: { method: Revision['method']; references: Record<string, Reference> }) {
+function Steps({ method, references }: { method: Revision['method']; references: Record<string, ReferenceLabel> }) {
   return (
     <ol className="list-decimal space-y-2 pl-5">
       {method.map((step) => (

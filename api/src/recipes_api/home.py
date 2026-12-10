@@ -14,6 +14,7 @@ import psycopg
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
+from recipes_api import replies
 from recipes_api.db import Database
 from recipes_api.photos import PhotoStore
 from recipes_api.recipe_view import _range, fraction_text
@@ -21,7 +22,7 @@ from recipes_api.working_copy import Conn
 
 logger = logging.getLogger("uvicorn.error")
 
-home = APIRouter()
+home = APIRouter(responses=replies.ERRORS)
 
 
 def time_text(minutes: float) -> str:
@@ -91,7 +92,7 @@ def showcase_slug(conn: Conn) -> str | None:
     return row[0] if row else None
 
 
-@home.get("/recipes")
+@home.get("/recipes", response_model=replies.RecipeCards)
 def published_recipes(request: Request) -> JSONResponse:
     """The home page's cards (spec §8), and the Showcase Recipe's slug."""
     database: Database = request.app.state.database

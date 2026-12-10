@@ -18,6 +18,7 @@ function listed(fields: Partial<ListedRecipe> = {}): ListedRecipe {
     progress: null,
     byline: 'A Cook',
     locked: true,
+    admin_changed: false,
     ...fields,
   }
 }

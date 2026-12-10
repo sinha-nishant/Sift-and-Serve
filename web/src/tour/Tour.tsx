@@ -52,6 +52,11 @@ function TourOfferCard() {
       .catch(() => {})
   }
 
+  return <TourOfferCardView onStart={start} onDismiss={() => setOpen(false)} />
+}
+
+/** The tour's one-time offer, drawn only from its props: "Take the tour" or "No thanks". */
+export function TourOfferCardView({ onStart, onDismiss }: { onStart: () => void; onDismiss: () => void }) {
   return (
     <aside
       aria-label="Tour"
@@ -62,10 +67,10 @@ function TourOfferCard() {
         turned into a finished one, then try it at each level.
       </p>
       <div className="flex gap-2">
-        <button type="button" className={buttonClass} onClick={start}>
+        <button type="button" className={buttonClass} onClick={onStart}>
           Take the tour
         </button>
-        <button type="button" className={secondaryButtonClass} onClick={() => setOpen(false)}>
+        <button type="button" className={secondaryButtonClass} onClick={onDismiss}>
           No thanks
         </button>
       </div>
@@ -146,7 +151,7 @@ function TourTooltip({ step, index, size, isLastStep, primaryProps, backProps, s
   )
 }
 
-type TourCardProps = {
+export type TourCardProps = {
   title: ReactNode
   text?: ReactNode
   index: number
@@ -157,7 +162,7 @@ type TourCardProps = {
   'aria-modal'?: boolean
 }
 
-function TourCard({ title, text, index, size, className = '', children, ...rest }: TourCardProps) {
+export function TourCard({ title, text, index, size, className = '', children, ...rest }: TourCardProps) {
   return (
     <aside
       aria-label="Tour"
@@ -176,7 +181,7 @@ function TourCard({ title, text, index, size, className = '', children, ...rest 
   )
 }
 
-function EndButton({ onClick }: { onClick: MouseEventHandler<HTMLElement> }) {
+export function EndButton({ onClick }: { onClick: MouseEventHandler<HTMLElement> }) {
   return (
     <button type="button" className="ml-auto cursor-pointer border-0 bg-transparent text-fine text-muted underline" onClick={onClick}>
       End tour

@@ -9,6 +9,8 @@
     "typecheck": "tsc -b",
     "test": "vitest run",
     "lint": "oxlint",
+    "gen:api": "node scripts/gen-api.mjs",
+    "check:api": "node scripts/gen-api.mjs --check",
     "preview": "vite preview"
   },
   "dependencies": {

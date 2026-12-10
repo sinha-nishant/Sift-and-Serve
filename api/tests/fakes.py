@@ -2,6 +2,7 @@
 the real client, and a Database on one connection."""
 
 import json
+import time
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -12,6 +13,8 @@ from typing import Any
 import anthropic
 import httpx2
 import psycopg
+import pytest
+import time_machine
 
 from recipes_api.auth import Author
 from recipes_api.ai import EFFORT, AIError, AIResult, Effort, OpenRouterClient
@@ -50,6 +53,32 @@ class Clock:
 
     def __call__(self) -> float:
         return self.now
+
+
+class FrozenClock(Clock):
+    """A `Clock` that also holds the real clock still with time-machine, because the `limits`
+    library (rate_limit.py) reads `time.time()` and takes no clock of its own. `now` counts
+    seconds from a fixed start; setting it moves time for both."""
+
+    START = 1_767_225_600.0  # 2026-01-01 00:00 UTC
+
+    def __init__(self, traveller: time_machine.Traveller) -> None:
+        self._traveller = traveller
+
+    @property
+    def now(self) -> float:
+        return time.time() - self.START
+
+    @now.setter
+    def now(self, seconds: float) -> None:
+        self._traveller.move_to(self.START + seconds)
+
+
+@contextmanager
+def frozen_time() -> Iterator[FrozenClock]:
+    """Freezes time for a test, starting the clock at 0."""
+    with time_machine.travel(FrozenClock.START, tick=False) as traveller:
+        yield FrozenClock(traveller)
 
 
 @dataclass
