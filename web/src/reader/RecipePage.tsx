@@ -9,6 +9,7 @@ import { limitedMessage } from './limited'
 import { chooseTextSize, useTextSize, type TextSize } from './textSize'
 import {
   DEFAULT_CHOICES,
+  LEVELS,
   choicesQuery,
   fetchRecipe,
   type Choices,
@@ -545,12 +546,6 @@ function Segmented<T extends string | number | boolean>({
     </div>
   )
 }
-
-const LEVELS: [Level, string, string][] = [
-  ['beginner', 'Beginner', 'Talk me through it, with tips at every step'],
-  ['hobbyist', 'Hobbyist', 'Light supervision'],
-  ['expert', 'Expert', 'I don’t need instructions, I need a stopwatch'],
-]
 
 const DISCLAIMER = 'Rewritten from the Hobbyist version. Amounts, times and temperatures are unchanged.'
 

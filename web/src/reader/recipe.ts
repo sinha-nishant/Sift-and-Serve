@@ -29,6 +29,13 @@ export type Step = {
 }
 
 export type Level = 'beginner' | 'hobbyist' | 'expert'
+
+// Each Level with its name and the line that says who it's for, as the Level picker shows them.
+export const LEVELS: [Level, string, string][] = [
+  ['beginner', 'Beginner', 'Talk me through it, with tips at every step'],
+  ['hobbyist', 'Hobbyist', 'Light supervision'],
+  ['expert', 'Expert', 'I don’t need instructions, I need a stopwatch'],
+]
 export type Factor = 0.5 | 1 | 2
 
 // One of the ½×/1×/2× choices; an unavailable one says why (spec §5). Each says what it makes,

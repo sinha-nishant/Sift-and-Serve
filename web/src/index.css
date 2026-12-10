@@ -252,16 +252,3 @@
   outline-offset: 6px;
   border-radius: 12px;
 }
-
-/* The Demo's before-and-after: how long until it shows the next Level (demo/BeforeAfter.tsx). */
-.level-progress {
-  width: 0;
-  animation-name: level-progress;
-  animation-timing-function: linear;
-  animation-fill-mode: forwards;
-}
-@keyframes level-progress {
-  to {
-    width: 100%;
-  }
-}
