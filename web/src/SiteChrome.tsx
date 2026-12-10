@@ -79,6 +79,16 @@ export function ThemeToggle({ small = false }: { small?: boolean }) {
 
 const navLink = 'text-muted no-underline hover:text-ink aria-[current=page]:text-ink'
 
+/** A house: home, the list of all recipes. */
+function HomeIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 11 12 4l9 7" />
+      <path d="M5 10v10h14V10" />
+    </svg>
+  )
+}
+
 /** A person's head and shoulders, drawn in one flat line. */
 function PersonIcon() {
   return (
@@ -144,8 +154,15 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
           <span className="max-sm:sr-only">Recipes</span>
         </Link>
         <nav aria-label="Main" className="flex items-center gap-2 text-control font-medium whitespace-nowrap min-[360px]:gap-3 sm:gap-5 lg:gap-7">
-          <Link to="/" className={navLink} aria-current={here('home')}>
-            All recipes
+          {/* A pill like the rest of the bar; on a phone just the house. Tinted on the home page. */}
+          <Link
+            to="/"
+            aria-label="All recipes"
+            aria-current={here('home')}
+            className={`${secondaryButtonClass} min-h-11 px-3 sm:min-h-10 sm:px-5 aria-[current=page]:bg-seg`}
+          >
+            <HomeIcon />
+            <span className="hidden sm:inline">All recipes</span>
           </Link>
           {/* The demo is the call to action for Readers: a filled pill, always with its word. A
               signed-in Author knows the site and never sees it. Until the browser knows who's
