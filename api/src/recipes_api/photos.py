@@ -46,8 +46,10 @@ MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 LARGE_EDGE = 1600
 SMALL_EDGE = 600
 WEBP_QUALITY = 82
-# Pillow's names for the formats §9 accepts; pillow-heif reads HEIC as "HEIF".
-ACCEPTED_FORMATS = {"JPEG", "PNG", "WEBP", "HEIF"}
+# Pillow's names for the formats §9 accepts; pillow-heif reads HEIC as "HEIF". "MPO" is a JPEG
+# carrying a second image after the photo (an iPhone HDR gain map, a camera's preview): Pillow
+# opens it at the first image, which is the photo.
+ACCEPTED_FORMATS = {"JPEG", "MPO", "PNG", "WEBP", "HEIF"}
 CACHE_CONTROL = "public, max-age=31536000, immutable"
 # Supabase's free plan includes 1 GB of Storage; the Admin area warns at 80% of it.
 STORAGE_LIMIT_BYTES = 1024**3
@@ -128,6 +130,7 @@ def make_webps(data: bytes) -> Webps:
     try:
         with Image.open(io.BytesIO(data)) as opened:
             if opened.format not in ACCEPTED_FORMATS:
+                logger.info("Photo refused: format %s", opened.format)
                 raise PhotoRejected(NOT_A_PHOTO)
             width, height = opened.size
             if width * height > MAX_PIXELS:

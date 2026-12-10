@@ -87,6 +87,19 @@ def test_each_accepted_format_becomes_a_1600_and_a_600_px_webp(fmt: str) -> None
     assert (small.format, small.size) == ("WEBP", (SMALL_EDGE, 450))
 
 
+def test_a_phone_jpeg_carrying_a_second_image_is_a_jpeg() -> None:
+    # iPhone HDR and many Android cameras save a .jpg with a gain map or preview after the photo
+    # (a multi-picture JPEG, which Pillow names "MPO"). The photo is the first image.
+    main = Image.new("RGB", (4000, 3000), (180, 120, 60))
+    extra = Image.new("RGB", (1000, 750), (0, 0, 255))
+    out = io.BytesIO()
+    main.save(out, "MPO", save_all=True, append_images=[extra])
+
+    large = opened(make_webps(out.getvalue()).large)
+    assert large.size == (LARGE_EDGE, 1200)
+    assert large.getpixel((10, 10))[:3] != (0, 0, 255)
+
+
 def test_nothing_is_cropped_a_portrait_keeps_its_shape() -> None:
     webps = make_webps(photo(size=(3000, 4500)))
 
