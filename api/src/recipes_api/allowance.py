@@ -1,5 +1,5 @@
 """The Processing allowance (spec §17): 20 Processing runs per Author per calendar month (UTC).
-A new paste and a replaced draft text each use one; a retry after a failed run, the weight
+A new paste, a replaced draft text and a retry after a failed run each use one; the weight
 lookups and the Revisions don't. The Admin has none, though their runs are recorded too."""
 
 from datetime import UTC, datetime

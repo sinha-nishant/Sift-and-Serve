@@ -22,11 +22,19 @@ const fakeClient = {
 vi.mock('./supabase', () => ({ getSupabase: () => Promise.resolve(fakeClient) }))
 
 let categories: Category[] = []
+let isAdmin = true
+const listedUrls: string[] = []
 const renames: unknown[] = []
 const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer aal2-token')
   if (url === `${BASE_PATH}/api/admin/me`) {
-    return Promise.resolve(Response.json({ user_id: 'author', email: 'author@example.com' }))
+    return Promise.resolve(
+      Response.json({ user_id: 'author', email: 'author@example.com', byline: 'A Cook', is_admin: isAdmin }),
+    )
+  }
+  if (url.startsWith(`${BASE_PATH}/api/admin/recipes`)) {
+    listedUrls.push(url.slice(`${BASE_PATH}/api/admin`.length))
+    return Promise.resolve(Response.json({ recipes: [], archived: 0 }))
   }
   if (url === `${BASE_PATH}/api/admin/categories`) {
     return Promise.resolve(Response.json({ categories }))
@@ -53,6 +61,8 @@ beforeEach(() => {
     { id: 2, name: 'Cookies', recipes: 3, published: 2 },
   ]
   renames.length = 0
+  listedUrls.length = 0
+  isAdmin = true
   vi.clearAllMocks()
   vi.stubGlobal('fetch', fetchMock)
 })
@@ -113,4 +123,18 @@ test('a refused rename keeps the form open with the reason', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
   expect(screen.queryByLabelText('New name for Cookies')).not.toBeInTheDocument()
   expect(screen.getByText('Cookies')).toBeInTheDocument()
+})
+
+test('an Author sees the Categories without Rename, and each opens its Recipes', async () => {
+  isAdmin = false
+  const router = renderAt('/recipes/kitchen/categories')
+
+  expect(await row('Cookies')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('link', { name: 'Cookies' }))
+
+  expect(await screen.findByRole('heading', { name: 'Recipes in Cookies' })).toBeInTheDocument()
+  expect(router.state.location.search).toBe('?category=2')
+  expect(listedUrls).toContain('/recipes?category=2')
+  expect(screen.getByRole('link', { name: 'Show all recipes' })).toBeInTheDocument()
 })

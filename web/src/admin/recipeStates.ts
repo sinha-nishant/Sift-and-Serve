@@ -45,8 +45,16 @@ export const PROGRESS_TEXT: Record<Progress, string> = {
 
 export type RecipeList = { recipes: ListedRecipe[]; archived: number }
 
-export async function fetchRecipes(supabase: SupabaseClient, archived: boolean): Promise<RecipeList> {
-  const response = await adminFetch(supabase, archived ? '/recipes?archived=true' : '/recipes')
+export async function fetchRecipes(
+  supabase: SupabaseClient,
+  archived: boolean,
+  category?: number,
+): Promise<RecipeList> {
+  const query = new URLSearchParams()
+  if (archived) query.set('archived', 'true')
+  if (category !== undefined) query.set('category', String(category))
+  const search = query.toString()
+  const response = await adminFetch(supabase, search ? `/recipes?${search}` : '/recipes')
   if (!response.ok) throw new Error(await detail(response))
   return (await response.json()) as RecipeList
 }

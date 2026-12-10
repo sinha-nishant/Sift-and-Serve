@@ -280,6 +280,20 @@ test('the reset page asks for TOTP, then saves the new password', async () => {
   expect(fakeClient.auth.updateUser).toHaveBeenCalledWith({ password: 'a-new-password' })
 })
 
+test('an invited Author chooses a password before FastAPI hears from them', async () => {
+  // The Invitation's link signs them in at aal1; their first request to FastAPI accepts it.
+  auth.isAdmin = false
+  auth.session = { access_token: 'aal1-token' }
+  renderAt('/recipes/kitchen/welcome')
+
+  fireEvent.change(await screen.findByLabelText('Password'), { target: { value: 'a-new-password' } })
+  expect(fetchMock).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Save password' }))
+
+  expect(await screen.findByText('Signed in as A Cook.')).toBeInTheDocument()
+  expect(fakeClient.auth.updateUser).toHaveBeenCalledWith({ password: 'a-new-password' })
+})
+
 test('the reset page says when the link has expired', async () => {
   renderAt('/recipes/kitchen/reset-password')
 

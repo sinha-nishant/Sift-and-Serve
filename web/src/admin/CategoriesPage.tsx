@@ -62,7 +62,9 @@ export function CategoriesView({ author, categories, error = '', rename }: Categ
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
-      {author.kind === 'signed-in' && <CategoryList categories={categories} error={error} rename={rename} />}
+      {author.kind === 'signed-in' && (
+        <CategoryList categories={categories} error={error} rename={rename} canRename={author.isAdmin !== false} />
+      )}
     </AdminFrame>
   )
 }
@@ -72,7 +74,14 @@ function recipesText({ recipes, published }: Category): string {
   return `${recipes} ${recipes === 1 ? 'recipe' : 'recipes'}, ${published} published`
 }
 
-function CategoryList({ categories, error, rename }: Omit<CategoriesViewProps, 'author'> & { error: string }) {
+// Each Category's name opens the Kitchen's recipe list with just its Recipes. Only the Admin
+// renames one (spec §17).
+function CategoryList({
+  categories,
+  error,
+  rename,
+  canRename,
+}: Omit<CategoriesViewProps, 'author'> & { error: string; canRename: boolean }) {
   const [editing, setEditing] = useState<number | null>(null)
   const [saved, setSaved] = useState('')
 
@@ -112,18 +121,22 @@ function CategoryList({ categories, error, rename }: Omit<CategoriesViewProps, '
             ) : (
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <div className="font-medium">{category.name}</div>
+                  <Link className="font-medium underline" to={`/kitchen?category=${category.id}`}>
+                    {category.name}
+                  </Link>
                   <div className="text-sm text-muted">{recipesText(category)}</div>
                 </div>
-                <button
-                  className={secondaryButtonClass}
-                  onClick={() => {
-                    setSaved('')
-                    setEditing(category.id)
-                  }}
-                >
-                  Rename
-                </button>
+                {canRename && (
+                  <button
+                    className={secondaryButtonClass}
+                    onClick={() => {
+                      setSaved('')
+                      setEditing(category.id)
+                    }}
+                  >
+                    Rename
+                  </button>
+                )}
               </div>
             )}
           </li>

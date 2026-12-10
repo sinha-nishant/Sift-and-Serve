@@ -60,15 +60,22 @@ def _listed(conn: Conn, request: Request, recipe_id: int) -> dict[str, Any] | No
 
 
 @recipe_list_admin.get("/recipes")
-def recipes(request: Request, author: AuthorDep, archived: bool = False) -> JSONResponse:
+def recipes(request: Request, author: AuthorDep, archived: bool = False, category: int | None = None) -> JSONResponse:
     """The recipe list, newest first: the archived Recipes with `archived`, else all the
-    others, with how many are archived (for the "Archived" filter)."""
+    others, with how many are archived (for the "Archived" filter). With `category`, only the
+    Recipes in that Category (the Categories page links here)."""
     publish_changes: PublishChanges = request.app.state.publish_changes
     database: Database = request.app.state.database
     try:
         with database.connection() as conn:
             mine = None if author.is_admin else author.user_id
-            listed = list_recipes(conn, archived=archived, publish_status=publish_changes.status, author_id=mine)
+            listed = list_recipes(
+                conn,
+                archived=archived,
+                publish_status=publish_changes.status,
+                author_id=mine,
+                category_id=category,
+            )
             count = archived_count(conn, mine)
     except psycopg.Error as exc:
         logger.warning("Recipe list unreadable: %s", type(exc).__name__)

@@ -6,6 +6,11 @@ import { getSupabase } from './supabase'
 import { buttonClass } from '../buttons'
 import { AdminFrame, CodeField, ErrorText, inputClass } from './ui'
 
+async function sessionStep(client: SupabaseClient): Promise<'password' | 'new-password'> {
+  const { data } = await client.auth.getSession()
+  return data.session ? 'new-password' : 'password'
+}
+
 export type ResetStep = 'loading' | 'expired' | 'verify' | 'new-password'
 
 // `/recipes/kitchen/reset-password`: where Supabase's password-reset email lands (spec §10).
@@ -36,7 +41,9 @@ function SetPasswordPage({ welcome }: { welcome: boolean }) {
     const linkError = new URLSearchParams(window.location.hash.slice(1)).get('error_description')
     getSupabase()
       .then(async (client) => {
-        const next = await signInStep(client)
+        // An Invitation's link: FastAPI isn't asked anything until the password is saved, because
+        // the first request accepts the Invitation (spec §17: once a password is set).
+        const next = welcome ? await sessionStep(client) : await signInStep(client)
         if (cancelled) return
         setSupabase(client)
         if (linkError || next === 'password') setStep('expired')
@@ -49,7 +56,7 @@ function SetPasswordPage({ welcome }: { welcome: boolean }) {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [welcome])
 
   async function run(action: (client: SupabaseClient) => Promise<void>) {
     if (!supabase) return

@@ -268,6 +268,28 @@ def test_the_admin_has_no_allowance(conn: Conn, kitchen: Kitchen) -> None:
     assert kitchen.client.get("/recipes/api/admin/allowance").json()["allowance"] is None
 
 
+def test_retrying_failed_processing_uses_a_run_and_is_refused_past_the_allowance(
+    conn: Conn, kitchen: Kitchen, cook: Author
+) -> None:
+    recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
+    failed = "update publishing_stages set state = 'failed', error = 'x' where recipe_id = %s and stage = 'processing'"
+    conn.execute(failed, (recipe_id,))
+    client = kitchen.as_(cook)
+
+    assert client.post(f"/recipes/api/admin/recipes/{recipe_id}/stages/processing/retry").status_code == 202
+    assert runs(conn, cook) == 1
+    conn.execute(failed, (recipe_id,))
+    use_runs(conn, cook, 19)
+
+    refused = client.post(f"/recipes/api/admin/recipes/{recipe_id}/stages/processing/retry")
+
+    assert refused.status_code == 429
+    state = conn.execute(
+        "select state::text from publishing_stages where recipe_id = %s and stage = 'processing'", (recipe_id,)
+    ).fetchone()
+    assert state == ("failed",)
+
+
 def test_pasting_over_a_draft_uses_a_run_and_is_refused_past_the_allowance(
     conn: Conn, kitchen: Kitchen, cook: Author
 ) -> None:
@@ -391,3 +413,22 @@ def test_an_authors_own_unpublish_doesnt_lock(conn: Conn, kitchen: Kitchen, cook
 
     assert client.post(f"/recipes/api/admin/recipes/{recipe_id}/unpublish").status_code == 200
     assert client.post(f"/recipes/api/admin/recipes/{recipe_id}/republish").status_code == 200
+
+
+# ---------- the Categories page's links (a Category's Recipes) ----------
+
+
+def test_the_recipe_list_filters_by_category(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+    mine = create_from_paste(conn, "Brownies", cook.user_id)
+    other = create_from_paste(conn, "Blondies", cook.user_id)
+    category = conn.execute("insert into categories (name) values ('Test bars filter') returning id").fetchone()
+    assert category is not None
+    conn.execute(
+        "update recipe_contents set category_id = %s where recipe_id = %s and role = 'working_copy'",
+        (category[0], mine),
+    )
+
+    listed = kitchen.as_(cook).get(f"/recipes/api/admin/recipes?category={category[0]}").json()["recipes"]
+
+    assert [r["id"] for r in listed] == [mine]
+    assert other not in [r["id"] for r in listed]

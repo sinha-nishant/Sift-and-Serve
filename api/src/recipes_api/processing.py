@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 import psycopg
+from typing import Any
 
 from recipes_api.ai import AIClient, AIError, AIResult
 from recipes_api.db import Database
@@ -285,14 +286,17 @@ class Processing:
         self._submit(lambda: self.run(recipe_id))
         return True
 
-    def retry(self, recipe_id: int) -> bool:
+    def retry(self, recipe_id: int, before: Callable[[Any, int], None] | None = None) -> bool:
         """Retry a failed Processing stage in the background. False if it isn't failed.
-        Raises AINotConfigured."""
+        `before` runs in the same transaction once the stage is set to run again (the Processing
+        allowance, spec §17): if it raises, nothing changes. Raises AINotConfigured."""
         if self._ai is None:
             raise AINotConfigured()
         with self._database.connection() as conn:
             if not stage_retry(conn, recipe_id, PROCESSING):
                 return False
+            if before is not None:
+                before(conn, recipe_id)
         self._submit(lambda: self.run(recipe_id))
         return True
 

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { fetchCategories } from './categories'
 import { POLL_MS } from './drafts'
 import {
   ChoiceNeeded,
@@ -27,12 +28,30 @@ export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseCl
   const [list, setList] = useState<List>()
   const [error, setError] = useState('')
   const [round, setRound] = useState(0)
+  // `?category=<id>`: the Categories page's link to one Category's Recipes.
+  const [params] = useSearchParams()
+  const categoryParam = Number(params.get('category'))
+  const category = Number.isInteger(categoryParam) && categoryParam > 0 ? categoryParam : undefined
+  const [categoryName, setCategoryName] = useState<string>()
+
+  useEffect(() => {
+    setCategoryName(undefined)
+    if (category === undefined) return
+    let cancelled = false
+    fetchCategories(supabase).then(
+      (all) => !cancelled && setCategoryName(all.find((c) => c.id === category)?.name ?? 'this Category'),
+      () => !cancelled && setCategoryName('this Category'),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [supabase, category])
 
   const processing = list?.recipes.some((r) => r.progress === 'processing') ?? false
 
   useEffect(() => {
     let cancelled = false
-    fetchRecipes(supabase, archived).then(
+    fetchRecipes(supabase, archived, category).then(
       (next) => {
         if (cancelled) return
         setList(next)
@@ -43,7 +62,7 @@ export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseCl
     return () => {
       cancelled = true
     }
-  }, [supabase, archived, round])
+  }, [supabase, archived, category, round])
 
   useEffect(() => {
     if (!processing) return
@@ -71,6 +90,7 @@ export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseCl
   return (
     <RecipeListView
       isAdmin={isAdmin}
+      category={category === undefined ? undefined : (categoryName ?? '…')}
       archived={archived}
       list={list}
       error={error}
@@ -87,6 +107,8 @@ export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseCl
 export type RecipeListViewProps = {
   /** The Admin's list: everyone's Recipes, with Bylines, and Release on a locked one. */
   isAdmin?: boolean
+  /** Only one Category's Recipes: its name. */
+  category?: string
   /** Showing the archived Recipes rather than the others. */
   archived: boolean
   /** undefined while loading. */
@@ -103,6 +125,7 @@ export type RecipeListViewProps = {
  * with the moves each state allows. */
 export function RecipeListView({
   isAdmin = false,
+  category,
   archived,
   list,
   error = '',
@@ -113,7 +136,10 @@ export function RecipeListView({
   return (
     <section aria-label="Recipes" className="space-y-3">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="text-lg font-semibold">{archived ? 'Archived recipes' : 'Recipes'}</h2>
+        <h2 className="text-lg font-semibold">
+          {archived ? 'Archived recipes' : 'Recipes'}
+          {category !== undefined && ` in ${category}`}
+        </h2>
         <button
           type="button"
           className={secondaryButtonClass}
@@ -123,6 +149,13 @@ export function RecipeListView({
           {archived ? 'Show recipes' : `Archived${list ? ` (${list.archived})` : ''}`}
         </button>
       </div>
+      {category !== undefined && (
+        <p className="text-sm">
+          <Link className="underline" to="/kitchen">
+            Show all recipes
+          </Link>
+        </p>
+      )}
       <ErrorText error={error} />
       {!list && !error && <p className="text-muted">Loading…</p>}
       {list && list.recipes.length === 0 && (

@@ -151,16 +151,19 @@ def recipe(recipe_id: int, request: Request) -> JSONResponse:
 
 
 @admin.post("/recipes/{recipe_id}/stages/{stage}/retry", dependencies=[Depends(note_admin_change)])
-def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
+def retry_stage(recipe_id: int, stage: str, request: Request, author: AuthorDep) -> JSONResponse:
     """Retry a failed Publishing stage (spec §6, Failures): it goes back to waiting and runs
     again in the background, keeping the Working copy. Answers 202 at once; the page checks
     `GET /recipes/<id>` again. A failed Revision is retried on its own ("Retry Beginner",
     "Retry Expert"): the other one is kept. Like a Rewrite, it is refused (409, nothing queued)
-    while a Must fix remains (#80)."""
+    while a Must fix remains (#80). A Processing retry counts toward the Processing allowance
+    (spec §17)."""
     processing: Processing = request.app.state.processing
     revisions: Revisions = request.app.state.revisions
     runners: dict[str, Callable[[int], bool]] = {
-        PROCESSING: processing.retry,
+        PROCESSING: lambda recipe_id: processing.retry(
+            recipe_id, before=lambda conn, rid: use_a_run(conn, author, rid)
+        ),
         WEIGHT_LOOKUPS: processing.retry_lookups,
         BEGINNER: lambda recipe_id: revisions.retry(recipe_id, BEGINNER),
         EXPERT: lambda recipe_id: revisions.retry(recipe_id, EXPERT),
@@ -185,6 +188,8 @@ def retry_stage(recipe_id: int, stage: str, request: Request) -> JSONResponse:
         )
     except MustFixRemains:
         return _fix_must_fix_first()
+    except AllowanceUsed as exc:
+        return _allowance_used(exc)
     except AINotConfigured:
         logger.error("Retry refused: OPENROUTER_KEY isn't set")
         return JSONResponse({"detail": "The AI service isn't configured on the server."}, 503, headers=NO_STORE)

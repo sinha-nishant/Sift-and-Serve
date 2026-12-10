@@ -488,13 +488,13 @@ v1 had one Author. Now any number of Authors publish, each owning their own Reci
 - An invited user who has set a password becomes an Author on their first request: their open Invitation is marked accepted and the `authors` row is created with its byline.
 - Supabase sign-ups stay off. Invitations use Supabase Auth's admin invite (the server's `SUPABASE_SECRET_KEY`), whose email goes through the same Resend SMTP as password resets; its link opens `/recipes/kitchen/welcome`, where the new Author sets a password.
 
-**Ownership:** a router dependency (like the archived check, #81) refuses any Kitchen API path with a `recipe_id` or `slug` whose Recipe belongs to someone else, with 404, unless the caller is the Admin. The recipe list, photo storage total and Milestones follow the same rule. Only the Admin renames a Category (403 for others); any Author's Publish can add one.
+**Ownership:** a router dependency (like the archived check, #81) refuses any Kitchen API path with a `recipe_id` or `slug` whose Recipe belongs to someone else, with 404, unless the caller is the Admin. The recipe list, photo storage total and Milestones follow the same rule. Only the Admin renames a Category (403 for others); any Author's Publish can add one. Every Author sees the Categories page; each Category opens the Kitchen's recipe list filtered to it (`?category=<id>`).
 
 **The Kitchen** (renames the Admin area): `/recipes/kitchen`, sign-in at `/recipes/kitchen/login`; `/recipes/admin/...` redirects there. The API stays at `/recipes/api/admin/...`. `robots.txt` disallows both paths. Every Author's Kitchen shows their own Recipes and "Processing runs this month: x of 20"; a Recipe the Admin locked says so. The Admin's Kitchen adds every Author's Recipes (with Bylines), Authors, Invitations and Waitlist requests.
 
 **Byline:** each Recipe page and home card shows "By <byline>". There are no Author pages.
 
-**Processing allowance:** 20 Processing runs per Author per calendar month (UTC). A new paste and a replaced draft text each count; a retry after a failed Processing run, the weight lookups and the Revisions don't. Past the allowance the run is refused (429) with when it resets. The Admin has none. The §12 hourly Publishing cap still applies to everyone.
+**Processing allowance:** 20 Processing runs per Author per calendar month (UTC). A new paste, a replaced draft text and a retry after a failed Processing run each count; the weight lookups and the Revisions don't. Past the allowance the run is refused (429) with when it resets. The Admin has none. The §12 hourly Publishing cap still applies to everyone.
 
 **Admin moderation:**
 - The Admin can open, edit, Publish, Unpublish, Archive and restore Milestones on any Recipe. Each Milestone records who published it; the Milestones list says "Published by the Admin" on the Admin's. When the Admin changes another Author's pending changes, that Author's Recipe page says "The Admin changed these pending changes."

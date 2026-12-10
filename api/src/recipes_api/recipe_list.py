@@ -56,14 +56,23 @@ _SELECT = (
 
 
 def list_recipes(
-    conn: Conn, *, archived: bool, publish_status: PublishStatus, author_id: str | None
+    conn: Conn,
+    *,
+    archived: bool,
+    publish_status: PublishStatus,
+    author_id: str | None,
+    category_id: int | None = None,
 ) -> list[dict[str, Any]]:
     """Every Recipe that isn't archived (or, with `archived`, every archived one), newest
-    first: the Author's own, or everyone's when `author_id` is None (the Admin, spec §17)."""
+    first: the Author's own, or everyone's when `author_id` is None (the Admin, spec §17).
+    With `category_id`, only the Recipes in that Category, live or in a Working copy (as the
+    Categories page counts them)."""
     rows = conn.execute(
         f"{_SELECT} where (r.state = 'archived') = %s and (%s::uuid is null or r.author_id = %s::uuid)"  # noqa: S608
+        " and (%s::bigint is null or r.category_id = %s::bigint or exists ("
+        "   select 1 from recipe_contents c where c.recipe_id = r.id and c.category_id = %s::bigint))"
         " order by r.created_at desc, r.id desc",
-        (archived, author_id, author_id),
+        (archived, author_id, author_id, category_id, category_id, category_id),
     ).fetchall()
     return [_listed(conn, row, publish_status) for row in rows]
 

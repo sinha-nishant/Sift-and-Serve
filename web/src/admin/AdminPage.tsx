@@ -61,11 +61,9 @@ export function AdminView({ author, recipeList, allowance, storage, onSignOut }:
             <Link className={buttonClass} to="/kitchen/new">
               New recipe
             </Link>
-            {author.isAdmin !== false && (
-              <Link className={secondaryButtonClass} to="/kitchen/categories">
-                Categories
-              </Link>
-            )}
+            <Link className={secondaryButtonClass} to="/kitchen/categories">
+              Categories
+            </Link>
             {author.isAdmin === true && (
               <Link className={secondaryButtonClass} to="/kitchen/authors">
                 Authors
