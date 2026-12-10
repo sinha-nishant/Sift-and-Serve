@@ -3,7 +3,7 @@ import { LEVELS as LEVEL_NAMES } from '../reader/recipe'
 
 // What a demo run turns a pasted recipe into, drawn in the site's own styles: the pasted text on
 // the left, the recipe it becomes on the right. The right side fades from Level to Level until the
-// Reader picks one (or stays on Beginner when they've asked their system for less motion). Above
+// Reader picks one; it plays even when the system asks for less motion (a slow fade only). Above
 // it, each Level's line from the recipe page's Level picker, the one on screen picked out.
 
 const pasted = `Fudgy brownies
@@ -76,13 +76,9 @@ export const LEVELS: Level[] = [
 export const LEVEL_MS = 6000
 export const FADE_MS = 1200
 
-function prefersLessMotion() {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-}
-
 export function BeforeAfter() {
   const [level, setLevel] = useState(0)
-  const [playing, setPlaying] = useState(() => !prefersLessMotion())
+  const [playing, setPlaying] = useState(true)
   const [shown, setShown] = useState(true)
 
   // Hold, fade out, switch Level, fade back in; then the next round.

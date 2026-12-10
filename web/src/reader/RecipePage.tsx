@@ -607,7 +607,7 @@ function LevelControl({
                   <span
                     aria-hidden="true"
                     data-testid="level-spinner"
-                    className="inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-accent motion-reduce:animate-none"
+                    className="inline-block size-4 shrink-0 animate-spin rounded-full border-2 border-line-strong border-t-accent"
                   />
                 ) : on && (
                   <svg

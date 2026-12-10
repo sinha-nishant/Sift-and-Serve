@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
-import { clockSeconds, estimateText, nextClock, splitReferences, type Draft } from './drafts'
+import { clockSeconds, detail, estimateText, nextClock, splitReferences, type Draft } from './drafts'
 import { processedDraft, recipe, stage } from './testDraft'
 
 // The Author is signed in with TOTP; FastAPI is a fake that serves the draft's stages in turn.
@@ -98,6 +98,29 @@ function renderAt(path: string) {
 const draftChecks = () =>
   fetchMock.mock.calls.filter(([url]) => url === `${BASE_PATH}/api/admin/recipes/7`).length
 
+test('a paste too long to be one recipe says so and is not sent', async () => {
+  renderAt('/recipes/kitchen/new')
+
+  fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'x'.repeat(45_000) } })
+  expect(screen.getByRole('status')).toHaveTextContent('45,000 of 50,000 characters.')
+  expect(screen.getByRole('button', { name: 'Process my recipe' })).toBeEnabled()
+
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'x'.repeat(50_001) } })
+  expect(screen.getByRole('status')).toHaveTextContent(
+    "That's too long to be one recipe: keep it under 50,000 characters.",
+  )
+  expect(screen.getByRole('button', { name: 'Process my recipe' })).toBeDisabled()
+  expect(posted).toEqual([])
+})
+
+test("an API validation error shows its first message, not a bare status", async () => {
+  const list = Response.json({ detail: [{ loc: ['body', 'text'], msg: 'Field required' }] }, { status: 422 })
+  expect(await detail(list)).toBe('Field required')
+  const words = Response.json({ detail: 'Paste a recipe first.' }, { status: 422 })
+  expect(await detail(words)).toBe('Paste a recipe first.')
+  expect(await detail(new Response('oops', { status: 502 }))).toBe('HTTP 502')
+})
+
 test('pasting a recipe processes it and the draft page follows the stage to the draft', async () => {
   drafts = [
     unprocessed(stage('waiting')),
@@ -177,7 +200,7 @@ test('the seconds clock ticks every second from the stage start, not on each che
   expect(screen.getByTestId('stage-state')).toHaveTextContent('Running · 2 s of about 60 s')
 })
 
-test('a spinner shows while the stage waits or runs, and holds still under reduced motion', async () => {
+test('a spinner shows while the stage waits or runs', async () => {
   drafts = [
     unprocessed(stage('waiting')),
     unprocessed(stage('running', 'Reading.')),
@@ -186,8 +209,6 @@ test('a spinner shows while the stage waits or runs, and holds still under reduc
   renderAt('/recipes/kitchen/recipes/7')
   expect(await screen.findByText('Waiting to start')).toBeInTheDocument()
   const spinner = screen.getByTestId('spinner')
-  // jsdom can't apply media queries: the class is what turns the animation off.
-  expect(spinner).toHaveClass('animate-spin', 'motion-reduce:animate-none')
   expect(spinner).toHaveAttribute('aria-hidden', 'true')
   expect(await screen.findByText('Reading.')).toBeInTheDocument()
   expect(screen.getByTestId('spinner')).toBeInTheDocument()

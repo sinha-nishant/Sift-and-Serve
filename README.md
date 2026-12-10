@@ -2,6 +2,41 @@
 
 A baking-recipe site with step-by-step recipes that adapt to the cook: **https://www.sinhanishant.com/recipes**
 
+## What it does, in one example
+
+An Author pastes a recipe the way they'd write it:
+
+```text
+Fudgy brownies
+
+170g butter
+250g sugar
+2 eggs
+65g cocoa
+95g flour
+
+Melt the butter, then stir in the sugar.
+Beat in the eggs one at a time. Fold in
+the cocoa and flour. Bake at 175C for
+25 min.
+```
+
+It comes back as a structured Recipe. Every step lists the ingredients it uses, with amounts,
+right above it, and the Recipe is written at three **Expertise Levels**:
+
+| Level | What it's for | Step 1 | Step 4 |
+| --- | --- | --- | --- |
+| **Beginner** | Talk me through it, with tips at every step | `170 g butter` `250 g sugar`<br>Melt the butter over low heat until just liquid, about 3 minutes, then stir in the sugar.<br>*Tip: take it off the heat before it bubbles, or the brownies turn greasy.* | Bake at 175°C for 25 minutes, until the edges are set and the middle still wobbles a little. |
+| **Hobbyist** | Light supervision | `170 g butter` `250 g sugar`<br>Melt the butter, then stir in the sugar. | Bake at 175°C for 25 minutes. |
+| **Expert** | I don't need instructions, I need a stopwatch | `170 g butter` `250 g sugar`<br>Melt butter; stir in sugar. | Bake 175°C, 25 min. |
+
+It also flags what the recipe leaves out, for the Author to fix before publishing:
+
+> **Check:** "175C" has no pan size. Add one so the bake time holds.
+
+Readers then pick their Level on the Recipe page, scale the batch (½×, 1×, 2×, with a bigger
+or smaller pan suggested when the batch outgrows it), and see amounts as written or in grams.
+
 ## Try the demo
 
 **[www.sinhanishant.com/recipes/demo](https://www.sinhanishant.com/recipes/demo)**, no sign-in needed.
@@ -34,7 +69,7 @@ linked from every Reader page's header ("Demo").
 - Dark mode (follows the system until you choose), and pages that work on phones.
 - Recipe pages are rendered on the server for fast loads and link previews.
 
-**For the Author** (`/recipes/admin`, signed in with a password and TOTP):
+**For Authors** (the Kitchen, `/recipes/kitchen`, signed in with a password and TOTP):
 
 - Paste a recipe as text. Processing, weight lookups (grams for cups and the like, each with its
   source) and the Beginner and Expert rewrites run in the background, shown step by step with a

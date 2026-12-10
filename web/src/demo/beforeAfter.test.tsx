@@ -48,12 +48,11 @@ test('picking a Level stays on it, fully shown', () => {
   expect(after()).toHaveClass('opacity-100')
 })
 
-test('with less motion asked for, it stays on Beginner', () => {
+test('it plays even when the system asks for less motion', () => {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce') }))
   render(<BeforeAfter />)
 
-  act(() => vi.advanceTimersByTime((LEVEL_MS + FADE_MS) * 2))
+  nextLevel()
 
-  expect(pressed()).toBe('Beginner')
-  expect(after()).toHaveClass('opacity-100')
+  expect(pressed()).toBe('Hobbyist')
 })

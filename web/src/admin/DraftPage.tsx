@@ -755,7 +755,7 @@ function Spinner() {
     <span
       aria-hidden="true"
       data-testid="spinner"
-      className="inline-block size-4 animate-spin rounded-full border-2 border-line-strong border-t-ink motion-reduce:animate-none"
+      className="inline-block size-4 animate-spin rounded-full border-2 border-line-strong border-t-ink"
     />
   )
 }
