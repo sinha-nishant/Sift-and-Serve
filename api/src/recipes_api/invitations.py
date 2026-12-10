@@ -3,6 +3,8 @@
 Supabase Auth's admin invite (with the server's `SUPABASE_SECRET_KEY`) creates the user and
 emails them a link to `/recipes/kitchen/welcome`, where they set a password; their first
 request then accepts the Invitation (auth.py `_accept_invitation`). Supabase sign-ups stay off.
+An address that already has a Supabase user (a removed Author, an earlier Invitation that was
+revoked) gets a set-password link to the same page instead, since Supabase won't invite it again.
 """
 
 import logging
@@ -37,6 +39,11 @@ class Inviter(Protocol):
         InviteFailed."""
         ...
 
+    def send_link(self, email: str, redirect_to: str) -> None:
+        """Email an existing user a link that signs them in at `redirect_to` to set a password.
+        Raises InviteFailed."""
+        ...
+
 
 class SupabaseInviter:
     """Supabase Auth's `POST /auth/v1/invite`, with the secret key (never logged)."""
@@ -51,19 +58,7 @@ class SupabaseInviter:
         return cls(env.get("SUPABASE_URL") or None, env.get("SUPABASE_SECRET_KEY") or None)
 
     def invite(self, email: str, redirect_to: str) -> str:
-        if self.base is None or not self._key:
-            logger.error("Invitation refused: set SUPABASE_URL and SUPABASE_SECRET_KEY")
-            raise InviteFailed(503, "Invitations aren't configured on the server.")
-        try:
-            response = self._http.post(
-                f"{self.base}/auth/v1/invite",
-                params={"redirect_to": redirect_to},
-                json={"email": email},
-                headers={"apikey": self._key, "Authorization": f"Bearer {self._key}"},
-            )
-        except httpx2.HTTPError as exc:
-            logger.warning("Invitation failed: %s", type(exc).__name__)
-            raise InviteFailed(503, "Can't reach Supabase Auth. Try again shortly.") from exc
+        response = self._post("/auth/v1/invite", email, redirect_to)
         if response.status_code == 422:
             raise InviteFailed(409, "That address already has an account.")
         if response.status_code == 429:
@@ -74,11 +69,42 @@ class SupabaseInviter:
         user_id: str = response.json()["id"]
         return user_id
 
+    def send_link(self, email: str, redirect_to: str) -> None:
+        """Supabase Auth's `POST /auth/v1/recover`: its password email, to the welcome page."""
+        response = self._post("/auth/v1/recover", email, redirect_to)
+        if response.status_code == 429:
+            raise InviteFailed(429, "Supabase is sending too many emails right now. Try again later.")
+        if response.status_code != 200:
+            logger.warning("Set-password link refused by Supabase Auth: HTTP %s", response.status_code)
+            raise InviteFailed(502, f"Supabase Auth refused the invitation (HTTP {response.status_code}).")
+
+    def _post(self, path: str, email: str, redirect_to: str) -> httpx2.Response:
+        if self.base is None or not self._key:
+            logger.error("Invitation refused: set SUPABASE_URL and SUPABASE_SECRET_KEY")
+            raise InviteFailed(503, "Invitations aren't configured on the server.")
+        try:
+            return self._http.post(
+                f"{self.base}{path}",
+                params={"redirect_to": redirect_to},
+                json={"email": email},
+                headers={"apikey": self._key, "Authorization": f"Bearer {self._key}"},
+            )
+        except httpx2.HTTPError as exc:
+            logger.warning("Invitation failed: %s", type(exc).__name__)
+            raise InviteFailed(503, "Can't reach Supabase Auth. Try again shortly.") from exc
+
 
 def invite(conn: Conn, inviter: Inviter, email: str, byline: str) -> dict[str, Any]:
     """Record an open Invitation and send it, in the caller's transaction: if sending fails,
     raise InviteFailed and the caller's rollback leaves nothing behind."""
     email, byline = email.strip(), byline.strip()
+    existing = conn.execute(
+        "select u.id::text, a.user_id is not null and a.removed_at is null"
+        " from auth.users u left join authors a on a.user_id = u.id where lower(u.email) = lower(%s)",
+        (email,),
+    ).fetchone()
+    if existing is not None and existing[1]:
+        raise InviteFailed(409, "That address is already an Author.")
     try:
         with conn.transaction():
             row = conn.execute(
@@ -91,7 +117,11 @@ def invite(conn: Conn, inviter: Inviter, email: str, byline: str) -> dict[str, A
         raise InviteFailed(422, "Give an email address and a Byline of 1–60 characters.") from exc
     assert row is not None
     invitation_id, invited_at = row
-    user_id = inviter.invite(email, WELCOME_URL)
+    if existing is None:
+        user_id = inviter.invite(email, WELCOME_URL)
+    else:
+        user_id = existing[0]
+        inviter.send_link(email, WELCOME_URL)
     conn.execute("update invitations set user_id = %s where id = %s", (user_id, invitation_id))
     logger.info("Invitation %s sent", invitation_id)
     return {"id": invitation_id, "email": email, "byline": byline, "invited_at": invited_at.isoformat()}

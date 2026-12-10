@@ -28,6 +28,7 @@ API = "/recipes/api/admin"
 class FakeInviter:
     def __init__(self, fails: InviteFailed | None = None) -> None:
         self.sent: list[tuple[str, str]] = []
+        self.links: list[tuple[str, str]] = []
         self.user_ids: list[str] = []
         self.fails = fails
 
@@ -38,6 +39,11 @@ class FakeInviter:
         user_id = str(uuid.uuid4())
         self.user_ids.append(user_id)
         return user_id
+
+    def send_link(self, email: str, redirect_to: str) -> None:
+        if self.fails is not None:
+            raise self.fails
+        self.links.append((email, redirect_to))
 
 
 class Page:
@@ -204,3 +210,49 @@ def test_invitations_need_the_secret_key() -> None:
     with pytest.raises(InviteFailed) as failed:
         SupabaseInviter(None, None).invite("new@example.com", WELCOME_URL)
     assert failed.value.status == 503
+
+
+# ---------- re-inviting an address that already has a Supabase user ----------
+
+
+def _supabase_user(conn: Conn, email: str) -> str:
+    user_id = str(uuid.uuid4())
+    conn.execute(
+        "insert into auth.users (id, email, aud, role) values (%s, %s, 'authenticated', 'authenticated')",
+        (user_id, email),
+    )
+    return user_id
+
+
+def test_a_removed_author_is_reinvited_with_a_set_password_link(
+    conn: Conn, page: Page, inviter: FakeInviter, admin: Author
+) -> None:
+    user_id = _supabase_user(conn, "back@example.com")
+    conn.execute("insert into authors (user_id, byline, removed_at) values (%s, 'Old Name', now())", (user_id,))
+
+    sent = page.as_(admin).post(f"{API}/invitations", json={"email": "Back@example.com", "byline": "New Name"})
+
+    assert sent.status_code == 201
+    assert inviter.sent == []
+    assert inviter.links == [("Back@example.com", WELCOME_URL)]
+    found = DatabaseAuthors(page.database).find(user_id)
+    assert found is not None and found.byline == "New Name" and not found.removed
+
+
+def test_a_current_author_isnt_invited_again(conn: Conn, page: Page, inviter: FakeInviter, admin: Author) -> None:
+    user_id = _supabase_user(conn, "here@example.com")
+    conn.execute("insert into authors (user_id, byline) values (%s, 'Here Already')", (user_id,))
+
+    sent = page.as_(admin).post(f"{API}/invitations", json={"email": "here@example.com", "byline": "Again"})
+
+    assert sent.status_code == 409
+    assert sent.json()["detail"] == "That address is already an Author."
+    assert inviter.sent == [] and inviter.links == []
+
+
+def test_supabase_send_link_uses_the_password_email() -> None:
+    inviter, seen = _inviter(200)
+
+    inviter.send_link("old@example.com", WELCOME_URL)
+
+    assert str(seen[0].url).startswith("https://project.supabase.co/auth/v1/recover?redirect_to=")

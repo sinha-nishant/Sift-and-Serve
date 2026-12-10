@@ -127,7 +127,7 @@ class Authors(Protocol):
 
     def find(self, user_id: str) -> AuthorRow | None:
         """The Author with this user id, accepting their open Invitation first if they have one
-        and aren't an Author yet. None if they are neither. Raises psycopg.Error."""
+        and aren't an Author yet (or were removed). None if they are neither. Raises psycopg.Error."""
         ...
 
 
@@ -141,14 +141,15 @@ class DatabaseAuthors:
                 "select byline, is_admin, removed_at is not null from authors where user_id = %s",
                 (user_id,),
             ).fetchone()
-            if row is None:
-                row = _accept_invitation(conn, user_id)
+            if row is None or row[2]:
+                row = _accept_invitation(conn, user_id) or row
         return None if row is None else AuthorRow(byline=row[0], is_admin=row[1], removed=row[2])
 
 
 def _accept_invitation(conn: Any, user_id: str) -> tuple[str, bool, bool] | None:
     """An invited user's first request (spec §17 Sign-in): their open Invitation is accepted
-    and their `authors` row made with its byline. None without an open Invitation."""
+    and their `authors` row made with its byline (a removed Author's comes back with it). None
+    without an open Invitation."""
     invitation = conn.execute(
         "update invitations set accepted_at = now()"
         " where user_id = %s and accepted_at is null and revoked_at is null returning byline",
@@ -157,7 +158,8 @@ def _accept_invitation(conn: Any, user_id: str) -> tuple[str, bool, bool] | None
     if invitation is None:
         return None
     conn.execute(
-        "insert into authors (user_id, byline) values (%s, %s) on conflict (user_id) do nothing",
+        "insert into authors (user_id, byline) values (%s, %s)"
+        " on conflict (user_id) do update set byline = excluded.byline, removed_at = null",
         (user_id, invitation[0]),
     )
     logger.info("Invitation accepted: %s is now an Author", user_id)
