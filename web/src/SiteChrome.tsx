@@ -79,6 +79,11 @@ export function ThemeToggle({ small = false }: { small?: boolean }) {
 
 const navLink = 'text-muted no-underline hover:text-ink aria-[current=page]:text-ink'
 
+// Every control in the header is exactly 40px tall, and a control that's just its icon (on a
+// phone) is a 40px circle, so the bar reads as one row of equal pills.
+const headerPill = 'h-10 py-0'
+const iconOnPhone = `${headerPill} max-sm:w-10 max-sm:px-0`
+
 /** A house: home, the list of all recipes. */
 function HomeIcon() {
   return (
@@ -107,7 +112,7 @@ function AccountLink({ account }: { account: Account }) {
   if (account.kind === 'signed-out') {
     return (
       // On a phone just the person, to leave room for the rest of the header.
-      <Link to="/kitchen/login" aria-label="Sign in" className={`${secondaryButtonClass} min-h-11 px-3 sm:min-h-10 sm:px-5`}>
+      <Link to="/kitchen/login" aria-label="Sign in" className={`${secondaryButtonClass} ${iconOnPhone}`}>
         <PersonIcon />
         <span className="hidden sm:inline">Sign in</span>
       </Link>
@@ -116,7 +121,7 @@ function AccountLink({ account }: { account: Account }) {
   return (
     <>
       {/* On a phone just the plus. */}
-      <Link to="/kitchen/new" aria-label="Add a recipe" className={`${secondaryButtonClass} min-h-11 px-3 sm:min-h-10 sm:px-5`}>
+      <Link to="/kitchen/new" aria-label="Add a recipe" className={`${secondaryButtonClass} ${iconOnPhone}`}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
           <path d="M12 5v14M5 12h14" />
         </svg>
@@ -125,7 +130,7 @@ function AccountLink({ account }: { account: Account }) {
       <Link
         to="/kitchen"
         aria-label={`${account.firstName}: your Kitchen`}
-      className="flex min-h-10 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-card py-1 pr-1 pl-1 font-semibold text-ink no-underline hover:border-edge hover:text-ink sm:pr-4"
+      className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-card py-0 pr-[3px] pl-[3px] font-semibold text-ink no-underline hover:border-edge hover:text-ink sm:pr-4"
     >
       <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
         <PersonIcon />
@@ -153,13 +158,13 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
           {/* On a phone just the mark, so every link fits; the name is still read out. */}
           <span className="max-sm:sr-only">Recipes</span>
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-2 text-control font-medium whitespace-nowrap min-[360px]:gap-3 sm:gap-5 lg:gap-7">
+        <nav aria-label="Main" className="flex items-center gap-2 text-control font-medium whitespace-nowrap min-[360px]:gap-3">
           {/* A pill like the rest of the bar; on a phone just the house. Tinted on the home page. */}
           <Link
             to="/"
             aria-label="All recipes"
             aria-current={here('home')}
-            className={`${secondaryButtonClass} min-h-11 px-3 sm:min-h-10 sm:px-5 aria-[current=page]:bg-seg`}
+            className={`${secondaryButtonClass} ${iconOnPhone} aria-[current=page]:bg-seg`}
           >
             <HomeIcon />
             <span className="hidden sm:inline">All recipes</span>
@@ -168,7 +173,7 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
               signed-in Author knows the site and never sees it. Until the browser knows who's
               here (the server's HTML), it's shown, as most visitors are Readers. */}
           {account.kind !== 'signed-in' && (
-            <Link to="/demo" className={`${buttonClass} min-h-11 sm:min-h-10`} aria-current={here('demo')}>
+            <Link to="/demo" className={`${buttonClass} ${headerPill}`} aria-current={here('demo')}>
               Demo
             </Link>
           )}
