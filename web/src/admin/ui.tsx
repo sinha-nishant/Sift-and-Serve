@@ -8,6 +8,7 @@ export function AdminFrame({
   title,
   wide = false,
   nav = false,
+  admin = false,
   children,
 }: {
   title: string
@@ -15,12 +16,14 @@ export function AdminFrame({
   wide?: boolean | 'full'
   // The header's links: off on the sign-in pages, where they would only lead back to sign-in.
   nav?: boolean
+  /** The Admin's header also links to Categories. */
+  admin?: boolean
   children: ReactNode
 }) {
   const width = wide === 'full' ? 'max-w-[1184px]' : wide ? 'max-w-3xl' : 'max-w-sm'
   return (
     <div className="min-h-screen bg-page text-ink">
-      <AdminHeader nav={nav} />
+      <AdminHeader nav={nav} admin={admin} />
       <main className={`mx-auto px-4 py-8 sm:px-6 ${width}`}>
         <Noindex />
         <title>{`${title} · Recipes Admin`}</title>

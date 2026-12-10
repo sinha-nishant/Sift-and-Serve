@@ -12,7 +12,7 @@ import { useAuthor, type AuthorStatus } from './useAuthor'
 // A Category that Processing proposes joins this list only when its Recipe is published.
 export function CategoriesPage() {
   const author = useAuthor()
-  const supabase = author.kind === 'signed-in' ? author.supabase : undefined
+  const supabase = author.kind === 'signed-in' && author.isAdmin ? author.supabase : undefined
   const [categories, setCategories] = useState<Category[] | null>(null)
   const [error, setError] = useState('')
 
@@ -54,7 +54,7 @@ export type CategoriesViewProps = {
 /** Every Category with its Recipes, where the Author renames one. */
 export function CategoriesView({ author, categories, error = '', rename }: CategoriesViewProps) {
   return (
-    <AdminFrame title="Categories" wide nav>
+    <AdminFrame title="Categories" wide nav admin={author.kind === 'signed-in' && author.isAdmin === true}>
       <p>
         <Link className="text-sm underline" to="/kitchen">
           Kitchen
@@ -63,8 +63,10 @@ export function CategoriesView({ author, categories, error = '', rename }: Categ
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}
-      {author.kind === 'signed-in' && (
-        <CategoryList categories={categories} error={error} rename={rename} canRename={author.isAdmin !== false} />
+      {/* Only the Admin looks after Categories; any other Author is told so. */}
+      {author.kind === 'signed-in' && author.isAdmin === false && <ErrorText error="Only the Admin can do that." />}
+      {author.kind === 'signed-in' && author.isAdmin !== false && (
+        <CategoryList categories={categories} error={error} rename={rename} canRename />
       )}
     </AdminFrame>
   )

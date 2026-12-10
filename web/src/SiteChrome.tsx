@@ -216,7 +216,16 @@ export const footerLinkClass = 'text-muted no-underline hover:text-ink'
 
 /** The Kitchen's header: the logo with a "Kitchen" badge, its links and the dark-mode switch. */
 // nav off on the sign-in pages, where its links would only lead back to sign-in.
-export function AdminHeader({ onSignOut, nav = true }: { onSignOut?: () => void; nav?: boolean }) {
+export function AdminHeader({
+  onSignOut,
+  nav = true,
+  admin = false,
+}: {
+  onSignOut?: () => void
+  nav?: boolean
+  /** Only the Admin looks after Categories, so only the Admin's header links to them. */
+  admin?: boolean
+}) {
   return (
     <header className="border-b border-line">
       <div className="mx-auto flex max-w-[1184px] flex-wrap items-center justify-between gap-4 px-6 py-4">
@@ -236,9 +245,11 @@ export function AdminHeader({ onSignOut, nav = true }: { onSignOut?: () => void;
               <Link to="/kitchen" className={navLink}>
                 All recipes
               </Link>
-              <Link to="/kitchen/categories" className={navLink}>
-                Categories
-              </Link>
+              {admin && (
+                <Link to="/kitchen/categories" className={navLink}>
+                  Categories
+                </Link>
+              )}
             </>
           )}
           {onSignOut && (

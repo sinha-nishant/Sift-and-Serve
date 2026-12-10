@@ -81,7 +81,10 @@ const row = async (name: string) => (await screen.findByText(name)).closest('li'
 
 test('the Admin page links to the Categories list', async () => {
   const router = renderAt('/recipes/kitchen')
-  fireEvent.click(await screen.findByRole('link', { name: 'Categories' }))
+  // Twice: in the Kitchen's header and among the page's buttons.
+  const links = await screen.findAllByRole('link', { name: 'Categories' })
+  expect(links).toHaveLength(2)
+  fireEvent.click(links[0])
   expect(await screen.findByRole('heading', { name: 'Categories' })).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/recipes/kitchen/categories')
 })
@@ -125,12 +128,22 @@ test('a refused rename keeps the form open with the reason', async () => {
   expect(screen.getByText('Cookies')).toBeInTheDocument()
 })
 
-test('an Author sees the Categories without Rename, and each opens its Recipes', async () => {
+test('an Author has no Categories: no link to them, and the page says they are the Admin’s', async () => {
   isAdmin = false
+  renderAt('/recipes/kitchen')
+  expect(await screen.findByText('Signed in as A Cook.')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Categories' })).not.toBeInTheDocument()
+
+  renderAt('/recipes/kitchen/categories')
+  expect(await screen.findByText('Only the Admin can do that.')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Cookies' })).not.toBeInTheDocument()
+  expect(fetchMock).not.toHaveBeenCalledWith(`${BASE_PATH}/api/admin/categories`, expect.anything())
+})
+
+test('each Category opens its Recipes in the Kitchen', async () => {
   const router = renderAt('/recipes/kitchen/categories')
 
   expect(await row('Cookies')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Rename' })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole('link', { name: 'Cookies' }))
 
   expect(await screen.findByRole('heading', { name: 'Recipes in Cookies' })).toBeInTheDocument()

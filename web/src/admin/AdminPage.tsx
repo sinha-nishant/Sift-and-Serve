@@ -43,7 +43,8 @@ export type AdminViewProps = {
   onSignOut: () => void
 }
 
-/** The Admin home: who is signed in, New recipe and Categories, every Recipe, Storage used. */
+/** The Kitchen home: who is signed in, New recipe (and, for the Admin, Categories and Authors),
+ * every Recipe, Storage used. */
 export function AdminView({ author, recipeList, allowance, storage, onSignOut }: AdminViewProps) {
   const signOutButton = (
     <button className={buttonClass} onClick={onSignOut}>
@@ -52,7 +53,7 @@ export function AdminView({ author, recipeList, allowance, storage, onSignOut }:
   )
 
   return (
-    <AdminFrame title="Kitchen" wide nav>
+    <AdminFrame title="Kitchen" wide nav admin={author.kind === 'signed-in' && author.isAdmin === true}>
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'signed-in' && (
         <>
@@ -61,13 +62,16 @@ export function AdminView({ author, recipeList, allowance, storage, onSignOut }:
             <Link className={buttonClass} to="/kitchen/new">
               New recipe
             </Link>
-            <Link className={secondaryButtonClass} to="/kitchen/categories">
-              Categories
-            </Link>
+            {/* Categories and Authors are the Admin's to look after. */}
             {author.isAdmin === true && (
-              <Link className={secondaryButtonClass} to="/kitchen/authors">
-                Authors
-              </Link>
+              <>
+                <Link className={secondaryButtonClass} to="/kitchen/categories">
+                  Categories
+                </Link>
+                <Link className={secondaryButtonClass} to="/kitchen/authors">
+                  Authors
+                </Link>
+              </>
             )}
           </p>
           {allowance}

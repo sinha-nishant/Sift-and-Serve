@@ -71,7 +71,7 @@ export type AuthorsViewProps = {
 
 export function AuthorsView({ author, list, error = '', ...actions }: AuthorsViewProps) {
   return (
-    <AdminFrame title="Authors" wide nav>
+    <AdminFrame title="Authors" wide nav admin={author.kind === 'signed-in' && author.isAdmin === true}>
       <p>
         <Link className="text-sm underline" to="/kitchen">
           Kitchen

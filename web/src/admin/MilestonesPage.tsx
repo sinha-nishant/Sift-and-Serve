@@ -22,9 +22,9 @@ import { useAuthor } from './useAuthor'
 // Author views one in full and can restore it as pending changes; a restore never goes live by
 // itself, and publishing the restored changes saves a new Milestone.
 
-function useSupabase(): { supabase?: SupabaseClient; problem?: string; loading: boolean } {
+function useSupabase(): { supabase?: SupabaseClient; problem?: string; loading: boolean; admin?: boolean } {
   const author = useAuthor()
-  if (author.kind === 'signed-in') return { supabase: author.supabase, loading: false }
+  if (author.kind === 'signed-in') return { supabase: author.supabase, loading: false, admin: author.isAdmin }
   if (author.kind === 'refused') return { problem: author.detail, loading: false }
   if (author.kind === 'error') return { problem: author.message, loading: false }
   return { loading: true }
@@ -33,7 +33,7 @@ function useSupabase(): { supabase?: SupabaseClient; problem?: string; loading: 
 // `/recipes/kitchen/recipes/<id>/milestones`: the list, newest first, with number and date.
 export function MilestonesPage() {
   const { id = '' } = useParams()
-  const { supabase, problem, loading } = useSupabase()
+  const { supabase, problem, loading, admin } = useSupabase()
   const [list, setList] = useState<MilestoneList>()
   const [error, setError] = useState('')
 
@@ -52,6 +52,7 @@ export function MilestonesPage() {
   return (
     <MilestonesView
       id={id}
+      admin={admin}
       loading={loading || (!!supabase && !list && !error)}
       error={problem ?? error}
       list={list}
@@ -65,12 +66,14 @@ export type MilestonesViewProps = {
   loading: boolean
   error: string
   list?: MilestoneList
+  /** The Admin's header also links to Categories. */
+  admin?: boolean
 }
 
 /** A Recipe's Milestones, newest first, with number and date. */
-export function MilestonesView({ id, loading, error, list }: MilestonesViewProps) {
+export function MilestonesView({ id, loading, error, list, admin }: MilestonesViewProps) {
   return (
-    <AdminFrame title="Milestones" wide nav>
+    <AdminFrame title="Milestones" wide nav admin={admin}>
       {loading && <p className="text-muted">Loading…</p>}
       <ErrorText error={error} />
       {list && (
@@ -105,7 +108,7 @@ export function MilestonesView({ id, loading, error, list }: MilestonesViewProps
 // `/recipes/kitchen/recipes/<id>/milestones/<number>`: one Milestone in full, with Restore.
 export function MilestonePage() {
   const { id = '', number = '' } = useParams()
-  const { supabase, problem, loading } = useSupabase()
+  const { supabase, problem, loading, admin } = useSupabase()
   const navigate = useNavigate()
   const [milestone, setMilestone] = useState<Milestone>()
   // Undefined while the list loads, null if it failed.
@@ -153,6 +156,7 @@ export function MilestonePage() {
   return (
     <MilestoneView
       id={id}
+      admin={admin}
       number={number}
       loading={loading || (!!supabase && !milestone && !error)}
       problem={problem ?? ''}
@@ -178,6 +182,8 @@ export type MilestoneViewProps = {
   error: string
   restoring: boolean
   onRestore: () => void
+  /** The Admin's header also links to Categories. */
+  admin?: boolean
 }
 
 /** One Milestone in full, with Restore as pending changes. */
@@ -191,10 +197,11 @@ export function MilestoneView({
   error,
   restoring,
   onRestore,
+  admin,
 }: MilestoneViewProps) {
   const restorable = recipe == null || recipe.state === 'published' || recipe.state === 'unpublished'
   return (
-    <AdminFrame title={`Milestone ${number}`} wide nav>
+    <AdminFrame title={`Milestone ${number}`} wide nav admin={admin}>
       {loading && <p className="text-muted">Loading…</p>}
       <ErrorText error={problem} />
       <p>
