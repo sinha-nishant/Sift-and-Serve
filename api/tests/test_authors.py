@@ -2,12 +2,15 @@
 everyone's. recipes-dev's database in a rolled-back transaction; the signed-in Author is set by
 overriding `require_author` (test_auth.py covers the token check itself)."""
 
+import re
 from pathlib import Path
 from typing import Any
 
 import psycopg
 import pytest
 from fakes import Answer, FakeAI, FakeSearch, OneConnectionDatabase, admin_id, new_author, parsed, source, the_admin
+from fastapi import FastAPI
+from fastapi.routing import iter_route_contexts
 from fastapi.testclient import TestClient
 from test_publish import draft
 from test_share import INDEX_HTML, Head
@@ -77,38 +80,68 @@ def test_an_author_can_open_their_own_recipe(conn: Conn, kitchen: Kitchen, cook:
     assert kitchen.as_(cook).get(f"/recipes/api/admin/recipes/{recipe_id}").status_code == 200
 
 
-# Another Author's Recipe looks like no Recipe at all, on every router and method.
-OTHERS = [
-    ("get", "/recipes/api/admin/recipes/{id}", None),
-    ("post", "/recipes/api/admin/recipes/{id}/edits", {"op": "set_title", "title": "Mine now"}),
-    ("post", "/recipes/api/admin/recipes/{id}/revisions", None),
-    ("post", "/recipes/api/admin/recipes/{id}/publish", None),
-    ("get", "/recipes/api/admin/recipes/{id}/milestones", None),
-    ("post", "/recipes/api/admin/recipes/{id}/archive", None),
-    ("post", "/recipes/api/admin/recipes/{id}/unpublish", None),
-    ("get", "/recipes/api/admin/recipes/{id}/photo", None),
-]
+# Another Author's Recipe looks like no Recipe at all, on every router and method. The routes
+# are walked from the app itself, so a new Kitchen route that names a Recipe is covered (and
+# fails here if its router lacks `refuse_others_recipes`) without anyone adding it to a list.
+KITCHEN = "/recipes/api/admin/"
+RECIPE_PARAMS = {"recipe_id", "slug"}
+
+# Every other path parameter, filled with a value its route accepts so only the guard decides.
+FILLERS = {"stage": "processing", "level": "beginner", "note_id": "1", "scale": "half", "number": "1"}
+
+# Kitchen routes naming a Recipe that are deliberately not Recipe-owned. Each needs a reason.
+NOT_RECIPE_OWNED: set[tuple[str, str]] = set()
 
 
-@pytest.mark.parametrize(("method", "path", "body"), OTHERS, ids=[f"{m} {p}" for m, p, _ in OTHERS])
-def test_another_authors_recipe_is_404(
-    conn: Conn, kitchen: Kitchen, cook: Author, baker: Author, method: str, path: str, body: Any
+def recipe_routes(app: FastAPI) -> list[tuple[str, str]]:
+    """(method, path) for every Kitchen route whose path names a Recipe by id or slug."""
+    # `iter_route_contexts` flattens the included routers (app.routes holds only the routers).
+    found = set()
+    for route in iter_route_contexts(app.routes):
+        path, methods = route.path, route.methods
+        if path is None or methods is None or not path.startswith(KITCHEN):
+            continue
+        if not RECIPE_PARAMS & set(re.findall(r"{(\w+)", path)):
+            continue
+        found |= {(method, path) for method in methods if method not in {"HEAD", "OPTIONS"}}
+    return sorted(found - NOT_RECIPE_OWNED)
+
+
+def test_another_authors_recipe_is_404_on_every_route_that_names_it(
+    conn: Conn, kitchen: Kitchen, cook: Author, baker: Author
 ) -> None:
     recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
+    slug = conn.execute("select slug from recipes where id = %s", (recipe_id,)).fetchone()[0]  # type: ignore[index]
+    params = {**FILLERS, "recipe_id": str(recipe_id), "slug": slug}
+    routes = recipe_routes(kitchen.app)
     client = kitchen.as_(baker)
 
-    response = client.request(method.upper(), path.format(id=recipe_id), json=body)
+    # Not vacuous: today's routers name a Recipe on 24 routes.
+    assert len(routes) >= 20
+    assert ("PUT", "/recipes/api/admin/recipes/{recipe_id}/photo") in routes
+    assert ("POST", "/recipes/api/admin/slugs/{slug}/edit") in routes
+    unguarded = []
+    for method, path in routes:
+        # A minimal body; the photo upload gets a (tiny) sized body so its 411 can't answer first.
+        body = b"x" if path.endswith("/photo") else b"{}"
+        headers = {"Content-Type": "application/json", "Content-Length": str(len(body))}
+        response = client.request(method, path.format(**params), content=body, headers=headers)
+        if response.status_code != 404 or response.json().get("detail") != "No such recipe.":
+            unguarded.append(f"{method} {path} -> {response.status_code} {response.text[:120]}")
 
-    assert response.status_code == 404
-    assert response.json()["detail"] == "No such recipe."
+    assert unguarded == []
     assert owner(conn, recipe_id) == cook.user_id
 
 
-def test_another_authors_recipe_is_404_by_slug_too(conn: Conn, kitchen: Kitchen, cook: Author, baker: Author) -> None:
+def test_the_owner_and_the_admin_get_through_the_same_guard(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
     recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
     slug = conn.execute("select slug from recipes where id = %s", (recipe_id,)).fetchone()[0]  # type: ignore[index]
 
-    assert kitchen.as_(baker).post(f"/recipes/api/admin/slugs/{slug}/edit").status_code == 404
+    for author in (cook, the_admin(conn)):
+        client = kitchen.as_(author)
+        assert client.get(f"/recipes/api/admin/recipes/{recipe_id}").status_code == 200
+        assert client.get(f"/recipes/api/admin/recipes/{recipe_id}/milestones").status_code == 200
+        assert client.get(f"/recipes/api/admin/slugs/{slug}").status_code == 200
 
 
 def test_the_recipe_page_asks_whether_its_reader_may_edit_it(
