@@ -1,3 +1,4 @@
+import { buttonClass } from './buttons'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { setTheme, useTheme } from './theme'
@@ -94,7 +95,8 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
           <Link to="/" className={`hidden sm:inline ${navLink}`} aria-current={here('home')}>
             All recipes
           </Link>
-          <Link to="/demo" className={navLink} aria-current={here('demo')}>
+          {/* The demo is the call to action: a filled pill, not a plain link. */}
+          <Link to="/demo" className={`${buttonClass} min-h-11 sm:min-h-10`} aria-current={here('demo')}>
             Try the demo
           </Link>
           <ThemeToggle />

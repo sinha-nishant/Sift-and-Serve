@@ -6,7 +6,8 @@ import { errorMessage, signInStep, verifyTotp } from './signIn'
 import { getSupabase, getTurnstileSiteKey } from './supabase'
 import { Turnstile, type TurnstileHandle } from './Turnstile'
 import { buttonClass, secondaryButtonClass } from '../buttons'
-import { AdminFrame, CodeField, ErrorText, inputClass } from './ui'
+import { AdminFrame, CodeField, ErrorText } from './ui'
+import { inputClass } from '../surfaces'
 
 export type LoginStep = 'loading' | 'password' | 'enrol' | 'verify' | 'forgot' | 'forgot-sent'
 

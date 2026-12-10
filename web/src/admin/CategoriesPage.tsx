@@ -3,7 +3,8 @@ import { Link } from 'react-router'
 import { fetchCategories, MAX_NAME_CHARACTERS, renameCategory, type Category } from './categories'
 import { errorMessage } from './signIn'
 import { buttonClass, secondaryButtonClass } from '../buttons'
-import { AdminFrame, ErrorText, inputClass } from './ui'
+import { AdminFrame, ErrorText } from './ui'
+import { inputClass } from '../surfaces'
 import { useAuthor, type AuthorStatus } from './useAuthor'
 
 // `/recipes/kitchen/categories` (spec §10): every Category, where the Author renames one. None is

@@ -61,4 +61,3 @@ export function CodeField({ value, onChange }: { value: string; onChange: (code:
   )
 }
 
-export { inputClass }

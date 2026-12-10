@@ -29,7 +29,7 @@ import {
   textToDoc,
   type PickerItem,
 } from './refDoc'
-import { inputClass } from './ui'
+import { inputClass } from '../surfaces'
 
 // Text with References as chips (Review): the Author types words, and "@" or "/" opens a list
 // of the Recipe's References to insert. A chip is one piece: Backspace takes the whole chip,

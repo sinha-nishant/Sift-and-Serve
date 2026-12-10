@@ -10,7 +10,8 @@ import {
   type RevisionNote,
 } from './drafts'
 import { cardButtonClass, cardSecondaryButtonClass, secondaryButtonClass } from '../buttons'
-import { ErrorText, inputClass } from './ui'
+import { ErrorText } from './ui'
+import { inputClass } from '../surfaces'
 
 type Method = Revision['method']
 

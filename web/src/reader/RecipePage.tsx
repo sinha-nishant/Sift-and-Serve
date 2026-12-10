@@ -72,6 +72,28 @@ function RecipeAt({ slug }: { slug: string }) {
     return () => controller.abort()
   }, [slug, key, choices, wanted])
 
+  // Once a page is on screen, the other Expertise Levels it offers load quietly at the same
+  // scale and grams, so picking Beginner or Expert is instant. A failure is forgotten: picking
+  // that Level then asks again, with the spinner.
+  const levels = wanted?.kind === 'found' ? wanted.recipe.levels : undefined
+  useEffect(() => {
+    if (!levels) return
+    const controller = new AbortController()
+    for (const level of levels) {
+      const other = { ...choices, level }
+      const otherKey = choicesQuery(other)
+      if (otherKey === key || pages[otherKey]) continue
+      fetchRecipe(slug, other, controller.signal)
+        .then((result) => {
+          if (result.kind === 'found') setPages((now) => (now[otherKey] ? now : { ...now, [otherKey]: result }))
+        })
+        .catch(() => {})
+    }
+    return () => controller.abort()
+    // Once per page shown: choices and key change together with levels' page.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slug, key, levels])
+
   const shownKey = wanted?.kind === 'found' || key === '' ? key : lastKey
   const shown = shownKey === undefined ? undefined : pages[shownKey]
   const switchFailed = key !== shownKey && wanted?.kind === 'failed'
@@ -229,11 +251,11 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           {recipe.byline && <p className="text-small font-medium text-muted">By {recipe.byline}</p>}
           {recipe.headnote && <p className="text-lead text-muted">{recipe.headnote}</p>}
           {(recipe.category || recipe.time) && (
-            <dl className="grid grid-cols-2 items-center gap-3 border-y border-line py-4 sm:grid-cols-3">
+            <dl className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-line py-4 sm:grid sm:grid-cols-3">
               {recipe.category && (
-                <div>
-                  <dt className="text-caption text-faint">Category</dt>
-                  <dd className="mt-0.5 text-body font-semibold">
+                <div className="flex items-baseline gap-2 sm:block">
+                  <dt className="text-fact-label text-faint">Category</dt>
+                  <dd className="text-fact-value font-semibold sm:mt-0.5">
                     <Link
                       to={{ pathname: '/', search: `?${new URLSearchParams({ category: recipe.category })}` }}
                       className="text-accent underline decoration-line-strong underline-offset-[3px] hover:decoration-accent"
@@ -244,12 +266,12 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
                 </div>
               )}
               {recipe.time && (
-                <div className="col-span-2 flex items-center gap-2">
+                <div className="flex items-center gap-2 sm:col-span-2">
                   <dt>
                     <ClockIcon />
                     <span className="sr-only">Time</span>
                   </dt>
-                  <dd className="text-body font-semibold">{recipe.time}</dd>
+                  <dd className="text-fact-value font-semibold">{recipe.time}</dd>
                 </div>
               )}
             </dl>
@@ -320,7 +342,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             choose={(factor) => choose({ factor })}
           />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="text-small text-muted">Measurements</span>
+            <span className="text-setting text-muted">Measurements</span>
             <Segmented
               label="Measurements"
               small
@@ -339,6 +361,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           )}
           <TextSizeControl size={textSize} choose={chooseTextSize} />
           {/* Keyed by the amounts on screen: the ticks go when new amounts arrive, not before. */}
+          <p className="text-small text-faint">Tap an ingredient to cross it off.</p>
           <Ingredients key={`${recipe.slug}-${recipe.factor}`} groups={recipe.groups} size={textSize} />
           <p className="text-caption text-faint">Tick ingredients off as you measure them.</p>
           {recipe.sources.length > 0 && <Sources sources={recipe.sources} />}
@@ -474,7 +497,7 @@ function Segmented<T extends string | number | boolean>({
             role="radio"
             aria-checked={on}
             onClick={() => choose(option)}
-            className={`cursor-pointer border-0 ${small ? 'min-h-8 rounded-lg px-3 text-caption' : 'min-h-10 flex-1 rounded-field text-control'} ${
+            className={`cursor-pointer border-0 ${small ? 'min-h-8 rounded-lg px-5 text-caption sm:px-3' : 'min-h-10 flex-1 rounded-field text-control'} ${
               on ? 'bg-card font-semibold text-ink shadow-sm' : 'bg-transparent font-medium text-muted hover:text-ink'
             }`}
           >
@@ -624,7 +647,8 @@ function ScaleControl({
       document.removeEventListener('keydown', escape)
     }
   }, [open])
-  const summary = (s: ScaleChoice) => [s.label, s.makes].filter(Boolean).join(' · ')
+  // "1 · 16 brownies": the server's label without its ×.
+  const summary = (s: ScaleChoice) => [s.label.replace('×', ''), s.makes].filter(Boolean).join(' · ')
   const current = scales.find((s) => s.factor === factor)
   return (
     <div ref={box} className="relative">
@@ -637,8 +661,8 @@ function ScaleControl({
         className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-left text-ink hover:border-edge"
       >
         <span className="flex flex-col">
-          <span className="text-fine text-faint">Batch size</span>
-          <span className="text-control font-semibold">{current ? summary(current) : ''}</span>
+          <span className="text-setting-label text-faint">Batch size</span>
+          <span className="text-setting-value font-semibold">{current ? summary(current) : ''}</span>
         </span>
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 stroke-faint" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
@@ -698,7 +722,7 @@ const TEXT_SIZES: [TextSize, string, string][] = [
 function TextSizeControl({ size, choose }: { size: TextSize; choose: (size: TextSize) => void }) {
   return (
     <div className="flex items-center justify-between gap-3 sm:hidden">
-      <span className="text-xs text-muted">Text size</span>
+      <span className="text-setting text-muted">Text size</span>
       <div role="radiogroup" aria-label="Text size" className="flex gap-0.5 rounded-xl bg-seg p-[3px]">
         {TEXT_SIZES.map(([value, label, letter]) => {
           const on = value === size
@@ -875,8 +899,8 @@ function Ingredients({ groups, size }: { groups: ReaderRecipe['groups']; size: T
 
 function IngredientLine({ line, ticked, onTick }: { line: Line; ticked: boolean; onTick: () => void }) {
   return (
-    <li className="border-b border-line">
-      <label className="flex cursor-pointer items-start gap-3 py-3">
+    <li>
+      <label className="flex cursor-pointer items-start gap-3 py-2">
         <input type="checkbox" checked={ticked} onChange={onTick} className="mt-[3px] size-[18px] shrink-0" />
         <span className={ticked ? 'text-done line-through decoration-1' : ''}>
           {line.amount && <strong className="font-semibold tabular-nums">{line.amount}</strong>}
@@ -914,7 +938,7 @@ function Method({ steps, size }: { steps: Step[]; size: TextSize }) {
     })
   return (
     <>
-      <p className="text-small text-faint">Tap a step when you finish it.</p>
+      <p className="text-small text-faint">Tap a step to cross it off.</p>
       <ol className="flex flex-col">
         {steps.map((step) => (
           <li key={step.number}>

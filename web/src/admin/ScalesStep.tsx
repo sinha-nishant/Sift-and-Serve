@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { type Draft, type Scale, type Scales, type ScaleOverrides } from './drafts'
 import { errorMessage } from './signIn'
 import { cardButtonClass, cardSecondaryButtonClass } from '../buttons'
-import { ErrorText, inputClass } from './ui'
+import { ErrorText } from './ui'
+import { inputClass } from '../surfaces'
 
 // The Scales step (spec §6): ½×, 1× and 2× as FastAPI computed them, by arithmetic, and the
 // Author's per-scale overrides for pan, bake time and oven temperature.

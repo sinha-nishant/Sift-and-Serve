@@ -4,7 +4,8 @@ import { Link, useNavigate } from 'react-router'
 import { errorMessage, signInStep, verifyTotp } from './signIn'
 import { getSupabase } from './supabase'
 import { buttonClass } from '../buttons'
-import { AdminFrame, CodeField, ErrorText, inputClass } from './ui'
+import { AdminFrame, CodeField, ErrorText } from './ui'
+import { inputClass } from '../surfaces'
 
 async function sessionStep(client: SupabaseClient): Promise<'password' | 'new-password'> {
   const { data } = await client.auth.getSession()

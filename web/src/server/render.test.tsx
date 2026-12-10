@@ -99,7 +99,8 @@ test('the browser hydrates the server’s HTML with no mismatch and no request f
   const { errors, before, container } = await hydrate(BROWNIES)
 
   expect(errors).toEqual([])
-  expect(fetch).not.toHaveBeenCalled()
+  // Only the other Expertise Levels load (with the page); the page itself is the server's.
+  expect(fetch.mock.calls.map(([url]) => String(url)).filter((url) => !url.includes('level='))).toEqual([])
   expect(container.innerHTML).toBe(before)
   await act(async () => {})
   expect(document.title).toBe('Fudgy Brownies · Recipes · Nishant Sinha')
@@ -115,7 +116,7 @@ test('after hydrating, Level, scale and grams still ask the API', async () => {
   await within(container).findByText(/Rewritten from the Hobbyist version/)
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=expert', expect.anything())
   fireEvent.click(within(container).getByRole('button', { name: /Batch size/ }))
-  fireEvent.click(within(container).getByRole('option', { name: /^2×/ }))
+  fireEvent.click(within(container).getByRole('option', { name: /^2 · / }))
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=expert&scale=2', expect.anything())
   fireEvent.click(within(container).getByRole('radio', { name: 'As written' }))
   expect(fetch).toHaveBeenLastCalledWith(

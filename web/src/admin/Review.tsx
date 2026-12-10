@@ -24,7 +24,8 @@ import {
 import { CHIP_COLOURS } from './chipColours'
 import { pickerItems } from './refDoc'
 import { buttonClass, cardButtonClass, cardSecondaryButtonClass, iconButtonClass, secondaryButtonClass } from '../buttons'
-import { ErrorText, inputClass } from './ui'
+import { ErrorText } from './ui'
+import { inputClass } from '../surfaces'
 
 // Review (spec §6 "Review: what the Author can edit"): the processed draft, editable. Every
 // save is one small edit; FastAPI applies it, reruns the parse checks and answers with the

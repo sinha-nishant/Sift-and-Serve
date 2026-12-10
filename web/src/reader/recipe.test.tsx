@@ -225,7 +225,7 @@ test('a shared link opens Hobbyist at 1× with grams, and there is no Print butt
 
   const level = await screen.findByRole('radiogroup', { name: 'Expertise level' })
   expect(within(level).getByRole('radio', { name: 'Hobbyist' })).toHaveAttribute('aria-checked', 'true')
-  expect(screen.getByRole('button', { name: /Batch size/ })).toHaveTextContent('1× · 16 brownies')
+  expect(screen.getByRole('button', { name: /Batch size/ })).toHaveTextContent('1 · 16 brownies')
   const measurements = screen.getByRole('radiogroup', { name: 'Measurements' })
   expect(within(measurements).getByRole('radio', { name: 'With grams' })).toHaveAttribute('aria-checked', 'true')
   expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
@@ -245,11 +245,17 @@ test('Beginner shows its Method with the disclaimer and its Sources, and no ther
   })
   renderAt('/recipes/brownies')
   const level = await screen.findByRole('radiogroup', { name: 'Expertise level' })
+  // Beginner and Expert load with the page, before either is picked.
+  await waitFor(() =>
+    expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies?level=beginner', expect.anything()),
+  )
+  expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies?level=expert', expect.anything())
+  const asked = fetch.mock.calls.length
 
   fireEvent.click(within(level).getByRole('radio', { name: 'Beginner' }))
 
   expect(await screen.findByText('Melt the chocolate slowly.')).toBeInTheDocument()
-  expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=beginner', expect.anything())
+  expect(fetch).toHaveBeenCalledTimes(asked)
   expect(within(level).getByRole('radio', { name: 'Beginner' })).toHaveAttribute('aria-checked', 'true')
   // Beginner and Expert say they are AI-written: a badge on each button, a callout above the steps.
   expect(screen.getByText(/Rewritten from the Hobbyist version\. Amounts, times and temperatures are unchanged\./)).toHaveTextContent(
@@ -293,12 +299,12 @@ test('2× shows the stored scaled page with the untested-scale warning above the
   renderAt('/recipes/brownies')
   fireEvent.click(await screen.findByRole('button', { name: /Batch size/ }))
   const scale = screen.getByRole('listbox', { name: 'Batch size' })
-  const double = within(scale).getByRole('option', { name: /^2× · 32 brownies/ })
+  const double = within(scale).getByRole('option', { name: /^2 · 32 brownies/ })
   expect(double).toHaveTextContent('9×13 rectangular pan · 30–35 minutes')
 
   fireEvent.click(double)
 
-  expect(await screen.findByRole('button', { name: /Batch size/ })).toHaveTextContent('2× · 32 brownies')
+  expect(await screen.findByRole('button', { name: /Batch size/ })).toHaveTextContent('2 · 32 brownies')
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?scale=2', expect.anything())
   const warning = screen.getByRole('status')
   expect(warning).toHaveTextContent('Not tested at double size.')
@@ -309,7 +315,7 @@ test('an unavailable scale is greyed out with its reason, and picking it does no
   const fetch = serve({ '': {} })
   renderAt('/recipes/brownies')
   fireEvent.click(await screen.findByRole('button', { name: /Batch size/ }))
-  const half = within(screen.getByRole('listbox', { name: 'Batch size' })).getByRole('option', { name: /^½×/ })
+  const half = within(screen.getByRole('listbox', { name: 'Batch size' })).getByRole('option', { name: /^½ · / })
   expect(half).toHaveAttribute('aria-disabled', 'true')
   expect(half).toHaveTextContent('No standard pan fits half this recipe')
 
@@ -317,7 +323,8 @@ test('an unavailable scale is greyed out with its reason, and picking it does no
 
   expect(half).toHaveAttribute('aria-selected', 'false')
   expect(screen.getByRole('listbox', { name: 'Batch size' })).toBeInTheDocument()
-  expect(fetch).toHaveBeenCalledTimes(1)
+  // The page at 1×, and its other Levels; nothing for the unavailable ½.
+  expect(fetch.mock.calls.filter(([url]) => String(url).includes('scale='))).toEqual([])
 })
 
 test('Measurements “As written” asks for the page without grams', async () => {
@@ -332,7 +339,7 @@ test('Measurements “As written” asks for the page without grams', async () =
 
   const ingredients = screen.getByRole('region', { name: 'Ingredients' })
   expect(await within(ingredients).findByText('½ cup')).toBeInTheDocument()
-  expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?grams=false', expect.anything())
+  expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies?grams=false', expect.anything())
   expect(within(measurements).getByRole('radio', { name: 'As written' })).toHaveAttribute('aria-checked', 'true')
 })
 

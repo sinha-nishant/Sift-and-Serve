@@ -64,6 +64,13 @@
   --fs-picker-l: 21px; --lh-picker-l: var(--inherit); /* Text size picker: large A */
   --fs-section-xl: 20px; --lh-section-xl: calc(1.75/1.25); /* larger section headings */
 
+  /* The recipe page's settings on phones, 20% above small/caption/control. */
+  --fs-setting: 14.4px; --lh-setting: var(--inherit); /* Measurements, Text size */
+  --fs-setting-label: 12px; --lh-setting-label: var(--inherit); /* Batch size's name */
+  --fs-setting-value: 14.4px; --lh-setting-value: var(--inherit); /* Batch size's value */
+  --fs-fact-label: 12px; --lh-fact-label: var(--inherit); /* Category's name */
+  --fs-fact-value: 14.4px; --lh-fact-value: var(--inherit); /* Category and time */
+
   /* Corners by role. */
   --r-card: 20px; /* cards and panels */
   --r-field: 10px; /* inputs and small boxes */
@@ -73,6 +80,10 @@
 @media (min-width: 40rem) {
   :root {
     --fs-display-md: 40px;
+    --fs-setting: 14px;
+    --fs-setting-value: 15px;
+    --fs-fact-label: 13px;
+    --fs-fact-value: 16px;
     --fs-fine: 12px; --lh-fine: calc(1/0.75);
     --fs-caption: 13px; --lh-caption: var(--inherit);
     --fs-small: 14px; --lh-small: calc(1.25/0.875);
@@ -203,6 +214,16 @@
   --text-picker-l--line-height: var(--lh-picker-l);
   --text-section-xl: var(--fs-section-xl);
   --text-section-xl--line-height: var(--lh-section-xl);
+  --text-setting: var(--fs-setting);
+  --text-setting--line-height: var(--lh-setting);
+  --text-setting-label: var(--fs-setting-label);
+  --text-setting-label--line-height: var(--lh-setting-label);
+  --text-setting-value: var(--fs-setting-value);
+  --text-setting-value--line-height: var(--lh-setting-value);
+  --text-fact-label: var(--fs-fact-label);
+  --text-fact-label--line-height: var(--lh-fact-label);
+  --text-fact-value: var(--fs-fact-value);
+  --text-fact-value--line-height: var(--lh-fact-value);
   --radius-card: var(--r-card);
   --radius-field: var(--r-field);
   --radius-chip: var(--r-chip);
