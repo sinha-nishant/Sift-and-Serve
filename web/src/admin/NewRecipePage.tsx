@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { processRecipe } from './drafts'
+import { pasteLength, processRecipe } from './drafts'
 import { errorMessage } from './signIn'
 import { buttonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
@@ -55,6 +55,7 @@ export type NewRecipeViewProps = {
 
 /** The Paste step: the Author pastes a recipe as written and starts Processing. */
 export function NewRecipeView({ author, text, busy, error, onTextChange, onSubmit }: NewRecipeViewProps) {
+  const length = pasteLength(text)
   return (
     <AdminFrame title="Add a Recipe" wide nav>
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
@@ -73,8 +74,13 @@ export function NewRecipeView({ author, text, busy, error, onTextChange, onSubmi
               onChange={(event) => onTextChange(event.target.value)}
             />
           </label>
+          {length.hint && (
+            <p className={length.tooLong ? 'text-sm text-warn' : 'text-sm text-muted'} role="status">
+              {length.hint}
+            </p>
+          )}
           <div className="flex items-center gap-3">
-            <button className={buttonClass} type="submit" disabled={busy || !text.trim()}>
+            <button className={buttonClass} type="submit" disabled={busy || !text.trim() || length.tooLong}>
               Process my recipe
             </button>
             <span className="text-sm text-muted">

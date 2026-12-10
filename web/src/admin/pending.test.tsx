@@ -212,6 +212,20 @@ test('Paste starts the pending changes over from new text', async () => {
   await waitFor(() => expect(screen.queryByRole('textbox', { name: /New recipe text/ })).not.toBeInTheDocument())
 })
 
+test('Paste new text too long to be one recipe says so and is not sent', async () => {
+  served = withChanges()
+  openAt('/recipes/kitchen/recipes/7')
+
+  fireEvent.click(await (await found('Pending changes')).findByRole('button', { name: 'Paste new text' }))
+  fireEvent.change(section('Pending changes').getByRole('textbox'), { target: { value: 'x'.repeat(50_001) } })
+
+  expect(section('Pending changes').getByRole('status')).toHaveTextContent(
+    "That's too long to be one recipe: keep it under 50,000 characters.",
+  )
+  expect(section('Pending changes').getByRole('button', { name: 'Process again' })).toBeDisabled()
+  expect(posts).toEqual([])
+})
+
 test('a published Recipe\u2019s photo can be replaced only as a pending change', async () => {
   openAt('/recipes/kitchen/recipes/7')
   const livePhoto = await found('Photo')

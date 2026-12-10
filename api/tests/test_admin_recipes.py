@@ -206,6 +206,13 @@ def test_an_empty_paste_is_refused(client: TestClient) -> None:
 def test_a_huge_paste_is_refused(client: TestClient) -> None:
     response = client.post("/recipes/api/admin/recipes", json={"text": "x" * 50_001})
     assert response.status_code == 422
+    # A plain sentence for the page to show, not FastAPI's list of validation errors.
+    assert response.json() == {"detail": "That's too long to be one recipe: keep it under 50,000 characters."}
+
+
+def test_a_paste_at_the_limit_is_accepted(client: TestClient) -> None:
+    response = client.post("/recipes/api/admin/recipes", json={"text": "x" * 50_000})
+    assert response.status_code != 422
 
 
 def test_an_unknown_recipe_is_404(client: TestClient) -> None:

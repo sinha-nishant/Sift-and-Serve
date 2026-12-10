@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { BASE_PATH } from '../basePath'
-import type { Draft } from './drafts'
+import { pasteLength, type Draft } from './drafts'
 import { errorMessage } from './signIn'
 import { cardButtonClass, cardSecondaryButtonClass } from '../buttons'
 import { ErrorText } from './ui'
@@ -28,6 +28,7 @@ export function PendingChanges({
   const [error, setError] = useState('')
   const [pasting, setPasting] = useState(false)
   const [text, setText] = useState('')
+  const length = pasteLength(text)
 
   async function discard() {
     if (!window.confirm('Discard the pending changes? The live Recipe stays as it is.')) return
@@ -93,8 +94,9 @@ export function PendingChanges({
               onChange={(event) => setText(event.target.value)}
             />
           </label>
+          {length.hint && <p role="status">{length.hint}</p>}
           <div className="space-y-2">
-            <button type="submit" className={cardButtonClass} disabled={busy !== ''}>
+            <button type="submit" className={cardButtonClass} disabled={busy !== '' || length.tooLong}>
               {busy === 'paste' ? 'Sending…' : 'Process again'}
             </button>
             <button type="button" className={cardSecondaryButtonClass} onClick={() => setPasting(false)}>

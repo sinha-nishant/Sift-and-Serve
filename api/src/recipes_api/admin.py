@@ -74,7 +74,22 @@ def me(author: AuthorDep) -> JSONResponse:
 
 
 class Paste(BaseModel):
-    text: str = Field(max_length=MAX_PASTE_CHARACTERS)
+    # No max_length here: pydantic would refuse with FastAPI's list of errors, which the page
+    # can't show. `_refuse_paste` answers an over-long paste in words.
+    text: str
+
+
+def _refuse_paste(text: str) -> JSONResponse | None:
+    """Why a pasted recipe can't be processed, as the page shows it; None when it can."""
+    if not text.strip():
+        return JSONResponse({"detail": "Paste a recipe first."}, 422)
+    if len(text) > MAX_PASTE_CHARACTERS:
+        return JSONResponse(
+            {"detail": f"That's too long to be one recipe: keep it under {MAX_PASTE_CHARACTERS:,} characters."},
+            422,
+            headers=NO_STORE,
+        )
+    return None
 
 
 def _database_unavailable() -> JSONResponse:
@@ -115,8 +130,8 @@ def process_recipe(paste: Paste, request: Request, author: AuthorDep) -> JSONRes
     """"Process my recipe" (spec §6 Phase 1): a new draft Recipe from the pasted text, with
     Processing running in the background. Answers at once (202) with the draft's id; the page
     then checks `GET /recipes/<id>` every 5 s."""
-    if not paste.text.strip():
-        return JSONResponse({"detail": "Paste a recipe first."}, 422)
+    if (refused := _refuse_paste(paste.text)) is not None:
+        return refused
     processing: Processing = request.app.state.processing
     try:
         recipe_id = processing.start(
@@ -571,8 +586,8 @@ def paste_again(recipe_id: int, paste: Paste, request: Request, author: AuthorDe
     Processing runs on again in the background (a published Recipe's pending changes are made
     first, if it has none). Readers keep seeing the live Recipe. Answers 202 at once; the page
     checks `GET /recipes/<id>` every 5 s."""
-    if not paste.text.strip():
-        return JSONResponse({"detail": "Paste a recipe first."}, 422)
+    if (refused := _refuse_paste(paste.text)) is not None:
+        return refused
     database: Database = request.app.state.database
     processing: Processing = request.app.state.processing
     try:

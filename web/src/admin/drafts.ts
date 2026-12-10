@@ -275,16 +275,42 @@ export async function saveEdit(supabase: SupabaseClient, id: string, edit: Edit)
       suggestion?: unknown
     }
     throw new EditRefused(
-      typeof body.detail === 'string' ? body.detail : `HTTP ${response.status}`,
+      detailText(body, response.status),
       typeof body.suggestion === 'string' ? body.suggestion : undefined,
     )
   }
   return (await response.json()) as Draft
 }
 
+// The API's reason, in words. FastAPI's own validation errors send `detail` as a list
+// ([{ msg, loc, ... }]): the first one's `msg` beats a bare "HTTP 422".
+function detailText(body: { detail?: unknown }, status: number): string {
+  if (typeof body.detail === 'string') return body.detail
+  if (Array.isArray(body.detail)) {
+    const first: unknown = body.detail[0]
+    const msg = first && typeof first === 'object' ? (first as { msg?: unknown }).msg : undefined
+    if (typeof msg === 'string' && msg) return msg.replace(/^Value error, /, '')
+  }
+  return `HTTP ${status}`
+}
+
 export async function detail(response: Response): Promise<string> {
   const body = (await response.json().catch(() => ({}))) as { detail?: unknown }
-  return typeof body.detail === 'string' ? body.detail : `HTTP ${response.status}`
+  return detailText(body, response.status)
+}
+
+// A pasted recipe longer than this is refused (api/src/recipes_api/admin.py). No maxLength on
+// the box: the browser would cut a long paste short without a word.
+export const MAX_PASTE_CHARACTERS = 50_000
+export const TOO_LONG_TO_PASTE = "That's too long to be one recipe: keep it under 50,000 characters."
+
+// The line under a paste box: the count once it nears the limit, the refusal past it.
+export function pasteLength(text: string): { hint: string; tooLong: boolean } {
+  const n = text.length
+  if (n > MAX_PASTE_CHARACTERS) return { hint: TOO_LONG_TO_PASTE, tooLong: true }
+  if (n >= MAX_PASTE_CHARACTERS * 0.9)
+    return { hint: `${n.toLocaleString('en-US')} of 50,000 characters.`, tooLong: false }
+  return { hint: '', tooLong: false }
 }
 
 // "Process my recipe": FastAPI starts Processing in the background and answers with the id.
@@ -379,7 +405,7 @@ export async function publishRecipe(supabase: SupabaseClient, id: string): Promi
   })
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as { detail?: unknown; reasons?: unknown }
-    const message = typeof body.detail === 'string' ? body.detail : `HTTP ${response.status}`
+    const message = detailText(body, response.status)
     const reasons = Array.isArray(body.reasons) ? body.reasons.filter((r) => typeof r === 'string') : []
     throw new PublishError(message, reasons)
   }

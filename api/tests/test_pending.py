@@ -410,6 +410,18 @@ def test_a_refused_paste_leaves_no_pending_changes(conn: Conn, tmp_path: Path) -
     assert not has_working_copy(conn, recipe_id)
 
 
+def test_a_huge_paste_on_a_recipe_is_refused_in_words(conn: Conn, tmp_path: Path) -> None:
+    recipe_id = published(conn)
+    database = OneConnectionDatabase(conn)
+    client = app_client(tmp_path, database, Processing(database, None, submit=lambda t: t()))
+
+    response = client.post(f"/recipes/api/admin/recipes/{recipe_id}/paste", json={"text": "x" * 50_001})
+
+    assert response.status_code == 422
+    assert response.json() == {"detail": "That's too long to be one recipe: keep it under 50,000 characters."}
+    assert not has_working_copy(conn, recipe_id)
+
+
 def test_discard_settles_a_stage_that_failed_on_the_dropped_changes(conn: Conn) -> None:
     recipe_id = published(conn)
     start_editing(conn, recipe_id)
