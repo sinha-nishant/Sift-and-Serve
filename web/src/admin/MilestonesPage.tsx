@@ -275,7 +275,12 @@ function MilestoneContent({ milestone }: { milestone: Milestone }) {
   return (
     <article className="space-y-6">
       {milestone.photo && (
-        <img src={milestone.photo.large} alt={copy.title} className="w-full rounded" />
+        // Square, as Readers saw it (spec §9).
+        <img
+          src={milestone.photo.large}
+          alt={copy.title}
+          className="aspect-square w-full max-w-md rounded-card bg-photo object-cover"
+        />
       )}
       <section aria-label="Recipe" className="space-y-2">
         <h2 className="text-xl font-semibold">{copy.title}</h2>

@@ -33,6 +33,8 @@ import {
 import { CompareVersions } from './CompareVersions'
 import { PendingChanges } from './PendingChanges'
 import { PhotoStep } from './PhotoStep'
+import { PublishDialog, type PublishShown } from './PublishDialog'
+import { fetchPhoto } from './photos'
 import { ScalesStep, type SaveOverrides } from './ScalesStep'
 import { PublishedStep, PublishStep, ReviewView } from './Review'
 import { errorMessage } from './signIn'
@@ -233,6 +235,10 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
   const [writing, setWriting] = useState(false)
   const [writeError, setWriteError] = useState('')
   const [publishing, setPublishing] = useState(false)
+  const [publishShown, setPublishShown] = useState<PublishShown>()
+  const [goingLive, setGoingLive] = useState<{ changes: boolean }>()
+  // Why Publish waits for the photo step ('' when it needn't): see PhotoStep.
+  const [photoBusy, setPhotoBusy] = useState('')
   const [refusal, setRefusal] = useState<{
     message: string
     reasons: string[]
@@ -253,12 +259,50 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
     }
   }
 
+  // The dialog's "live" half. The photo is only for the dialog: without it, it still says so.
+  const showLive = useCallback(
+    async (published: Draft, changes: boolean) => {
+      const photo = await fetchPhoto(supabase, id).catch(() => null)
+      setPublishShown({
+        kind: 'live',
+        title: published.recipe.title,
+        slug: published.recipe.slug,
+        photo: photo?.small ?? null,
+        changes,
+      })
+    },
+    [supabase, id],
+  )
+
+  // A background "Publish changes": live once the Recipe has no pending changes left; nothing
+  // to show if it stopped at Needs attention (the Publish step says why).
+  useEffect(() => {
+    if (!goingLive || !draft || draft.publish_changes?.state === 'rewriting') return
+    setGoingLive(undefined)
+    if (draft.publish_changes == null && draft.recipe.state === 'published' && !draft.recipe.pending_changes) {
+      void showLive(draft, goingLive.changes)
+    }
+  }, [draft, goingLive, showLive])
+
   async function publish() {
+    const title = draft?.recipe.title ?? ''
+    // Publishing changes to a Recipe that's already live, rather than its first Publish.
+    const changes = Boolean(draft?.recipe.pending_changes)
     setPublishing(true)
     setRefusal(undefined)
+    setPublishShown({ kind: 'publishing', title })
     try {
-      await change(() => publishRecipe(supabase, id))
+      const published = await change(() => publishRecipe(supabase, id))
+      if (published.publish_changes) {
+        // "Publish changes" that rewrites stale Revisions first goes live in the background: the
+        // Publish step says so meanwhile, and the dialog comes back when the 5 s check sees it live.
+        setPublishShown(undefined)
+        setGoingLive({ changes })
+      } else {
+        await showLive(published, changes)
+      }
     } catch (err) {
+      setPublishShown(undefined)
       setRefusal({
         message: errorMessage(err),
         reasons: err instanceof PublishError ? err.reasons : [],
@@ -300,38 +344,48 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
   }
 
   return (
-    <DraftStepsView
-      id={id}
-      draft={draft}
-      error={error}
-      clocks={clocks}
-      stale={stale}
-      generation={generation}
-      retrying={retrying}
-      writing={writing}
-      writeError={writeError}
-      publishing={publishing}
-      refusal={refusal}
-      editing={editing}
-      save={save}
-      changeNote={changeNote}
-      saveOverrides={(factor, overrides) => saveOverrides(supabase, id, factor, overrides)}
-      onShow={show}
-      onReload={reload}
-      onEdit={() => void edit()}
-      onPublish={() => void publish()}
-      onWrite={() => void write()}
-      onRewrite={rewrite}
-      onRetry={(stage) => void retry(stage)}
-      onDiscard={() => {
-        setRefusal(undefined)
-        return change(() => discardChanges(supabase, id))
-      }}
-      onPaste={(text) => pasteAgain(supabase, id, text)}
-      photo={(editable) => (
-        <PhotoStep supabase={supabase} id={id} title={draft?.recipe.title ?? ''} editable={editable} />
-      )}
-    />
+    <>
+      {publishShown && <PublishDialog shown={publishShown} onDone={() => setPublishShown(undefined)} />}
+      <DraftStepsView
+        id={id}
+        draft={draft}
+        error={error}
+        clocks={clocks}
+        stale={stale}
+        generation={generation}
+        retrying={retrying}
+        writing={writing}
+        writeError={writeError}
+        publishing={publishing}
+        photoBusy={photoBusy}
+        refusal={refusal}
+        editing={editing}
+        save={save}
+        changeNote={changeNote}
+        saveOverrides={(factor, overrides) => saveOverrides(supabase, id, factor, overrides)}
+        onShow={show}
+        onReload={reload}
+        onEdit={() => void edit()}
+        onPublish={() => void publish()}
+        onWrite={() => void write()}
+        onRewrite={rewrite}
+        onRetry={(stage) => void retry(stage)}
+        onDiscard={() => {
+          setRefusal(undefined)
+          return change(() => discardChanges(supabase, id))
+        }}
+        onPaste={(text) => pasteAgain(supabase, id, text)}
+        photo={(editable) => (
+          <PhotoStep
+            supabase={supabase}
+            id={id}
+            title={draft?.recipe.title ?? ''}
+            editable={editable}
+            onBusy={setPhotoBusy}
+          />
+        )}
+      />
+    </>
   )
 }
 
@@ -352,6 +406,8 @@ export type DraftStepsViewProps = {
   writing: boolean
   writeError: string
   publishing: boolean
+  /** Why Publish waits for the photo (being cropped or uploaded), or ''. */
+  photoBusy?: string
   refusal?: { message: string; reasons: string[] }
   editing: boolean
   save: (edit: Edit) => Promise<Draft>
@@ -384,6 +440,7 @@ export function DraftStepsView({
   writing,
   writeError,
   publishing,
+  photoBusy = '',
   refusal,
   editing,
   save,
@@ -535,6 +592,7 @@ export function DraftStepsView({
               check={draft.working_copy.issues.check}
               onPublish={onPublish}
               publishing={publishing}
+              waitFor={photoBusy}
               refusal={refusal}
               action={pending ? 'Publish changes' : 'Publish'}
               status={draft.publish_changes}

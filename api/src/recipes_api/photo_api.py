@@ -3,7 +3,8 @@
 Like every Admin route, each needs the Author's `aal2` token: the router's dependency checks it
 before the route runs, and so before an upload's body is read.
 
-- `PUT  /recipes/<id>/photo`: the photo's bytes as the request body. Answers with both URLs.
+- `PUT  /recipes/<id>/photo?x=&y=&size=`: the photo's bytes as the request body, and the square
+  to keep (optional; see `Crop`). Answers with both URLs.
 - `GET  /recipes/<id>/photo`: the Working copy's photo (or the live one), as URLs.
 - `GET  /storage`: Storage used, the 1 GB limit, and whether to warn (80%).
 
@@ -33,6 +34,7 @@ from recipes_api.photos import (
     StorageUnavailable,
     live_photo,
     make_webps,
+    parse_crop,
     new_names,
     photo_urls,
     set_photo,
@@ -99,7 +101,8 @@ async def _not_editable(database: Database, recipe_id: int) -> JSONResponse:
 @photo_admin.put("/recipes/{recipe_id}/photo", dependencies=[Depends(note_admin_change)])
 async def upload_photo(recipe_id: int, request: Request) -> JSONResponse:
     """Photo & publish (spec §9): the Working copy's photo, replaced by this upload (the old
-    files stay, for Milestones). The body is the file itself."""
+    files stay, for Milestones). The body is the file itself; `x`, `y` and `size` say which
+    square to keep."""
     length = request.headers.get("content-length")
     if length is None or not length.isdigit():
         return _answer("Send the photo with its size (Content-Length).", 411)
@@ -108,6 +111,11 @@ async def upload_photo(recipe_id: int, request: Request) -> JSONResponse:
         return _answer(TOO_LARGE, 413)
     if int(length) == 0:
         return _answer(NOT_A_PHOTO, 422)
+    try:
+        # Checked before the body is read; whether it fits needs the photo's size, later.
+        crop = parse_crop(request.query_params)
+    except PhotoRejected as rejected:
+        return _answer(rejected.detail, 422)
 
     database: Database = request.app.state.database
     store: PhotoStore = request.app.state.photo_store
@@ -127,7 +135,7 @@ async def upload_photo(recipe_id: int, request: Request) -> JSONResponse:
             return _answer(TOO_LARGE, 413)
 
     try:
-        webps = await run_in_threadpool(make_webps, bytes(body))
+        webps = await run_in_threadpool(make_webps, bytes(body), crop)
     except PhotoRejected as rejected:
         return _answer(rejected.detail, 422)
     del body

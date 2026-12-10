@@ -41,6 +41,7 @@ from recipes_api.photos import (
     MAX_UPLOAD_BYTES,
     SMALL_EDGE,
     STORAGE_LIMIT_BYTES,
+    Crop,
     PhotoRejected,
     StorageUnavailable,
     SupabaseStorage,
@@ -79,12 +80,12 @@ def opened(data: bytes) -> Image.Image:
 
 
 @pytest.mark.parametrize("fmt", ["JPEG", "PNG", "WEBP", "HEIF"])
-def test_each_accepted_format_becomes_a_1600_and_a_600_px_webp(fmt: str) -> None:
+def test_each_accepted_format_becomes_a_1600_and_a_600_px_square_webp(fmt: str) -> None:
     webps = make_webps(photo(fmt))
 
     large, small = opened(webps.large), opened(webps.small)
-    assert (large.format, large.size) == ("WEBP", (LARGE_EDGE, 1200))
-    assert (small.format, small.size) == ("WEBP", (SMALL_EDGE, 450))
+    assert (large.format, large.size) == ("WEBP", (LARGE_EDGE, LARGE_EDGE))
+    assert (small.format, small.size) == ("WEBP", (SMALL_EDGE, SMALL_EDGE))
 
 
 def test_a_phone_jpeg_carrying_a_second_image_is_a_jpeg() -> None:
@@ -96,31 +97,108 @@ def test_a_phone_jpeg_carrying_a_second_image_is_a_jpeg() -> None:
     main.save(out, "MPO", save_all=True, append_images=[extra])
 
     large = opened(make_webps(out.getvalue()).large)
-    assert large.size == (LARGE_EDGE, 1200)
+    assert large.size == (LARGE_EDGE, LARGE_EDGE)
     pixel = large.getpixel((10, 10))
     assert isinstance(pixel, tuple) and pixel[:3] != (0, 0, 255)
 
 
-def test_nothing_is_cropped_a_portrait_keeps_its_shape() -> None:
-    webps = make_webps(photo(size=(3000, 4500)))
+def bands(size: tuple[int, int], *colours: tuple[int, int, int], across: bool = True) -> Image.Image:
+    """Equal bands of colour, left to right (or top to bottom)."""
+    image = Image.new("RGB", size)
+    width, height = size
+    for i, colour in enumerate(colours):
+        if across:
+            box = (i * width // len(colours), 0, (i + 1) * width // len(colours), height)
+        else:
+            box = (0, i * height // len(colours), width, (i + 1) * height // len(colours))
+        image.paste(colour, box)
+    return image
 
-    assert opened(webps.large).size == (1067, 1600)
-    assert opened(webps.small).size == (400, 600)
+
+def saved(image: Image.Image, fmt: str = "PNG", **save: Any) -> bytes:
+    out = io.BytesIO()
+    image.save(out, fmt, **save)
+    return out.getvalue()
+
+
+def colour_at_middle(data: bytes) -> tuple[int, ...]:
+    image = opened(data).convert("RGB")
+    pixel = image.getpixel((image.width // 2, image.height // 2))
+    assert isinstance(pixel, tuple)
+    return pixel
+
+
+def near(pixel: tuple[int, ...], colour: tuple[int, int, int]) -> bool:
+    return all(abs(a - b) < 12 for a, b in zip(pixel, colour, strict=True))
+
+
+RED, GREEN, BLUE = (220, 30, 30), (30, 200, 30), (30, 30, 220)
+
+
+def test_without_a_crop_the_middle_square_is_kept() -> None:
+    # Red, green, blue thirds of a 3:1 photo: the middle square is all green.
+    webps = make_webps(saved(bands((3000, 1000), RED, GREEN, BLUE)))
+
+    assert near(colour_at_middle(webps.large), GREEN)
+    large = opened(webps.large).convert("RGB")
+    assert near(large.getpixel((5, 5)), GREEN)  # type: ignore[arg-type]
+    assert near(large.getpixel((large.width - 5, 5)), GREEN)  # type: ignore[arg-type]
+
+
+def test_a_crop_keeps_the_square_the_author_chose() -> None:
+    data = saved(bands((4000, 2000), RED, BLUE))
+
+    left = make_webps(data, Crop(x=0, y=0, size=1))
+    right = make_webps(data, Crop(x=0.5, y=0, size=1))
+
+    assert near(colour_at_middle(left.large), RED) and near(colour_at_middle(left.small), RED)
+    assert near(colour_at_middle(right.large), BLUE)
+    assert opened(left.large).size == (LARGE_EDGE, LARGE_EDGE)
+
+
+def test_a_tight_crop_of_a_big_jpeg_is_cut_at_full_size() -> None:
+    # A quarter of a 4000 px photo is 1000 px: decoded at a quarter size first, it would be 250.
+    data = saved(bands((4000, 4000), RED, BLUE, across=False), "JPEG")
+
+    webps = make_webps(data, Crop(x=0.5, y=0.75, size=0.25))
+
+    assert opened(webps.large).size == (1000, 1000)
+    assert near(colour_at_middle(webps.large), BLUE)
+
+
+def test_a_crop_is_measured_on_the_upright_photo() -> None:
+    # Stored on its side: red on top, blue below. Turned upright (rotate 90° clockwise), red is
+    # on the right; the left square is blue.
+    exif = Image.Exif()
+    exif[0x0112] = 6
+    data = saved(bands((2000, 4000), RED, BLUE, across=False), "JPEG", exif=exif)
+
+    webps = make_webps(data, Crop(x=0, y=0, size=1))
+
+    assert near(colour_at_middle(webps.large), BLUE)
+
+
+def test_a_crop_past_the_edge_is_refused() -> None:
+    with pytest.raises(PhotoRejected, match="past the edge"):
+        make_webps(photo(size=(4000, 3000)), Crop(x=0.5, y=0, size=1))
 
 
 def test_a_small_photo_is_never_enlarged() -> None:
     webps = make_webps(photo(size=(800, 500)))
 
-    assert opened(webps.large).size == (800, 500)
-    assert opened(webps.small).size == (600, 375)
+    assert opened(webps.large).size == (500, 500)
+    assert opened(webps.small).size == (500, 500)
 
 
 def test_a_phone_photo_is_turned_upright_from_its_exif_orientation() -> None:
+    # Stored on its side: red on top, blue below. Upright, red is on the right.
     exif = Image.Exif()
     exif[0x0112] = 6  # rotate 90° clockwise to view
-    webps = make_webps(photo(size=(4000, 3000), exif=exif))
+    webps = make_webps(saved(bands((800, 400), RED, BLUE, across=False), "JPEG", exif=exif))
 
-    assert opened(webps.large).size == (1200, 1600)
+    large = opened(webps.large).convert("RGB")
+    assert near(large.getpixel((5, 200)), BLUE)  # type: ignore[arg-type]
+    assert near(large.getpixel((395, 200)), RED)  # type: ignore[arg-type]
 
 
 def test_metadata_such_as_location_is_not_kept() -> None:
@@ -385,8 +463,8 @@ def test_the_author_adds_a_photo_to_a_draft(conn: Conn, client: TestClient, stor
     assert response.json() == {
         "photo": {"large": f"https://cdn.test/photos/{large}", "small": f"https://cdn.test/photos/{small}"}
     }
-    assert opened(store.files[large]).size == (1600, 1200)
-    assert opened(store.files[small]).size == (600, 450)
+    assert opened(store.files[large]).size == (1600, 1600)
+    assert opened(store.files[small]).size == (600, 600)
     assert client.get(f"/recipes/api/admin/recipes/{recipe_id}/photo").json() == response.json()
 
 
@@ -402,6 +480,45 @@ def test_a_replaced_photo_gets_new_names_and_its_old_files_stay(
     second = working_copy_names(conn, recipe_id)
     assert set(first).isdisjoint(second)
     assert set(store.files) == {*first, *second}
+
+
+def test_the_upload_sends_the_square_to_keep(conn: Conn, client: TestClient, store: FakeStore) -> None:
+    recipe_id = draft(conn)
+
+    response = client.put(
+        f"/recipes/api/admin/recipes/{recipe_id}/photo",
+        params={"x": "0", "y": "0", "size": "1"},
+        content=saved(bands((4000, 2000), RED, BLUE)),
+    )
+
+    assert response.status_code == 200
+    large, _ = working_copy_names(conn, recipe_id)
+    assert near(colour_at_middle(store.files[large]), RED)
+
+
+@pytest.mark.parametrize(
+    ("params", "says"),
+    [
+        ({"x": "0", "y": "0"}, "x, y and size"),
+        ({"x": "0", "y": "0", "size": "big"}, "x, y and size"),
+        ({"x": "-0.1", "y": "0", "size": "0.5"}, "x, y and size"),
+        ({"x": "0", "y": "0", "size": "0"}, "x, y and size"),
+        ({"x": "0", "y": "0", "size": "nan"}, "x, y and size"),
+        ({"x": "0.6", "y": "0", "size": "1"}, "past the edge"),
+    ],
+    ids=["missing", "not-a-number", "below-0", "size-0", "nan", "past-the-edge"],
+)
+def test_a_bad_crop_is_refused_and_changes_nothing(
+    conn: Conn, client: TestClient, store: FakeStore, params: dict[str, str], says: str
+) -> None:
+    recipe_id = draft(conn)
+
+    response = client.put(f"/recipes/api/admin/recipes/{recipe_id}/photo", params=params, content=photo())
+
+    assert response.status_code == 422
+    assert says in response.json()["detail"]
+    assert working_copy_names(conn, recipe_id) == (None, None)
+    assert store.files == {}
 
 
 def test_a_file_that_isnt_a_photo_is_refused_and_changes_nothing(

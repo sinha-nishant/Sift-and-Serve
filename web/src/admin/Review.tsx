@@ -285,11 +285,14 @@ const ACTION_LABELS: Record<IssueAction, string> = {
 // For a published Recipe's pending changes the button says "Publish changes" (spec §7): stale
 // Revisions are rewritten first, so `status` says while that runs (the button waits), or that
 // nothing went live because a rewrite still fails, and why.
+//
+// `waitFor` holds Publish back while the photo is being cropped or uploaded, saying so.
 export function PublishStep({
   mustFix,
   check = [],
   onPublish,
   publishing = false,
+  waitFor = '',
   refusal,
   action = 'Publish',
   status,
@@ -298,6 +301,7 @@ export function PublishStep({
   check?: Issue[]
   onPublish: () => void
   publishing?: boolean
+  waitFor?: string
   refusal?: { message: string; reasons: string[] }
   action?: string
   status?: PublishChangesStatus | null
@@ -312,7 +316,7 @@ export function PublishStep({
       <button
         type="button"
         className={cardButtonClass}
-        disabled={blocked || publishing || rewriting}
+        disabled={blocked || publishing || rewriting || waitFor !== ''}
         aria-describedby="publish-why"
         onClick={() => (check.length > 0 ? setWarning(true) : onPublish())}
       >
@@ -342,6 +346,7 @@ export function PublishStep({
             <button
               type="button"
               className={cardSecondaryButtonClass}
+              disabled={waitFor !== ''}
               onClick={() => {
                 setWarning(false)
                 onPublish()
@@ -372,7 +377,7 @@ export function PublishStep({
       <p id="publish-why" className={blocked ? 'text-warn' : 'text-muted'}>
         {blocked
           ? `Fix ${count} before publishing: ${mustFix.map((x) => x.text).join('; ')}.`
-          : 'Nothing blocks Publish.'}
+          : waitFor || 'Nothing blocks Publish.'}
       </p>
       {refusal && (
         <div role="alert" className="text-warn">

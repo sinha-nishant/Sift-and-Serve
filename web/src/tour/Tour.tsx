@@ -1,18 +1,20 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore, type MouseEventHandler, type ReactNode } from 'react'
+import { ACTIONS, EVENTS, Joyride, type EventHandler, type Options, type TooltipRenderProps } from 'react-joyride'
 import { useLocation, useNavigate } from 'react-router'
 import { buttonClass, secondaryButtonClass } from '../buttons'
 import { fetchShowcase } from '../reader/home'
 import { markOffered, setTourPlace, stepPath, stepsFor, useTourPlace, wasOffered, type TourPlace } from './tourState'
 
-// On the Reader's pages (it sits under SiteHeader): the one-time offer of a tour, and the tour's
-// card while it runs. The card stays at the foot of the screen and rings what it's about.
+// On the Reader's pages (it sits under SiteHeader): the one-time offer of a tour, and the tour
+// while it runs. React Joyride points at and spotlights each step's target; we keep its place
+// (tourState) so the tour carries across the pages it visits, and draw its card ourselves.
 
 export function Tour() {
   const place = useTourPlace()
   // Never in the server's HTML: storage is the browser's.
   const inBrowser = useSyncExternalStore(unchanging, () => true, () => false)
   if (!inBrowser) return null
-  return place ? <TourCard place={place} /> : <TourOffer />
+  return place ? <TourSteps place={place} /> : <TourOffer />
 }
 
 const unchanging = () => () => {}
@@ -71,84 +73,113 @@ function TourOfferCard() {
   )
 }
 
-function TourCard({ place }: { place: TourPlace }) {
+// Joyride runs only on the page the current step lives on. Our place drives it (controlled mode):
+// its Next/Back come back as events, and we move the place, and the page, ourselves.
+function TourSteps({ place }: { place: TourPlace }) {
   const navigate = useNavigate()
-  const location = useLocation()
+  const { pathname } = useLocation()
   const steps = stepsFor(place)
   const index = Math.min(place.step, steps.length - 1)
-  const step = steps[index]
-  const at = stepPath(step, place.slug)
-  const here = location.pathname === at.pathname && (at.search === '' || location.search === at.search)
-
-  // Ring what the step is about once it's on the page (a recipe loads after the page does).
-  useEffect(() => {
-    if (!here) return
-    let ringed: Element | null = null
-    const find = () => {
-      ringed = document.querySelector(step.target)
-      if (!ringed) return false
-      ringed.classList.add('tour-target')
-      ringed.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
-      return true
-    }
-    let timer: ReturnType<typeof setInterval> | undefined
-    if (!find()) {
-      let tries = 0
-      timer = setInterval(() => {
-        if (find() || ++tries > 50) clearInterval(timer)
-      }, 100)
-    }
-    return () => {
-      clearInterval(timer)
-      ringed?.classList.remove('tour-target')
-    }
-  }, [here, step.target])
+  const here = pathname === stepPath(steps[index], place.slug).pathname
+  const joyrideSteps = steps.map((step) => ({ target: step.target, title: step.title, content: step.text }))
 
   const go = (next: number) => {
+    if (next < 0 || next >= steps.length) return setTourPlace(null)
     setTourPlace({ ...place, step: next })
     const to = stepPath(steps[next], place.slug)
-    navigate(to, { replace: to.pathname === location.pathname })
+    navigate(to, { replace: to.pathname === pathname })
   }
   const end = () => setTourPlace(null)
-  const last = index === steps.length - 1
 
+  const onEvent: EventHandler = ({ type, action, index: at }) => {
+    const back = action === ACTIONS.PREV
+    if (type === EVENTS.TOUR_END || action === ACTIONS.CLOSE || action === ACTIONS.SKIP) end()
+    else if (type === EVENTS.STEP_AFTER || type === EVENTS.TARGET_NOT_FOUND) go(at + (back ? -1 : 1))
+  }
+
+  if (!here) {
+    return (
+      <TourCard className="fixed right-4 bottom-4 left-4 z-50 sm:left-auto" title={steps[index].title} index={index} size={steps.length}>
+        <button type="button" className={buttonClass} onClick={() => go(index)}>
+          Continue the tour
+        </button>
+        <EndButton onClick={end} />
+      </TourCard>
+    )
+  }
+  return (
+    <Joyride
+      run
+      continuous
+      stepIndex={index}
+      steps={joyrideSteps}
+      tooltipComponent={TourTooltip}
+      onEvent={onEvent}
+      options={JOYRIDE_OPTIONS}
+    />
+  )
+}
+
+const JOYRIDE_OPTIONS: Partial<Options> = {
+  skipBeacon: true,
+  overlayClickAction: false,
+  // A finished Recipe's page loads its Recipe after the page itself.
+  targetWaitTimeout: 5000,
+  arrowColor: 'var(--card)',
+  spotlightRadius: 12,
+  zIndex: 50,
+}
+
+function TourTooltip({ step, index, size, isLastStep, primaryProps, backProps, skipProps, tooltipProps }: TooltipRenderProps) {
+  return (
+    <TourCard {...tooltipProps} title={step.title} index={index} size={size} text={step.content}>
+      <button type="button" className={buttonClass} onClick={primaryProps.onClick}>
+        {isLastStep ? 'Done' : 'Next'}
+      </button>
+      {index > 0 && (
+        <button type="button" className={secondaryButtonClass} onClick={backProps.onClick}>
+          Back
+        </button>
+      )}
+      <EndButton onClick={skipProps.onClick} />
+    </TourCard>
+  )
+}
+
+type TourCardProps = {
+  title: ReactNode
+  text?: ReactNode
+  index: number
+  size: number
+  className?: string
+  children: ReactNode
+  role?: string
+  'aria-modal'?: boolean
+}
+
+function TourCard({ title, text, index, size, className = '', children, ...rest }: TourCardProps) {
   return (
     <aside
       aria-label="Tour"
-      className="fixed right-4 bottom-4 left-4 z-50 flex flex-col gap-2 rounded-card border border-accent bg-card p-4 text-small shadow-lg sm:left-auto sm:w-96"
+      {...rest}
+      className={`flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 rounded-card border border-accent bg-card p-4 text-small shadow-lg ${className}`}
     >
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="m-0 font-display text-base font-bold">{step.title}</h2>
+        <h2 className="m-0 font-display text-base font-bold">{title}</h2>
         <span className="shrink-0 text-fine text-faint">
-          {index + 1} of {steps.length}
+          {index + 1} of {size}
         </span>
       </div>
-      <p className="m-0 text-muted">{step.text}</p>
-      <div className="mt-1 flex items-center gap-2">
-        {here ? (
-          last ? (
-            <button type="button" className={buttonClass} onClick={end}>
-              Done
-            </button>
-          ) : (
-            <button type="button" className={buttonClass} onClick={() => go(index + 1)}>
-              Next
-            </button>
-          )
-        ) : (
-          <button type="button" className={buttonClass} onClick={() => go(index)}>
-            Continue the tour
-          </button>
-        )}
-        {index > 0 && here && (
-          <button type="button" className={secondaryButtonClass} onClick={() => go(index - 1)}>
-            Back
-          </button>
-        )}
-        <button type="button" className="ml-auto cursor-pointer border-0 bg-transparent text-fine text-muted underline" onClick={end}>
-          End tour
-        </button>
-      </div>
+      {text && <p className="m-0 text-muted">{text}</p>}
+      <div className="mt-1 flex items-center gap-2">{children}</div>
     </aside>
+  )
+}
+
+function EndButton({ onClick }: { onClick: MouseEventHandler<HTMLElement> }) {
+  return (
+    <button type="button" className="ml-auto cursor-pointer border-0 bg-transparent text-fine text-muted underline" onClick={onClick}>
+      End tour
+    </button>
   )
 }

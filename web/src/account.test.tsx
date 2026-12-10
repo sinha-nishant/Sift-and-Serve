@@ -79,14 +79,15 @@ test('an Author’s name opens a menu: Your Kitchen and Sign out, with their ema
   header()
   await openMenu()
 
-  expect(screen.getByRole('link', { name: 'Your Kitchen' })).toHaveAttribute('href', '/kitchen')
-  expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  expect(screen.getByRole('menuitem', { name: 'Your Kitchen' })).toHaveAttribute('href', '/kitchen')
+  expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument()
   expect(screen.getByText('Signed in as cook@example.com')).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'Categories' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'Authors' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: 'Categories' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: 'Authors' })).not.toBeInTheDocument()
 
-  fireEvent.keyDown(document, { key: 'Escape' })
-  expect(screen.queryByRole('link', { name: 'Your Kitchen' })).not.toBeInTheDocument()
+  fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+  expect(screen.queryByRole('menuitem', { name: 'Your Kitchen' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Nishant: account menu' })).toHaveFocus()
 })
 
 test('the Admin’s menu adds Categories and Authors and says Admin', async () => {
@@ -94,8 +95,8 @@ test('the Admin’s menu adds Categories and Authors and says Admin', async () =
   header()
   await openMenu()
 
-  expect(screen.getByRole('link', { name: 'Categories' })).toHaveAttribute('href', '/kitchen/categories')
-  expect(screen.getByRole('link', { name: 'Authors' })).toHaveAttribute('href', '/kitchen/authors')
+  expect(screen.getByRole('menuitem', { name: 'Categories' })).toHaveAttribute('href', '/kitchen/categories')
+  expect(screen.getByRole('menuitem', { name: 'Authors' })).toHaveAttribute('href', '/kitchen/authors')
   expect(screen.getByText('Signed in as cook@example.com · Admin')).toBeInTheDocument()
 })
 
@@ -104,7 +105,7 @@ test('Sign out on a Reader page stays on the page, signed out', async () => {
   const router = createMemoryRouter([{ path: '*', element: <SiteHeader /> }], { initialEntries: ['/brownies'] })
   render(<RouterProvider router={router} />)
   await openMenu()
-  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
   expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
   expect(signOut).toHaveBeenCalled()
@@ -123,7 +124,7 @@ test('Sign out in the Kitchen goes to All Recipes', async () => {
   )
   render(<RouterProvider router={router} />)
   await openMenu()
-  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
   expect(await screen.findByText('Home')).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/')

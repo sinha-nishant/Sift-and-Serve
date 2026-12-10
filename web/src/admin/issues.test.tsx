@@ -31,6 +31,7 @@ let served: Draft
 let edits: Record<string, unknown>[]
 let answer: (edit: Record<string, unknown>) => Response
 let publishAnswer: () => Response
+let photoUpload: () => Promise<Response>
 
 function saved(change: (draft: Draft) => void = () => {}): Response {
   const next = structuredClone(served)
@@ -52,6 +53,9 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   if (url === `${BASE_PATH}/api/admin/recipes/7/publish` && init?.method === 'POST') {
     return Promise.resolve(publishAnswer())
   }
+  if (url.startsWith(`${BASE_PATH}/api/admin/recipes/7/photo`)) {
+    return init?.method === 'PUT' ? photoUpload() : Promise.resolve(Response.json({ photo: null }))
+  }
   if (url === `${BASE_PATH}/api/admin/recipes/7`) return Promise.resolve(Response.json(served))
   return Promise.resolve(Response.json({ detail: 'Not Found' }, { status: 404 }))
 })
@@ -62,6 +66,7 @@ beforeEach(() => {
   edits = []
   answer = () => saved()
   publishAnswer = () => Response.json({ detail: 'Not Found' }, { status: 404 })
+  photoUpload = () => Promise.resolve(Response.json({ detail: 'Not Found' }, { status: 404 }))
   vi.stubGlobal('fetch', fetchMock)
 })
 
@@ -288,6 +293,44 @@ test('Publish makes the draft live and links to the Reader page', async () => {
   expect(screen.queryByRole('region', { name: 'Publish' })).not.toBeInTheDocument()
 })
 
+test('Publish opens a dialog: Publishing…, then the Recipe is live with its link', async () => {
+  served.working_copy!.issues = { must_fix: [], check: [], fyi: [] }
+  let finish: () => void = () => {}
+  publishAnswer = () => {
+    const live = structuredClone(served)
+    live.recipe = { ...live.recipe, state: 'published', slug_editable: false, first_published_at: '2026-12-07T06:00:00Z' }
+    live.working_copy = null
+    served = live
+    return Response.json(live)
+  }
+  const gate = new Promise<void>((resolve) => (finish = resolve))
+  const answerLater = publishAnswer
+  publishAnswer = () => gate.then(answerLater) as unknown as Response
+  const writeText = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  await openDraft()
+  const title = served.recipe.title
+
+  fireEvent.click(section('Publish').getByRole('button', { name: 'Publish' }))
+
+  const dialog = await screen.findByRole('dialog', { name: 'Publishing…' })
+  expect(within(dialog).getByRole('status')).toHaveTextContent(`${title} goes live in a moment.`)
+
+  finish()
+  const live = await screen.findByRole('dialog', { name: `${title} is live` })
+  const link = within(live).getByRole('link', { name: 'View the Recipe' })
+  expect(link).toHaveAttribute('href', `/recipes/${served.recipe.slug}`)
+  expect(link).toHaveFocus()
+
+  fireEvent.click(within(live).getByRole('button', { name: 'Copy link' }))
+  expect(await within(live).findByRole('button', { name: 'Link copied' })).toBeInTheDocument()
+  expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/recipes/${served.recipe.slug}`)
+
+  fireEvent.click(within(live).getByRole('button', { name: 'Done' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Published' })).toBeInTheDocument()
+})
+
 test('a refused Publish lists what still blocks it', async () => {
   served.working_copy!.issues = { must_fix: [], check: [], fyi: [] }
   publishAnswer = () =>
@@ -309,4 +352,33 @@ test('a refused Publish lists what still blocks it', async () => {
     'The Expert version is still being written',
   ])
   expect(section('Publish').getByRole('button', { name: 'Publish' })).toBeEnabled()
+  // The dialog closes on a refusal; the Publish step says why.
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('Publish waits while the photo is being cropped or uploaded, and says why', async () => {
+  served.working_copy!.issues = { must_fix: [], check: [], fyi: [] }
+  vi.stubGlobal('createImageBitmap', () => Promise.resolve({ width: 4000, height: 3000, close: () => {} }))
+  URL.createObjectURL = vi.fn(() => 'blob:photo')
+  URL.revokeObjectURL = vi.fn()
+  let finish: (response: Response) => void = () => {}
+  photoUpload = () => new Promise((resolve) => (finish = resolve))
+  await openDraft()
+  const publish = () => section('Publish').getByRole('button', { name: 'Publish' })
+  expect(publish()).toBeEnabled()
+
+  const picker = await screen.findByLabelText('Add a photo')
+  fireEvent.change(picker, { target: { files: [new File(['jpeg'], 'a.jpg', { type: 'image/jpeg' })] } })
+  const crop = within(await screen.findByRole('dialog', { name: 'Crop the photo' }))
+  expect(publish()).toBeDisabled()
+  expect(section('Publish').getByText('Finish cropping the photo first.')).toBeInTheDocument()
+
+  await crop.findByRole('group', { name: 'Photo in the square' })
+  fireEvent.click(crop.getByRole('button', { name: 'Use photo' }))
+  expect(await section('Publish').findByText('Wait for the photo to finish uploading.')).toBeInTheDocument()
+  expect(publish()).toBeDisabled()
+
+  finish(Response.json({ photo: { large: 'https://cdn.test/a-1600.webp', small: 'https://cdn.test/a-600.webp' } }))
+  expect(await section('Publish').findByText(NOTHING_BLOCKS)).toBeInTheDocument()
+  expect(publish()).toBeEnabled()
 })

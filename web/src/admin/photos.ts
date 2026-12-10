@@ -1,11 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { adminFetch } from './adminApi'
+import type { CropFractions } from './crop'
 import { detail } from './drafts'
 
 // Photos (spec §9): the Admin API's photo routes. FastAPI checks the file, makes the two WebP
 // files and stores them in Supabase Storage; the browser loads them from Supabase's CDN.
 
-// The 1600 px file for the recipe page and the 600 px one for cards, as URLs.
+// The 1600 px square for the recipe page and the 600 px one for cards, as URLs.
 export type Photo = { large: string; small: string }
 
 export type StorageUsed = { used_bytes: number; limit_bytes: number; warn: boolean }
@@ -23,11 +24,20 @@ export async function fetchPhoto(supabase: SupabaseClient, id: string): Promise<
   return ((await response.json()) as { photo: Photo | null }).photo
 }
 
-// The file itself is the body. A file over 20 MB isn't sent at all (FastAPI would refuse it
-// from its size before reading it).
-export async function uploadPhoto(supabase: SupabaseClient, id: string, file: File): Promise<Photo> {
+// The file itself is the body, and the square to keep (from the crop dialog) is in the query;
+// without one FastAPI keeps the middle square. A file over 20 MB isn't sent at all (FastAPI
+// would refuse it from its size before reading it).
+export async function uploadPhoto(
+  supabase: SupabaseClient,
+  id: string,
+  file: File,
+  crop: CropFractions | null = null,
+): Promise<Photo> {
   if (file.size > MAX_PHOTO_BYTES) throw new Error(TOO_LARGE)
-  const response = await adminFetch(supabase, photoPath(id), {
+  const query = crop
+    ? `?${new URLSearchParams({ x: String(crop.x), y: String(crop.y), size: String(crop.size) })}`
+    : ''
+  const response = await adminFetch(supabase, `${photoPath(id)}${query}`, {
     method: 'PUT',
     headers: { 'Content-Type': file.type || 'application/octet-stream' },
     body: file,

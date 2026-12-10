@@ -9,3 +9,12 @@ afterEach(cleanup)
 beforeEach(() => {
   if (typeof localStorage !== 'undefined') localStorage.setItem(OFFERED_KEY, 'test')
 })
+
+// jsdom has no ResizeObserver; Headless UI's anchored menus watch their button with one.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+}

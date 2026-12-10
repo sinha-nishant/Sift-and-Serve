@@ -241,8 +241,9 @@ function Card({ card }: { card: RecipeCard }) {
   )
 }
 
+// Square like every photo (spec §9); object-cover fills it with an older, non-square one too.
 function CardPhoto({ card }: { card: RecipeCard }) {
-  const frame = 'aspect-[4/3] w-full rounded-2xl'
+  const frame = 'aspect-square w-full rounded-card'
   if (card.photo) {
     return <img src={card.photo} alt="" loading="lazy" className={`${frame} bg-photo object-cover`} />
   }

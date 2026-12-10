@@ -231,7 +231,7 @@ test('an existing aal2 session goes straight to /recipes/kitchen, and Sign out i
   expect(await screen.findByRole('heading', { name: 'Kitchen' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
   fireEvent.click(await screen.findByRole('button', { name: 'Ada: account menu' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
   // The Kitchen has nothing left to show: All Recipes.
   await waitFor(() => expect(router.state.location.pathname).toBe('/recipes'))

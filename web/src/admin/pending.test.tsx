@@ -175,9 +175,13 @@ test('Publish changes rewrites stale Revisions first, then the changes go live',
   expect(section('Publish changes').getByRole('button', { name: 'Publishing…' })).toBeDisabled()
 
   // The background run publishes; the next check sees the Recipe live, with no pending changes.
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
   served = live()
   expect(await screen.findByRole('region', { name: 'Published' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Publish changes' })).not.toBeInTheDocument()
+  // Then the dialog says the changes went live.
+  expect(await screen.findByRole('dialog', { name: 'Your changes to Pão de Queijo are live' })).toBeInTheDocument()
 })
 
 test('a rewrite that still fails leaves nothing live and says Needs attention', async () => {

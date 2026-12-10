@@ -1,6 +1,7 @@
 import { signOut, useAccount, type Account } from './account'
 import { buttonClass, secondaryButtonClass } from './buttons'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Menu, MenuButton, MenuItem, MenuItems, MenuSeparator } from '@headlessui/react'
+import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { setTheme, useTheme } from './theme'
 import { Tour } from './tour/Tour'
@@ -144,93 +145,55 @@ function SignOutIcon() {
 }
 
 const menuItem =
-  'flex w-full cursor-pointer items-center gap-2.5 rounded-field border-0 bg-transparent px-3 py-2.5 text-left text-control font-medium text-ink no-underline hover:bg-seg hover:text-ink'
+  'flex w-full cursor-pointer items-center gap-2.5 rounded-field border-0 bg-transparent px-3 py-2.5 text-left text-control font-medium text-ink no-underline hover:bg-seg hover:text-ink data-focus:bg-seg data-focus:text-ink'
 
 type SignedIn = Extract<Account, { kind: 'signed-in' }>
 
 /** The signed-in Author's name, which opens their menu: Your Kitchen (and, for the Admin,
- * Categories and Authors), Sign out, and the email they're signed in with. Escape or a click
- * elsewhere closes it. */
+ * Categories and Authors), Sign out, and the email they're signed in with. Headless UI's Menu
+ * does the rest: arrow keys, Escape, a click elsewhere, focus back on the name. */
 function AccountMenu({ account, onSignOut }: { account: SignedIn; onSignOut: () => void }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLSpanElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
-  const menuId = useId()
-
-  useEffect(() => {
-    if (!open) return
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      setOpen(false)
-      button.current?.focus()
-    }
-    const onPointer = (event: MouseEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    document.addEventListener('mousedown', onPointer)
-    return () => {
-      document.removeEventListener('keydown', onKey)
-      document.removeEventListener('mousedown', onPointer)
-    }
-  }, [open])
-
-  const close = () => setOpen(false)
   return (
-    <span ref={box} className="relative flex">
-      <button
-        ref={button}
-        type="button"
+    <Menu>
+      <MenuButton
         aria-label={`${account.firstName}: account menu`}
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        onClick={() => setOpen(!open)}
-        className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border bg-card py-0 pr-[3px] pl-[3px] font-semibold text-ink hover:border-edge sm:pr-4 ${open ? 'border-accent ring-3 ring-accent-soft' : 'border-line-strong'}`}
+        className="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-card py-0 pr-[3px] pl-[3px] font-semibold text-ink hover:border-edge data-open:border-accent data-open:ring-3 data-open:ring-accent-soft sm:pr-4"
       >
         <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
           <PersonIcon />
         </span>
         <span className="hidden sm:inline">{account.firstName}</span>
-      </button>
-      {open && (
-        <div
-          id={menuId}
-          className="absolute top-full right-0 z-20 mt-2 w-60 rounded-card border border-line-strong bg-card p-1.5 whitespace-normal shadow-lg"
-        >
-          <Link to="/kitchen" onClick={close} className={menuItem}>
-            <Logo small />
-            Your Kitchen
-          </Link>
-          {account.isAdmin && (
-            <>
-              <Link to="/kitchen/categories" onClick={close} className={menuItem}>
-                <TagIcon />
-                Categories
-              </Link>
-              <Link to="/kitchen/authors" onClick={close} className={menuItem}>
-                <PeopleIcon />
-                Authors
-              </Link>
-            </>
-          )}
-          <div className="my-1 border-t border-line" />
-          <button
-            type="button"
-            onClick={() => {
-              close()
-              onSignOut()
-            }}
-            className={menuItem}
-          >
-            <SignOutIcon />
-            Sign out
-          </button>
-          <p className="m-0 px-3 pt-1 pb-1.5 text-small break-words text-muted">
-            {`Signed in as ${account.email ?? account.firstName}${account.isAdmin ? ' · Admin' : ''}`}
-          </p>
-        </div>
-      )}
-    </span>
+      </MenuButton>
+      <MenuItems
+        anchor={{ to: 'bottom end', gap: 8 }}
+        className="z-20 w-60 rounded-card border border-line-strong bg-card p-1.5 whitespace-normal shadow-lg focus:outline-none"
+      >
+        <MenuItem as={Link} to="/kitchen" className={menuItem}>
+          <Logo small />
+          Your Kitchen
+        </MenuItem>
+        {account.isAdmin && (
+          <>
+            <MenuItem as={Link} to="/kitchen/categories" className={menuItem}>
+              <TagIcon />
+              Categories
+            </MenuItem>
+            <MenuItem as={Link} to="/kitchen/authors" className={menuItem}>
+              <PeopleIcon />
+              Authors
+            </MenuItem>
+          </>
+        )}
+        <MenuSeparator className="my-1 border-t border-line" />
+        <MenuItem as="button" type="button" onClick={onSignOut} className={menuItem}>
+          <SignOutIcon />
+          Sign out
+        </MenuItem>
+        <p className="m-0 px-3 pt-1 pb-1.5 text-small break-words text-muted">
+          {`Signed in as ${account.email ?? account.firstName}${account.isAdmin ? ' · Admin' : ''}`}
+        </p>
+      </MenuItems>
+    </Menu>
   )
 }
 

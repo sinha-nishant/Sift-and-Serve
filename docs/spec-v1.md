@@ -343,8 +343,10 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Upload:** browser → FastAPI → a public Supabase Storage bucket. Only the Author uploads.
   - Accepts JPEG, PNG, WebP and HEIC, up to 20 MB. Larger uploads are rejected before the body is read.
 - **Processing:** Pillow plus a HEIC plugin, run off the request loop.
-  - Saves two WebP files: about 1600 px on the long edge for the recipe page, and about 600 px for cards.
-  - No original is kept, and nothing is cropped on save.
+  - Every photo is a square. After choosing a file, the Author drags and zooms it in a square frame that it always fills (no empty edges), and the upload sends that square as fractions of the upright photo. Without one (a browser that can't preview the file, such as HEIC in Chrome), the middle square is kept.
+  - Saves two square WebP files: 1600 px for the recipe page, and 600 px for cards. A smaller square keeps its own size; nothing is enlarged.
+  - No original is kept.
+  - Pages show the photo as a rounded square, filled, so an older non-square photo is shown cropped to its middle.
 - **Names and caching:** a random file name per upload, with `Cache-Control: public, max-age=31536000, immutable`. A replaced photo always gets a new name; old files stay for Milestones.
 - **Storage limit:** the Admin area shows Storage used and warns at 80% of 1 GB, about 2,800 photos at an estimated 360 KB each.
 

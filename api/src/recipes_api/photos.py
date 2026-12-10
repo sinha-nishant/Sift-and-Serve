@@ -9,11 +9,19 @@ nobody else can list, upload, replace or delete.
 - Accepted: JPEG, PNG, WebP and HEIC (the file's own bytes decide, not its name or type), up to
   20 MB. A larger upload is refused from its Content-Length before the body is read; one without
   a Content-Length is refused too, so the limit can't be dodged.
+- Square (`Crop`): every photo is shown as a square, so it is stored as one. The Kitchen's crop
+  dialog sends the square the Author chose as `x`, `y` and `size` query parameters, measured on
+  the upright photo (after its EXIF orientation): `x` and `y` place the square's top-left corner
+  as fractions of the photo's width and height, and `size` is its side as a fraction of the
+  shorter edge, so `size=1` is the largest square. A square that doesn't fit inside the photo is
+  refused. Without a crop (an older client, or a browser that couldn't preview the file) the
+  largest square in the middle is kept.
 - Processing (`make_webps`), in a worker thread, never on the request loop: Pillow with the
-  pillow-heif plugin turns the photo upright from its EXIF orientation and saves two WebP files,
-  about 1600 px on the long edge for the recipe page and about 600 px for cards. Nothing is
-  cropped or enlarged, the original isn't kept, and its metadata (EXIF, including any location)
-  is dropped; the colour profile stays.
+  pillow-heif plugin turns the photo upright from its EXIF orientation, cuts the square and
+  saves two square WebP files, 1600 px for the recipe page and 600 px for cards. A square
+  smaller than that keeps its own size: it is never enlarged, which would only blur it. The
+  original isn't kept, and its metadata (EXIF, including any location) is dropped; the colour
+  profile stays.
 - Names and caching: a random name per upload (`new_names`), stored with
   `Cache-Control: public, max-age=31536000, immutable` and never overwritten. A replaced photo
   gets new names and the old files stay, for Milestones.
@@ -27,6 +35,7 @@ Storage used (`storage_used`) is the sum of the bucket's object sizes; the Admin
 
 import io
 import logging
+import math
 import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -60,6 +69,8 @@ NOT_A_PHOTO = "That file isn't a photo we can use. Pick a JPEG, PNG, WebP or HEI
 # "decompression bomb") would take gigabytes of memory.
 MAX_PIXELS = 60_000_000
 TOO_MANY_PIXELS = "That photo has too many pixels (over 60 megapixels). Pick a smaller one."
+BAD_CROP = "The crop needs x, y and size, each a number from 0 to 1. Crop the photo again."
+CROP_OUTSIDE = "That crop goes past the edge of the photo. Crop the photo again."
 
 Conn = psycopg.Connection[Any]
 
@@ -76,6 +87,63 @@ class PhotoRejected(Exception):
 class Webps:
     large: bytes
     small: bytes
+
+
+@dataclass(frozen=True)
+class Crop:
+    """The square to keep, on the upright photo: its top-left corner (`x` of the width, `y` of
+    the height) and its side (`size` of the shorter edge), each from 0 to 1."""
+
+    x: float
+    y: float
+    size: float
+
+
+def parse_crop(params: Mapping[str, str]) -> Crop | None:
+    """The upload's crop from its query parameters, or None when it has none. Raises
+    PhotoRejected when only some are given or one isn't a number from 0 to 1 (and `size` 0)."""
+    given = [params.get(key) for key in ("x", "y", "size")]
+    if all(value is None for value in given):
+        return None
+    try:
+        x, y, size = (float(value) for value in given if value is not None)
+    except ValueError as exc:  # a missing one leaves too few to unpack, a word isn't a float
+        raise PhotoRejected(BAD_CROP) from exc
+    if not all(0 <= value <= 1 for value in (x, y, size)) or size == 0:
+        # Also catches NaN, which compares false with everything.
+        raise PhotoRejected(BAD_CROP)
+    return Crop(x, y, size)
+
+
+# The browser's fractions can land a hair past the edge from rounding: up to a pixel is let
+# through (and moved inside); more than that is a crop of some other photo.
+_CROP_SLACK_PX = 1.0
+
+
+def _square(width: int, height: int, crop: Crop | None) -> tuple[int, int, int, int]:
+    """The square to cut from a `width` x `height` photo, as Pillow's (left, top, right, bottom)."""
+    shorter = min(width, height)
+    if crop is None:
+        left, top = (width - shorter) // 2, (height - shorter) // 2
+        return left, top, left + shorter, top + shorter
+    side_exact = crop.size * shorter
+    if (
+        crop.x * width + side_exact > width + _CROP_SLACK_PX
+        or crop.y * height + side_exact > height + _CROP_SLACK_PX
+    ):
+        raise PhotoRejected(CROP_OUTSIDE)
+    side = max(1, min(shorter, round(side_exact)))
+    left = min(round(crop.x * width), width - side)
+    top = min(round(crop.y * height), height - side)
+    return left, top, left + side, top + side
+
+
+def _draft_size(width: int, height: int, crop: Crop | None) -> tuple[int, int]:
+    """What to ask a JPEG to decode at: as small as it can while the square still has
+    LARGE_EDGE px, so a tight crop isn't decoded at a quarter size and then blurred."""
+    side = (crop.size if crop else 1) * min(width, height)
+    scale = min(1.0, LARGE_EDGE / side) if side else 1.0
+    return max(1, math.ceil(width * scale)), max(1, math.ceil(height * scale))
 
 
 def _resized(image: Image.Image, edge: int) -> Image.Image:
@@ -124,9 +192,10 @@ def _to_rgb(image: Image.Image, icc_profile: bytes | None) -> tuple[Image.Image,
     return image.convert(target), None
 
 
-def make_webps(data: bytes) -> Webps:
-    """The two WebP files for an uploaded photo. Raises PhotoRejected for anything that isn't a
-    JPEG, PNG, WebP or HEIC Pillow can read. CPU-bound: call it off the request loop."""
+def make_webps(data: bytes, crop: Crop | None = None) -> Webps:
+    """The two square WebP files for an uploaded photo, cut to `crop` (or its middle). Raises
+    PhotoRejected for anything that isn't a JPEG, PNG, WebP or HEIC Pillow can read, and for a
+    crop that doesn't fit. CPU-bound: call it off the request loop."""
     try:
         with Image.open(io.BytesIO(data)) as opened:
             if opened.format not in ACCEPTED_FORMATS:
@@ -136,8 +205,9 @@ def make_webps(data: bytes) -> Webps:
             if width * height > MAX_PIXELS:
                 raise PhotoRejected(TOO_MANY_PIXELS)
             icc_profile = opened.info.get("icc_profile")
-            # A JPEG can decode straight at a smaller size, which is much quicker.
-            opened.draft("RGB", (LARGE_EDGE, LARGE_EDGE))
+            # A JPEG can decode straight at a smaller size, which is much quicker. Scaling is
+            # the same both ways, so the size before turning upright is fine to ask with.
+            opened.draft("RGB", _draft_size(width, height, crop))
             upright = ImageOps.exif_transpose(opened)
             image, icc_profile = _to_rgb(upright, icc_profile)
     except PhotoRejected:
@@ -145,6 +215,8 @@ def make_webps(data: bytes) -> Webps:
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, ValueError) as exc:
         logger.info("Photo refused: %s", type(exc).__name__)
         raise PhotoRejected(NOT_A_PHOTO) from exc
+    # The crop's fractions hold at whatever size the draft decoded to.
+    image = image.crop(_square(*image.size, crop))
     large = _resized(image, LARGE_EDGE)
     small = _resized(large, SMALL_EDGE)
     return Webps(_webp(large, icc_profile), _webp(small, icc_profile))
@@ -217,7 +289,7 @@ class SupabaseStorage:
 
 
 def photo_urls(store: PhotoStore, names: Mapping[str, str] | None) -> dict[str, str] | None:
-    """The photo's two public URLs, `large` (1600 px) and `small` (600 px), or None (also when
+    """The photo's two public URLs, `large` (1600 px square) and `small` (600 px), or None (also when
     Storage isn't configured, rather than a broken image)."""
     if names is None:
         return None

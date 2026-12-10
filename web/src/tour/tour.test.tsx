@@ -7,11 +7,12 @@ import { OFFERED_KEY, setTourPlace } from './tourState'
 import { BROWNIES } from '../reader/testRecipe'
 
 // The first-visit tour: offered once ever, then a card that walks the demo and a finished Recipe.
+// jsdom can't lay out, so these check what the Reader reads and where the tour takes them, not where
+// Joyride places its card.
 
 beforeEach(() => {
   localStorage.removeItem(OFFERED_KEY)
   sessionStorage.clear()
-  Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
@@ -49,41 +50,75 @@ test('the tour is offered on the first visit only', async () => {
   expect(screen.queryByText('New here?')).toBeNull()
 })
 
-test('the tour walks the demo, then the oldest Recipe at each Level, ringing what it explains', async () => {
+// While it runs, the tour's card is Joyride's dialog, beside what the step explains.
+const card = () => screen.getByRole('alertdialog', { name: 'Tour' })
+const cardSays = (text: string) => waitFor(() => expect(card()).toHaveTextContent(text), { timeout: 5000 })
+
+test('the tour walks the demo, then the oldest Recipe at each Level, across pages', async () => {
   const router = renderAt('/recipes/')
   fireEvent.click(await screen.findByRole('button', { name: 'Take the tour' }, { timeout: 5000 }))
 
-  const card = () => screen.getByRole('complementary', { name: 'Tour' })
   await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/demo'), { timeout: 5000 })
-  expect(card()).toHaveTextContent('Start with the test drive')
-  await waitFor(() => expect(document.querySelector('[data-tour="demo-summary"]')).toHaveClass('tour-target'), { timeout: 5000 })
+  await cardSays('Start with the test drive')
+  expect(within(card()).queryByRole('button', { name: 'Back' })).toBeNull()
 
   fireEvent.click(within(card()).getByRole('button', { name: 'Next' }))
-  expect(card()).toHaveTextContent('What comes out')
+  await cardSays('What comes out')
 
   fireEvent.click(within(card()).getByRole('button', { name: 'Next' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/brownies'), { timeout: 5000 })
   expect(router.state.location.search).toBe('?level=hobbyist')
-  expect(card()).toHaveTextContent('Choose how much help you want')
-  const levels = await screen.findByRole('radiogroup', { name: 'Expertise level' }, { timeout: 5000 })
-  await waitFor(() => expect(levels).toHaveClass('tour-target'), { timeout: 5000 })
+  await cardSays('Choose how much help you want')
+
+  fireEvent.click(within(card()).getByRole('button', { name: 'Back' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/demo'), { timeout: 5000 })
+  await cardSays('What comes out')
+  fireEvent.click(within(card()).getByRole('button', { name: 'Next' }))
+  await cardSays('Choose how much help you want')
 
   fireEvent.click(within(card()).getByRole('button', { name: 'Next' }))
   await waitFor(() => expect(router.state.location.search).toBe('?level=beginner'), { timeout: 5000 })
+  await cardSays('Beginner talks you through it')
+  const levels = screen.getByRole('radiogroup', { name: 'Expertise level' })
   await waitFor(
-    () =>
-      expect(within(levels).getByRole('radio', { name: 'Beginner' })).toHaveAttribute('aria-checked', 'true'),
+    () => expect(within(levels).getByRole('radio', { name: 'Beginner' })).toHaveAttribute('aria-checked', 'true'),
     { timeout: 5000 },
   )
 
   fireEvent.click(within(card()).getByRole('button', { name: 'Next' }))
-  expect(card()).toHaveTextContent('Ingredients sit with their steps')
-  await waitFor(() => expect(screen.getAllByRole('list', { name: 'You’ll need' })[0]).toHaveClass('tour-target'), { timeout: 5000 })
+  await cardSays('Ingredients sit with their steps')
 
   fireEvent.click(within(card()).getByRole('button', { name: 'Next' }))
   await waitFor(() => expect(router.state.location.search).toBe('?level=expert'), { timeout: 5000 })
+  await cardSays('Expert keeps it short')
   fireEvent.click(within(card()).getByRole('button', { name: 'Done' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Tour' })).toBeNull())
+})
+
+test('ending the tour closes it, and it stays closed on the next page', async () => {
+  const router = renderAt('/recipes/')
+  fireEvent.click(await screen.findByRole('button', { name: 'Take the tour' }, { timeout: 5000 }))
+  await cardSays('Start with the test drive')
+
+  fireEvent.click(within(card()).getByRole('button', { name: 'End tour' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Tour' })).toBeNull())
+  await act(() => router.navigate('/brownies'))
+  expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+  expect(screen.queryByRole('alertdialog', { name: 'Tour' })).toBeNull()
   expect(screen.queryByRole('complementary', { name: 'Tour' })).toBeNull()
+})
+
+test('a Reader who wanders off mid-tour can pick it up again', async () => {
+  const router = renderAt('/recipes/')
+  fireEvent.click(await screen.findByRole('button', { name: 'Take the tour' }, { timeout: 5000 }))
+  await cardSays('Start with the test drive')
+
+  await act(() => router.navigate('/'))
+  const paused = await screen.findByRole('complementary', { name: 'Tour' })
+  expect(screen.queryByRole('alertdialog', { name: 'Tour' })).toBeNull()
+  fireEvent.click(within(paused).getByRole('button', { name: 'Continue the tour' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/demo'), { timeout: 5000 })
+  await cardSays('Start with the test drive')
 })
 
 test('a first visit that lands on a recipe sees no offer and keeps it for later', async () => {

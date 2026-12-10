@@ -1,5 +1,6 @@
+import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { readerCardClass } from '../surfaces'
-import { useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { hasAuthorSession, SIGNED_OUT_EVENT } from '../account'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
@@ -326,13 +327,15 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             <AuthorEdit slug={recipe.slug} />
           </div>
         </div>
-        {/* The 1600 px photo, straight from Supabase's CDN (spec §9), whole: never cropped. */}
+        {/* The 1600 px photo, straight from Supabase's CDN (spec §9), as a rounded square.
+            Photos are stored square; object-cover fills the square with an older, non-square
+            one too, cropped to its middle. */}
         {recipe.photo && (
           <img
             src={recipe.photo.large}
             alt={recipe.title}
             fetchPriority="high"
-            className="block max-h-[75vh] w-full rounded-card bg-photo object-contain"
+            className="block aspect-square w-full rounded-card bg-photo object-cover"
           />
         )}
       </header>
@@ -651,8 +654,9 @@ function LevelControl({
   )
 }
 
-// The batch size as a dropdown: the button says what the batch makes ("1× · 16 brownies"), and
-// each choice adds its pan and bake time, or why it's unavailable (spec §5).
+// The batch size as a dropdown (Headless UI's Listbox): the button says what the batch makes
+// ("1× · 16 brownies"), and each choice adds its pan and bake time, or why it's unavailable
+// (spec §5).
 function ScaleControl({
   scales,
   factor,
@@ -662,37 +666,23 @@ function ScaleControl({
   factor: number
   choose: (factor: ScaleChoice['factor']) => void
 }) {
-  const [open, setOpen] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  const listId = useId()
-  useEffect(() => {
-    if (!open) return
-    const outside = (event: PointerEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false)
-    }
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setOpen(false)
-    }
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [open])
   // "1 · 16 brownies": the server's label without its ×.
   const summary = (s: ScaleChoice) => [s.label.replace('×', ''), s.makes].filter(Boolean).join(' · ')
   const current = scales.find((s) => s.factor === factor)
   return (
-    <div ref={box} className="relative">
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        onClick={() => setOpen(!open)}
-        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-left text-ink hover:border-edge"
-      >
+    <Listbox
+      as="div"
+      className="relative"
+      value={factor as ScaleChoice['factor']}
+      onChange={(next: ScaleChoice['factor']) => {
+        if (next !== factor) choose(next)
+      }}
+    >
+      {/* A fixed id: Headless UI's own comes from useId, which differs between the server's tree
+          and the browser's (render.tsx vs App), and would break hydration. */}
+      <ListboxButton
+        id="batch-size"
+        className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line-strong bg-card px-3.5 py-2 text-left text-ink hover:border-edge">
         <span className="flex flex-col">
           <span className="text-setting-label text-faint">Batch size</span>
           <span className="text-setting-value font-semibold">{current ? summary(current) : ''}</span>
@@ -700,48 +690,39 @@ function ScaleControl({
         <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" className="shrink-0 stroke-faint" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="m6 9 6 6 6-6" />
         </svg>
-      </button>
-      {open && (
-        <div
-          id={listId}
-          role="listbox"
-          aria-label="Batch size"
-          className="absolute inset-x-0 z-10 mt-1.5 flex flex-col gap-0.5 rounded-xl border border-line-strong bg-card p-1 shadow-lg"
-        >
-          {scales.map((s) => {
-            const on = s.factor === factor
-            const detail = s.available ? [s.pan, s.bake_time].filter(Boolean).join(' · ') : s.reason
-            return (
-              <button
-                key={s.factor}
-                type="button"
-                role="option"
-                aria-selected={on}
-                aria-disabled={s.available ? undefined : true}
-                onClick={() => {
-                  if (!s.available) return
-                  setOpen(false)
-                  if (!on) choose(s.factor)
-                }}
-                className={`flex min-h-11 items-center justify-between gap-3 rounded-lg border-0 px-3 py-2 text-left ${
-                  s.available ? `cursor-pointer text-ink ${on ? 'bg-accent-soft' : 'bg-transparent hover:bg-seg'}` : 'cursor-not-allowed bg-transparent text-faint/70'
-                }`}
-              >
-                <span className="flex flex-col">
-                  <span className="text-control font-semibold">{summary(s)}</span>
-                  {detail && <span className="text-caption text-faint">{detail}</span>}
-                </span>
-                {on && (
-                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" className="shrink-0 stroke-accent" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="m5 12 5 5 9-10" />
-                  </svg>
-                )}
-              </button>
-            )
-          })}
-        </div>
-      )}
-    </div>
+      </ListboxButton>
+      {/* Named by its button: "Batch size" and the current choice. */}
+      <ListboxOptions
+        className="absolute inset-x-0 z-10 mt-1.5 flex flex-col gap-0.5 rounded-xl border border-line-strong bg-card p-1 shadow-lg focus:outline-none"
+      >
+        {scales.map((s) => {
+          const on = s.factor === factor
+          const detail = s.available ? [s.pan, s.bake_time].filter(Boolean).join(' · ') : s.reason
+          return (
+            <ListboxOption
+              key={s.factor}
+              value={s.factor}
+              disabled={!s.available}
+              className={`flex min-h-11 items-center justify-between gap-3 rounded-lg px-3 py-2 text-left ${
+                s.available
+                  ? `cursor-pointer text-ink ${on ? 'bg-accent-soft' : 'bg-transparent hover:bg-seg data-focus:bg-seg'}`
+                  : 'cursor-not-allowed bg-transparent text-faint/70'
+              }`}
+            >
+              <span className="flex flex-col">
+                <span className="text-control font-semibold">{summary(s)}</span>
+                {detail && <span className="text-caption text-faint">{detail}</span>}
+              </span>
+              {on && (
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" className="shrink-0 stroke-accent" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="m5 12 5 5 9-10" />
+                </svg>
+              )}
+            </ListboxOption>
+          )
+        })}
+      </ListboxOptions>
+    </Listbox>
   )
 }
 

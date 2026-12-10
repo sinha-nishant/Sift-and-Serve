@@ -73,7 +73,7 @@ export const LEVELS: Level[] = [
 ]
 
 /** How long each Level stays on screen, and how long it takes to fade out (and the next in). */
-export const LEVEL_MS = 6000
+export const LEVEL_MS = 2000
 export const FADE_MS = 1200
 
 export function BeforeAfter() {
