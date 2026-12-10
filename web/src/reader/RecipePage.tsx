@@ -53,7 +53,7 @@ function RecipeAt({ slug }: { slug: string }) {
     }
   }, [levelInAddress])
   // Every recipe address carries its Level: a plain link becomes ?level=hobbyist in the address bar,
-  // with no reload and no history entry. The canonical address in the head stays plain.
+  // with no reload and no history entry. The canonical address the server writes in the head (share.py) stays plain.
   useEffect(() => {
     if (!isLevel(levelInAddress)) {
       setSearch(

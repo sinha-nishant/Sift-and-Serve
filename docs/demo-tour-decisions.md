@@ -16,7 +16,7 @@ the recommended answer, not yet confirmed).
 6. **The before-and-after picture stays drawn** in the site's styles (follows dark mode, updates
    with the code), not a screenshot. *As built.*
 
-## Open (recommendation in bold, awaiting the user)
+## Also decided (the user agreed with each recommendation)
 
 3. Batch size and grams in the address too? **No: the Level only.**
 4. Where is the Tour offered? (a) any Reader page, (b) home and Demo only, (c) a recipe page only

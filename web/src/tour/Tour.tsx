@@ -17,7 +17,17 @@ export function Tour() {
 
 const unchanging = () => () => {}
 
+// Offered where Readers browse (home and the Demo), never on a recipe page, where they may be
+// mid-bake; a first visit that lands on a recipe doesn't use up the offer.
+const OFFERED_ON = new Set(['', '/demo'])
+
 function TourOffer() {
+  const { pathname } = useLocation()
+  const page = pathname.replace(/^\/recipes(?=\/|$)/, '').replace(/\/$/, '')
+  return OFFERED_ON.has(page) ? <TourOfferCard /> : null
+}
+
+function TourOfferCard() {
   const navigate = useNavigate()
   // Offered once ever: marked as soon as it shows, whatever the Reader does with it.
   const [show] = useState(() => !wasOffered())

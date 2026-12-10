@@ -85,3 +85,11 @@ test('the tour walks the demo, then the oldest Recipe at each Level, ringing wha
   fireEvent.click(within(card()).getByRole('button', { name: 'Done' }))
   expect(screen.queryByRole('complementary', { name: 'Tour' })).toBeNull()
 })
+
+test('a first visit that lands on a recipe sees no offer and keeps it for later', async () => {
+  localStorage.removeItem(OFFERED_KEY)
+  renderAt('/recipes/brownies')
+  expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Take the tour' })).not.toBeInTheDocument()
+  expect(localStorage.getItem(OFFERED_KEY)).toBeNull()
+})
