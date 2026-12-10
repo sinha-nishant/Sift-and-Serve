@@ -182,7 +182,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 ## 6. Publishing (Author)
 
-**Route:** `/recipes/admin/new`. The Edit button on a recipe page opens the same wizard for that Recipe.
+**Route:** `/recipes/admin/new` (`/recipes/kitchen/new`, §17), titled "Add a Recipe". The Edit button on a recipe page opens the same wizard for that Recipe.
 
 **Wizard steps (the Publishing flow):** Paste → Review → Compare versions → Scales → Photo & publish (prototype variant C). The AI *processes*; the Author *reviews*. Screen text follows that: the button is "Process my recipe", never "read" or "review" for the AI.
 
@@ -291,6 +291,11 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 ## 8. Reader pages
 
+**Site header** (every Reader page; the Kitchen's too, §17):
+- Signed out: All Recipes, Demo, Dark mode, Sign in.
+- A signed-in Author: All Recipes, Dark mode, "Add a Recipe" (opens `/recipes/kitchen/new`) and their first name, which opens a menu: "Your Kitchen", then for the Admin "Categories" and "Authors", then "Sign out", with a footer "Signed in as <email>" (plus " · Admin" for the Admin). No Demo.
+- Sign out on a Reader page stays on that page, signed out; in the Kitchen it goes to `/recipes`.
+
 **Home page, `/recipes`** (layout A):
 - A photo grid of published Recipes.
 - Cards show the photo, title, yield ("Makes 30") and Total time, with active time in brackets when they differ ("About 4 hr (1 hr 15 min active)"). A card without a photo shows a coloured block with the recipe's title.
@@ -301,7 +306,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 **Recipe page, `/recipes/<slug>`** (layout D), one column on every screen:
 - Photo, title, headnote (hidden at Expert), and Makes, Time and Pan. Time is as on the cards ("About 1 hr (25 min active)"), the Author's, never scaled.
-- Jump to method, Keep screen on, and Edit when the Author is signed in. No Print button.
+- Jump to method, Keep screen on, and Edit, shown only to the Recipe's Author and the Admin (§17). No Print button.
 - Three sections, open by default:
   - **Equipment.**
   - **Ingredients:**
@@ -350,7 +355,7 @@ _Several Authors (§17) replace the single-Author check below and rename the Adm
 - **Sign-in:** Supabase Auth, email and password, **plus TOTP**.
   - Sign-ups are off; the Author's user is created by hand.
   - The session lasts until sign-out, and MFA is required on each new sign-in.
-- **Admin area:** `/recipes/admin`, with sign-in at `/recipes/admin/login`. It holds the recipe list, the Publishing flow, Milestones, and a Categories list where the Author renames Categories. It's `noindex` and never linked from Reader pages.
+- **Admin area:** `/recipes/admin`, with sign-in at `/recipes/admin/login`. It holds the recipe list, the Publishing flow, Milestones, and a Categories list where the Author renames Categories. It's `noindex`; Reader pages link it only for a signed-in Author (§8 header).
 - **FastAPI token check:**
   - The Bearer token is verified locally against the project JWKS: ES256, `iss`, `aud = authenticated`, `exp`.
   - It requires `aal2` and `sub == AUTHOR_USER_ID`.
@@ -488,9 +493,11 @@ v1 had one Author. Now any number of Authors publish, each owning their own Reci
 - An invited user who has set a password becomes an Author on their first request: their open Invitation is marked accepted and the `authors` row is created with its byline.
 - Supabase sign-ups stay off. Invitations use Supabase Auth's admin invite (the server's `SUPABASE_SECRET_KEY`), whose email goes through the same Resend SMTP as password resets; its link opens `/recipes/kitchen/welcome`, where the new Author sets a password. An address that already has a Supabase user (a removed Author, a revoked Invitation) gets Supabase's password email to the same page instead; accepting brings a removed Author back with the new Byline (their archived Recipes stay archived). A current Author can't be invited (409).
 
-**Ownership:** a router dependency (like the archived check, #81) refuses any Kitchen API path with a `recipe_id` or `slug` whose Recipe belongs to someone else, with 404, unless the caller is the Admin. The recipe list, photo storage total and Milestones follow the same rule. Only the Admin renames a Category (403 for others); any Author's Publish can add one. Only the Admin sees the Categories page, and only the Admin's Kitchen links to it; any other Author who opens it is told it's the Admin's. Each Category opens the Kitchen's recipe list filtered to it (`?category=<id>`).
+**Ownership:** a router dependency (like the archived check, #81) refuses any Kitchen API path with a `recipe_id` or `slug` whose Recipe belongs to someone else, with 404, unless the caller is the Admin. The recipe list, photo storage total and Milestones follow the same rule. Only the Admin renames a Category (403 for others); any Author's Publish can add one. Only the Admin sees the Categories page, and only the Admin's Kitchen and header menu link to it; any other Author who opens it is told it's the Admin's. Each Category opens the Kitchen's recipe list filtered to it (`?category=<id>`). A recipe page asks `GET /recipes/api/admin/slugs/{slug}` whether to show Edit: 200 `{"editable": true}` for the Recipe's Author and the Admin, 404 otherwise.
 
 **The Kitchen** (renames the Admin area): `/recipes/kitchen`, sign-in at `/recipes/kitchen/login`; `/recipes/admin/...` redirects there. The API stays at `/recipes/api/admin/...`. `robots.txt` disallows both paths. Every Author's Kitchen shows their own Recipes and "Processing runs this month: x of 20"; a Recipe the Admin locked says so. The Admin's Kitchen adds every Author's Recipes (with Bylines), Authors, Invitations and Waitlist requests.
+- It has the Reader pages' header (§8) with a "Kitchen" badge beside the logo and no Demo; its sign-in pages show only the logo, the badge and Dark mode.
+- The Kitchen page has no New recipe or Sign out buttons of its own (the header has them); a refused sign-in still gets a Sign out button. The Admin's Kitchen page keeps Categories and Authors buttons.
 
 **Byline:** each Recipe page and home card shows "By <byline>". There are no Author pages.
 

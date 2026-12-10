@@ -57,7 +57,7 @@ export function DraftPage() {
  * (DraftStepsView). */
 export function DraftView({ author, children }: { author: AuthorStatus; children?: ReactNode }) {
   return (
-    <AdminFrame title="New recipe" wide="full" nav admin={author.kind === 'signed-in' && author.isAdmin === true}>
+    <AdminFrame title="New recipe" wide="full" nav>
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}

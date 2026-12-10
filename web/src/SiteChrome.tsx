@@ -1,12 +1,12 @@
-import { useAccount, type Account } from './account'
+import { signOut, useAccount, type Account } from './account'
 import { buttonClass, secondaryButtonClass } from './buttons'
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { setTheme, useTheme } from './theme'
 import { Tour } from './tour/Tour'
 
 // The header and footer every page shares (Claude Design, "Recipe website design"): the logo,
-// the page's links and the dark-mode switch; the Admin area's header adds an "Admin" badge.
+// the page's links and the dark-mode switch. The Kitchen shares it and adds a "Kitchen" badge.
 
 /** The site's mark: a bowl with steam, on the accent green. */
 export function Logo({ small = false }: { small?: boolean }) {
@@ -77,8 +77,6 @@ export function ThemeToggle({ small = false }: { small?: boolean }) {
   )
 }
 
-const navLink = 'text-muted no-underline hover:text-ink aria-[current=page]:text-ink'
-
 // Every control in the header is exactly 40px tall, and a control that's just its icon (on a
 // phone) is a 40px circle, so the bar reads as one row of equal pills.
 const headerPill = 'h-10 py-0'
@@ -114,9 +112,131 @@ function PersonIcon() {
   )
 }
 
-/** Top right of the header: for a signed-in Author, "Add a recipe" and their first name (which opens
- * their Kitchen); for anyone else, "Sign in". */
-function AccountLink({ account }: { account: Account }) {
+/** A price tag: the Categories. */
+function TagIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 12V4h8l10 10-8 8z" />
+      <circle cx="7.5" cy="8.5" r="1.5" />
+    </svg>
+  )
+}
+
+/** Two people: the Authors. */
+function PeopleIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6" />
+      <path d="M16 4.5a3.5 3.5 0 0 1 0 7M19 14.5c1.8.9 3 2.8 3 5.5" />
+    </svg>
+  )
+}
+
+/** A door with an arrow leaving it. */
+function SignOutIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 4h4v16h-4" />
+      <path d="M10 8l-4 4 4 4M6 12h10" />
+    </svg>
+  )
+}
+
+const menuItem =
+  'flex w-full cursor-pointer items-center gap-2.5 rounded-field border-0 bg-transparent px-3 py-2.5 text-left text-control font-medium text-ink no-underline hover:bg-seg hover:text-ink'
+
+type SignedIn = Extract<Account, { kind: 'signed-in' }>
+
+/** The signed-in Author's name, which opens their menu: Your Kitchen (and, for the Admin,
+ * Categories and Authors), Sign out, and the email they're signed in with. Escape or a click
+ * elsewhere closes it. */
+function AccountMenu({ account, onSignOut }: { account: SignedIn; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLSpanElement>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const menuId = useId()
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      setOpen(false)
+      button.current?.focus()
+    }
+    const onPointer = (event: MouseEvent) => {
+      if (!box.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('mousedown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('mousedown', onPointer)
+    }
+  }, [open])
+
+  const close = () => setOpen(false)
+  return (
+    <span ref={box} className="relative flex">
+      <button
+        ref={button}
+        type="button"
+        aria-label={`${account.firstName}: account menu`}
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        onClick={() => setOpen(!open)}
+        className={`flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full border bg-card py-0 pr-[3px] pl-[3px] font-semibold text-ink hover:border-edge sm:pr-4 ${open ? 'border-accent ring-3 ring-accent-soft' : 'border-line-strong'}`}
+      >
+        <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <PersonIcon />
+        </span>
+        <span className="hidden sm:inline">{account.firstName}</span>
+      </button>
+      {open && (
+        <div
+          id={menuId}
+          className="absolute top-full right-0 z-20 mt-2 w-60 rounded-card border border-line-strong bg-card p-1.5 whitespace-normal shadow-lg"
+        >
+          <Link to="/kitchen" onClick={close} className={menuItem}>
+            <Logo small />
+            Your Kitchen
+          </Link>
+          {account.isAdmin && (
+            <>
+              <Link to="/kitchen/categories" onClick={close} className={menuItem}>
+                <TagIcon />
+                Categories
+              </Link>
+              <Link to="/kitchen/authors" onClick={close} className={menuItem}>
+                <PeopleIcon />
+                Authors
+              </Link>
+            </>
+          )}
+          <div className="my-1 border-t border-line" />
+          <button
+            type="button"
+            onClick={() => {
+              close()
+              onSignOut()
+            }}
+            className={menuItem}
+          >
+            <SignOutIcon />
+            Sign out
+          </button>
+          <p className="m-0 px-3 pt-1 pb-1.5 text-small break-words text-muted">
+            {`Signed in as ${account.email ?? account.firstName}${account.isAdmin ? ' · Admin' : ''}`}
+          </p>
+        </div>
+      )}
+    </span>
+  )
+}
+
+/** Top right of the header: for a signed-in Author, "Add a Recipe" and their name (which opens
+ * their menu); for anyone else, "Sign in". */
+function AccountLink({ account, onSignOut }: { account: Account; onSignOut: () => void }) {
   // Nothing until the browser has looked, so a signed-in Author never sees "Sign in" flash.
   if (account.kind === 'unknown') return <span aria-hidden="true" className="size-10 shrink-0" />
   if (account.kind === 'signed-out') {
@@ -131,43 +251,59 @@ function AccountLink({ account }: { account: Account }) {
   return (
     <>
       {/* On a phone just the plus. */}
-      <Link to="/kitchen/new" aria-label="Add a recipe" className={`${secondaryButtonClass} ${iconOnPhone}`}>
+      <Link to="/kitchen/new" aria-label="Add a Recipe" className={`${secondaryButtonClass} ${iconOnPhone}`}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
           <path d="M12 5v14M5 12h14" />
         </svg>
-        <span className="hidden sm:inline">Add a recipe</span>
+        <span className="hidden sm:inline">Add a Recipe</span>
       </Link>
-      <Link
-        to="/kitchen"
-        aria-label={`${account.firstName}: your Kitchen`}
-      className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-card py-0 pr-[3px] pl-[3px] font-semibold text-ink no-underline hover:border-edge hover:text-ink sm:pr-4"
-    >
-      <span className="flex size-8 items-center justify-center rounded-full bg-accent-soft text-accent">
-        <PersonIcon />
-      </span>
-      <span className="hidden sm:inline">{account.firstName}</span>
-      </Link>
+      <AccountMenu account={account} onSignOut={onSignOut} />
     </>
   )
 }
 
-/** The Reader pages' header: the logo (home), "All recipes", "Demo", dark mode and "Sign in";
- * for a signed-in Author, "Add a recipe" and their name instead of the Demo and Sign in. Every
- * item is there at every width: on a phone the wordmark gives way, not a link. */
-export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
+/** Every page's header: the logo (home), "All recipes", "Demo", dark mode and "Sign in"; for a
+ * signed-in Author, "Add a Recipe" and their name (with its menu) instead of the Demo and Sign in.
+ * Every item is there at every width: on a phone the wordmark gives way, not a link. The Kitchen's
+ * pages add a "Kitchen" badge; its sign-in pages (`nav` off) show just the logo and dark mode. */
+export function SiteHeader({
+  current,
+  kitchen = false,
+  nav = true,
+}: {
+  current?: 'home' | 'demo'
+  kitchen?: boolean
+  nav?: boolean
+}) {
   const here = (page: 'home' | 'demo') => (current === page ? ('page' as const) : undefined)
   const account = useAccount()
+  const navigate = useNavigate()
+  // A Reader page stays where it is, now signed out. The Kitchen has nothing left to show, so it
+  // goes to All Recipes first: leaving before the session ends keeps the Kitchen from sending
+  // this tab to its sign-in page on the way.
+  const onSignOut = () => {
+    if (kitchen) navigate('/', { replace: true })
+    void signOut()
+  }
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-3 py-[18px] min-[360px]:gap-4 min-[360px]:px-4 sm:px-6">
-        <Link
-          to="/"
-          className="flex shrink-0 items-center gap-2.5 font-display text-heading font-bold text-ink no-underline hover:text-ink"
-        >
-          <Logo />
-          {/* On a phone just the mark, so every link fits; the name is still read out. */}
-          <span className="max-sm:sr-only">Recipes</span>
-        </Link>
+      <div
+        className={`mx-auto flex items-center justify-between gap-3 px-3 py-[18px] min-[360px]:gap-4 min-[360px]:px-4 sm:px-6 ${kitchen ? 'max-w-[1184px]' : 'max-w-[1120px]'}`}
+      >
+        <span className="flex shrink-0 items-center gap-3">
+          <Link
+            to="/"
+            className="flex shrink-0 items-center gap-2.5 font-display text-heading font-bold text-ink no-underline hover:text-ink"
+          >
+            <Logo />
+            {/* On a phone just the mark, so every link fits; the name is still read out. */}
+            <span className="max-sm:sr-only">Recipes</span>
+          </Link>
+          {kitchen && <Badge>Kitchen</Badge>}
+        </span>
+        {!nav ? (
+          <ThemeToggle />
+        ) : (
         <nav aria-label="Main" className="flex items-center gap-2 text-control font-medium whitespace-nowrap min-[360px]:gap-3">
           {/* A pill like the rest of the bar; on a phone just the house. Tinted on the home page. */}
           <Link
@@ -182,7 +318,7 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
           {/* The demo is the call to action for Readers: a filled pill, always with its word. A
               signed-in Author knows the site and never sees it. Until the browser knows who's
               here (the server's HTML), it's shown, as most visitors are Readers. */}
-          {account.kind !== 'signed-in' && (
+          {account.kind !== 'signed-in' && !kitchen && (
             <Link to="/demo" className={`${buttonClass} ${headerPill}`} aria-current={here('demo')}>
               <PlayIcon />
               Demo
@@ -191,11 +327,12 @@ export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
           <ThemeToggle />
           {/* Filled in by the browser, never by the server: it can't know who's signed in. */}
           <span data-account className="contents">
-            <AccountLink account={account} />
+            <AccountLink account={account} onSignOut={onSignOut} />
           </span>
         </nav>
+        )}
       </div>
-      <Tour />
+      {!kitchen && <Tour />}
     </header>
   )
 }
@@ -213,56 +350,6 @@ export function SiteFooter({ link }: { link: ReactNode }) {
 }
 
 export const footerLinkClass = 'text-muted no-underline hover:text-ink'
-
-/** The Kitchen's header: the logo with a "Kitchen" badge, its links and the dark-mode switch. */
-// nav off on the sign-in pages, where its links would only lead back to sign-in.
-export function AdminHeader({
-  onSignOut,
-  nav = true,
-  admin = false,
-}: {
-  onSignOut?: () => void
-  nav?: boolean
-  /** Only the Admin looks after Categories, so only the Admin's header links to them. */
-  admin?: boolean
-}) {
-  return (
-    <header className="border-b border-line">
-      <div className="mx-auto flex max-w-[1184px] flex-wrap items-center justify-between gap-4 px-6 py-4">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/kitchen"
-            className="flex items-center gap-2.5 font-display text-logo font-bold text-ink no-underline hover:text-ink"
-          >
-            <Logo small />
-            Recipes
-          </Link>
-          <Badge>Kitchen</Badge>
-        </div>
-        <nav aria-label="Kitchen" className="flex items-center gap-6 text-sm font-medium">
-          {nav && (
-            <>
-              <Link to="/kitchen" className={navLink}>
-                All recipes
-              </Link>
-              {admin && (
-                <Link to="/kitchen/categories" className={navLink}>
-                  Categories
-                </Link>
-              )}
-            </>
-          )}
-          {onSignOut && (
-            <button type="button" onClick={onSignOut} className={`cursor-pointer ${navLink}`}>
-              Sign out
-            </button>
-          )}
-          <ThemeToggle small />
-        </nav>
-      </div>
-    </header>
-  )
-}
 
 const BADGE_TONES = {
   plain: 'bg-seg text-muted',

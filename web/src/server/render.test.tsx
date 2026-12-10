@@ -17,8 +17,16 @@ function routerAt(slug: string) {
   return createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [`${BASE_PATH}/${slug}`] })
 }
 
+// A signed-in Author's Supabase client: adminFetch reads the session's token from it.
+vi.mock('../admin/supabase', () => ({
+  getSupabase: async () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 'token' } } }) } }),
+}))
+
 function stubFetch(page: ReaderRecipe = BROWNIES) {
   const fetch = vi.fn((url: string) => {
+    // This Recipe is the signed-in Author's; who's signed in isn't asked about here.
+    if (url === '/recipes/api/admin/slugs/brownies') return Promise.resolve(Response.json({ editable: true }))
+    if (url.startsWith('/recipes/api/admin/')) return Promise.resolve(Response.json({}, { status: 404 }))
     const level = new URLSearchParams(url.split('?')[1] ?? '').get('level') ?? 'hobbyist'
     return Promise.resolve(Response.json({ ...page, level, headnote: level === 'expert' ? '' : page.headnote }))
   })
@@ -137,11 +145,16 @@ test('the Author’s Edit link and Keep screen on appear after hydrating, withou
     stubFetch()
     // Neither is in the server's HTML: the server can't know.
     expect(renderRecipePage(BROWNIES)).not.toContain('Keep screen on')
+    expect(renderRecipePage(BROWNIES)).not.toContain('kitchen/edit')
 
     const { errors, container } = await hydrate(BROWNIES)
 
     expect(errors).toEqual([])
-    expect(within(container).getByRole('link', { name: 'Edit' })).toHaveAttribute('href', '/recipes/kitchen/edit/brownies')
+    // Edit once the API says this Author may edit the Recipe.
+    expect(await within(container).findByRole('link', { name: 'Edit' })).toHaveAttribute(
+      'href',
+      '/recipes/kitchen/edit/brownies',
+    )
     expect(within(container).getByRole('button', { name: 'Keep screen on' })).toBeInTheDocument()
   } finally {
     Reflect.deleteProperty(navigator, 'wakeLock')

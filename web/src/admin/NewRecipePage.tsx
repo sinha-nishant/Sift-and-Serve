@@ -56,7 +56,7 @@ export type NewRecipeViewProps = {
 /** The Paste step: the Author pastes a recipe as written and starts Processing. */
 export function NewRecipeView({ author, text, busy, error, onTextChange, onSubmit }: NewRecipeViewProps) {
   return (
-    <AdminFrame title="Bring your own recipe" wide nav admin={author.kind === 'signed-in' && author.isAdmin === true}>
+    <AdminFrame title="Add a Recipe" wide nav>
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'refused' && <ErrorText error={author.detail} />}
       {author.kind === 'error' && <ErrorText error={author.message} />}

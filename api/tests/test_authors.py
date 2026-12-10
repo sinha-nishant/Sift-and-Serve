@@ -111,6 +111,18 @@ def test_another_authors_recipe_is_404_by_slug_too(conn: Conn, kitchen: Kitchen,
     assert kitchen.as_(baker).post(f"/recipes/api/admin/slugs/{slug}/edit").status_code == 404
 
 
+def test_the_recipe_page_asks_whether_its_reader_may_edit_it(
+    conn: Conn, kitchen: Kitchen, cook: Author, baker: Author
+) -> None:
+    recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
+    slug = conn.execute("select slug from recipes where id = %s", (recipe_id,)).fetchone()[0]  # type: ignore[index]
+
+    assert kitchen.as_(cook).get(f"/recipes/api/admin/slugs/{slug}").json() == {"editable": True}
+    assert kitchen.as_(the_admin(conn)).get(f"/recipes/api/admin/slugs/{slug}").json() == {"editable": True}
+    assert kitchen.as_(baker).get(f"/recipes/api/admin/slugs/{slug}").status_code == 404
+    assert kitchen.as_(cook).get("/recipes/api/admin/slugs/no-such-recipe").status_code == 404
+
+
 def test_the_admin_can_open_anyones_recipe(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
     recipe_id = create_from_paste(conn, "Brownies", cook.user_id)
 

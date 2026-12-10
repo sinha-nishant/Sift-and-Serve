@@ -1,10 +1,16 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
+import { SIGNED_OUT_EVENT } from '../account'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
 import type { ReaderRecipe } from './recipe'
 import { BROWNIES } from './testRecipe'
+
+// A signed-in Author's Supabase client: adminFetch reads the session's token from it.
+vi.mock('../admin/supabase', () => ({
+  getSupabase: async () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 'token' } } }) } }),
+}))
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [path] })
@@ -433,22 +439,70 @@ test('a choice refused by the rate limit keeps the page and shows the server’s
 
 // ---------- The Author's Edit (#56) ----------
 
-test('a Reader with no Author session gets no Edit link', async () => {
-  stubFetch(Response.json(BROWNIES))
+// Edit asks the API whether this signed-in Author may edit the Recipe: 200 for its Author and the
+// Admin, 404 for anyone else.
+function serveAuthor(edit: Response) {
+  const fetch = vi.fn((url: string) =>
+    Promise.resolve(
+      url === '/recipes/api/admin/slugs/brownies'
+        ? edit.clone()
+        : url.startsWith('/recipes/api/admin/')
+          ? Response.json({ detail: 'Not here.' }, { status: 404 })
+          : Response.json(BROWNIES),
+    ),
+  )
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+test('a Reader with no Author session gets no Edit link and never asks', async () => {
+  const fetch = serveAuthor(Response.json({ editable: true }))
   renderAt('/recipes/brownies')
   await screen.findByRole('heading', { level: 1, name: 'Fudgy Brownies' })
   expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
+  expect(fetch.mock.calls.map(([url]) => url).filter((url) => url.includes('/api/admin/'))).toEqual([])
 })
 
-test('the Edit link shows while a Supabase session is kept in this browser', async () => {
+test('the Recipe’s Author, or the Admin, gets the Edit link', async () => {
   localStorage.setItem('sb-example-auth-token', '{}')
   try {
-    stubFetch(Response.json(BROWNIES))
+    const fetch = serveAuthor(Response.json({ editable: true }))
     renderAt('/recipes/brownies')
     expect(await screen.findByRole('link', { name: 'Edit' })).toHaveAttribute(
       'href',
       '/recipes/kitchen/edit/brownies',
     )
+    expect(fetch).toHaveBeenCalledWith('/recipes/api/admin/slugs/brownies', expect.anything())
+  } finally {
+    localStorage.removeItem('sb-example-auth-token')
+  }
+})
+
+test('signing out in the header takes Edit away, on the same page', async () => {
+  localStorage.setItem('sb-example-auth-token', '{}')
+  try {
+    serveAuthor(Response.json({ editable: true }))
+    renderAt('/recipes/brownies')
+    expect(await screen.findByRole('link', { name: 'Edit' })).toBeInTheDocument()
+
+    act(() => {
+      window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
+    })
+    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
+  } finally {
+    localStorage.removeItem('sb-example-auth-token')
+  }
+})
+
+test('another Author signed in on this browser gets no Edit link', async () => {
+  localStorage.setItem('sb-example-auth-token', '{}')
+  try {
+    const fetch = serveAuthor(Response.json({ detail: 'Not found' }, { status: 404 }))
+    renderAt('/recipes/brownies')
+    await screen.findByRole('heading', { level: 1, name: 'Fudgy Brownies' })
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/recipes/api/admin/slugs/brownies', expect.anything()))
+    await act(async () => {})
+    expect(screen.queryByRole('link', { name: 'Edit' })).toBeNull()
   } finally {
     localStorage.removeItem('sb-example-auth-token')
   }

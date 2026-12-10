@@ -1,7 +1,7 @@
 import { readerCardClass } from '../surfaces'
 import { useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
-import { hasAuthorSession } from '../account'
+import { hasAuthorSession, SIGNED_OUT_EVENT } from '../account'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { EquipmentIcon } from './equipmentIcons'
 import { InitialRecipe } from './initialRecipe'
@@ -787,21 +787,48 @@ const pillClass =
 // For a browser fact read once, with a different answer on the server (useSyncExternalStore).
 const unchanging = () => () => {}
 
-// "Edit", only when the Author is signed in on this browser (spec §8): opens the Publishing flow
-// at Review for this Recipe's pending changes. Readers never see it.
+// "Edit", only for the Recipe's Author or the Admin (spec §8): opens the Publishing flow at
+// Review for this Recipe's pending changes. Readers never see it.
 function AuthorEdit({ slug }: { slug: string }) {
-  // Never in the server's HTML (it can't know), so hydration matches; shown just after.
-  const signedIn = useSyncExternalStore(
-    unchanging,
-    () => hasAuthorSession(),
-    () => false,
-  )
-  if (!signedIn) return null
+  // Never in the server's HTML (it can't know), so hydration matches; shown once the API agrees.
+  const [editable, setEditable] = useState<string | null>(null)
+
+  useEffect(() => {
+    // Readers have no session, so they never load supabase-js or ask.
+    if (!hasAuthorSession()) return
+    let cancelled = false
+    // Signing out in the header keeps the Reader on this page: Edit goes.
+    const signedOut = () => setEditable(null)
+    window.addEventListener(SIGNED_OUT_EVENT, signedOut)
+    canEdit(slug)
+      .then((yes) => {
+        if (!cancelled && yes) setEditable(slug)
+      })
+      .catch(() => {
+        // Not shown: the Kitchen is still a click away in the header.
+      })
+    return () => {
+      cancelled = true
+      window.removeEventListener(SIGNED_OUT_EVENT, signedOut)
+    }
+  }, [slug])
+
+  if (editable !== slug) return null
   return (
     <Link to={`/kitchen/edit/${encodeURIComponent(slug)}`} className={pillClass}>
       Edit
     </Link>
   )
+}
+
+// 200 for the Recipe's Author and the Admin; 404 for another Author or a missing slug.
+async function canEdit(slug: string): Promise<boolean> {
+  const [{ getSupabase }, { adminFetch }] = await Promise.all([import('../admin/supabase'), import('../admin/adminApi')])
+  const supabase = await getSupabase()
+  const response = await adminFetch(supabase, `/slugs/${encodeURIComponent(slug)}`)
+  if (!response.ok) return false
+  const answer = (await response.json()) as { editable?: boolean }
+  return answer.editable === true
 }
 
 // Keeps a phone's screen awake while the Reader bakes (Screen Wake Lock API). A lock lapses

@@ -505,6 +505,22 @@ def rename_a_category(category_id: int, body: CategoryName, request: Request, _a
     return JSONResponse({"category": category}, headers=NO_STORE)
 
 
+@admin.get("/slugs/{slug}")
+def may_edit(slug: str, request: Request) -> JSONResponse:
+    """Whether the recipe page shows its signed-in Reader "Edit": yes for the Recipe's Author and
+    the Admin. Another Author's Recipe is 404 (refuse_others_recipes), like a missing one."""
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            row = conn.execute("select 1 from recipes where slug = %s", (slug,)).fetchone()
+    except psycopg.Error as exc:
+        logger.warning("Recipe %s not checked for editing: %s", slug, type(exc).__name__)
+        return _database_unavailable()
+    if row is None:
+        return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
+    return JSONResponse({"editable": True}, headers=NO_STORE)
+
+
 @admin.post("/slugs/{slug}/edit")
 def edit_recipe_at(slug: str, request: Request) -> JSONResponse:
     """The recipe page's "Edit" (spec §8), which knows the Recipe by its slug: as `POST

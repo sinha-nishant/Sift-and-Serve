@@ -54,7 +54,7 @@ export type CategoriesViewProps = {
 /** Every Category with its Recipes, where the Author renames one. */
 export function CategoriesView({ author, categories, error = '', rename }: CategoriesViewProps) {
   return (
-    <AdminFrame title="Categories" wide nav admin={author.kind === 'signed-in' && author.isAdmin === true}>
+    <AdminFrame title="Categories" wide nav>
       <p>
         <Link className="text-sm underline" to="/kitchen">
           Kitchen

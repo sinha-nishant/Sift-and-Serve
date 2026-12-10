@@ -93,7 +93,9 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   expect(url).toBe(`${BASE_PATH}/api/admin/me`)
   const authorization = new Headers(init?.headers).get('Authorization')
   if (authorization === 'Bearer aal2-token') {
-    return Promise.resolve(Response.json({ user_id: 'author', email: 'author@example.com' }))
+    return Promise.resolve(
+      Response.json({ user_id: 'author', email: 'author@example.com', byline: 'Ada Admin', is_admin: true }),
+    )
   }
   // The Admin needs TOTP; any other Author is in with a password (spec §17).
   if (authorization === 'Bearer aal1-token') {
@@ -114,6 +116,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  localStorage.clear()
+  sessionStorage.clear()
 })
 
 function renderAt(path: string) {
@@ -144,7 +148,7 @@ test('the Author signs in with password and TOTP and reaches /recipes/kitchen', 
   await enterPassword('right-password')
   await enterCode('123456', 'Verify')
 
-  expect(await screen.findByText('Signed in as author@example.com.')).toBeInTheDocument()
+  expect(await screen.findByText('Signed in as Ada Admin.')).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/recipes/kitchen')
   expect(await screen.findByText('Processing runs this month: 3 of 20')).toBeInTheDocument()
   expect(fakeClient.auth.mfa.challengeAndVerify).toHaveBeenCalledWith({
@@ -170,7 +174,7 @@ test('on the first sign-in the Author sets up TOTP from a QR code', async () => 
 
   await enterCode('123456', 'Turn on two-factor sign-in')
 
-  expect(await screen.findByText('Signed in as author@example.com.')).toBeInTheDocument()
+  expect(await screen.findByText('Signed in as Ada Admin.')).toBeInTheDocument()
   expect(auth.factors).toEqual([{ id: 'new-factor', factor_type: 'totp', status: 'verified' }])
 })
 
@@ -216,16 +220,21 @@ test('/recipes/kitchen without a session goes to sign-in', async () => {
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
-test('an existing aal2 session goes straight to /recipes/kitchen, and sign-out ends it', async () => {
+test('an existing aal2 session goes straight to /recipes/kitchen, and Sign out in the header ends it', async () => {
   auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
   auth.session = { access_token: 'aal2-token' }
   auth.level = 'aal2'
+  // supabase-js's saved session, which the header looks for.
+  localStorage.setItem('sb-test-auth-token', '{}')
   const router = renderAt('/recipes/kitchen/login')
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+  expect(await screen.findByRole('heading', { name: 'Kitchen' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+  fireEvent.click(await screen.findByRole('button', { name: 'Ada: account menu' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
 
-  expect(await screen.findByLabelText('Password')).toBeInTheDocument()
-  expect(router.state.location.pathname).toBe('/recipes/kitchen/login')
+  // The Kitchen has nothing left to show: All Recipes.
+  await waitFor(() => expect(router.state.location.pathname).toBe('/recipes'))
   expect(fakeClient.auth.signOut).toHaveBeenCalled()
 })
 
@@ -276,7 +285,7 @@ test('the reset page asks for TOTP, then saves the new password', async () => {
   })
   fireEvent.click(screen.getByRole('button', { name: 'Save password' }))
 
-  expect(await screen.findByText('Signed in as author@example.com.')).toBeInTheDocument()
+  expect(await screen.findByText('Signed in as Ada Admin.')).toBeInTheDocument()
   expect(fakeClient.auth.updateUser).toHaveBeenCalledWith({ password: 'a-new-password' })
 })
 

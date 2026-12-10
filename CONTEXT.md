@@ -21,11 +21,11 @@ A visitor's ask to become an Author, giving an email and the name that becomes t
 The Author's name shown on their Recipe and its card. There are no Author pages.
 
 **Kitchen**
-The signed-in part of the site, shared by every Author, where they publish and edit their own Recipes and see their Processing allowance and which of their Recipes the Admin has locked. The Admin's Kitchen also holds Waitlist requests, Invitations, the Authors and every Author's Recipes. Never linked from Reader pages.
+The signed-in part of the site, shared by every Author, where they publish and edit their own Recipes and see their Processing allowance and which of their Recipes the Admin has locked. The Admin's Kitchen also holds Waitlist requests, Invitations, the Authors, the Categories and every Author's Recipes. Linked from Reader pages only for a signed-in Author, who can sign out from any page.
 _Avoid_: Admin area
 
 **Reader**
-Anyone viewing the site. Reads published Recipes and picks the Expertise Level, Scaling and grams; never signs in.
+Anyone viewing published Recipes, signed in or not: an Author reading the site is a Reader too. Picks the Expertise Level, Scaling and grams; needs no sign-in. The Recipe looks the same to everyone, except that an Author reading a Recipe they wrote, or the Admin reading any Recipe, can also open it for editing. The site's header is not part of that: a signed-in Author's header differs.
 
 **Demo**
 The page where anyone pastes a recipe to see it processed and rewritten at each Expertise Level, a few times a day; nothing is saved. It links the Showcase Recipe as a finished example.

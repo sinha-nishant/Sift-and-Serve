@@ -81,10 +81,8 @@ const row = async (name: string) => (await screen.findByText(name)).closest('li'
 
 test('the Admin page links to the Categories list', async () => {
   const router = renderAt('/recipes/kitchen')
-  // Twice: in the Kitchen's header and among the page's buttons.
-  const links = await screen.findAllByRole('link', { name: 'Categories' })
-  expect(links).toHaveLength(2)
-  fireEvent.click(links[0])
+  // Among the page's buttons; the header's is in the Admin's menu.
+  fireEvent.click(await screen.findByRole('link', { name: 'Categories' }))
   expect(await screen.findByRole('heading', { name: 'Categories' })).toBeInTheDocument()
   expect(router.state.location.pathname).toBe('/recipes/kitchen/categories')
 })

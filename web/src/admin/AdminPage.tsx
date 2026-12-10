@@ -43,8 +43,9 @@ export type AdminViewProps = {
   onSignOut: () => void
 }
 
-/** The Kitchen home: who is signed in, New recipe (and, for the Admin, Categories and Authors),
- * every Recipe, Storage used. */
+/** The Kitchen home: who is signed in, the Admin's Categories and Authors, every Recipe, Storage
+ * used. Add a Recipe and Sign out are in the header; a refused sign-in, whose header can't show
+ * them, gets its own Sign out. */
 export function AdminView({ author, recipeList, allowance, storage, onSignOut }: AdminViewProps) {
   const signOutButton = (
     <button className={buttonClass} onClick={onSignOut}>
@@ -53,31 +54,25 @@ export function AdminView({ author, recipeList, allowance, storage, onSignOut }:
   )
 
   return (
-    <AdminFrame title="Kitchen" wide nav admin={author.kind === 'signed-in' && author.isAdmin === true}>
+    <AdminFrame title="Kitchen" wide nav>
       {author.kind === 'loading' && <p className="text-muted">Loading…</p>}
       {author.kind === 'signed-in' && (
         <>
           <p>Signed in as {author.byline || author.email || 'the Author'}.</p>
-          <p className="flex flex-wrap gap-3">
-            <Link className={buttonClass} to="/kitchen/new">
-              New recipe
-            </Link>
-            {/* Categories and Authors are the Admin's to look after. */}
-            {author.isAdmin === true && (
-              <>
-                <Link className={secondaryButtonClass} to="/kitchen/categories">
-                  Categories
-                </Link>
-                <Link className={secondaryButtonClass} to="/kitchen/authors">
-                  Authors
-                </Link>
-              </>
-            )}
-          </p>
+          {/* Categories and Authors are the Admin's to look after. */}
+          {author.isAdmin === true && (
+            <p className="flex flex-wrap gap-3">
+              <Link className={secondaryButtonClass} to="/kitchen/categories">
+                Categories
+              </Link>
+              <Link className={secondaryButtonClass} to="/kitchen/authors">
+                Authors
+              </Link>
+            </p>
+          )}
           {allowance}
           {recipeList}
           {storage}
-          {signOutButton}
         </>
       )}
       {author.kind === 'refused' && (
