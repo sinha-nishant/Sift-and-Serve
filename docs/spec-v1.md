@@ -146,7 +146,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
      - never changes what a step does or what an ingredient is for;
      - keeps sentences short (about 15 words, never over 25).
    - **Model: Opus 5.5.** In the Author's blind review of the v2 prompt it averaged 4.0 against Haiku's 2.0 (Haiku misread a Nankhatai step and missed the microwave tip). The prompt is now v4: the final v3 (`v3-36af42`, its eval runs in the prototypes branch) plus the Author's changes of 2026-12-07: measuring tips and ways to manage without a small tool are welcome, and a rise the Author gives as an amount ("doubled") may get a cue in visible height.
-   - **Expert** is terse, but never drops a safety warning, a doneness cue or a target the Author wrote, and adds nothing. **Model: Sonnet 5.5**, to be confirmed by its own small eval (§16).
+   - **Expert** is terse: it drops the Author's reasons and what-goes-wrong notes, but never a safety warning, a doneness cue or a target the Author wrote, and adds nothing. **Model: Sonnet 5.5**, to be confirmed by its own small eval (§16).
    - Each level's saved **Revision notes** are sent with every rewrite of that level.
 4. **Checks** (code, not AI):
    - Parse: placeholders all defined and all used, targets valid, no stray digits (the Headnote excepted), the Headnote identical to the Author's text, at most one volume measure, and no ingredient named in a step without a reference.

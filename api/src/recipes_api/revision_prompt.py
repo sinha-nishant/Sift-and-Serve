@@ -149,7 +149,7 @@ Hard rules:
 2. Write NO digits anywhere outside placeholders, and never write amounts, times, temperatures or sizes as words ("three", "half an hour").
 3. Use the placeholder where the rendered words go: "add the {r3}", not "add the sugar {r3}".
 4. You may split, merge, nest (one level of substeps) and lightly reorder, but the baking process must stay the same.
-5. Never add an ingredient, an amount, a tool or piece of equipment, an oven temperature or a new baking action (chilling, freezing, resting, decorating). Never drop or weaken an instruction, warning or target from the original.
+5. Never add an ingredient, an amount, a tool or piece of equipment, an oven temperature or a new baking action (chilling, freezing, resting, decorating). Never drop or weaken an instruction, a safety warning or a target from the original.
 6. Never tell the reader to touch a hot pan, pot, tray, bowl or rack, or the hot food in it, with bare hands (not even to test it): say to use oven mitts or a towel, and judge by sight, smell, sound or time.
 7. Output only the JSON."""
 
@@ -158,6 +158,7 @@ EXPERT_RULES = """Rewrite for an EXPERT: an experienced baker who wants the reci
 - Terse and imperative. Drop explanations of standard technique an experienced baker already knows (how a double boiler works, why to sift, what blooming does).
 - Merge trivial steps; flatten substeps where the step reads fine without them.
 - Never drop a safety warning, a doneness cue or a target the Author wrote, and keep each at its step with the same meaning. "Cool until room temperature or lukewarm" stays that.
+- Drop the Author's reasons and what-goes-wrong notes: why a step is done, and what happens if it isn't done right. Keep the instruction and its target, and keep every safety warning.
 - Add nothing: no explanations, cues, tips, tools or steps of your own. Only shorten, merge and clarify what is there.
 - Don't mention a fridge, chilling, freezing or a microwave unless the original does, and never tell the reader to test with their wrist or lip or to taste it.
 - Short sentences: never more than 25 words."""

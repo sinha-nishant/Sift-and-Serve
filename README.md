@@ -18,28 +18,29 @@ Brownies
 60g flour
 3/4 tsp salt
 
-Melt the chocolate and coconut oil in a heat-proof bowl over a pan of simmering water, stirring. Take it off the heat as soon as it's smooth. If oil pools on top, it has overheated.
+Melt the chocolate and coconut oil in a heat-proof bowl over a saucepan of simmering water, stirring. Take it off the heat as soon as it's smooth, at 35-46C on a food thermometer. If oil pools on top, it has overheated.
 
-While it's still warm, stir in the cocoa. This blooms it and deepens the flavour.
+While it's still warm, sift in the cocoa and stir. This blooms it and deepens the flavour.
 
 Mix the sugar and eggs, then the date syrup. Once the chocolate is lukewarm, mix them in. If it's hot, the eggs curdle and the batter turns grainy.
 
-Fold in the flour and salt, stopping as soon as the last streaks of flour disappear. Bake in an 8x8 pan at 190C for 27-30 min, until a toothpick comes out with moist crumbs.
+Fold in the flour and salt, stopping as soon as the last streaks of flour disappear. Bake in an 8x8 pan lined with parchment paper at 190C for 27-30 min, until a toothpick comes out with moist crumbs.
 ```
 
 It comes back as a structured Recipe. Every step lists the ingredients it uses, with amounts,
-right above it, and the Recipe is written at three **Expertise Levels**. Here is the cocoa step
-from a real demo run (Beginner numbers it 3, as it adds a step of its own first):
+right above it, and the Special Equipment is picked out (here an 8×8 square pan, parchment paper
+and a food thermometer). The Recipe is written at three **Expertise Levels**. Here is the cocoa
+step from a real demo run:
 
 | Level | What it's for | The cocoa step |
 | --- | --- | --- |
-| **Beginner** | Talk me through it, with tips at every step | `35 g dutch-process cocoa`<br>While it's still warm, stir in the dutch-process cocoa. This is called blooming: warm fat wakes up the cocoa and deepens the flavour.<br>3.1 To stop lumps, sift the dutch-process cocoa through a sieve first. No sieve? Break up any lumps with a fork.<br>3.2 Stir until no dry cocoa or lumps remain. |
-| **Hobbyist** | Light supervision | `35 g dutch-process cocoa`<br>While it's still warm, stir in the dutch-process cocoa. This blooms it and deepens the flavour. |
-| **Expert** | I don't need instructions, I need a stopwatch | `35 g dutch-process cocoa`<br>Stir in the dutch-process cocoa while the mixture is still warm. |
+| **Beginner** | Talk me through it, with tips at every step | `35 g dutch-process cocoa`<br>While it's still warm, sift in the dutch-process cocoa and stir. This blooms it and deepens the flavour.<br>2.1 Sifting means shaking the cocoa through a sieve so it has no lumps. No sieve? Break up lumps with a fork first.<br>2.2 Blooming means stirring cocoa into something warm so its flavour comes out stronger.<br>2.3 Stir until smooth, with no dry cocoa or lumps left. |
+| **Hobbyist** | Light supervision | `35 g dutch-process cocoa`<br>While it's still warm, sift in the dutch-process cocoa and stir. This blooms it and deepens the flavour. |
+| **Expert** | I don't need instructions, I need a stopwatch | `35 g dutch-process cocoa`<br>While still warm, sift in the dutch-process cocoa and stir. |
 
 It also estimates what the recipe leaves out, for the Author to check before publishing:
 
-> **Check:** Estimated yield: 16 brownies (8x8 pan cut 4 x 4). Check it, or change it.
+> **Check:** Estimated yield: 16 brownies (8x8 pan cut into 4 x 4 squares). Check it, or change it.
 
 Readers then pick their Level on the Recipe page, scale the batch (½×, 1×, 2×, with a bigger
 or smaller pan suggested when the batch outgrows it), and see amounts as written or in grams.

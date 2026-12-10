@@ -99,7 +99,7 @@ export function DemoView({
             does: its ingredients, its steps and the links between them.
           </p>
         </section>
-        <section aria-label="What a demo makes" className="flex flex-col gap-4 pb-8">
+        <section aria-label="What a demo makes" className="flex flex-col gap-4 pb-4">
           <BeforeAfter />
           <p role="note" className="text-body max-w-2xl rounded-2xl bg-tip px-4 py-3 font-semibold text-tip-ink">
             This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30

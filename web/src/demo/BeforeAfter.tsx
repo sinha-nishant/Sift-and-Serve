@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { EquipmentIcon } from '../reader/equipmentIcons'
 import { LEVELS as LEVEL_NAMES } from '../reader/recipe'
 
 // What a demo run turns a pasted recipe into, drawn in the site's own styles: the pasted text on
@@ -8,8 +9,8 @@ import { LEVELS as LEVEL_NAMES } from '../reader/recipe'
 
 // A shorter version of the site's own Brownies, and what a demo run made of it: each Level's steps
 // are the run's own words, for the middle of the recipe (the cocoa, then the eggs and chocolate),
-// numbered as in the run. Expert drops the Author's "why"; Beginner explains the terms and warns of
-// the mistakes.
+// numbered as in the run, below the Special Equipment it found. Expert drops the Author's reasons
+// and what-goes-wrong notes; Beginner explains the terms and warns of the mistakes.
 const pasted = `Brownies
 
 134g dark chocolate
@@ -21,13 +22,13 @@ const pasted = `Brownies
 60g flour
 3/4 tsp salt
 
-Melt the chocolate and coconut oil in a heat-proof bowl over a pan of simmering water, stirring. Take it off the heat as soon as it's smooth. If oil pools on top, it has overheated.
+Melt the chocolate and coconut oil in a heat-proof bowl over a saucepan of simmering water, stirring. Take it off the heat as soon as it's smooth, at 35-46C on a food thermometer. If oil pools on top, it has overheated.
 
-While it's still warm, stir in the cocoa. This blooms it and deepens the flavour.
+While it's still warm, sift in the cocoa and stir. This blooms it and deepens the flavour.
 
 Mix the sugar and eggs, then the date syrup. Once the chocolate is lukewarm, mix them in. If it's hot, the eggs curdle and the batter turns grainy.
 
-Fold in the flour and salt, stopping as soon as the last streaks of flour disappear. Bake in an 8x8 pan at 190C for 27-30 min, until a toothpick comes out with moist crumbs.`
+Fold in the flour and salt, stopping as soon as the last streaks of flour disappear. Bake in an 8x8 pan lined with parchment paper at 190C for 27-30 min, until a toothpick comes out with moist crumbs.`
 
 type Chip = { amount: string; name: string }
 type Step = { number: number; chips: Chip[]; text: string; substeps?: string[] }
@@ -40,33 +41,36 @@ const wet: Chip[] = [
   { amount: '130 g', name: 'date syrup' },
 ]
 
+/** The run's Special Equipment, as the recipe page lists it, with its icons. */
+const equipment = ['8×8 square pan', 'parchment paper', 'food thermometer']
+
 export const LEVELS: Level[] = [
   {
     name: 'Beginner',
     steps: [
       {
-        number: 3,
+        number: 2,
         chips: cocoa,
-        text: 'While it’s still warm, stir in the dutch-process cocoa. This is called blooming: warm fat wakes up the cocoa and deepens the flavour.',
+        text: 'While it’s still warm, sift in the dutch-process cocoa and stir. This blooms it and deepens the flavour.',
         substeps: [
-          'To stop lumps, sift the dutch-process cocoa through a sieve first. No sieve? Break up any lumps with a fork.',
-          'Stir until no dry cocoa or lumps remain.',
+          'Sifting means shaking the cocoa through a sieve so it has no lumps. No sieve? Break up lumps with a fork first.',
+          'Blooming means stirring cocoa into something warm so its flavour comes out stronger.',
+          'Stir until smooth, with no dry cocoa or lumps left.',
         ],
       },
       {
-        number: 4,
+        number: 3,
         chips: wet,
-        text: 'In a separate bowl, mix the sugar and eggs, then mix in the date syrup.',
-        substeps: ['Use a spoon or whisk and mix only until combined. Beating in lots of air makes brownies cakey.'],
+        text: 'In a separate bowl, mix the sugar and eggs, then the date syrup.',
+        substeps: ['Mix by hand with a spoon or whisk, only until combined. Beating in lots of air makes brownies cakey.'],
       },
       {
-        number: 5,
+        number: 4,
         chips: [],
-        text: 'Once the dark chocolate mixture is lukewarm, mix it into the egg mixture.',
+        text: 'Once the dark chocolate is lukewarm, mix it into the egg mixture. If it’s hot, the eggs curdle and the batter turns grainy.',
         substeps: [
-          'Lukewarm means it has cooled from hot but is still runny. The bowl gives off no steam and the mixture looks thick and glossy.',
-          'If it’s hot, the eggs curdle and the batter turns grainy.',
-          'Stir only until it looks even and shiny.',
+          'No thermometer? Lukewarm chocolate no longer steams, and the bowl’s outside is no longer hot when you lift it with a towel.',
+          'Stir only until evenly combined.',
         ],
       },
     ],
@@ -77,7 +81,7 @@ export const LEVELS: Level[] = [
       {
         number: 2,
         chips: cocoa,
-        text: 'While it’s still warm, stir in the dutch-process cocoa. This blooms it and deepens the flavour.',
+        text: 'While it’s still warm, sift in the dutch-process cocoa and stir. This blooms it and deepens the flavour.',
       },
       {
         number: 3,
@@ -89,12 +93,12 @@ export const LEVELS: Level[] = [
   {
     name: 'Expert',
     steps: [
-      { number: 2, chips: cocoa, text: 'Stir in the dutch-process cocoa while the mixture is still warm.' },
-      { number: 3, chips: wet, text: 'Mix the sugar and eggs, then the date syrup.' },
+      { number: 2, chips: cocoa, text: 'While still warm, sift in the dutch-process cocoa and stir.' },
       {
-        number: 4,
-        chips: [],
-        text: 'Mix in the chocolate mixture once it is lukewarm. If it is hot, the eggs curdle and the batter turns grainy.',
+        number: 3,
+        chips: wet,
+        text: 'Mix the sugar and eggs, then the date syrup.',
+        substeps: ['Once the dark chocolate mixture is lukewarm, mix it in.'],
       },
     ],
   },
@@ -174,6 +178,19 @@ export function BeforeAfter() {
                 </button>
               ))}
             </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-fine font-semibold">Special Equipment</span>
+              <ul aria-label="Special Equipment" className="m-0 flex list-none flex-wrap gap-3 p-0">
+                {equipment.map((name) => (
+                  <li key={name} className="flex w-16 flex-col items-center gap-1 text-center text-fine leading-tight">
+                    <span className="flex size-11 items-center justify-center rounded-field border border-tile-line bg-tile [&>svg]:size-7">
+                      <EquipmentIcon name={name} />
+                    </span>
+                    {name}
+                  </li>
+                ))}
+              </ul>
+            </div>
             {/* Every Level's steps share one cell, so the box keeps the tallest one's height and the
                 page below doesn't jump as it fades from Level to Level. */}
             <div className="grid">
@@ -222,10 +239,10 @@ export function BeforeAfter() {
       </div>
       <figcaption className="max-w-2xl text-body text-muted">
         Before and after: a pasted recipe becomes steps that list the ingredients they use, with
-        amounts, right above each step. Shown is the middle of the recipe, from blooming the cocoa
-        to mixing in the eggs, as a real demo run wrote it at each Level: Expert drops the why,
-        Beginner explains the terms and the mistakes to avoid. It fades through the three Levels;
-        pick one to stay on it.
+        amounts, right above each step, and the Special Equipment it needs is listed. Shown is the
+        middle of the recipe, from blooming the cocoa to mixing in the eggs, as a real demo run wrote
+        it at each Level: Expert drops the reasons, Beginner explains the terms and the mistakes to
+        avoid. It fades through the three Levels; pick one to stay on it.
       </figcaption>
     </figure>
   )

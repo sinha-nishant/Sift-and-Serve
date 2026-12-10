@@ -316,6 +316,11 @@ export function PublishStep({
   const warn = warning && check.length > 0
   return (
     <section aria-label={action} className={`space-y-2 ${panelClass} text-sm`}>
+      <p id="publish-why" className={`text-center ${blocked ? 'text-warn' : 'text-muted'}`}>
+        {blocked
+          ? `Fix ${count} before publishing: ${mustFix.map((x) => x.text).join('; ')}.`
+          : waitFor || 'Nothing blocks Publish.'}
+      </p>
       <button
         type="button"
         className={cardButtonClass}
@@ -377,11 +382,6 @@ export function PublishStep({
           )}
         </div>
       )}
-      <p id="publish-why" className={blocked ? 'text-warn' : 'text-muted'}>
-        {blocked
-          ? `Fix ${count} before publishing: ${mustFix.map((x) => x.text).join('; ')}.`
-          : waitFor || 'Nothing blocks Publish.'}
-      </p>
       {refusal && (
         <div role="alert" className="text-warn">
           <p>{refusal.message}</p>

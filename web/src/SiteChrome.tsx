@@ -300,16 +300,6 @@ export function SiteHeaderView({
           <ThemeToggle />
         ) : (
         <nav aria-label="Main" className="flex items-center gap-2 text-control font-medium whitespace-nowrap min-[360px]:gap-3">
-          {/* A pill like the rest of the bar; on a phone just the house. Tinted on the home page. */}
-          <Link
-            to="/"
-            aria-label="All Recipes"
-            aria-current={here('home')}
-            className={`${secondaryButtonClass} ${iconOnPhone} aria-[current=page]:bg-seg`}
-          >
-            <HomeIcon />
-            <span className="hidden sm:inline">All Recipes</span>
-          </Link>
           {/* The demo is the call to action for Readers: a filled pill, always with its word. A
               signed-in Author knows the site and never sees it. Until the browser knows who's
               here (the server's HTML), it's shown, as most visitors are Readers. */}
@@ -319,6 +309,16 @@ export function SiteHeaderView({
               Demo
             </Link>
           )}
+          {/* A pill like the rest of the bar; on a phone just the house. */}
+          <Link
+            to="/"
+            aria-label="All Recipes"
+            aria-current={here('home')}
+            className={`${secondaryButtonClass} ${iconOnPhone}`}
+          >
+            <HomeIcon />
+            <span className="hidden sm:inline">All Recipes</span>
+          </Link>
           <ThemeToggle />
           {/* Filled in by the browser, never by the server: it can't know who's signed in. */}
           <span data-account className="contents">

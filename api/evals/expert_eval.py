@@ -40,7 +40,7 @@ MODELS = {"sonnet": EXPERT_MODEL, "haiku": PROCESSING_MODEL}
 
 # The Author's checklist (#67), shorter than Beginner's.
 CRITERIA = [
-    ("keeps", "Keeps every warning, cue and target I wrote (nothing dropped, softened or changed)"),
+    ("keeps", "Keeps every safety warning, cue and target I wrote (nothing dropped, softened or changed)"),
     ("no_additions", "Adds nothing I didn't write: no steps, tips, tools or explanations"),
     ("terse", "Terse: what an experienced baker needs, no padding"),
     ("would_publish", "I'd publish it as is"),
