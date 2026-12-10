@@ -1,8 +1,27 @@
 # design-sync notes (Recipes web)
 
 Shape: package. The library is `web/src`, exported through the curated `.design-sync/entry.tsx`
-(views, parts, button classes, `RecipesRouter`, `samples`). Pages (`*Page`), `App`, `Turnstile`
-and `Noindex` are left out on purpose: they fetch, check sign-in or touch `document.head`.
+(views, parts, button and surface classes, `RecipesRouter`, `DialogFrame`, `samples`).
+Left out on purpose: pages (`*Page`), `App`, `Turnstile` and `Noindex` (they fetch, check
+sign-in or touch `document.head`); `SiteHeader` (reads the session and mounts the tour: its
+prop-driven `SiteHeaderView` is in); `Tour`, `TourOffer` and `TourOfferCard` (read and write the
+tour's place in storage, run React Joyride: `TourOfferCardView`, `TourCard` and `EndButton`, as
+`TourEndButton`, are in); `PhotoStep`, `ProcessingAllowance` (fetch: their views are in).
+Extractions made for this: `SiteHeaderView` (SiteChrome.tsx) and `TourOfferCardView`
+(tour/Tour.tsx); `AccountMenu`, `TourCard`, `EndButton`, `UnpublishedStep` and `ArchivedStep` are
+exported for it.
+
+Previews that can't show every state:
+- `AccountMenu` is closed only: Headless UI's Menu opens only from its button, and AccountMenu
+  passes no `static`/`__demoMode`, so there is no open state to mount from outside.
+- `PublishDialog` has publishing and live (first publish, changes, no photo); a refused Publish
+  closes it (the Publish step's `Refused` preview shows that), and "Couldn't copy" needs a click.
+- `CropDialog` has cropping and no-preview; "Loading the photo…" lasts only while it decodes.
+- `ThemeToggle` follows the page's own theme.
+- Turnstile: `JoinView` and `DemoView` previews call `samples.stubTurnstile()` at module level, which
+  sets `window.turnstile` to a stand-in drawing a passed check. Without it the real script loads
+  and shows Cloudflare's "Invalid sitekey" box plus "The check that you're not a bot failed."; with
+  Cloudflare's test keys (`1x000…AA`) `package-capture.mjs` times out (`page.goto` 20 s).
 
 ## How the build works
 - `build.sh` (config `buildCmd`): `npm --prefix web run build`, copies the hashed Tailwind CSS to
@@ -11,14 +30,44 @@ and `Noindex` are left out on purpose: they fetch, check sign-in or touch `docum
 - `tsconfig.json` maps `react-router` to `web/node_modules` (TS2307 otherwise).
 - Provider is `RecipesRouter` (a MemoryRouter). Its own card is excluded
   (`componentSrcMap: {RecipesRouter: null}`): rendering it inside the provider nests routers.
-- Groups come from `docsMap` stubs in `groups/` (Reader, Admin screens, Admin, Basics). The group
-  slug must not be "admin-parts": the converter already groups the four `admin/` files as `admin`.
+- Groups come from `docsMap` stubs in `groups/` (Reader, Admin screens, Admin, Site chrome,
+  Tour, Basics). The group slug must not be "admin-parts": the converter already groups the four
+  `admin/` files as `admin`.
 - Screen-sized components use `cardMode: column` (GRID_OVERFLOW otherwise).
+- Dialogs: Headless UI portals `CropDialog`/`PublishDialog` to <body>, fixed to the viewport.
+  `DialogFrame` (entry.tsx, excluded from cards like RecipesRouter) renders them inside a
+  transformed box, so they stay in their cell. A Dialog ignores `Portal.Group` (it forces the
+  root portal) and portals into the element with id `headlessui-portal-root`, looked up once as
+  it mounts; so while its children render, the frame's own root (a div in the box) carries that
+  id, and after each commit gives it back to whichever element had it. Checked in jsdom: every
+  dialog variant on one page lands in its own frame, including one that mounts later. The
+  previews pass `inline` (forwarded as Headless UI's `__demoMode`): without it an open Dialog
+  locks `<html>` scrolling, makes the rest of the page inert and traps focus, which DialogFrame
+  can't stop from outside. `PublishDialog` also skips its own focus move when `inline`. Both
+  tsconfigs still map `@headlessui/react` to `web/node_modules`, so there is one copy.
+- Previews import only `recipes-web`, `react` and `../samples`: any other package (react-router
+  included) would be a second copy, outside RecipesRouter's context.
+- Fixed-position pieces (`TourOfferCardView`) sit in a `transform: translateZ(0)` box in their
+  preview so they stay in the cell.
 - Previews use `samples.ts`, built on `web/src/admin/testDraft` and `web/src/reader/testRecipe`.
 
-## Known warnings
-- `[FONT_MISSING] "Young Serif"`: the live app never loads it either (it renders with Georgia),
-  so the artifact matches the site. If the app starts loading it, add it via `extraFonts`.
+## Fonts
+- The app self-hosts Inter Variable and Plus Jakarta Sans Variable (`@fontsource-variable`,
+  imported in `web/src/main.tsx`). The compiled CSS's `@font-face` rules point at
+  `/recipes/assets/*.woff2`, which only the live site serves (`[FONT_DANGLING]`), so `build.sh`
+  strips them from `.cache/web.css` and `config.json` `extraFonts` ships both packages'
+  `index.css` with their woff2 files (11 rules into `fonts/`).
+
+## Card modes
+- `CropDialog`, `PublishDialog`, `DemoView` and `TourOfferCardView` are `cardMode: single`
+  (`[GRID_OVERFLOW]`, fixed/portal content): primary stories Cropping, Live, Available, Offer.
+
+## Known render warns (grading sheets, not the cards)
+- Per-cell grading captures are a fixed 900x700 viewport. A short component shows a large empty
+  cream block below it: the app's `html` background, not part of the card. A tall one (AuthorsView
+  Authors, BeforeAfter, DemoView, RecipeView) is cut at 700 px in the sheet while the published
+  card sizes to its content (`.render-check.json` maxHeight). Graded on the component; the Dec 10
+  sync recorded both as good with the user's approval.
 
 ## Re-sync risks
 - A new view or a renamed prop: add or fix its preview; `tsconfig.previews.json` will fail first.

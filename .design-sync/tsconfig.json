@@ -10,8 +10,12 @@
     "tsBuildInfoFile": ".cache/types.tsbuildinfo",
     "noUnusedLocals": false,
     "types": ["../web/node_modules/vite/client"],
-    // entry.tsx imports react-router itself (RecipesRouter): the web app's copy.
-    "paths": { "react-router": ["../web/node_modules/react-router"] }
+    // entry.tsx imports react-router (RecipesRouter) itself: the web app's copy. Headless UI is
+    // mapped the same way so web/src's dialogs resolve to that one copy too.
+    "paths": {
+      "react-router": ["../web/node_modules/react-router"],
+      "@headlessui/react": ["../web/node_modules/@headlessui/react"]
+    }
   },
   "include": ["entry.tsx"],
   "exclude": []

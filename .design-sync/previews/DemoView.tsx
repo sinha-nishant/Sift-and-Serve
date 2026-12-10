@@ -1,5 +1,7 @@
 import { DemoView, DemoFormView } from 'recipes-web'
-import { noop } from '../samples'
+import { noop, stubTurnstile } from '../samples'
+
+stubTurnstile()
 
 const form = (
   <DemoFormView text="" used={1} limit={5} ready starting={false} running={false} error="" onTextChange={noop} onStart={noop} />

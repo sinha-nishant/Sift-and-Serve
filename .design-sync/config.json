@@ -10,7 +10,8 @@
     "component": "RecipesRouter"
   },
   "componentSrcMap": {
-    "RecipesRouter": null
+    "RecipesRouter": null,
+    "DialogFrame": null
   },
   "docsMap": {
     "HomeView": "groups/reader.md",
@@ -42,7 +43,24 @@
     "RefField": "groups/admin.md",
     "AdminFrame": "groups/basics.md",
     "ErrorText": "groups/basics.md",
-    "CodeField": "groups/basics.md"
+    "CodeField": "groups/basics.md",
+    "JoinView": "groups/reader.md",
+    "BeforeAfter": "groups/reader.md",
+    "AuthorsView": "groups/admin-screens.md",
+    "ProcessingAllowanceView": "groups/admin.md",
+    "CropDialog": "groups/admin.md",
+    "PublishDialog": "groups/admin.md",
+    "UnpublishedStep": "groups/admin.md",
+    "ArchivedStep": "groups/admin.md",
+    "SiteHeaderView": "groups/chrome.md",
+    "SiteFooter": "groups/chrome.md",
+    "Logo": "groups/chrome.md",
+    "ThemeToggle": "groups/chrome.md",
+    "Badge": "groups/chrome.md",
+    "AccountMenu": "groups/chrome.md",
+    "TourOfferCardView": "groups/tour.md",
+    "TourCard": "groups/tour.md",
+    "TourEndButton": "groups/tour.md"
   },
   "overrides": {
     "HomeView": {
@@ -52,7 +70,8 @@
       "cardMode": "column"
     },
     "DemoView": {
-      "cardMode": "column"
+      "cardMode": "single",
+      "primaryStory": "Available"
     },
     "DemoFormView": {
       "cardMode": "column"
@@ -98,7 +117,41 @@
     },
     "ScalesStep": {
       "cardMode": "column"
+    },
+    "JoinView": {
+      "cardMode": "column"
+    },
+    "BeforeAfter": {
+      "cardMode": "column"
+    },
+    "AuthorsView": {
+      "cardMode": "column"
+    },
+    "SiteHeaderView": {
+      "cardMode": "column"
+    },
+    "SiteFooter": {
+      "cardMode": "column"
+    },
+    "TourOfferCardView": {
+      "cardMode": "single",
+      "primaryStory": "Offer"
+    },
+    "TourCard": {
+      "cardMode": "column"
+    },
+    "CropDialog": {
+      "cardMode": "single",
+      "primaryStory": "Cropping"
+    },
+    "PublishDialog": {
+      "cardMode": "single",
+      "primaryStory": "Live"
     }
   },
-  "readmeHeader": ".design-sync/conventions.md"
+  "readmeHeader": ".design-sync/conventions.md",
+  "extraFonts": [
+    "../web/node_modules/@fontsource-variable/inter/index.css",
+    "../web/node_modules/@fontsource-variable/plus-jakarta-sans/index.css"
+  ]
 }

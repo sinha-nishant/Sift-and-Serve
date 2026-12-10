@@ -8,7 +8,8 @@
     "types": ["../web/node_modules/vite/client"],
     "paths": {
       "recipes-web": ["./entry.tsx"],
-      "react-router": ["../web/node_modules/react-router"]
+      "react-router": ["../web/node_modules/react-router"],
+      "@headlessui/react": ["../web/node_modules/@headlessui/react"]
     }
   },
   "include": ["previews/*.tsx", "samples.ts"],

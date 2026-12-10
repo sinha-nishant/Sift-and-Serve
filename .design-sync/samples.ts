@@ -2,10 +2,12 @@
 // tests' own fixtures, so the previews keep the API's real shapes: a change there that breaks a
 // sample fails the typecheck in .design-sync/build.sh instead of drifting silently.
 
+import type { AuthorsList } from '../web/src/admin/authors'
 import type { Category } from '../web/src/admin/categories'
 import type { Draft, Revision, Scale, Scales } from '../web/src/admin/drafts'
 import type { Milestone, MilestoneList } from '../web/src/admin/milestones'
 import type { Photo } from '../web/src/admin/photos'
+import type { Allowance } from '../web/src/admin/ProcessingAllowance'
 import type { ListedRecipe, RecipeList } from '../web/src/admin/recipeStates'
 import { processedDraft, stage } from '../web/src/admin/testDraft'
 import type { RecipeCard } from '../web/src/reader/home'
@@ -27,11 +29,11 @@ export const PHOTO_URL =
 export const PHOTO: Photo = { large: PHOTO_URL, small: PHOTO_URL }
 
 export const CARDS: RecipeCard[] = [
-  { slug: 'pao-de-queijo', title: 'Pão de Queijo', photo: PHOTO_URL, makes: '30 pieces', time: 'About 4 hr (1 hr 15 min active)', category: 'Breads' },
-  { slug: 'brownies', title: 'Fudgy Brownies', photo: PHOTO_URL, makes: '16 brownies', time: 'About 1 hr', category: 'Bars & brownies' },
-  { slug: 'focaccia', title: 'Rosemary Focaccia', photo: null, makes: '12 pieces', time: 'About 3 hr (30 min active)', category: 'Breads' },
-  { slug: 'lemon-bars', title: 'Lemon Bars', photo: PHOTO_URL, makes: '24 bars', time: 'About 2 hr', category: 'Bars & brownies' },
-  { slug: 'shortbread', title: 'Brown Butter Shortbread', photo: null, makes: '32 cookies', time: 'About 1 hr 30 min', category: 'Cookies' },
+  { slug: 'pao-de-queijo', title: 'Pão de Queijo', photo: PHOTO_URL, makes: '30 pieces', time: 'About 4 hr (1 hr 15 min active)', category: 'Breads', byline: 'A Cook' },
+  { slug: 'brownies', title: 'Fudgy Brownies', photo: PHOTO_URL, makes: '16 brownies', time: 'About 1 hr', category: 'Bars & brownies', byline: 'A Cook' },
+  { slug: 'focaccia', title: 'Rosemary Focaccia', photo: null, makes: '12 pieces', time: 'About 3 hr (30 min active)', category: 'Breads', byline: 'Marco Bellini' },
+  { slug: 'lemon-bars', title: 'Lemon Bars', photo: PHOTO_URL, makes: '24 bars', time: 'About 2 hr', category: 'Bars & brownies', byline: 'A Cook' },
+  { slug: 'shortbread', title: 'Brown Butter Shortbread', photo: null, makes: '32 cookies', time: 'About 1 hr 30 min', category: 'Cookies', byline: 'Ana Ribeiro' },
 ]
 
 const listed = (id: number, title: string, rest: Partial<ListedRecipe>): ListedRecipe => ({
@@ -41,6 +43,9 @@ const listed = (id: number, title: string, rest: Partial<ListedRecipe>): ListedR
   state: 'published',
   first_published_at: '2026-11-02T10:00:00Z',
   created_at: '2026-11-01T10:00:00Z',
+  byline: 'A Cook',
+  locked: false,
+  admin_changed: false,
   pending_changes: false,
   progress: null,
   ...rest,
@@ -50,9 +55,9 @@ export const RECIPE_LIST: RecipeList = {
   recipes: [
     listed(12, 'Lemon Bars', { state: 'draft', first_published_at: null, progress: 'processing' }),
     listed(11, 'Pão de Queijo', { state: 'draft', first_published_at: null, progress: 'ready_to_review' }),
-    listed(9, 'Fudgy Brownies', { pending_changes: true, progress: 'ready_to_publish' }),
-    listed(7, 'Rosemary Focaccia', {}),
-    listed(5, 'Brown Butter Shortbread', { state: 'unpublished' }),
+    listed(9, 'Fudgy Brownies', { pending_changes: true, admin_changed: true, progress: 'ready_to_publish' }),
+    listed(7, 'Rosemary Focaccia', { byline: 'Marco Bellini' }),
+    listed(5, 'Brown Butter Shortbread', { state: 'unpublished', byline: 'Ana Ribeiro', locked: true }),
   ],
   archived: 2,
 }
@@ -173,9 +178,9 @@ export const PENDING: Draft = {
 export const MILESTONE_LIST: MilestoneList = {
   recipe: { id: 11, title: 'Pão de Queijo', slug: 'pao-de-queijo', state: 'published', pending_changes: false },
   milestones: [
-    { number: 3, published_at: '2026-12-01T18:20:00Z', title: 'Pão de Queijo' },
-    { number: 2, published_at: '2026-11-20T09:05:00Z', title: 'Pão de Queijo' },
-    { number: 1, published_at: '2026-11-02T10:00:00Z', title: 'Cheese Bread' },
+    { number: 3, published_at: '2026-12-01T18:20:00Z', title: 'Pão de Queijo', by_the_admin: true },
+    { number: 2, published_at: '2026-11-20T09:05:00Z', title: 'Pão de Queijo', by_the_admin: false },
+    { number: 1, published_at: '2026-11-02T10:00:00Z', title: 'Cheese Bread', by_the_admin: false },
   ],
 }
 
@@ -188,7 +193,50 @@ export const MILESTONE: Milestone = {
   photo: PHOTO,
 }
 
+/** The Admin's Authors page: Authors (one removed), open Invitations and Waitlist requests. */
+export const AUTHORS: AuthorsList = {
+  authors: [
+    { user_id: 'b6f1c2d0-0001', byline: 'A Cook', is_admin: true, removed_at: null, recipes: 4 },
+    { user_id: 'b6f1c2d0-0002', byline: 'Ana Ribeiro', is_admin: false, removed_at: null, recipes: 1 },
+    { user_id: 'b6f1c2d0-0003', byline: 'Marco Bellini', is_admin: false, removed_at: null, recipes: 1 },
+    { user_id: 'b6f1c2d0-0004', byline: 'Sam Lee', is_admin: false, removed_at: '2026-11-28T16:40:00Z', recipes: 0 },
+  ],
+  invitations: [{ id: 21, email: 'priya@example.com', byline: 'Priya Nair', invited_at: '2026-12-06T12:00:00Z' }],
+  waitlist: [
+    { id: 34, email: 'jordan@example.com', name: 'Jordan Hale', requested_at: '2026-12-08T08:15:00Z' },
+    { id: 35, email: 'tomoko@example.com', name: 'Tomoko Sato', requested_at: '2026-12-09T19:30:00Z' },
+  ],
+}
+
+/** An Author's Processing runs this month, against their allowance (null for the Admin). */
+export const ALLOWANCE: Allowance = { used: 3, allowance: 20 }
+
 /** A callback that does nothing, for previews' event props. */
 export const noop = () => {}
 /** An async callback that answers at once. */
 export const resolved = <T,>(value: T) => () => Promise.resolve(value)
+
+/** Stands in for Cloudflare Turnstile in previews and designs: the widget as a visitor sees it
+ * once the check passes, with no script loaded (the real one shows "Invalid sitekey" for a
+ * sample key, and its network traffic never settles for a capture). The app's Turnstile
+ * component uses `window.turnstile` when it already exists. Call it before rendering. */
+export function stubTurnstile() {
+  if (typeof window === 'undefined' || window.turnstile) return
+  window.turnstile = {
+    render(container, options) {
+      const box = document.createElement('div')
+      box.style.cssText =
+        'box-sizing:border-box;width:300px;height:65px;display:flex;align-items:center;gap:10px;' +
+        'padding:0 14px;border:1px solid #e0e0e0;border-radius:4px;background:#fafafa;' +
+        'font:14px system-ui,sans-serif;color:#232323'
+      box.innerHTML =
+        '<svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="13" fill="#1a8a3a"/>' +
+        '<path d="M7.5 13.5l3.5 3.5 7.5-8" stroke="#fff" stroke-width="2.4" fill="none"/></svg><span>Success!</span>'
+      container.append(box)
+      setTimeout(() => options.callback('sample-token'), 0)
+      return 'sample-widget'
+    },
+    reset() {},
+    remove() {},
+  }
+}
