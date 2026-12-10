@@ -6,68 +6,96 @@ import { LEVELS as LEVEL_NAMES } from '../reader/recipe'
 // Reader picks one; it plays even when the system asks for less motion (a slow fade only). Above
 // it, each Level's line from the recipe page's Level picker, the one on screen picked out.
 
-const pasted = `Fudgy brownies
+// A shorter version of the site's own Brownies, and what a demo run made of it: each Level's steps
+// are the run's own words, for the middle of the recipe (the cocoa, then the eggs and chocolate),
+// numbered as in the run. Expert drops the Author's "why"; Beginner explains the terms and warns of
+// the mistakes.
+const pasted = `Brownies
 
-170g butter
-250g sugar
-2 eggs
-65g cocoa
-95g flour
+134g dark chocolate
+100g coconut oil
+35g Dutch-process cocoa
+150g sugar
+3 eggs
+130g date syrup
+60g flour
+3/4 tsp salt
 
-Melt the butter, then stir in the sugar.
-Beat in the eggs one at a time. Fold in
-the cocoa and flour. Bake at 175C for
-25 min.`
+Melt the chocolate and coconut oil in a heat-proof bowl over a pan of simmering water, stirring. Take it off the heat as soon as it's smooth. If oil pools on top, it has overheated.
+
+While it's still warm, stir in the cocoa. This blooms it and deepens the flavour.
+
+Mix the sugar and eggs, then the date syrup. Once the chocolate is lukewarm, mix them in. If it's hot, the eggs curdle and the batter turns grainy.
+
+Fold in the flour and salt, stopping as soon as the last streaks of flour disappear. Bake in an 8x8 pan at 190C for 27-30 min, until a toothpick comes out with moist crumbs.`
 
 type Chip = { amount: string; name: string }
+type Step = { number: number; chips: Chip[]; text: string; substeps?: string[] }
+type Level = { name: string; steps: Step[] }
 
-const chips: Chip[][] = [
-  [
-    { amount: '170 g', name: 'butter' },
-    { amount: '250 g', name: 'sugar' },
-  ],
-  [{ amount: '2', name: 'eggs' }],
-  [
-    { amount: '65 g', name: 'cocoa' },
-    { amount: '95 g', name: 'flour' },
-  ],
-  [],
+const cocoa: Chip[] = [{ amount: '35 g', name: 'dutch-process cocoa' }]
+const wet: Chip[] = [
+  { amount: '150 g', name: 'sugar' },
+  { amount: '3', name: 'eggs' },
+  { amount: '130 g', name: 'date syrup' },
 ]
-
-type Level = { name: string; steps: { text: string; tip?: string }[] }
 
 export const LEVELS: Level[] = [
   {
     name: 'Beginner',
     steps: [
       {
-        text: 'Melt the butter over low heat until just liquid, about 3 minutes, then stir in the sugar.',
-        tip: 'Tip: take it off the heat before it bubbles, or the brownies turn greasy.',
+        number: 3,
+        chips: cocoa,
+        text: 'While it’s still warm, stir in the dutch-process cocoa. This is called blooming: warm fat wakes up the cocoa and deepens the flavour.',
+        substeps: [
+          'To stop lumps, sift the dutch-process cocoa through a sieve first. No sieve? Break up any lumps with a fork.',
+          'Stir until no dry cocoa or lumps remain.',
+        ],
       },
-      { text: 'Beat in the eggs one at a time, until each one disappears before you add the next.' },
       {
-        text: 'Fold in the cocoa and flour with a spatula, just until no dry streaks are left.',
-        tip: 'Tip: stop as soon as the flour disappears. More mixing makes them cakey.',
+        number: 4,
+        chips: wet,
+        text: 'In a separate bowl, mix the sugar and eggs, then mix in the date syrup.',
+        substeps: ['Use a spoon or whisk and mix only until combined. Beating in lots of air makes brownies cakey.'],
       },
-      { text: 'Bake at 175°C for 25 minutes, until the edges are set and the middle still wobbles a little.' },
+      {
+        number: 5,
+        chips: [],
+        text: 'Once the dark chocolate mixture is lukewarm, mix it into the egg mixture.',
+        substeps: [
+          'Lukewarm means it has cooled from hot but is still runny. The bowl gives off no steam and the mixture looks thick and glossy.',
+          'If it’s hot, the eggs curdle and the batter turns grainy.',
+          'Stir only until it looks even and shiny.',
+        ],
+      },
     ],
   },
   {
     name: 'Hobbyist',
     steps: [
-      { text: 'Melt the butter, then stir in the sugar.' },
-      { text: 'Beat in the eggs one at a time.' },
-      { text: 'Fold in the cocoa and flour.' },
-      { text: 'Bake at 175°C for 25 minutes.' },
+      {
+        number: 2,
+        chips: cocoa,
+        text: 'While it’s still warm, stir in the dutch-process cocoa. This blooms it and deepens the flavour.',
+      },
+      {
+        number: 3,
+        chips: wet,
+        text: 'Mix the sugar and eggs, then the date syrup. Once the dark chocolate is lukewarm, mix them in. If it’s hot, the eggs curdle and the batter turns grainy.',
+      },
     ],
   },
   {
     name: 'Expert',
     steps: [
-      { text: 'Melt butter; stir in sugar.' },
-      { text: 'Beat in eggs.' },
-      { text: 'Fold in cocoa and flour.' },
-      { text: 'Bake 175°C, 25 min.' },
+      { number: 2, chips: cocoa, text: 'Stir in the dutch-process cocoa while the mixture is still warm.' },
+      { number: 3, chips: wet, text: 'Mix the sugar and eggs, then the date syrup.' },
+      {
+        number: 4,
+        chips: [],
+        text: 'Mix in the chocolate mixture once it is lukewarm. If it is hot, the eggs curdle and the batter turns grainy.',
+      },
     ],
   },
 ]
@@ -155,15 +183,15 @@ export function BeforeAfter() {
                   aria-hidden={li !== level}
                   className={`m-0 flex list-none flex-col gap-3 p-0 [grid-area:1/1] ${li === level ? '' : 'invisible'}`}
                 >
-                  {l.steps.map((step, i) => (
-                    <li key={i} className="flex gap-3">
+                  {l.steps.map((step) => (
+                    <li key={step.number} className="flex gap-3">
                       <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-edge bg-card font-display text-fine font-bold">
-                        {i + 1}
+                        {step.number}
                       </span>
                       <div className="flex flex-col gap-1.5 text-small">
-                        {chips[i].length > 0 && (
+                        {step.chips.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 text-fine">
-                            {chips[i].map((chip) => (
+                            {step.chips.map((chip) => (
                               <span key={chip.name} className="rounded-full border border-tile-line bg-tile px-2.5 py-0.5">
                                 <b>{chip.amount}</b> {chip.name}
                               </span>
@@ -171,11 +199,17 @@ export function BeforeAfter() {
                           </div>
                         )}
                         <p className="m-0 leading-snug">{step.text}</p>
-                        {step.tip && <p className="m-0 rounded-field bg-tip px-2.5 py-1.5 text-fine text-tip-ink">{step.tip}</p>}
-                        {i === l.steps.length - 1 && (
-                          <p className="m-0 rounded-field bg-warn-soft px-2.5 py-1.5 text-fine text-warn">
-                            Check: “175C” has no pan size. Add one so the bake time holds.
-                          </p>
+                        {step.substeps && (
+                          <ol className="m-0 flex list-none flex-col gap-1 p-0 text-fine leading-snug text-muted">
+                            {step.substeps.map((sub, si) => (
+                              <li key={si} className="flex gap-1.5">
+                                <span aria-hidden="true" className="shrink-0 font-semibold">
+                                  {step.number}.{si + 1}
+                                </span>
+                                <span>{sub}</span>
+                              </li>
+                            ))}
+                          </ol>
                         )}
                       </div>
                     </li>
@@ -188,8 +222,10 @@ export function BeforeAfter() {
       </div>
       <figcaption className="max-w-2xl text-body text-muted">
         Before and after: a pasted recipe becomes steps that list the ingredients they use, with
-        amounts, right above each step. It fades through the three Levels; pick one to stay on it.
-        The editor also flags anything missing, like a pan size.
+        amounts, right above each step. Shown is the middle of the recipe, from blooming the cocoa
+        to mixing in the eggs, as a real demo run wrote it at each Level: Expert drops the why,
+        Beginner explains the terms and the mistakes to avoid. It fades through the three Levels;
+        pick one to stay on it.
       </figcaption>
     </figure>
   )

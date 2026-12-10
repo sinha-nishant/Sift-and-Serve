@@ -4,35 +4,42 @@ A baking-recipe site with step-by-step recipes that adapt to the cook: **https:/
 
 ## What it does, in one example
 
-An Author pastes a recipe the way they'd write it:
+An Author pastes a recipe the way they'd write it (a shorter version of the site's Brownies):
 
 ```text
-Fudgy brownies
+Brownies
 
-170g butter
-250g sugar
-2 eggs
-65g cocoa
-95g flour
+134g dark chocolate
+100g coconut oil
+35g Dutch-process cocoa
+150g sugar
+3 eggs
+130g date syrup
+60g flour
+3/4 tsp salt
 
-Melt the butter, then stir in the sugar.
-Beat in the eggs one at a time. Fold in
-the cocoa and flour. Bake at 175C for
-25 min.
+Melt the chocolate and coconut oil in a heat-proof bowl over a pan of simmering water, stirring. Take it off the heat as soon as it's smooth. If oil pools on top, it has overheated.
+
+While it's still warm, stir in the cocoa. This blooms it and deepens the flavour.
+
+Mix the sugar and eggs, then the date syrup. Once the chocolate is lukewarm, mix them in. If it's hot, the eggs curdle and the batter turns grainy.
+
+Fold in the flour and salt, stopping as soon as the last streaks of flour disappear. Bake in an 8x8 pan at 190C for 27-30 min, until a toothpick comes out with moist crumbs.
 ```
 
 It comes back as a structured Recipe. Every step lists the ingredients it uses, with amounts,
-right above it, and the Recipe is written at three **Expertise Levels**:
+right above it, and the Recipe is written at three **Expertise Levels**. Here is the cocoa step
+from a real demo run (Beginner numbers it 3, as it adds a step of its own first):
 
-| Level | What it's for | Step 1 | Step 4 |
-| --- | --- | --- | --- |
-| **Beginner** | Talk me through it, with tips at every step | `170 g butter` `250 g sugar`<br>Melt the butter over low heat until just liquid, about 3 minutes, then stir in the sugar.<br>*Tip: take it off the heat before it bubbles, or the brownies turn greasy.* | Bake at 175°C for 25 minutes, until the edges are set and the middle still wobbles a little. |
-| **Hobbyist** | Light supervision | `170 g butter` `250 g sugar`<br>Melt the butter, then stir in the sugar. | Bake at 175°C for 25 minutes. |
-| **Expert** | I don't need instructions, I need a stopwatch | `170 g butter` `250 g sugar`<br>Melt butter; stir in sugar. | Bake 175°C, 25 min. |
+| Level | What it's for | The cocoa step |
+| --- | --- | --- |
+| **Beginner** | Talk me through it, with tips at every step | `35 g dutch-process cocoa`<br>While it's still warm, stir in the dutch-process cocoa. This is called blooming: warm fat wakes up the cocoa and deepens the flavour.<br>3.1 To stop lumps, sift the dutch-process cocoa through a sieve first. No sieve? Break up any lumps with a fork.<br>3.2 Stir until no dry cocoa or lumps remain. |
+| **Hobbyist** | Light supervision | `35 g dutch-process cocoa`<br>While it's still warm, stir in the dutch-process cocoa. This blooms it and deepens the flavour. |
+| **Expert** | I don't need instructions, I need a stopwatch | `35 g dutch-process cocoa`<br>Stir in the dutch-process cocoa while the mixture is still warm. |
 
-It also flags what the recipe leaves out, for the Author to fix before publishing:
+It also estimates what the recipe leaves out, for the Author to check before publishing:
 
-> **Check:** "175C" has no pan size. Add one so the bake time holds.
+> **Check:** Estimated yield: 16 brownies (8x8 pan cut 4 x 4). Check it, or change it.
 
 Readers then pick their Level on the Recipe page, scale the batch (½×, 1×, 2×, with a bigger
 or smaller pan suggested when the batch outgrows it), and see amounts as written or in grams.

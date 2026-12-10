@@ -30,7 +30,7 @@ test('the After box fades out, switches Level and fades back in, round all three
   act(() => vi.advanceTimersByTime(FADE_MS))
   expect(after()).toHaveClass('opacity-100')
   expect(pressed()).toBe('Hobbyist')
-  expect(screen.getByText('Melt the butter, then stir in the sugar.').closest('ol')).not.toHaveAttribute('aria-hidden', 'true')
+  expect(screen.getByText(/^Mix the sugar and eggs, then the date syrup\. Once/).closest('ol')).not.toHaveAttribute('aria-hidden', 'true')
   nextLevel()
   expect(pressed()).toBe('Expert')
   nextLevel()
