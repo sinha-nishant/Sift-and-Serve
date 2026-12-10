@@ -105,12 +105,12 @@ function AccountLink({ account }: { account: Account }) {
   }
   return (
     <>
-      {/* Just the plus until there's room for the words. */}
-      <Link to="/kitchen/new" aria-label="Add a recipe" className={`${secondaryButtonClass} min-h-11 px-3 sm:min-h-10 lg:px-5`}>
+      {/* On a phone just the plus. */}
+      <Link to="/kitchen/new" aria-label="Add a recipe" className={`${secondaryButtonClass} min-h-11 px-3 sm:min-h-10 sm:px-5`}>
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
           <path d="M12 5v14M5 12h14" />
         </svg>
-        <span className="hidden lg:inline">Add a recipe</span>
+        <span className="hidden sm:inline">Add a recipe</span>
       </Link>
       <Link
         to="/kitchen"
@@ -126,35 +126,35 @@ function AccountLink({ account }: { account: Account }) {
   )
 }
 
-/** The Reader pages' header: the logo (home), "All recipes", "Demo", dark mode and the
- * signed-in Author's name (or "Sign in"). */
+/** The Reader pages' header: the logo (home), "All recipes", "Demo", dark mode and "Sign in";
+ * for a signed-in Author, "Add a recipe" and their name instead of the Demo and Sign in. Every
+ * item is there at every width: on a phone the wordmark gives way, not a link. */
 export function SiteHeader({ current }: { current?: 'home' | 'demo' }) {
   const here = (page: 'home' | 'demo') => (current === page ? ('page' as const) : undefined)
   const account = useAccount()
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-4 px-4 py-[18px] sm:px-6">
+      <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-3 py-[18px] min-[360px]:gap-4 min-[360px]:px-4 sm:px-6">
         <Link
           to="/"
           className="flex shrink-0 items-center gap-2.5 font-display text-heading font-bold text-ink no-underline hover:text-ink"
         >
           <Logo />
-          Recipes
+          {/* On a phone just the mark, so every link fits; the name is still read out. */}
+          <span className="max-sm:sr-only">Recipes</span>
         </Link>
-        <nav aria-label="Main" className="flex items-center gap-3 text-control font-medium whitespace-nowrap sm:gap-5 lg:gap-7">
-          {/* On a phone the logo is the way home, leaving room for the demo. */}
-          <Link to="/" className={`hidden sm:inline ${navLink}`} aria-current={here('home')}>
+        <nav aria-label="Main" className="flex items-center gap-2 text-control font-medium whitespace-nowrap min-[360px]:gap-3 sm:gap-5 lg:gap-7">
+          <Link to="/" className={navLink} aria-current={here('home')}>
             All recipes
           </Link>
-          {/* The demo is the call to action: a filled pill, not a plain link. A signed-in Author
-              knows the site, so on a phone their header makes room for Add a recipe instead. */}
-          <Link
-            to="/demo"
-            className={`${buttonClass} min-h-11 sm:min-h-10 ${account.kind === 'signed-in' ? 'max-sm:hidden' : ''}`}
-            aria-current={here('demo')}
-          >
-            Demo
-          </Link>
+          {/* The demo is the call to action for Readers: a filled pill, always with its word. A
+              signed-in Author knows the site and never sees it. Until the browser knows who's
+              here (the server's HTML), it's shown, as most visitors are Readers. */}
+          {account.kind !== 'signed-in' && (
+            <Link to="/demo" className={`${buttonClass} min-h-11 sm:min-h-10`} aria-current={here('demo')}>
+              Demo
+            </Link>
+          )}
           <ThemeToggle />
           {/* Filled in by the browser, never by the server: it can't know who's signed in. */}
           <span data-account className="contents">
