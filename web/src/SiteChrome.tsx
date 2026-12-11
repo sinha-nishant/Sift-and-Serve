@@ -366,7 +366,18 @@ export function SiteFooter({ link }: { link: ReactNode }) {
   return (
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-[1120px] flex-wrap justify-between gap-4 px-6 py-7 text-small text-faint">
-        <span>Made at home, tested in a home oven.</span>
+        <span>
+          Made at home, tested in a home oven. Made by{' '}
+          <a
+            href="https://www.linkedin.com/in/sinha-nishant/"
+            target="_blank"
+            rel="noreferrer"
+            className="text-muted underline underline-offset-2 hover:text-ink"
+          >
+            Nishant Sinha
+          </a>
+          .
+        </span>
         <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <a
             href="https://github.com/sinha-nishant/Sift-and-Serve"

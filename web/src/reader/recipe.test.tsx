@@ -539,4 +539,8 @@ test('the footer links to the source on GitHub', async () => {
   const link = await screen.findByRole('link', { name: 'Source on GitHub' })
   expect(link).toHaveAttribute('href', 'https://github.com/sinha-nishant/Sift-and-Serve')
   expect(link).toHaveAttribute('target', '_blank')
+  expect(screen.getByRole('link', { name: 'Nishant Sinha' })).toHaveAttribute(
+    'href',
+    'https://www.linkedin.com/in/sinha-nishant/',
+  )
 })
