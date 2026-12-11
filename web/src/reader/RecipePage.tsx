@@ -607,7 +607,7 @@ function LevelControl({
               aria-label={label}
               onClick={() => choose(value)}
               className={`flex h-full w-full cursor-pointer flex-col gap-0.5 rounded-chip px-4 py-3.5 text-left text-body text-ink ${
-                on ? 'border-[1.5px] border-accent bg-card' : 'border border-seg bg-seg hover:border-edge'
+                on ? 'border-[1.5px] border-accent bg-card' : 'border border-level-edge bg-accent-soft hover:border-accent'
               }`}
             >
               <span className="flex items-center gap-2 font-semibold">

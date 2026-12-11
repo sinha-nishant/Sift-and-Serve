@@ -26,6 +26,7 @@
   --tile-line: #f6e08a;
   --seg: #f3f1e7;
   --edge: #b3bbd6;
+  --level-edge: #7a8cc2; /* unselected Expertise Level buttons: 3.3:1 against the card */
   --done: #757b94;
   --tip: #fbf0c4;
   --tip-ink: #2c3f75;
@@ -126,6 +127,7 @@
   --tile-line: #8a7a3a;
   --seg: #262b45;
   --edge: #4b5277;
+  --level-edge: #5b6aa3; /* 3:1 against the card */
   --done: #80869f;
   --tip: #3d3518;
   --tip-ink: #f3dc8a;
@@ -156,6 +158,7 @@
   --color-tile-line: var(--tile-line);
   --color-seg: var(--seg);
   --color-edge: var(--edge);
+  --color-level-edge: var(--level-edge);
   --color-done: var(--done);
   --color-tip: var(--tip);
   --color-tip-ink: var(--tip-ink);
