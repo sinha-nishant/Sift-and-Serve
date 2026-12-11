@@ -27,10 +27,10 @@ export function Logo({ small = false }: { small?: boolean }) {
     <svg
       aria-hidden="true"
       viewBox="0 0 64 64"
-      className={`shrink-0 ${small ? 'size-[30px]' : 'size-[38px]'}`}
+      className={`shrink-0 ${small ? 'size-[30px]' : 'size-[53px]'}`}
     >
       <rect width="64" height="64" rx="20" className="fill-hl" />
-      <g stroke="#141726" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+      <g transform="translate(32 32) scale(1.15) translate(-33 -30.3)" stroke="#141726" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
         <path d="M13 37.4L32 44.8V54.8L13 47.4Z" fill="#4a2a1b" />
         <path d="M32 44.8L51 37.4V47.4L32 54.8Z" fill="#5d3522" />
         <path d="M32 30L51 37.4L32 44.8L13 37.4Z" fill="#7a4a30" />
@@ -298,7 +298,7 @@ export function SiteHeaderView({
   return (
     <header className="border-b border-line bg-hl">
       <div
-        className={`mx-auto flex items-center justify-between gap-3 px-3 py-[18px] min-[360px]:gap-4 min-[360px]:px-4 sm:px-6 ${kitchen ? 'max-w-[1184px]' : 'max-w-[1120px]'}`}
+        className={`mx-auto flex items-center justify-between gap-3 px-3 py-2 min-[360px]:gap-4 min-[360px]:px-4 sm:px-6 ${kitchen ? 'max-w-[1184px]' : 'max-w-[1120px]'}`}
       >
         <span className="flex shrink-0 items-center gap-3">
           <Link
@@ -334,11 +334,11 @@ export function SiteHeaderView({
             <HomeIcon />
             <span className="hidden sm:inline">All Recipes</span>
           </Link>
-          <ThemeToggle />
           {/* Filled in by the browser, never by the server: it can't know who's signed in. */}
           <span data-account className="contents">
             <AccountLink account={account} onSignOut={onSignOut} />
           </span>
+          <ThemeToggle />
         </nav>
         )}
       </div>
