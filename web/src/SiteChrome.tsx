@@ -2,12 +2,12 @@ import { signOut, useAccount, type Account } from './account'
 import { buttonClass, secondaryButtonClass } from './buttons'
 import { Menu, MenuButton, MenuItem, MenuItems, MenuSeparator } from '@headlessui/react'
 import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, NavLink, useNavigate } from 'react-router'
 import { setTheme, useTheme } from './theme'
 import { Tour } from './tour/Tour'
 
 // The header and footer every page shares (Claude Design, "Recipe website design"): the logo,
-// the page's links and the dark-mode switch. The Kitchen shares it and adds a "Kitchen" badge.
+// the page's links and the dark-mode switch. The Kitchen shares it and adds a filled "Kitchen" link.
 
 // Where the sugar lands on the brownie's top, and where it is still falling.
 const SUGAR_ON_TOP = [
@@ -215,8 +215,9 @@ export function AccountMenu({ account, onSignOut }: { account: SignedIn; onSignO
 /** Top right of the header: for a signed-in Author, "Add a Recipe" and their name (which opens
  * their menu); for anyone else, "Sign in". */
 function AccountLink({ account, onSignOut }: { account: Account; onSignOut: () => void }) {
-  // Nothing until the browser has looked, so a signed-in Author never sees "Sign in" flash.
-  if (account.kind === 'unknown') return <span aria-hidden="true" className="size-10 shrink-0" />
+  // Nothing until the browser has looked, so a signed-in Author never sees "Sign in" flash, and
+  // no empty space held for it either: the buttons simply appear a moment later.
+  if (account.kind === 'unknown') return null
   if (account.kind === 'signed-out') {
     return (
       // On a phone just the person, to leave room for the rest of the header.
@@ -243,7 +244,7 @@ function AccountLink({ account, onSignOut }: { account: Account; onSignOut: () =
 /** Every page's header: the logo (home), "All recipes", "Demo", dark mode and "Sign in"; for a
  * signed-in Author, "Add a Recipe" and their name (with its menu) instead of the Demo and Sign in.
  * Every item is there at every width: on a phone the wordmark gives way, not a link. The Kitchen's
- * pages add a "Kitchen" badge; its sign-in pages (`nav` off) show just the logo and dark mode. */
+ * pages add a filled "Kitchen" link; its sign-in pages (`nav` off) show the logo, the word "Kitchen" (not a link) and dark mode. */
 export function SiteHeader({
   current,
   kitchen = false,
@@ -310,7 +311,17 @@ export function SiteHeaderView({
             {/* On a phone just the mark, so every link fits; the name is still read out. */}
             <span className="text-[1.2em] max-sm:sr-only">Sift &amp; Serve</span>
           </Link>
-          {kitchen && <Badge>Kitchen</Badge>}
+          {/* Says you're in the Kitchen, filled like the Readers' Demo pill, and takes you to its
+              home; on a phone the old badge's size, so the bar still fits at 375px. On the sign-in pages
+              (`nav` off) just the word: a link there would only lead back to sign-in. */}
+          {kitchen &&
+            (nav ? (
+              <NavLink to="/kitchen" end className={`${buttonClass} ${headerPill} max-sm:px-2.5 max-sm:text-xs`}>
+                Kitchen
+              </NavLink>
+            ) : (
+              <span className="text-control font-semibold text-ink">Kitchen</span>
+            ))}
         </span>
         {!nav ? (
           <ThemeToggle />

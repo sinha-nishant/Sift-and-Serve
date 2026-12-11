@@ -9,7 +9,7 @@ highlight (`bg-hl`), with the `Logo` (a sieve dusting sugar onto a brownie) on a
   photo grid of Recipe cards. A recipe sits in white rounded cards (`rounded-card`, hairline
   border) with butter tiles for tips and badges and blueberry pills for actions.
 - **Kitchen**, the Author area (`AdminView`, `DraftView`, `DraftStepsView` and the rest, at
-  `/recipes/kitchen/...`): the same cream page and butter header with a "Kitchen" badge, a bold page
+  `/recipes/kitchen/...`): the same cream page and butter header with a filled "Kitchen" link, a bold page
   title and denser working layouts (lists with hairline dividers, white panels, a progress rail
   beside a draft on wide screens). It is quieter than the Reader: smaller type, underlined text
   links, outlined pill buttons, butter notes for things that need attention.
