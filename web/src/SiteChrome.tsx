@@ -18,7 +18,8 @@ const SUGAR_FALLING = [[29, 20], [35, 22], [31, 26]]
 
 /**
  * The site's mark (Claude Design, "Sift & Serve icon"): a sieve dusting sugar onto a brownie,
- * drawn in 3D line on the butter highlight. Its own fixed colours, the same in both themes.
+ * drawn in 3D line on the highlight colour (butter yellow; a deep gold in dark mode), which the
+ * header shares.
  */
 export function Logo({ small = false }: { small?: boolean }) {
   // Sizes as classes, not an inline style: the server writes a style differently from the browser.
@@ -26,9 +27,9 @@ export function Logo({ small = false }: { small?: boolean }) {
     <svg
       aria-hidden="true"
       viewBox="0 0 64 64"
-      className={`shrink-0 ${small ? 'size-[30px]' : 'size-8'}`}
+      className={`shrink-0 ${small ? 'size-[30px]' : 'size-[38px]'}`}
     >
-      <rect width="64" height="64" rx="20" fill="#f6e08a" />
+      <rect width="64" height="64" rx="20" className="fill-hl" />
       <g stroke="#141726" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
         <path d="M13 37.4L32 44.8V54.8L13 47.4Z" fill="#4a2a1b" />
         <path d="M32 44.8L51 37.4V47.4L32 54.8Z" fill="#5d3522" />
@@ -295,7 +296,7 @@ export function SiteHeaderView({
 }: SiteHeaderViewProps) {
   const here = (page: 'home' | 'demo') => (current === page ? ('page' as const) : undefined)
   return (
-    <header className="border-b border-line">
+    <header className="border-b border-line bg-hl">
       <div
         className={`mx-auto flex items-center justify-between gap-3 px-3 py-[18px] min-[360px]:gap-4 min-[360px]:px-4 sm:px-6 ${kitchen ? 'max-w-[1184px]' : 'max-w-[1120px]'}`}
       >
@@ -306,7 +307,7 @@ export function SiteHeaderView({
           >
             <Logo />
             {/* On a phone just the mark, so every link fits; the name is still read out. */}
-            <span className="max-sm:sr-only">Sift &amp; Serve</span>
+            <span className="text-[1.2em] max-sm:sr-only">Sift &amp; Serve</span>
           </Link>
           {kitchen && <Badge>Kitchen</Badge>}
         </span>
