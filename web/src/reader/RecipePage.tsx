@@ -7,6 +7,8 @@ import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { EquipmentIcon } from './equipmentIcons'
 import { InitialRecipe } from './initialRecipe'
 import { ClockIcon } from './ClockIcon'
+import { TimerBar, TimerPill } from './Timers'
+import { getAwake, setAwake, subscribeAwake } from './timerStore'
 import { limitedMessage } from './limited'
 import { chooseTextSize, useTextSize, type TextSize } from './textSize'
 import {
@@ -221,6 +223,7 @@ export function RecipeView({
 
 // The page's header, its width and its footer.
 function ReaderFrame({ children }: { children: ReactNode }) {
+  const { slug } = useParams()
   return (
     <div className="flex min-h-screen flex-col bg-page text-ink">
       <SiteHeader />
@@ -232,6 +235,8 @@ function ReaderFrame({ children }: { children: ReactNode }) {
           </Link>
         }
       />
+      {/* After the footer, so its spacer lets the footer scroll clear of the bar. */}
+      <TimerBar slug={slug} />
     </div>
   )
 }
@@ -424,7 +429,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             choose={(level) => choose({ level })}
           />
           {recipe.opening_note && <p className={`leading-7 ${LINE_TEXT[textSize]}`}>{recipe.opening_note}</p>}
-          <Method key={choices.level} steps={recipe.method} size={textSize} />
+          <Method key={choices.level} steps={recipe.method} size={textSize} timerKey={`${recipe.slug}#${recipe.level}`} slug={recipe.slug} title={recipe.title} />
           {recipe.method_sources.length > 0 && (
             <p className="border-t border-line pt-5 text-small text-muted">
               <span className="font-semibold text-ink">Sources</span> for the beginner tips:{' '}
@@ -812,10 +817,12 @@ async function canEdit(slug: string): Promise<boolean> {
   return answer.editable === true
 }
 
-// Keeps a phone's screen awake while the Reader bakes (Screen Wake Lock API). A lock lapses
-// when the page is hidden, so it's taken again when the page comes back.
+// Keeps a phone's screen awake while the Reader bakes (Screen Wake Lock API; the lock itself is
+// taken in Timers.tsx, useWakeLock). Starting a step timer turns it on too, as a timer rings only
+// while the page is open.
 function KeepScreenOn() {
-  const [on, setOn] = useState(false)
+  const on = useSyncExternalStore(subscribeAwake, getAwake, () => false)
+  const setOn = setAwake
   // Not in the server's HTML, like the Edit link.
   const supported = useSyncExternalStore(
     unchanging,
@@ -823,37 +830,6 @@ function KeepScreenOn() {
     () => false,
   )
 
-  useEffect(() => {
-    if (!on) return
-    let lock: WakeLockSentinel | undefined
-    let asking = false
-    let done = false
-    const acquire = () => {
-      // One lock at a time: none while one is held or on its way.
-      if (asking || (lock && !lock.released)) return
-      asking = true
-      navigator.wakeLock
-        .request('screen')
-        .then((sentinel) => {
-          if (done) void sentinel.release()
-          else lock = sentinel
-        })
-        .catch(() => setOn(false))
-        .finally(() => {
-          asking = false
-        })
-    }
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') acquire()
-    }
-    acquire()
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      done = true
-      document.removeEventListener('visibilitychange', onVisible)
-      void lock?.release()
-    }
-  }, [on])
 
   if (!supported) return null
   return (
@@ -953,7 +929,20 @@ function IngredientLine({ line, ticked, onTick }: { line: Line; ticked: boolean;
 }
 
 // The steps, each one the Reader taps when it's done; a new Level starts afresh.
-function Method({ steps, size }: { steps: Step[]; size: TextSize }) {
+// `timerKey` names this Recipe and Level for the steps' timers; `slug` groups them in the bar.
+function Method({
+  steps,
+  size,
+  timerKey,
+  slug,
+  title,
+}: {
+  steps: Step[]
+  size: TextSize
+  timerKey: string
+  slug: string
+  title: string
+}) {
   const [done, setDone] = useState<Set<number>>(() => new Set())
   const toggle = (n: number) =>
     setDone((now) => {
@@ -968,7 +957,13 @@ function Method({ steps, size }: { steps: Step[]; size: TextSize }) {
       <ol className="flex flex-col">
         {steps.map((step) => (
           <li key={step.number}>
-            <StepRow step={step} size={size} done={done.has(step.number)} onToggle={() => toggle(step.number)} />
+            <StepRow
+              step={step}
+              size={size}
+              done={done.has(step.number)}
+              onToggle={() => toggle(step.number)}
+              timers={{ key: timerKey, slug, title }}
+            />
           </li>
         ))}
       </ol>
@@ -978,7 +973,21 @@ function Method({ steps, size }: { steps: Step[]; size: TextSize }) {
 
 // A tap anywhere on the step marks it done, except on its ingredient chips or while text is
 // selected; the number is the button keyboards and screen readers use.
-function StepRow({ step, size, done, onToggle }: { step: Step; size: TextSize; done: boolean; onToggle: () => void }) {
+type TimerPlace = { key: string; slug: string; title: string }
+
+function StepRow({
+  step,
+  size,
+  done,
+  onToggle,
+  timers,
+}: {
+  step: Step
+  size: TextSize
+  done: boolean
+  onToggle: () => void
+  timers: TimerPlace
+}) {
   return (
     <article
       aria-label={`Step ${step.number}`}
@@ -1034,14 +1043,14 @@ function StepRow({ step, size, done, onToggle }: { step: Step; size: TextSize; d
           </ul>
         )}
         <p className={`leading-[1.6] ${STEP_TEXT[size]}`}>
-          <StepText parts={step.parts} />
+          <StepText parts={step.parts} step={String(step.number)} timers={timers} />
         </p>
         {step.substeps.length > 0 && (
           <ol className={`space-y-2 border-l-2 border-line pl-4 ${LINE_TEXT[size]} sm:text-step-small`}>
             {step.substeps.map((sub) => (
               <li key={sub.number} className="leading-7">
                 <span className="mr-1.5 text-faint tabular-nums">{sub.number}</span>
-                <StepText parts={sub.parts} />
+                <StepText parts={sub.parts} step={sub.number} timers={timers} />
               </li>
             ))}
           </ol>
@@ -1052,10 +1061,19 @@ function StepRow({ step, size, done, onToggle }: { step: Step; size: TextSize; d
 }
 
 // Temperatures and times stand out in bold; ingredients read as plain text (the chips above the
-// step list them, with amounts).
-function StepText({ parts }: { parts: Part[] }) {
+// step list them, with amounts). A time that is a wait is a pill that starts its timer.
+function StepText({ parts, step, timers }: { parts: Part[]; step: string; timers: TimerPlace }) {
   return parts.map((part, i) =>
-    part.kind === 'temperature' || part.kind === 'duration' ? (
+    part.timer ? (
+      <TimerPill
+        key={i}
+        part={{ ...part, timer: part.timer }}
+        id={`${timers.key}/${step}/${i}`}
+        slug={timers.slug}
+        title={timers.title}
+        step={step}
+      />
+    ) : part.kind === 'temperature' || part.kind === 'duration' ? (
       <strong key={i} className="font-semibold">
         {part.text}
       </strong>

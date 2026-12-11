@@ -112,7 +112,7 @@ def test_ranges_show_only_when_the_max_differs() -> None:
     recipe = brownie()
     view = page(recipe)
     bake = next(s for s in view["method"] if "Bake" in text(s["parts"]))
-    assert {"text": "27–30 minutes", "kind": "duration"} in bake["parts"]
+    assert {"text": "27–30 minutes", "kind": "duration", "timer": {"min": 27, "max": 30}} in bake["parts"]
     flour = recipe["groups"][3]["lines"][0]
     flour["measures"][0].update(min=60, max=70)
     assert amounts(page(recipe))["All-purpose flour"] == "60–70 g (½ cup)"
@@ -228,7 +228,7 @@ def test_beginner_shows_its_own_method_with_its_added_references_labelled() -> N
         {"text": " with "},
         {"text": "parchment paper", "kind": "equipment"},
         {"text": ". Take "},
-        {"text": "2–3 minutes", "kind": "duration"},
+        {"text": "2–3 minutes", "kind": "duration", "timer": {"min": 2.0, "max": 3.0}},
         {"text": " over it."},
     ]
     assert "This is called blooming" in text(view["method"][3]["parts"])
@@ -354,3 +354,36 @@ def test_a_fractional_egg_hint_without_grams() -> None:
     assert lines(recipe_page(recipe, half, "b"))["Eggs"]["amount"] == "1½ large: whisk 2, use 75 g"
     no_grams = lines(recipe_page(recipe, half, "b", grams=False))["Eggs"]["amount"]
     assert no_grams == "1½ large: whisk 2, use 1½ of them"
+
+
+# ---------- Timers (spec §8) ----------
+
+
+def all_parts(view: dict[str, Any]) -> list[dict[str, Any]]:
+    return [p for s in view["method"] for p in [*s["parts"], *(q for sub in s["substeps"] for q in sub["parts"])]]
+
+
+def test_a_wait_gets_a_timer_and_an_offset_does_not() -> None:
+    # The brownie's "take this off the stove {r10} earlier" is an offset: bold, but no timer.
+    durations = [p for p in all_parts(page(brownie())) if p.get("kind") == "duration"]
+    earlier = [p for p in durations if "timer" not in p]
+    assert [p["text"] for p in earlier] == ["1–2 minutes"]
+    assert {"text": "27–30 minutes", "kind": "duration", "timer": {"min": 27, "max": 30}} in durations
+
+
+def test_offset_words_after_a_time_and_long_times_get_no_timer() -> None:
+    from recipes_api.reader import parts
+
+    labels = {"r1": {"kind": "duration", "label": "5 minutes", "minutes": (5, 5)}}
+    for after in [" earlier", " early.", " sooner", " less", " ahead of time", " in advance", " ago", " beforehand"]:
+        assert parts("Check {r1}" + after, labels)[1] == {"text": "5 minutes", "kind": "duration"}
+    for before in ["Keeps for ", "Store up to ", "Keeps up to ", "Stir every ", "It lasts ", "Use within "]:
+        assert parts(before + "{r1}.", labels)[1] == {"text": "5 minutes", "kind": "duration"}
+    # Real waits, including the ones the brownie, barfi and buns use.
+    for text in ["Bake {r1} before slicing", "Bake {r1} longer", "Check after {r1}: golden",
+                 "Rest for another {r1}", "Cool to room temperature ({r1}).", "This should take {r1}",
+                 "Chill for at least {r1}", "Cook {r1} per side", "Bake {r1}", "Bake {r1}. Early on, check it.",
+                 "Simmer for up to {r1}, until thick"]:
+        assert [p for p in parts(text, labels) if p.get("kind")][0]["timer"] == {"min": 5, "max": 5}, text
+    days = {"r1": {"kind": "duration", "label": "2 days", "minutes": (2880, 2880)}}
+    assert "timer" not in parts("Rest {r1}.", days)[1]

@@ -100,7 +100,7 @@ export const BROWNIES: ReaderRecipe = {
         { text: 'Bake at ' },
         { text: '350°F (180°C)', kind: 'temperature' },
         { text: ' for ' },
-        { text: '25 minutes', kind: 'duration' },
+        { text: '25 minutes', kind: 'duration', timer: { min: 25, max: 25 } },
         { text: '.' },
       ],
       substeps: [],

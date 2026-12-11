@@ -127,10 +127,14 @@ def _value(scale: Scale, ref_id: str) -> Amount | None:
 
 def labels_at(
     recipe: ParsedRecipe, scale: Scale, grams: bool = True, added: list[dict[str, Any]] | None = None
-) -> dict[str, dict[str, str]]:
+) -> dict[str, dict[str, Any]]:
     """Each Reference's label at a scale, by placeholder ("r3" → {kind, label}), with a
-    Revision's own `added` References (Beginner's durations and sizes, which never scale)."""
-    labels = reference_labels({**recipe, "refs": [*recipe["refs"], *(added or [])]})
+    Revision's own `added` References (Beginner's durations and sizes, which never scale). A
+    duration also carries its `minutes` (min, max), for its timer."""
+    labels: dict[str, dict[str, Any]] = dict(reference_labels({**recipe, "refs": [*recipe["refs"], *(added or [])]}))
+    for ref in added or []:
+        if ref["kind"] == "duration":
+            labels[ref["id"]] = {**labels[ref["id"]], "minutes": (ref["min"], ref["max"] or ref["min"])}
     lines = {line["id"]: line for g in recipe["groups"] for line in g["lines"]}
     equipment = {e["id"]: e for e in recipe["equipment"]}
     for ref in recipe["refs"]:
@@ -155,7 +159,12 @@ def labels_at(
                 {"min": value.min, "max": value.max or value.min, "convection": value.convection or 0}
             )
         elif kind == "duration":
-            label = duration_text(value.min, value.max or value.min)
+            labels[ref_id] = {
+                "kind": kind,
+                "label": duration_text(value.min, value.max or value.min),
+                "minutes": (value.min, value.max or value.min),
+            }
+            continue
         elif kind == "scaled_amount" or kind == "fixed_amount":
             label = amount_text({"min": value.min, "max": value.max or value.min, "unit": value.unit})
         else:
@@ -164,22 +173,46 @@ def labels_at(
     return labels
 
 
-def parts(text: str, labels: dict[str, dict[str, str]]) -> list[Part]:
-    """Step text as parts: {"text"} for plain words, {"text", "kind"} for a Reference."""
+# Words right after a time that make it an offset rather than a wait: "check {r5} earlier".
+# The parse leaves them outside the placeholder (parse_prompt.py), so the Reader can tell.
+RELATIVE_AFTER = re.compile(
+    r"[\s)]*(earlier|early|sooner|less|fewer|shorter|ahead|beforehand|in advance|ago)\b", re.IGNORECASE
+)
+# Words right before a time that make it a storage time or a repeat, not one wait: "keeps for
+# {r2}", "store up to {r2}", "stir every {r3}". ("after", "at least", "another", "take" and a bare
+# "up to", as in "simmer for up to {r2}", come before real waits, so they aren't here.)
+NOT_A_WAIT_BEFORE = re.compile(
+    r"\b(?:(?:keeps?|keep it|stores?|stored|lasts?|will last)(?:\s+(?:for|up to))?|every|within)\W*$", re.IGNORECASE
+)
+# A timer is for a wait in the kitchen, overnight at most.
+LONGEST_TIMER = 24 * 60
+
+
+def parts(text: str, labels: dict[str, dict[str, Any]]) -> list[Part]:
+    """Step text as parts: {"text"} for plain words, {"text", "kind"} for a Reference, and for a
+    duration that is a wait, its `timer` {min, max} in minutes (spec §8)."""
     out: list[Part] = []
     at = 0
     for m in PLACEHOLDER.finditer(text):
         if m.start() > at:
             out.append({"text": text[at : m.start()]})
         label = labels.get(f"r{m[1]}")
-        out.append({"text": m[0]} if label is None else {"text": label["label"], "kind": label["kind"]})
+        if label is None:
+            out.append({"text": m[0]})
+        else:
+            part: Part = {"text": label["label"], "kind": label["kind"]}
+            minutes = label.get("minutes")
+            wait = not RELATIVE_AFTER.match(text, m.end()) and not NOT_A_WAIT_BEFORE.search(text, 0, m.start())
+            if minutes and 0 < minutes[0] <= minutes[1] <= LONGEST_TIMER and wait:
+                part["timer"] = {"min": minutes[0], "max": minutes[1]}
+            out.append(part)
         at = m.end()
     if at < len(text):
         out.append({"text": text[at:]})
     return out
 
 
-def plain(text: str, labels: dict[str, dict[str, str]]) -> str:
+def plain(text: str, labels: dict[str, dict[str, Any]]) -> str:
     return "".join(p["text"] for p in parts(text, labels))
 
 

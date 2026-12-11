@@ -64,6 +64,9 @@ The single ordered list of Steps for a Recipe. Steps may act on any Ingredient g
 **Step**
 One instruction in the Method. A Step may have one level of Sub-steps; no deeper nesting. Tips and notes live inside Steps.
 
+**Step timer**
+A countdown a Reader starts by tapping a duration in a Step. Only waits get one: an offset ("1–2 minutes earlier"), a storage time or repeat ("keeps for 3 days", "every 10 minutes") or a time over 24 hours stays plain text. A range counts to its low end, then rings with the option to run on to the high end.
+
 **Reference**
 A structured value embedded in Step text, rendered by the app rather than typed as prose. Every number and every mention of an ingredient, Ingredient group or piece of Equipment in a Step, a prep note or a Substitution note is a Reference (everyday items that aren't Equipment stay plain words). Kinds: ingredient (whole line, or a fraction of it shown as an amount), group, equipment, temperature, duration, scaled amount (a measured or counted quantity that isn't an ingredient line but scales with the Recipe, e.g. "9 buns" or "(2 tbsp)" in a Substitution note; counts round to whole numbers), fixed amount (a measured quantity that isn't an ingredient and never scales, e.g. "1–2 cups of water" for a double boiler, the words included), and size (a length in inches that never scales, e.g. "1-inch cubes", "roll to ¼ inch").
 

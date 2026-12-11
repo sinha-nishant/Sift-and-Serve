@@ -9,9 +9,9 @@ A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
 - **The Author** pastes a recipe as free text. Haiku processes it into a structured Recipe (Processing) and looks up missing weights; Opus writes the Beginner Revision and Sonnet the Expert one. The Author reviews everything, adds an optional photo and publishes.
 - **Readers** browse a photo grid. On a recipe page they switch Expertise Level (Hobbyist, Beginner, Expert), Scaling (½×, 1×, 2×) and grams on or off. It works on phones.
 
-**In v1:** Author sign-in, Publishing, editing with pending changes and Milestones, unpublishing, the home page, Reader recipe pages, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
+**In v1:** Author sign-in, Publishing, editing with pending changes and Milestones, unpublishing, the home page, Reader recipe pages, step timers, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
 
-**Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), cook mode, LLM cost tracking, "what can I make", evals, (multiple Authors by invitation are now §17), moving the bare `sinhanishant.com` off Squarespace.
+**Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), a full cook mode (step timers are in v1, §8), LLM cost tracking, "what can I make", evals, (multiple Authors by invitation are now §17), moving the bare `sinhanishant.com` off Squarespace.
 
 ## 2. Architecture
 
@@ -324,6 +324,12 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
       - An ingredient never named in a step appears on the first step that names its group.
       - Group names never appear.
       - Fractional uses appear at every step with their own amount.
+    - **Step timers** (decided 2026-12-11). A duration in a Step that is a wait is a button: a butter pill with a clock and the time. Tapping it starts a timer for that Step and doesn't cross the Step off (tapping elsewhere on the Step still does). Plain bold text, no timer: offsets (followed by "earlier", "early", "sooner", "less", "fewer", "shorter", "ahead", "beforehand", "in advance" or "ago", as in "take it off the stove 1–2 minutes earlier"), storage times and repeats (after "keeps (for, up to)", "store (up to)", "lasts", "will last", "every" or "within"; a bare "up to", as in "simmer for up to 20 minutes", is a wait), and times over 24 hours. The API decides which durations get a timer.
+      - A range counts down to its low end, then rings "Check now" and "Up to N more min", with "+N min" (runs on to the high end) and Stop. A single time rings "Time's up", with "+1 min" and Stop.
+      - While a timer runs, its pill turns blueberry and counts down ("27–30 minutes · 18:42"). The same wait at another Level (same Step and length) shows that timer rather than starting a second one.
+      - A bar pinned to the bottom of the window lists every running timer, this Recipe's first (another Recipe's rows name it, linked; the bar shows on Home too): "Step 4 · 27–30 minutes", time left, +1 min, Pause/Resume and Stop. Rows stack on phones; on a laptop they sit side by side, with "Screen stays on while timers run" on the left (where the browser can't keep the screen on: "Keep this page open with the screen on so timers can ring").
+      - Starting a timer turns on Keep screen on. A short generated chime plays on start; at the end it repeats for up to 1 minute, until +N or Stop.
+      - Timers run from their end time, are kept in this browser, survive a reload and catch up when the page comes back from the background. Sound needs a tap first: the tap that starts a timer, or after a reload any tap on the page. It lowers other audio rather than stopping it. On iPhones the sound needs the page open and the volume up, and the ring switch may silence it. A screen reader hears "Step 4 timer: time's up" when one ends.
 
 **Display rules:**
 - **Weighed solids:** grams first, volume in parentheses.

@@ -529,11 +529,20 @@ class RecipeCards(Reply):
     showcase: str | None
 
 
+class Timer(Reply):
+    """A wait's length in minutes, for a step's timer: the low end rings first (spec §8)."""
+
+    min: float
+    max: float
+
+
 class Part(Reply):
     """Step text: plain words, or a Reference's label with its kind."""
 
     text: str
     kind: str | SkipJsonSchema[None] = None
+    # A duration that is a wait, not an offset ("2 minutes earlier") or a storage time.
+    timer: Timer | SkipJsonSchema[None] = None
 
 
 class ReaderLine(Reply):

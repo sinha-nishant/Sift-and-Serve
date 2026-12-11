@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { TimerBar } from './Timers'
 import { Link, useSearchParams } from 'react-router'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { limitedMessage } from './limited'
@@ -100,6 +101,8 @@ export function HomeView({ state, search = '', category, sort, onChoose }: HomeV
           </button>
         }
       />
+      {/* Timers started on a recipe page keep running and ringing here. */}
+      <TimerBar />
     </div>
   )
 }

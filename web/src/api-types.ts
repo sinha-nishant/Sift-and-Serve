@@ -1515,6 +1515,7 @@ export interface components {
             text: string;
             /** Kind */
             kind?: string;
+            timer?: components["schemas"]["Timer"];
         };
         /** Paste */
         Paste: {
@@ -1979,6 +1980,16 @@ export interface components {
             number: string;
             /** Parts */
             parts: components["schemas"]["Part"][];
+        };
+        /**
+         * Timer
+         * @description A wait's length in minutes, for a step's timer: the low end rings first (spec §8).
+         */
+        Timer: {
+            /** Min */
+            min: number;
+            /** Max */
+            max: number;
         };
         /** WaitlistRequest */
         WaitlistRequest: {
