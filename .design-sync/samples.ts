@@ -12,6 +12,7 @@ import type { ListedRecipe, RecipeList } from '../web/src/admin/recipeStates'
 import { processedDraft, stage } from '../web/src/admin/testDraft'
 import type { RecipeCard } from '../web/src/reader/home'
 import { BROWNIES } from '../web/src/reader/testRecipe'
+import type { Timer } from '../web/src/reader/timerStore'
 
 export { BROWNIES }
 
@@ -239,4 +240,25 @@ export function stubTurnstile() {
     reset() {},
     remove() {},
   }
+}
+
+// Step timers. The timer components read the timers saved in this browser, so a preview saves
+// its own set before it mounts (one set per page: every story on the page shares it). The slugs
+// differ from BROWNIES' so RecipeView's pills stay idle on its own page.
+const MINUTE = 60_000
+type TimerSeed = Omit<Timer, 'endsAt' | 'pausedLeft' | 'extended'> & {
+  /** Minutes left; negative for a timer that ended that long ago. */
+  left: number
+  paused?: boolean
+  extended?: boolean
+}
+export function saveTimers(seeds: TimerSeed[]) {
+  const now = Date.now()
+  const timers: Timer[] = seeds.map(({ left, paused, extended, ...t }) => ({
+    ...t,
+    endsAt: now + left * MINUTE,
+    pausedLeft: paused ? left * MINUTE : null,
+    extended: extended ?? false,
+  }))
+  localStorage.setItem('recipes-timers', JSON.stringify(timers))
 }

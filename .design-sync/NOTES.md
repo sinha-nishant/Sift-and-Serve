@@ -57,6 +57,12 @@ Previews that can't show every state:
 - Fixed-position pieces (`TourOfferCardView`) sit in a `transform: translateZ(0)` box in their
   preview so they stay in the cell.
 - Previews use `samples.ts`, built on `web/src/admin/testDraft` and `web/src/reader/testRecipe`.
+- Step timers (Dec 11): `TimerPill` and `TimerBar` read the timers saved in localStorage
+  (`recipes-timers`). Each preview file calls `saveTimers(...)` from `samples.ts` at module level, so every
+  preview page gets exactly one set (`left` in minutes, negative = ringing). Their slugs are not
+  `brownies`, so RecipeView's pills stay idle. `TimerBar` is `fixed` at the bottom: its story sits
+  in a 420 px `translateZ(0)` box and the card is `cardMode: single`. `startTimer` is exported
+  for designs but has no card (`componentSrcMap: null`).
 
 ## Fonts
 - The app self-hosts Inter Variable and Plus Jakarta Sans Variable (`@fontsource-variable`,
@@ -78,6 +84,9 @@ Previews that can't show every state:
 
 - `Logo` trips `[RENDER_THIN]` ("mounts have no text and paint nothing"): it is an SVG with no
   text. The screenshot shows the logo on its butter tile at 53 px and 30 px. Benign.
+- `TimerBar` with three or more timers at 900 px: the "Turn on Keep screen on" note column
+  shrinks to one word per line. That is the app's layout (the note `p` is `sm:flex-1` with no
+  min width), not the preview; graded good on Dec 11 and reported to the user.
 - `AdminFrame` and `RecipeNotFound` flagged `[GRID_OVERFLOW]` wide on Dec 10 (after the
   Sift & Serve rename): set to `cardMode: column`.
 

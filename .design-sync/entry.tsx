@@ -72,6 +72,10 @@ export { TourOfferCardView, TourCard, EndButton as TourEndButton } from '../web/
 // Reader
 export { HomeView } from '../web/src/reader/HomePage'
 export { RecipeView, RecipeNotFound } from '../web/src/reader/RecipePage'
+// Step timers: the pill a wait in a Step's text becomes, and the bar pinned to the bottom of the
+// window while timers run. Both read the timers saved in this browser; startTimer adds one.
+export { TimerPill, TimerBar } from '../web/src/reader/Timers'
+export { startTimer } from '../web/src/reader/timerStore'
 export { NotFound } from '../web/src/NotFound'
 export { DemoView, DemoFormView } from '../web/src/demo/DemoPage'
 export { BeforeAfter } from '../web/src/demo/BeforeAfter'

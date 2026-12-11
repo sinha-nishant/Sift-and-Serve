@@ -11,7 +11,8 @@
   },
   "componentSrcMap": {
     "RecipesRouter": null,
-    "DialogFrame": null
+    "DialogFrame": null,
+    "startTimer": null
   },
   "docsMap": {
     "HomeView": "groups/reader.md",
@@ -60,7 +61,9 @@
     "AccountMenu": "groups/chrome.md",
     "TourOfferCardView": "groups/tour.md",
     "TourCard": "groups/tour.md",
-    "TourEndButton": "groups/tour.md"
+    "TourEndButton": "groups/tour.md",
+    "TimerPill": "groups/reader.md",
+    "TimerBar": "groups/reader.md"
   },
   "overrides": {
     "HomeView": {
@@ -153,6 +156,10 @@
     },
     "RecipeNotFound": {
       "cardMode": "column"
+    },
+    "TimerBar": {
+      "cardMode": "single",
+      "primaryStory": "Running"
     }
   },
   "readmeHeader": ".design-sync/conventions.md",
