@@ -314,7 +314,7 @@ export function TimerBar({ slug }: { slug?: string }) {
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line-strong bg-card shadow-[0_-6px_18px_rgba(29,36,64,0.08)]"
       >
         <div className="mx-auto flex max-w-[1120px] flex-col gap-1.5 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:gap-4 sm:px-6 sm:py-3">
-          <p className="text-fine text-muted sm:flex-1 sm:text-small">
+          <p className="text-fine text-muted sm:min-w-48 sm:flex-1 sm:text-small">
             {supported && !awake ? (
               // Home has no Keep screen on button: the bar offers it.
               <button

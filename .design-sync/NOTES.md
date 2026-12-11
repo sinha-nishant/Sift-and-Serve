@@ -84,9 +84,6 @@ Previews that can't show every state:
 
 - `Logo` trips `[RENDER_THIN]` ("mounts have no text and paint nothing"): it is an SVG with no
   text. The screenshot shows the logo on its butter tile at 53 px and 30 px. Benign.
-- `TimerBar` with three or more timers at 900 px: the "Turn on Keep screen on" note column
-  shrinks to one word per line. That is the app's layout (the note `p` is `sm:flex-1` with no
-  min width), not the preview; graded good on Dec 11 and reported to the user.
 - `AdminFrame` and `RecipeNotFound` flagged `[GRID_OVERFLOW]` wide on Dec 10 (after the
   Sift & Serve rename): set to `cardMode: column`.
 
