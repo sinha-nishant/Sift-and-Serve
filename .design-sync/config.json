@@ -147,6 +147,12 @@
     "PublishDialog": {
       "cardMode": "single",
       "primaryStory": "Live"
+    },
+    "AdminFrame": {
+      "cardMode": "column"
+    },
+    "RecipeNotFound": {
+      "cardMode": "column"
     }
   },
   "readmeHeader": ".design-sync/conventions.md",

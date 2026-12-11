@@ -8,6 +8,6 @@ export const Ready = () => (
 export const Running = () => (
   <DemoFormView text={recipe} used={2} limit={5} ready starting={false} running error="" onTextChange={noop} onStart={noop} />
 )
-export const UsedUp = () => (
+export const DemosExhausted = () => (
   <DemoFormView text="" used={5} limit={5} ready={false} starting={false} running={false} error="" onTextChange={noop} onStart={noop} />
 )

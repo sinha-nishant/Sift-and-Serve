@@ -296,7 +296,8 @@ export function SiteHeaderView({
 }: SiteHeaderViewProps) {
   const here = (page: 'home' | 'demo') => (current === page ? ('page' as const) : undefined)
   return (
-    <header className="border-b border-line bg-hl">
+    <>
+    <header className="light border-b border-line bg-hl">
       <div
         className={`mx-auto flex items-center justify-between gap-3 px-3 py-2 min-[360px]:gap-4 min-[360px]:px-4 sm:px-6 ${kitchen ? 'max-w-[1184px]' : 'max-w-[1120px]'}`}
       >
@@ -342,8 +343,10 @@ export function SiteHeaderView({
         </nav>
         )}
       </div>
-      {!kitchen && tour}
     </header>
+    {/* Outside the header, so the Tour's cards follow dark mode rather than the header's light. */}
+    {!kitchen && tour}
+    </>
   )
 }
 

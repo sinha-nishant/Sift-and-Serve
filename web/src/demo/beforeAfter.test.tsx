@@ -8,16 +8,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const pressed = () => screen.getByRole('button', { pressed: true }).textContent
+const pressed = () => screen.getByRole('button', { pressed: true }).querySelector('b')?.textContent?.replace(':', '')
 const after = () => screen.getByTestId('after')
 const nextLevel = () => act(() => vi.advanceTimersByTime(LEVEL_MS + FADE_MS))
 
-test('the Level lines come from the recipe page, above the After box', () => {
+test('the Level buttons carry the recipe page’s lines, above the fading After box', () => {
   render(<BeforeAfter />)
 
-  expect(screen.getByText('Talk me through it, with tips at every step')).toBeInTheDocument()
-  expect(screen.getByText('Light supervision')).toBeInTheDocument()
-  expect(screen.getByText('I don’t need instructions, I need a stopwatch')).toBeInTheDocument()
+  const levels = screen.getAllByRole('button')
+  expect(levels.map((b) => b.textContent)).toEqual([
+    'Beginner: Talk me through it, with tips at every step',
+    'Hobbyist: Light supervision',
+    'Expert: I don’t need instructions, I need a stopwatch',
+  ])
+  expect(after()).not.toContainElement(levels[0])
 })
 
 test('the After box fades out, switches Level and fades back in, round all three', () => {
@@ -41,7 +45,7 @@ test('picking a Level stays on it, fully shown', () => {
   render(<BeforeAfter />)
 
   act(() => vi.advanceTimersByTime(LEVEL_MS))
-  fireEvent.click(screen.getByRole('button', { name: 'Expert' }))
+  fireEvent.click(screen.getByRole('button', { name: /^Expert:/ }))
   act(() => vi.advanceTimersByTime((LEVEL_MS + FADE_MS) * 3))
 
   expect(pressed()).toBe('Expert')

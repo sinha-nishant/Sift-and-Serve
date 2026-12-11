@@ -24,6 +24,13 @@ Previews that can't show every state:
   Cloudflare's test keys (`1x000…AA`) `package-capture.mjs` times out (`page.goto` 20 s).
 
 ## How the build works
+- Re-sync order: run `./.design-sync/build.sh` FIRST (the driver does not run `buildCmd`; a stale
+  `web/dist` ships the old CSS, e.g. the Dec 10 rename showed a black logo tile until rebuilt), then
+  `node .ds-sync/resync.mjs --config .design-sync/config.json --node-modules web/node_modules
+  --entry .design-sync/entry.tsx --out ./ds-bundle --remote .design-sync/.cache/remote-sync.json`.
+  Without `--entry` the build fails looking for `web/node_modules/recipes-web/package.json`.
+- Grades key on the preview `.tsx` and config, not on `web/src`: a restyle of a component (the
+  header, the logo) reports 0 changed. Look at the screenshots of the components the diff touched.
 - `build.sh` (config `buildCmd`): `npm --prefix web run build`, copies the hashed Tailwind CSS to
   `.cache/web.css` (`cssEntry`), emits `.d.ts` via `tsconfig.json`, then typechecks the previews and
   `samples.ts` via `tsconfig.previews.json` (so a prop change fails the build, not a preview).
@@ -68,6 +75,11 @@ Previews that can't show every state:
   Authors, BeforeAfter, DemoView, RecipeView) is cut at 700 px in the sheet while the published
   card sizes to its content (`.render-check.json` maxHeight). Graded on the component; the Dec 10
   sync recorded both as good with the user's approval.
+
+- `Logo` trips `[RENDER_THIN]` ("mounts have no text and paint nothing"): it is an SVG with no
+  text. The screenshot shows the logo on its butter tile at 53 px and 30 px. Benign.
+- `AdminFrame` and `RecipeNotFound` flagged `[GRID_OVERFLOW]` wide on Dec 10 (after the
+  Sift & Serve rename): set to `cardMode: column`.
 
 ## Re-sync risks
 - A new view or a renamed prop: add or fix its preview; `tsconfig.previews.json` will fail first.

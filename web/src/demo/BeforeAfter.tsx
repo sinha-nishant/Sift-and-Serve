@@ -4,8 +4,9 @@ import { LEVELS as LEVEL_NAMES } from '../reader/recipe'
 
 // What a demo run turns a pasted recipe into, drawn in the site's own styles: the pasted text on
 // the left, the recipe it becomes on the right. The right side fades from Level to Level until the
-// Reader picks one; it plays even when the system asks for less motion (a slow fade only). Above
-// it, each Level's line from the recipe page's Level picker, the one on screen picked out.
+// Reader picks one; it plays even when the system asks for less motion (a slow fade only). The
+// Level picker sits above it, each Level with its line from the recipe page, the one on screen
+// picked out; it doesn't fade.
 
 // A shorter version of the site's own Brownies, and what a demo run made of it: each Level's steps
 // are the run's own words, for the middle of the recipe (the cocoa, then the eggs and chocolate),
@@ -104,6 +105,9 @@ export const LEVELS: Level[] = [
   },
 ]
 
+/** A Level's line from the recipe page's Level picker. */
+const about = (name: string) => LEVEL_NAMES.find(([, n]) => n === name)?.[2] ?? ''
+
 /** How long each Level stays on screen, and how long it takes to fade out (and the next in). */
 export const LEVEL_MS = 2000
 export const FADE_MS = 1200
@@ -131,7 +135,10 @@ export function BeforeAfter() {
   }, [playing, level])
 
   return (
-    <figure data-tour="demo-before-after" className="m-0 flex flex-col gap-3">
+    <figure
+      data-tour="demo-before-after"
+      aria-label="Before and after: a pasted recipe, and the same recipe at three Levels"
+      className="m-0 flex flex-col gap-3">
       <div className="grid gap-4 rounded-card border border-line bg-card p-4 sm:grid-cols-[1fr_auto_1.3fr] sm:items-center sm:p-6">
         <div aria-hidden="true" className="flex flex-col gap-2">
           <span className="text-fine font-semibold tracking-wide text-faint uppercase">Before: what you paste</span>
@@ -144,14 +151,25 @@ export function BeforeAfter() {
         </svg>
         <div className="flex flex-col gap-2">
           <span aria-hidden="true" className="text-fine font-semibold tracking-wide text-faint uppercase">
-            After: the recipe it becomes
+            After: one recipe, three Levels. Pick one to stay on it
           </span>
-          <div className="flex flex-col gap-1 rounded-field bg-seg px-3 py-2.5 text-small leading-snug text-muted">
-            <p className="m-0">The same recipe, at three expertise levels.</p>
-            {LEVEL_NAMES.map(([, name, about], i) => (
-              <p key={name} className={`m-0 transition-colors duration-[1200ms] ${i === level ? 'text-ink' : 'text-faint'}`}>
-                <b>{name}:</b> {about}
-              </p>
+          <div role="group" aria-label="Level" className="flex flex-col gap-1 rounded-field bg-seg p-1 text-small leading-snug">
+            {LEVELS.map((l, i) => (
+              <button
+                key={l.name}
+                type="button"
+                aria-pressed={i === level}
+                onClick={() => {
+                  setLevel(i)
+                  setPlaying(false)
+                  setShown(true)
+                }}
+                className={`cursor-pointer rounded-field border-0 px-3 py-1.5 text-left transition-colors duration-[1200ms] ${
+                  i === level ? 'bg-card text-ink shadow-sm' : 'bg-transparent text-muted'
+                }`}
+              >
+                <b>{l.name}:</b> {about(l.name)}
+              </button>
             ))}
           </div>
           <div
@@ -159,25 +177,6 @@ export function BeforeAfter() {
             style={{ transitionDuration: `${FADE_MS}ms` }}
             className={`flex flex-col gap-3 rounded-field border border-line bg-page p-3 transition-opacity ease-in-out ${shown ? 'opacity-100' : 'opacity-0'}`}
           >
-            <div role="group" aria-label="Level" className="flex gap-1 rounded-field bg-seg p-1 text-fine">
-              {LEVELS.map((l, i) => (
-                <button
-                  key={l.name}
-                  type="button"
-                  aria-pressed={i === level}
-                  onClick={() => {
-                    setLevel(i)
-                    setPlaying(false)
-                    setShown(true)
-                  }}
-                  className={`flex-1 cursor-pointer rounded-field border-0 py-1.5 text-center ${
-                    i === level ? 'bg-card font-semibold text-ink shadow-sm' : 'bg-transparent text-muted'
-                  }`}
-                >
-                  {l.name}
-                </button>
-              ))}
-            </div>
             <div className="flex flex-col gap-1.5">
               <span className="text-fine font-semibold">Special Equipment</span>
               <ul aria-label="Special Equipment" className="m-0 flex list-none flex-wrap gap-3 p-0">
@@ -191,6 +190,7 @@ export function BeforeAfter() {
                 ))}
               </ul>
             </div>
+            <span className="text-fine text-faint">Steps 2 to 4, as a real demo run wrote them</span>
             {/* Every Level's steps share one cell, so the box keeps the tallest one's height and the
                 page below doesn't jump as it fades from Level to Level. */}
             <div className="grid">
@@ -237,13 +237,6 @@ export function BeforeAfter() {
           </div>
         </div>
       </div>
-      <figcaption className="max-w-2xl text-body text-muted">
-        Before and after: a pasted recipe becomes steps that list the ingredients they use, with
-        amounts, right above each step, and the Special Equipment it needs is listed. Shown is the
-        middle of the recipe, from blooming the cocoa to mixing in the eggs, as a real demo run wrote
-        it at each Level: Expert drops the reasons, Beginner explains the terms and the mistakes to
-        avoid. It fades through the three Levels; pick one to stay on it.
-      </figcaption>
     </figure>
   )
 }

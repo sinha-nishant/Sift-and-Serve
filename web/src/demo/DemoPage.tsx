@@ -94,16 +94,14 @@ export function DemoView({
             Test-drive the recipe editor
           </h1>
           <p className="max-w-2xl text-lead text-muted">
-            Paste any recipe. It’s read into a structured recipe and checked for problems, and its steps
-            are rewritten twice: once for a beginner, once for an expert. Then edit it the way an author
-            does: its ingredients, its steps and the links between them.
+            Paste any recipe. It becomes a structured recipe, checked for problems and rewritten for a
+            beginner and an expert. Then edit it as an author does.
           </p>
         </section>
         <section aria-label="What a demo makes" className="flex flex-col gap-4 pb-4">
           <BeforeAfter />
           <p role="note" className="text-body max-w-2xl rounded-2xl bg-tip px-4 py-3 font-semibold text-tip-ink">
-            This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30
-            minutes.
+            This is a demo: nothing is saved, and it’s gone when you leave or after 30 minutes.
           </p>
           {finished && (
             <p className="text-body">
@@ -325,7 +323,13 @@ export function DemoFormView({
           {starting ? 'Starting…' : running ? 'Running…' : 'Run the demo'}
         </button>
         {spent && !error && (
-          <p className="text-small">You’ve used today’s demo runs. Come back tomorrow for more.</p>
+          <p className="text-small">
+            All Demos Used. Reach out to the admin to create an account:{' '}
+            <Link to="/join" className="underline">
+              ask to join
+            </Link>
+            .
+          </p>
         )}
         {error && (
           <p role="alert" className="text-small text-warn">

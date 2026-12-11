@@ -7,8 +7,9 @@
 /* The site's palette: Blueberry, butter & cream (Claude Design, "Recipe website design",
    "Three-colour schemes · round 2", 2026-12-09), light then dark. Blueberry for buttons, icons,
    text and choices; butter for tiles, badges and tips; cream for the page. Warn stays red.
-   Components use the Tailwind names in @theme below, never these values. */
-:root {
+   Components use the Tailwind names in @theme below, never these values. The header carries
+   `light` so it keeps these light values (butter bar, dark text) in dark mode too. */
+:root, .light {
   --bg: #fdfbf4;
   --card: #ffffff;
   --ink: #1d2440;
@@ -79,7 +80,8 @@
 }
 
 @media (min-width: 40rem) {
-  :root {
+  /* `.light` too: the header sets the light tokens again on itself, sizes included. */
+  :root, .light {
     --fs-display-md: 40px;
     --fs-setting: 14px;
     --fs-setting-value: 15px;

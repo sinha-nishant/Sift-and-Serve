@@ -228,7 +228,10 @@ export default function RefField({
   const shownRef = shown ? references[shown] : undefined
   const shownItem = items.find((x) => x.id === shown)
   return (
-    <div className="space-y-1">
+    <div className="space-y-2">
+      <p className="text-xs text-muted">
+        Type @ or / to link an ingredient, pan, time, temperature or amount.
+      </p>
       {/* A click (or tap) on a chip says what it links to. */}
       <EditorContent
         editor={editor}
@@ -239,7 +242,7 @@ export default function RefField({
           if (ref) setShown(ref)
         }}
       />
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="pt-1">
         <button
           type="button"
           className={secondaryButtonClass}
@@ -248,9 +251,6 @@ export default function RefField({
         >
           Add a link
         </button>
-        <span className="text-xs text-muted">
-          Or type @ or / for an ingredient, pan, time, temperature or amount.
-        </span>
       </div>
       {shownRef && (
         <div className="flex items-start justify-between gap-2 rounded-xl border border-line bg-card p-3 text-sm">

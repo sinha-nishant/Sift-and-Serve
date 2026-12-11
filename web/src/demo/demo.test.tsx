@@ -166,7 +166,7 @@ test('the page says plainly it is a demo, that nothing is kept, and that publish
 
   expect(await screen.findByRole('heading', { name: 'Test-drive the recipe editor' })).toBeInTheDocument()
   expect(screen.getByRole('note')).toHaveTextContent(
-    'This is a demo. Nothing you paste or change is saved; it’s gone when you leave or after 30 minutes.',
+    'This is a demo: nothing is saved, and it’s gone when you leave or after 30 minutes.',
   )
   expect(screen.getByRole('link', { name: 'Ask to join' })).toHaveAttribute('href', expect.stringMatching(/\/join$/))
   expect(screen.queryByRole('link', { name: /sign up/i })).not.toBeInTheDocument()
@@ -295,7 +295,8 @@ test('with every run used the page says so and loads no check', async () => {
   config = { ...config, used: 5 }
   renderDemo()
 
-  expect(await screen.findByText('You’ve used today’s demo runs. Come back tomorrow for more.')).toBeInTheDocument()
+  expect(await screen.findByText(/All Demos Used\. Reach out to the admin to create an account/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'ask to join' })).toHaveAttribute('href', '/recipes/join')
   expect(turnstile.render).not.toHaveBeenCalled()
 })
 
@@ -325,7 +326,7 @@ test('the demo links the Showcase Recipe at Beginner, under a before-and-after p
   const example = await screen.findByRole('link', { name: 'Pão de Queijo' })
   expect(example).toHaveAttribute('href', '/recipes/pao-de-queijo?level=beginner')
   expect(example.closest('p')).toHaveTextContent('Want to see a finished Recipe?')
-  expect(screen.getByText(/Before and after: a pasted recipe becomes steps/)).toBeInTheDocument()
+  expect(screen.getByText('Before: what you paste')).toBeInTheDocument()
 })
 
 test('with no Showcase Recipe the demo offers no finished recipe', async () => {
@@ -335,7 +336,7 @@ test('with no Showcase Recipe the demo offers no finished recipe', async () => {
   )
   renderDemo()
 
-  expect(await screen.findByText(/Before and after/)).toBeInTheDocument()
+  expect(await screen.findByText('Before: what you paste')).toBeInTheDocument()
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(screen.queryByText(/Want to see a finished Recipe/)).not.toBeInTheDocument()
 })

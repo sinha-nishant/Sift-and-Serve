@@ -1,14 +1,15 @@
 # Building with RecipesWeb
 
-RecipesWeb is a recipe site in two halves that share one header, one palette (blueberry, butter
-and cream) and one pair of fonts. Keep a new screen in the style of the half it belongs to.
+RecipesWeb is **Sift & Serve**, a recipe site in two halves that share one header, one palette
+(blueberry, butter and cream) and one pair of fonts. The header (`SiteHeaderView`) sits on the butter
+highlight (`bg-hl`), with the `Logo` (a sieve dusting sugar onto a brownie) on a matching tile. Keep a new screen in the style of the half it belongs to.
 
 - **Reader** (`HomeView`, `RecipeView`, `DemoView`, `DemoFormView`, at `/recipes/...`): an airy
   cream page with big bold Plus Jakarta Sans headlines, a pill search box, Category chips and a
   photo grid of Recipe cards. A recipe sits in white rounded cards (`rounded-card`, hairline
   border) with butter tiles for tips and badges and blueberry pills for actions.
 - **Kitchen**, the Author area (`AdminView`, `DraftView`, `DraftStepsView` and the rest, at
-  `/recipes/kitchen/...`): the same cream page and header with a "Kitchen" badge, a bold page
+  `/recipes/kitchen/...`): the same cream page and butter header with a "Kitchen" badge, a bold page
   title and denser working layouts (lists with hairline dividers, white panels, a progress rail
   beside a draft on wide screens). It is quieter than the Reader: smaller type, underlined text
   links, outlined pill buttons, butter notes for things that need attention.
@@ -88,7 +89,7 @@ has a light and a dark value.
 | `edge` | A stronger outline, on hover |
 | `done` | A step or item that is finished |
 | `tip`, `tip-ink` | Tips and notes that need attention (butter fill, blueberry text) |
-| `hl` | A highlight mark |
+| `hl` | The logo's tile and highlight marks (butter; deep gold in dark mode). The header bar is butter in both themes: it carries the `light` class, which keeps the light colours inside it |
 | `ul` | An underline mark |
 | `eq` | An equipment mark |
 | `tm` | A time mark |
@@ -111,7 +112,7 @@ too, and most grow at 40rem and wider (phone value first):
 | `text-body-lg` | 14 / 16px | Larger body text |
 | `text-field` | 16 / 14px | Text inputs (16px on phones stops iOS zooming) |
 | `text-read-s`, `-m`, `-l` | 14, 16, 18 / 15px | Ingredients and Method at the Reader's Text size |
-| `text-step-small` | 14px | A step's "You'll need" pills and substeps |
+| `sm:text-step-small` | 14px (only with `sm:`) | A step's "You'll need" pills and substeps |
 | `text-lead`, `text-lead-lg` | 14 / 18, 19px | Headnotes and intros |
 | `text-heading` | 16 / 20px | Card headings |
 | `text-section`, `text-section-xl` | 18, 20 / 26px | Section headings |

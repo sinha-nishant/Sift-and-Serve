@@ -253,38 +253,38 @@ export function AdminLoginView(props: AdminLoginViewProps) {
             />
           </label>
           {captcha}
-          <button className={buttonClass} disabled={busy || needsCaptcha}>
-            Sign in
-          </button>
-          <p>
-            <button
-              type="button"
-              className={secondaryButtonClass}
-              onClick={props.onForgot}
-            >
+          <div className="flex flex-wrap gap-3">
+            <button className={buttonClass} disabled={busy || needsCaptcha}>
+              Sign in
+            </button>
+            <button type="button" className={secondaryButtonClass} onClick={props.onForgot}>
               Forgot your password?
             </button>
-          </p>
+          </div>
         </form>
       )}
 
       {step === 'verify' && (
         <form className="space-y-4" onSubmit={props.onVerify}>
           <CodeField value={code} onChange={props.onCodeChange} />
-          <button className={buttonClass} disabled={busy}>
-            Verify
-          </button>
-          <p>{cancel}</p>
+          <div className="flex flex-wrap gap-3">
+            <button className={buttonClass} disabled={busy}>
+              Verify
+            </button>
+            {cancel}
+          </div>
         </form>
       )}
 
       {step === 'enrol' && !enrolment && (
         <div className="space-y-4">
           <p>Your account needs two-factor sign-in. Set up an authenticator app to continue.</p>
-          <button className={buttonClass} disabled={busy} onClick={props.onStartEnrolment}>
-            Set up authenticator app
-          </button>
-          <p>{cancel}</p>
+          <div className="flex flex-wrap gap-3">
+            <button className={buttonClass} disabled={busy} onClick={props.onStartEnrolment}>
+              Set up authenticator app
+            </button>
+            {cancel}
+          </div>
         </div>
       )}
 
@@ -297,10 +297,12 @@ export function AdminLoginView(props: AdminLoginViewProps) {
             <code className="break-all">{enrolment.secret}</code>
           </p>
           <CodeField value={code} onChange={props.onCodeChange} />
-          <button className={buttonClass} disabled={busy}>
-            Turn on two-factor sign-in
-          </button>
-          <p>{cancel}</p>
+          <div className="flex flex-wrap gap-3">
+            <button className={buttonClass} disabled={busy}>
+              Turn on two-factor sign-in
+            </button>
+            {cancel}
+          </div>
         </form>
       )}
 
@@ -319,14 +321,14 @@ export function AdminLoginView(props: AdminLoginViewProps) {
             />
           </label>
           {captcha}
-          <button className={buttonClass} disabled={busy || needsCaptcha}>
-            Email me a reset link
-          </button>
-          <p>
+          <div className="flex flex-wrap gap-3">
+            <button className={buttonClass} disabled={busy || needsCaptcha}>
+              Email me a reset link
+            </button>
             <button type="button" className={secondaryButtonClass} onClick={props.onBackToSignIn}>
               Back to sign-in
             </button>
-          </p>
+          </div>
         </form>
       )}
 
