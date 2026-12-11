@@ -1,8 +1,11 @@
 """Photos (spec §9; #52): the Author adds one photo to a Recipe in the Photo & publish step.
 
 Upload: browser -> FastAPI -> a public Supabase Storage bucket, `photos`
-(supabase/migrations/20261207140000_recipe_photos.sql). The browser loads the files straight from
-Supabase's CDN at `<SUPABASE_URL>/storage/v1/object/public/photos/<name>`. Only FastAPI writes,
+(supabase/migrations/20261207140000_recipe_photos.sql). The browser loads the files from this
+site, `/recipes/photos/<name>`, which FastAPI fetches from Supabase's CDN
+(`<SUPABASE_URL>/storage/v1/object/public/photos/<name>`): the photo comes over the page's own
+connection, with no second host to connect to first (Safari behind iCloud Private Relay once
+waited 60 s for that second connection). Only FastAPI writes,
 with the project's secret key; the bucket's objects keep row-level security with no policies, so
 nobody else can list, upload, replace or delete.
 
@@ -36,6 +39,7 @@ Storage used (`storage_used`) is the sum of the bucket's object sizes; the Admin
 import io
 import logging
 import math
+import re
 import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -60,6 +64,9 @@ WEBP_QUALITY = 82
 # opens it at the first image, which is the photo.
 ACCEPTED_FORMATS = {"JPEG", "MPO", "PNG", "WEBP", "HEIF"}
 CACHE_CONTROL = "public, max-age=31536000, immutable"
+# Where the browser loads a photo from (main.py), and the only names it answers (as `new_names` makes them).
+PHOTO_PATH = "/recipes/photos/"
+PHOTO_NAME = re.compile(rf"[A-Za-z0-9_-]{{22}}-({LARGE_EDGE}|{SMALL_EDGE})\.webp")
 # Supabase's free plan includes 1 GB of Storage; the Admin area warns at 80% of it.
 STORAGE_LIMIT_BYTES = 1024**3
 
@@ -240,6 +247,8 @@ class PhotoStore(Protocol):
 
     def public_url(self, name: str) -> str | None: ...
 
+    def get(self, name: str) -> bytes | None: ...
+
 
 class SupabaseStorage:
     """The `photos` bucket, written with the project's secret key (never sent to the browser,
@@ -282,10 +291,30 @@ class SupabaseStorage:
             raise StorageUnavailable(f"HTTP {response.status_code}")
 
     def public_url(self, name: str) -> str | None:
+        """The URL the browser loads the photo from: this site's, relative (`get` serves it)."""
         if self.base is None:
             logger.error("Photo not shown: set SUPABASE_URL")
             return None
-        return f"{self.base}/storage/v1/object/public/{BUCKET}/{name}"
+        return f"{PHOTO_PATH}{name}"
+
+    def get(self, name: str) -> bytes | None:
+        """The file's bytes from Supabase's CDN (public, so no key), or None if there's no such
+        file. StorageUnavailable if Storage can't be reached or fails."""
+        if self.base is None:
+            raise StorageUnavailable("SUPABASE_URL not set")
+        try:
+            # Short: a page is waiting, and the browser can retry.
+            response = self._http.get(f"{self.base}/storage/v1/object/public/{BUCKET}/{name}", timeout=10)
+        except httpx2.HTTPError as exc:
+            logger.warning("Photo fetch failed: %s", type(exc).__name__)
+            raise StorageUnavailable("unreachable") from exc
+        # Storage answers a missing object with 400 or 404.
+        if response.status_code in (400, 404):
+            return None
+        if response.status_code != 200:
+            logger.warning("Photo fetch refused by Storage: HTTP %s", response.status_code)
+            raise StorageUnavailable(f"HTTP {response.status_code}")
+        return response.content
 
 
 def photo_urls(store: PhotoStore, names: Mapping[str, str] | None) -> dict[str, str] | None:

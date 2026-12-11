@@ -306,11 +306,31 @@ def test_a_file_is_stored_immutable_and_never_overwritten() -> None:
     assert request.content == b"webp bytes"
 
 
-def test_the_browser_loads_a_photo_from_the_public_url() -> None:
-    assert (
-        StorageServer().storage().public_url("abc-600.webp")
-        == "https://ref.supabase.test/storage/v1/object/public/photos/abc-600.webp"
-    )
+def test_the_browser_loads_a_photo_from_this_site() -> None:
+    assert StorageServer().storage().public_url("abc-600.webp") == "/recipes/photos/abc-600.webp"
+
+
+def test_a_photo_is_fetched_from_supabases_public_url() -> None:
+    server = StorageServer()
+
+    assert server.storage().get("abc-600.webp") == b'{"Key":"photos/x"}'
+
+    [request] = server.requests
+    assert request.method == "GET"
+    assert str(request.url) == "https://ref.supabase.test/storage/v1/object/public/photos/abc-600.webp"
+    assert "apikey" not in request.headers and "authorization" not in request.headers
+
+
+@pytest.mark.parametrize("status", [400, 404])
+def test_a_missing_photo_is_none(status: int) -> None:
+    assert StorageServer(status).storage().get("abc-600.webp") is None
+
+
+def test_a_storage_failure_fetching_a_photo_is_unavailable() -> None:
+    with pytest.raises(StorageUnavailable):
+        StorageServer(500).storage().get("abc-600.webp")
+    with pytest.raises(StorageUnavailable):
+        SupabaseStorage(None, None).get("abc-600.webp")
 
 
 def test_without_supabase_url_a_photo_isnt_shown_as_a_broken_image() -> None:
@@ -339,6 +359,11 @@ class FakeStore:
 
     def public_url(self, name: str) -> str:
         return f"https://cdn.test/photos/{name}"
+
+    def get(self, name: str) -> bytes | None:
+        if name.startswith("down"):
+            raise StorageUnavailable("unreachable")
+        return self.files.get(name)
 
 
 def auth_client(tmp_path: Path) -> TestClient:
@@ -588,3 +613,43 @@ def test_the_admin_area_shows_storage_used(client: TestClient) -> None:
     assert report["limit_bytes"] == 1024**3
     assert report["used_bytes"] >= 0
     assert report["warn"] is (report["used_bytes"] >= 0.8 * 1024**3)
+
+
+PHOTO_FILE = "dWWNyQfmU83OfZJpUZGHQx-1600.webp"
+
+
+def photo_client(tmp_path: Path, store: FakeStore) -> TestClient:
+    return TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, photo_store=store, authors=FakeAuthors()))
+
+
+def test_this_site_serves_a_photo_cached_for_a_year(tmp_path: Path) -> None:
+    store = FakeStore()
+    store.put(PHOTO_FILE, b"webp bytes")
+    client = photo_client(tmp_path, store)
+
+    response = client.get(f"/recipes/photos/{PHOTO_FILE}")
+
+    assert response.status_code == 200
+    assert response.content == b"webp bytes"
+    assert response.headers["content-type"] == "image/webp"
+    assert response.headers["cache-control"] == CACHE_CONTROL
+    assert client.head(f"/recipes/photos/{PHOTO_FILE}").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["ZZZZZZZZZZZZZZZZZZZZZZ-1600.webp", "abc-1600.webp", "dWWNyQfmU83OfZJpUZGHQx-800.webp", "..secret", "x.png"],
+)
+def test_a_photo_that_isnt_there_or_isnt_a_photo_name_is_not_found(tmp_path: Path, name: str) -> None:
+    response = photo_client(tmp_path, FakeStore()).get(f"/recipes/photos/{name}")
+
+    assert response.status_code == 404
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_storage_down_is_a_retryable_503(tmp_path: Path) -> None:
+    response = photo_client(tmp_path, FakeStore()).get("/recipes/photos/down_WWNyQfmU83OfZJpUZ-600.webp")
+
+    assert response.status_code == 503
+    assert response.headers["retry-after"] == "30"
+    assert response.headers["cache-control"] == "no-store"

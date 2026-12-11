@@ -24,6 +24,7 @@ AWS Lightsail $24 instance (us-east-1, static IP, dual-stack)
     /                    → personal site static build (site/dist)
     /recipes/api/...     → API
     /recipes/assets/...  → React build, hashed files, cached 1 year
+    /recipes/photos/...  → a Recipe photo, fetched from Supabase Storage, cached 1 year (§9)
     /recipes/...         → React index.html (never cached; recipe pages get meta tags filled in
                            and their body rendered on the server, §11)
     /sitemap.xml, /robots.txt, /.well-known/acme-challenge/
@@ -31,8 +32,8 @@ AWS Lightsail $24 instance (us-east-1, static IP, dual-stack)
         ▼                         ▼                         ▼
 Supabase (free, us-east-1)   Supabase Storage          OpenRouter
 Postgres + Auth              public photo bucket       Claude on Anthropic, web search
-direct connection, IPv6      (browser loads photos     (FastAPI only; key never
-                              straight from its CDN)    reaches the browser)
+direct connection, IPv6      (FastAPI fetches photos   (FastAPI only; key never
+                              from its CDN, §9)         reaches the browser)
 ```
 
 - **Server:** Lightsail **$24** plan (`medium_3_0`: 4 GB RAM, 2 burstable vCPUs, 80 GB disk, dual-stack, static IP), us-east-1. Built from CloudFormation in `infra/`.
@@ -347,6 +348,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - Saves two square WebP files: 1600 px for the recipe page, and 600 px for cards. A smaller square keeps its own size; nothing is enlarged.
   - No original is kept.
   - Pages show the photo as a rounded square, filled, so an older non-square photo is shown cropped to its middle.
+- **Serving:** the browser loads a photo from this site, `/recipes/photos/<name>`, which FastAPI fetches from Supabase's CDN, not from Supabase's own host: the page and its photo share one connection, so there's no second connection that can stall (Safari behind iCloud Private Relay once waited 60 s for one). Only names as uploads make them are answered.
 - **Names and caching:** a random file name per upload, with `Cache-Control: public, max-age=31536000, immutable`. A replaced photo always gets a new name; old files stay for Milestones.
 - **Storage limit:** the Admin area shows Storage used and warns at 80% of 1 GB, about 2,800 photos at an estimated 360 KB each.
 

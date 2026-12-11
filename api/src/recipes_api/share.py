@@ -190,7 +190,9 @@ def _with_head(index_html: str, tags: str) -> str:
 
 def recipe_html(index_html: str, recipe: dict[str, Any], photo: str | None) -> str:
     """The web app's page for a published Recipe, with its tags filled in. `photo` is the 1600 px
-    photo's URL, or None."""
+    photo's URL, or None; a path on this site becomes a full URL, which sharing tags need."""
+    if photo and photo.startswith("/"):
+        photo = SITE + photo
     return _with_head(index_html, head_tags(recipe, photo))
 
 

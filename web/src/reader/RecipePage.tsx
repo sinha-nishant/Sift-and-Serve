@@ -327,7 +327,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             <AuthorEdit slug={recipe.slug} />
           </div>
         </div>
-        {/* The 1600 px photo, straight from Supabase's CDN (spec §9), as a rounded square.
+        {/* The 1600 px photo, from this site's /recipes/photos/ (spec §9), as a rounded square.
             Photos are stored square; object-cover fills the square with an older, non-square
             one too, cropped to its middle. */}
         {recipe.photo && (

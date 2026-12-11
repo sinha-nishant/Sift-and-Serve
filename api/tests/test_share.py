@@ -488,3 +488,12 @@ def test_robots_txt_is_served(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/plain")
     assert response.text == robots_txt()
+
+
+def test_a_photo_on_this_site_is_a_full_url_in_the_sharing_tags() -> None:
+    url = "https://www.sinhanishant.com/recipes/photos/a-1600.webp"
+
+    head = Head(recipe_html(INDEX_HTML, shared(), "/recipes/photos/a-1600.webp"))
+
+    assert head.meta["og:image"] == head.meta["twitter:image"] == url
+    assert head.json_ld[0]["image"] == [url]

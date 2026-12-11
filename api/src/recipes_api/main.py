@@ -5,6 +5,7 @@ The routing table lives in `create_app`, in this order:
     /recipes/api/...     -> API (JSON); /recipes/api/admin/... needs an Author (auth.py);
                             the rest, the Reader API, is limited per IP (rate_limit.py)
     /recipes/assets/...  -> React build, hashed files, cached 1 year
+    /recipes/photos/...  -> a Recipe photo, fetched from Supabase Storage, cached 1 year (photos.py)
     /recipes/demo        -> React index.html: the demo (demo.py)
     /recipes/...         -> React index.html, never cached; a Recipe's page gets its title,
                             sharing tags and JSON-LD filled in, and its body from the renderer
@@ -43,7 +44,7 @@ from recipes_api.db import Database
 from recipes_api.demo import Demo, demo_api
 from recipes_api.home import home
 from recipes_api.photo_api import photo_admin
-from recipes_api.photos import PhotoStore, SupabaseStorage, photo_urls
+from recipes_api.photos import CACHE_CONTROL, PHOTO_NAME, PhotoStore, StorageUnavailable, SupabaseStorage, photo_urls
 from recipes_api.pending import PublishChanges
 from recipes_api.processing import Processing
 from recipes_api.recipe_list_api import recipe_list_admin
@@ -277,6 +278,22 @@ def create_app(
         HashedAssets(directory=web_dist / "assets", check_dir=False),
         name="assets",
     )
+
+    # A photo from this site, not Supabase's host: no second connection for the browser to
+    # make before it can load the page's photo (photos.py). Names never change, so a year.
+    @app.api_route("/recipes/photos/{name}", methods=["GET", "HEAD"], include_in_schema=False)
+    def photo(name: str) -> Response:
+        if not PHOTO_NAME.fullmatch(name):
+            return PlainTextResponse("Not Found", 404, headers={"Cache-Control": NO_STORE})
+        try:
+            data = photo_store.get(name)
+        except StorageUnavailable:
+            return PlainTextResponse(
+                "Photo unavailable", 503, headers={"Cache-Control": NO_STORE, "Retry-After": "30"}
+            )
+        if data is None:
+            return PlainTextResponse("Not Found", 404, headers={"Cache-Control": NO_STORE})
+        return Response(data, media_type="image/webp", headers={"Cache-Control": CACHE_CONTROL})
 
     # HEAD too: `curl -I` and uptime monitors use it.
     @app.api_route("/recipes", methods=["GET", "HEAD"], include_in_schema=False)
