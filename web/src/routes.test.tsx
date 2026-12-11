@@ -29,7 +29,7 @@ test('an unknown /recipes path shows a not-found page linking home', async () =>
   renderAt('/recipes/no/such/page')
 
   expect(await screen.findByText('Page not found')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Recipes home' })).toHaveAttribute('href', '/recipes')
+  expect(screen.getByRole('link', { name: 'Sift & Serve home' })).toHaveAttribute('href', '/recipes')
 })
 
 test.each([

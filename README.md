@@ -1,4 +1,4 @@
-# Recipes
+# Sift & Serve
 
 A baking-recipe site with step-by-step recipes that adapt to the cook: **https://www.sinhanishant.com/recipes**
 

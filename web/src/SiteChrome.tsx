@@ -292,7 +292,7 @@ export function SiteHeaderView({
           >
             <Logo />
             {/* On a phone just the mark, so every link fits; the name is still read out. */}
-            <span className="max-sm:sr-only">Recipes</span>
+            <span className="max-sm:sr-only">Sift &amp; Serve</span>
           </Link>
           {kitchen && <Badge>Kitchen</Badge>}
         </span>

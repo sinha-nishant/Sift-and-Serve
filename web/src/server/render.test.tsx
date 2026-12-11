@@ -116,7 +116,7 @@ test('the browser hydrates the server’s HTML with no mismatch and no request f
   server.innerHTML = before
   expect(comparable(container).innerHTML).toBe(comparable(server).innerHTML)
   await act(async () => {})
-  expect(document.title).toBe('Fudgy Brownies · Recipes · Nishant Sinha')
+  expect(document.title).toBe('Fudgy Brownies · Sift & Serve · Nishant Sinha')
 })
 
 test('after hydrating, Level, scale and grams still ask the API', async () => {

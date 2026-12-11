@@ -1,4 +1,4 @@
-# Recipes
+# Sift & Serve
 
 A baking-recipe site: Authors publish their own recipes; anyone can read them, with AI help layered on top.
 

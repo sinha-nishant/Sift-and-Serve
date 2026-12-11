@@ -101,19 +101,40 @@ def test_site_public_files_are_served_and_revalidated(client: TestClient) -> Non
     assert response.headers["cache-control"] == REVALIDATE
 
 
-@pytest.mark.parametrize("path", ["/nope", "/assets/missing.js", "/about"])
-def test_unknown_site_paths_are_404_not_index_html(client: TestClient, path: str) -> None:
-    # The site has no client-side routing, and Vercel answers these with a 404 too.
-    response = client.get(path)
+@pytest.mark.parametrize("path", ["/nope", "/about", "/old/page?x=1", "/vite.svg/extra"])
+def test_unknown_site_paths_go_back_to_the_root_page(client: TestClient, path: str) -> None:
+    response = client.get(path, follow_redirects=False)
+
+    assert response.status_code == 302
+    assert response.headers["location"] == "/"
+    assert SITE_HTML not in response.text
+
+
+def test_head_on_an_unknown_path_also_goes_back_to_the_root_page(client: TestClient) -> None:
+    response = client.head("/nope", follow_redirects=False)
+
+    assert response.status_code == 302
+    assert response.headers["location"] == "/"
+
+
+def test_a_missing_site_asset_is_still_a_404(client: TestClient) -> None:
+    # A script or stylesheet that isn't there must fail, not quietly load the home page.
+    response = client.get("/assets/missing.js", follow_redirects=False)
 
     assert response.status_code == 404
-    assert SITE_HTML not in response.text
     assert "cache-control" not in response.headers
 
 
 def test_site_cannot_escape_its_folder(client: TestClient) -> None:
-    assert client.get("/..%2Fweb%2Findex.html").status_code == 404
-    assert client.get("/assets/..%2F..%2Fweb%2Findex.html").status_code == 404
+    for path in ["/..%2Fweb%2Findex.html", "/assets/..%2F..%2Fweb%2Findex.html"]:
+        response = client.get(path, follow_redirects=False)
+        assert response.status_code in (302, 404)
+        assert INDEX_HTML not in response.text
+
+
+def test_unknown_recipes_paths_keep_the_recipes_apps_own_handling(client: TestClient) -> None:
+    # /recipes/... is the recipes app's (its Recipe-not-found page, the API's JSON 404).
+    assert client.get("/recipes/api/nope", follow_redirects=False).status_code == 404
 
 
 def test_robots_and_sitemap_never_come_from_the_site_build(client: TestClient) -> None:

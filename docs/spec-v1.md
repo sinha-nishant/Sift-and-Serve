@@ -1,4 +1,4 @@
-# Recipes v1 — build spec
+# Sift & Serve (Recipes v1) — build spec
 
 Status: decided, 2026-12-06. Every item below was settled with the Author. Detail and reasoning live in the planning tickets (see [Sources](#sources)). Domain terms (Recipe, Revision, Expertise Level, Milestone…) are defined in [CONTEXT.md](../CONTEXT.md); this spec uses them exactly.
 
@@ -369,7 +369,7 @@ _Several Authors (§17) replace the single-Author check below and rename the Adm
 ## 11. Sharing and search
 
 FastAPI serves `index.html` for recipe paths with these filled in:
-- **Title:** for example "Pão de Queijo · Recipes · Nishant Sinha".
+- **Title:** for example "Pão de Queijo · Sift & Serve · Nishant Sinha".
 - **Description:** the headnote, or the first line when there's no headnote.
 - **Open Graph and Twitter tags:** the 1600 px photo when the Recipe has one; otherwise no image tag (no fixed site image for now, deferred).
 - **schema.org `Recipe` JSON-LD**, from the Hobbyist version.

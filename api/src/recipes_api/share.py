@@ -2,7 +2,7 @@
 web app.
 
 - `recipe_html` fills in the web app's `index.html` for a published Recipe's page: the title
-  ("Pão de Queijo · Recipes · Nishant Sinha"), the description (the headnote, or the first
+  ("Pão de Queijo · Sift & Serve · Nishant Sinha"), the description (the headnote, or the first
   Step when there's none), Open Graph and Twitter tags (the 1600 px photo when there is one,
   otherwise no image tag: the fixed site image is deferred, #54), schema.org `Recipe` JSON-LD
   from the Hobbyist version at 1×, and the canonical URL.
@@ -31,7 +31,7 @@ from recipes_api.working_copy import LIVE, Conn
 SITE = "https://www.sinhanishant.com"
 HOME = f"{SITE}/recipes"
 AUTHOR = "Nishant Sinha"
-SITE_NAME = f"Recipes · {AUTHOR}"
+SITE_NAME = f"Sift & Serve · {AUTHOR}"
 
 TITLE = re.compile(r"<title>.*?</title>", re.DOTALL)
 ROOT = '<div id="root"></div>'

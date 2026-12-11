@@ -1,15 +1,17 @@
-import './App.css'
-
-
-import '@mantine/core/styles.css';
-
-import { AppShell, MantineProvider } from '@mantine/core';
-import Streak from './streak';
+const projects = [{ name: 'Sift & Serve', href: '/recipes' }]
 
 export default function App() {
-  return <MantineProvider defaultColorScheme='light'>{
-      <AppShell style={{ height: '100vh' }}>
-        <Streak />
-      </AppShell>
-    }</MantineProvider>;
+  return (
+    <main>
+      <h1>Hi! I'm Nishant.</h1>
+      <p>Here are some of my projects:</p>
+      <ul>
+        {projects.map((p) => (
+          <li key={p.href}>
+            <a href={p.href}>{p.name}</a>
+          </li>
+        ))}
+      </ul>
+    </main>
+  )
 }

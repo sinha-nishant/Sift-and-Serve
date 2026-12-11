@@ -23,7 +23,7 @@ export function AdminFrame({
       <SiteHeader kitchen nav={nav} />
       <main className={`mx-auto px-4 py-8 sm:px-6 ${width}`}>
         <Noindex />
-        <title>{`${title} · Recipes Admin`}</title>
+        <title>{`${title} · Sift & Serve Admin`}</title>
         <h1 className="font-display text-page-title leading-tight font-bold tracking-[-0.02em]">{title}</h1>
         <div className="mt-6 space-y-4">{children}</div>
       </main>

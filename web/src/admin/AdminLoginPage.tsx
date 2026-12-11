@@ -114,7 +114,7 @@ export function AdminLoginPage() {
       }
       const { data, error } = await client.auth.mfa.enroll({
         factorType: 'totp',
-        friendlyName: 'Recipes',
+        friendlyName: 'Sift & Serve',
       })
       if (error) throw error
       setEnrolment({ factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret })

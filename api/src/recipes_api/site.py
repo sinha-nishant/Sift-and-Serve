@@ -1,7 +1,9 @@
 """The personal site at `/`: the static build of `site/` (spec §2, §14).
 
-The site is one page with no client-side routing, so unknown paths are a 404 (as on Vercel),
-not its index.html. Mounted at `/`, it catches every path, so `mount_site` must come after
+The site is one page with no client-side routing, so an unknown path is redirected to `/`, the
+home page, rather than served its index.html; a missing file under `assets/` stays a 404, so a
+broken script or stylesheet fails instead of loading the page. `/recipes/...` is the recipes
+app's own (its not-found page, the API's JSON 404), never redirected here. Mounted at `/`, it catches every path, so `mount_site` must come after
 every other route and mount in `create_app`. A side effect: a request that matches an app path
 but not its method (POST /recipes) gets StaticFiles' 405 without an Allow header, and a
 missing trailing slash is no longer redirected; nothing relies on either.
@@ -11,7 +13,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import PlainTextResponse, Response
+from fastapi.responses import PlainTextResponse, RedirectResponse, Response
 from starlette.exceptions import HTTPException
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
@@ -48,7 +50,13 @@ class SiteFiles(StaticFiles):
             )
         if path in RESERVED:
             raise HTTPException(status_code=404)
-        response = await super().get_response(path, scope)
+        try:
+            response = await super().get_response(path, scope)
+        except HTTPException as error:
+            if error.status_code != 404 or path.startswith("assets/"):
+                raise
+            # Temporary (302): a path that is unknown now may become a page later.
+            return RedirectResponse("/", status_code=302)
         if response.status_code in (200, 304):
             hashed = path.startswith("assets/")
             response.headers["Cache-Control"] = IMMUTABLE if hashed else REVALIDATE

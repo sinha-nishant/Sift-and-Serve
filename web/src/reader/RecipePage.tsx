@@ -154,7 +154,7 @@ function RecipeAt({ slug }: { slug: string }) {
     if (!title) return
     const before = document.title
     // As the server fills it in for link previews and search engines (spec §11).
-    document.title = `${title} · Recipes · Nishant Sinha`
+    document.title = `${title} · Sift & Serve · Nishant Sinha`
     return () => {
       document.title = before
     }

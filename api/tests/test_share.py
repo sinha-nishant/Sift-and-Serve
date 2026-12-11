@@ -46,7 +46,7 @@ INDEX_HTML = """<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>Recipes · Nishant Sinha</title>
+    <title>Sift &amp; Serve · Nishant Sinha</title>
     <script type="module" crossorigin src="/recipes/assets/index-abc.js"></script>
   </head>
   <body>
@@ -109,7 +109,7 @@ def shared(**changes: Any) -> dict[str, Any]:
 
 def test_the_title_reads_recipe_then_recipes_then_the_author() -> None:
     head = Head(recipe_html(INDEX_HTML, shared(title="Pão de Queijo"), None))
-    assert head.title == "Pão de Queijo · Recipes · Nishant Sinha"
+    assert head.title == "Pão de Queijo · Sift & Serve · Nishant Sinha"
     # The build's own <title> is replaced, never kept alongside.
     assert head.titles == 1
 
@@ -156,7 +156,7 @@ def test_the_recipes_words_are_escaped() -> None:
     text = recipe_html(INDEX_HTML, shared(title=nasty, headnote=nasty), PHOTO)
     assert "<b>" not in text and "<script>alert" not in text
     head = Head(text)
-    assert head.title == f"{nasty} · Recipes · Nishant Sinha"
+    assert head.title == f"{nasty} · Sift & Serve · Nishant Sinha"
     assert head.meta["og:title"] == nasty
     assert head.json_ld[0]["name"] == nasty
 
@@ -178,7 +178,7 @@ def test_the_rendered_body_goes_in_root_with_the_page_it_came_from() -> None:
     assert '<div id="root"><main>Fudgy</main></div><script id="reader-recipe"' in text
     assert embedded_page(text) == reader
     # The head tags are as before.
-    assert Head(text).title == "Brownie Recipe To Share · Recipes · Nishant Sinha"
+    assert Head(text).title == "Brownie Recipe To Share · Sift & Serve · Nishant Sinha"
 
 
 def test_the_reader_page_is_the_reader_apis_with_the_photos_urls() -> None:
@@ -243,7 +243,7 @@ def test_the_total_time_is_iso_8601_and_there_is_no_prep_or_cook_time() -> None:
 def test_the_404_page_links_home_and_is_noindex_even_without_javascript() -> None:
     text = not_found_html(INDEX_HTML)
     head = Head(text)
-    assert head.title == "Recipe not found · Recipes · Nishant Sinha"
+    assert head.title == "Recipe not found · Sift & Serve · Nishant Sinha"
     assert head.meta["robots"] == "noindex"
     assert '<a href="/recipes">All recipes</a>' in text
     # The web app still loads, and shows its own not-found page.
@@ -360,7 +360,7 @@ def test_a_published_recipes_page_carries_its_tags(conn: Conn, client: TestClien
     assert response.headers["cache-control"] == "no-store"
     assert "x-robots-tag" not in response.headers
     head = Head(response.text)
-    assert head.title == "Brownie Recipe To Share · Recipes · Nishant Sinha"
+    assert head.title == "Brownie Recipe To Share · Sift & Serve · Nishant Sinha"
     assert head.links["canonical"] == f"https://www.sinhanishant.com/recipes/{slug}"
     assert "og:image" not in head.meta
     data = head.json_ld[0]
@@ -407,7 +407,7 @@ def test_a_published_recipes_page_holds_its_rendered_body_and_the_reader_apis_pa
     assert embedded_page(response.text) == api
     # The tags are as before.
     head = Head(response.text)
-    assert head.title == "Brownie Recipe To Share · Recipes · Nishant Sinha"
+    assert head.title == "Brownie Recipe To Share · Sift & Serve · Nishant Sinha"
     assert head.meta["og:image"] == PHOTO
     assert head.json_ld[0]["recipeYield"] == "16 brownies"
 
@@ -435,7 +435,7 @@ def test_with_the_renderer_down_the_page_is_served_as_before(
     assert response.status_code == 200
     assert '<div id="root"></div>' in response.text
     assert "reader-recipe" not in response.text
-    assert Head(response.text).title == "Brownie Recipe To Share · Recipes · Nishant Sinha"
+    assert Head(response.text).title == "Brownie Recipe To Share · Sift & Serve · Nishant Sinha"
 
 
 def test_with_no_renderer_listening_the_page_is_served_and_says_why_in_the_log(
