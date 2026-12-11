@@ -56,6 +56,9 @@ Previews that can't show every state:
   included) would be a second copy, outside RecipesRouter's context.
 - Fixed-position pieces (`TourOfferCardView`) sit in a `transform: translateZ(0)` box in their
   preview so they stay in the cell.
+- A card lists its states in alphabetical order of their export names (Dec 11): name the main
+  state so it sorts first. RecipeView's are `Brownies`/`BrowniesFailed` so the full Recipe, with
+  its Expertise Levels and Method, comes before the empty `Loading`/`Missing` pages.
 - Previews use `samples.ts`, built on `web/src/admin/testDraft` and `web/src/reader/testRecipe`.
 - Step timers (Dec 11): `TimerPill` and `TimerBar` read the timers saved in localStorage
   (`recipes-timers`). Each preview file calls `saveTimers(...)` from `samples.ts` at module level, so every
