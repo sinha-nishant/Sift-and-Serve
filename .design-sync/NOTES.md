@@ -63,6 +63,11 @@ Previews that can't show every state:
   `brownies`, so RecipeView's pills stay idle. `TimerBar` is `fixed` at the bottom: its story sits
   in a 420 px `translateZ(0)` box and the card is `cardMode: single`. `startTimer` is exported
   for designs but has no card (`componentSrcMap: null`).
+- Share cards (Dec 11): `ShareCard` (web/src/share/) is the 1200×630 picture a link to the home,
+  demo or join page shows; `npm run share-cards` saves the site's PNGs from it. Its preview shows
+  each card at half size (a 600×315 overflow-hidden box, `transform: scale(0.5)`) so it fits the
+  card. It carries the `light` class, so it stays butter yellow in dark mode. The review capture
+  shows an empty cream band under each cell; the published card has none.
 
 ## Fonts
 - The app self-hosts Inter Variable and Plus Jakarta Sans Variable (`@fontsource-variable`,

@@ -6,7 +6,10 @@ The routing table lives in `create_app`, in this order:
                             the rest, the Reader API, is limited per IP (rate_limit.py)
     /recipes/assets/...  -> React build, hashed files, cached 1 year
     /recipes/photos/...  -> a Recipe photo, fetched from Supabase Storage, cached 1 year (photos.py)
-    /recipes/demo        -> React index.html: the demo (demo.py)
+    /recipes/share/...   -> the home, demo and join pages' share pictures, cached a day (share.py)
+    /recipes, /recipes/demo, /recipes/join
+                         -> React index.html with the page's sharing tags (share.py, PAGES);
+                            /recipes/demo is the demo (demo.py), /recipes/join the Waitlist
     /recipes/...         -> React index.html, never cached; a Recipe's page gets its title,
                             sharing tags and JSON-LD filled in, and its body from the renderer
                             when it answers in time (renderer.py, #82); an unknown or
@@ -53,7 +56,9 @@ from recipes_api.reader import reader_recipe
 from recipes_api.renderer import Renderer, renderer_from_env
 from recipes_api.revisions import OpenRouterResearch, Revisions
 from recipes_api.share import (
+    PAGES,
     not_found_html,
+    page_html,
     reader_page,
     recipe_html,
     robots_txt,
@@ -73,9 +78,8 @@ DEFAULT_WEB_DIST = Path(__file__).resolve().parents[3] / "web" / "dist"
 logger = logging.getLogger("uvicorn.error")
 
 IMMUTABLE = "public, max-age=31536000, immutable"
+SHARE_IMAGE_CACHE = "public, max-age=86400"
 NO_STORE = "no-store"
-DEMO_PAGE = "demo"  # the demo's page, /recipes/demo (demo.py); never a Recipe's slug
-JOIN_PAGE = "join"  # the Waitlist request page, /recipes/join (waitlist.py); never a slug either
 
 api = APIRouter(responses=replies.ERRORS)
 
@@ -149,6 +153,16 @@ def is_kitchen_page(path: str) -> bool:
 def is_old_admin_page(path: str) -> bool:
     """The Kitchen's path before spec §17 renamed it."""
     return path == "admin" or path.startswith("admin/")
+
+
+class ShareImages(StaticFiles):
+    """web/public/share/*.png: the same names after a change, so cached for a day."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code in (200, 304):
+            response.headers["Cache-Control"] = SHARE_IMAGE_CACHE
+        return response
 
 
 class HashedAssets(StaticFiles):
@@ -279,6 +293,14 @@ def create_app(
         name="assets",
     )
 
+    # The pictures a link to the home, demo or join page shows (share.py, PAGES). Their names
+    # stay the same when `npm run share-cards` makes them again, so a day, not a year.
+    app.mount(
+        "/recipes/share",
+        ShareImages(directory=web_dist / "share", check_dir=False),
+        name="share",
+    )
+
     # A photo from this site, not Supabase's host: no second connection for the browser to
     # make before it can load the page's photo (photos.py). Names never change, so a year.
     @app.api_route("/recipes/photos/{name}", methods=["GET", "HEAD"], include_in_schema=False)
@@ -313,8 +335,12 @@ def create_app(
             query = f"?{request.url.query}" if request.url.query else ""
             location = "/recipes/kitchen" + path.removeprefix("admin") + query
             return RedirectResponse(location, 301, headers=headers)
-        if path == "" or is_kitchen_page(path) or path.removesuffix("/") in (DEMO_PAGE, JOIN_PAGE):
+        if is_kitchen_page(path):
             return FileResponse(index_html, headers=headers)
+        shared = PAGES.get(path.removesuffix("/"))
+        if shared is not None:
+            # The home, demo and join pages: the web app with the tags a link to it shows.
+            return HTMLResponse(page_html(index_html.read_text(encoding="utf-8"), shared), headers=headers)
         # A Recipe's page, read on every request, so its tags change on the next request after
         # a Publish (spec §2, §11). Anything else under /recipes is not found.
         page = index_html.read_text(encoding="utf-8")

@@ -21,13 +21,14 @@ const SUGAR_FALLING = [[29, 20], [35, 22], [31, 26]]
  * drawn in 3D line on the highlight colour (butter yellow; a deep gold in dark mode), which the
  * header shares.
  */
-export function Logo({ small = false }: { small?: boolean }) {
+export function Logo({ small = false, className }: { small?: boolean; className?: string }) {
   // Sizes as classes, not an inline style: the server writes a style differently from the browser.
+  // `className` sizes it otherwise (the share card's is 288px).
   return (
     <svg
       aria-hidden="true"
       viewBox="0 0 64 64"
-      className={`shrink-0 ${small ? 'size-[30px]' : 'size-[53px]'}`}
+      className={`shrink-0 ${className ?? (small ? 'size-[30px]' : 'size-[53px]')}`}
     >
       <rect width="64" height="64" rx="20" className="fill-hl" />
       <g transform="translate(32 32) scale(1.15) translate(-33 -30.3)" stroke="#141726" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">

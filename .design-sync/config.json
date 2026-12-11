@@ -63,7 +63,8 @@
     "TourCard": "groups/tour.md",
     "TourEndButton": "groups/tour.md",
     "TimerPill": "groups/reader.md",
-    "TimerBar": "groups/reader.md"
+    "TimerBar": "groups/reader.md",
+    "ShareCard": "groups/chrome.md"
   },
   "overrides": {
     "HomeView": {
@@ -160,6 +161,9 @@
     "TimerBar": {
       "cardMode": "single",
       "primaryStory": "Running"
+    },
+    "ShareCard": {
+      "cardMode": "column"
     }
   },
   "readmeHeader": ".design-sync/conventions.md",

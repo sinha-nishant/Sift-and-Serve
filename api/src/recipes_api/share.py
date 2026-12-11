@@ -22,7 +22,7 @@ import html
 import json
 import re
 from datetime import datetime
-from typing import Any
+from typing import Any, NamedTuple
 from xml.sax.saxutils import escape as xml_escape
 
 from recipes_api.reader import reader_recipe
@@ -194,6 +194,82 @@ def recipe_html(index_html: str, recipe: dict[str, Any], photo: str | None) -> s
     if photo and photo.startswith("/"):
         photo = SITE + photo
     return _with_head(index_html, head_tags(recipe, photo))
+
+
+# ---------- the home, demo and join pages ----------
+
+
+class SharedPage(NamedTuple):
+    """What a link to one of the web app's own pages shows: `title` and `description` under the
+    picture, which is that page's ShareCard (web/src/share/ShareCard.tsx), saved by
+    `npm run share-cards` as web/public/share/<image>.png."""
+
+    path: str  # under /recipes, without a trailing slash
+    title: str
+    description: str
+    image: str
+
+
+# Keyed by the path main.py's web_app gets; none can be a Recipe's slug (RESERVED_SLUGS). The
+# descriptions are each page's own first words.
+PAGES = {
+    "": SharedPage(
+        "",
+        "Sift & Serve",
+        "Clear, tested recipes with every step explained. Mostly baking, with a little everyday cooking.",
+        "home",
+    ),
+    "demo": SharedPage(
+        "/demo",
+        "Test-drive the recipe editor",
+        "Paste any recipe. It becomes a structured recipe, checked for problems and rewritten for a"
+        " beginner and an expert.",
+        "demo",
+    ),
+    "join": SharedPage(
+        "/join",
+        "Publish your own Recipes",
+        "Authors are invited. Ask here, and if there’s room you’ll get an email to set up your account.",
+        "join",
+    ),
+}
+SHARE_IMAGE_WIDTH, SHARE_IMAGE_HEIGHT = 1200, 630
+
+
+def page_tags(page: SharedPage) -> str:
+    """The tags for one of PAGES, after the build's <title>, which stays: the web app keeps the
+    title it was loaded with as the Reader moves between these pages."""
+    e = html.escape
+    url = HOME + page.path
+    image = f"{HOME}/share/{page.image}.png"
+    tags = [
+        f'<link rel="canonical" href="{e(url)}" />',
+        f'<meta name="description" content="{e(page.description)}" />',
+        '<meta property="og:type" content="website" />',
+        f'<meta property="og:site_name" content="{e(SITE_NAME)}" />',
+        f'<meta property="og:title" content="{e(page.title)}" />',
+        f'<meta property="og:description" content="{e(page.description)}" />',
+        f'<meta property="og:url" content="{e(url)}" />',
+        f'<meta property="og:image" content="{e(image)}" />',
+        f'<meta property="og:image:width" content="{SHARE_IMAGE_WIDTH}" />',
+        f'<meta property="og:image:height" content="{SHARE_IMAGE_HEIGHT}" />',
+        f'<meta property="og:image:alt" content="{e(page.title)}" />',
+        '<meta name="twitter:card" content="summary_large_image" />',
+        f'<meta name="twitter:title" content="{e(page.title)}" />',
+        f'<meta name="twitter:description" content="{e(page.description)}" />',
+        f'<meta name="twitter:image" content="{e(image)}" />',
+    ]
+    return "\n    ".join(tags)
+
+
+def page_html(index_html: str, page: SharedPage) -> str:
+    """The web app's index.html for one of PAGES, with its sharing tags after the <title>."""
+    tags = page_tags(page)
+    match = TITLE.search(index_html)
+    if match:
+        end = match.end()
+        return f"{index_html[:end]}\n    {tags}{index_html[end:]}"
+    return index_html.replace("</head>", f"    {tags}\n  </head>", 1)
 
 
 # ---------- the page's body (#82) ----------

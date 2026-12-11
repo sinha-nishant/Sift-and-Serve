@@ -27,11 +27,15 @@ from recipes_api.publish import publish
 from recipes_api.renderer import Renderer, RendererStatus, SocketRenderer
 from recipes_api.revisions import Revisions
 from recipes_api.share import (
+    PAGES,
+    SHARE_IMAGE_HEIGHT,
+    SHARE_IMAGE_WIDTH,
     description,
     ingredient_text,
     iso_duration,
     json_ld,
     not_found_html,
+    page_html,
     reader_page,
     recipe_html,
     recipe_times,
@@ -497,3 +501,92 @@ def test_a_photo_on_this_site_is_a_full_url_in_the_sharing_tags() -> None:
 
     assert head.meta["og:image"] == head.meta["twitter:image"] == url
     assert head.json_ld[0]["image"] == [url]
+
+
+# ---------- the home, demo and join pages ----------
+
+WEB_PUBLIC = Path(__file__).resolve().parents[2] / "web" / "public"
+
+
+@pytest.mark.parametrize(
+    ("key", "url", "title"),
+    [
+        ("", "https://www.sinhanishant.com/recipes", "Sift & Serve"),
+        ("demo", "https://www.sinhanishant.com/recipes/demo", "Test-drive the recipe editor"),
+        ("join", "https://www.sinhanishant.com/recipes/join", "Publish your own Recipes"),
+    ],
+)
+def test_the_home_demo_and_join_pages_carry_a_large_picture_card(key: str, url: str, title: str) -> None:
+    head = Head(page_html(INDEX_HTML, PAGES[key]))
+
+    # The build's <title> stays: the web app keeps it as the Reader moves between these pages.
+    assert (head.title, head.titles) == ("Sift & Serve · Nishant Sinha", 1)
+    assert head.links["canonical"] == head.meta["og:url"] == url
+    assert head.meta["og:title"] == head.meta["twitter:title"] == head.meta["og:image:alt"] == title
+    assert head.meta["description"] == head.meta["og:description"] == head.meta["twitter:description"]
+    image = f"https://www.sinhanishant.com/recipes/share/{PAGES[key].image}.png"
+    assert head.meta["og:image"] == head.meta["twitter:image"] == image
+    assert (head.meta["og:image:width"], head.meta["og:image:height"]) == ("1200", "630")
+    assert head.meta["twitter:card"] == "summary_large_image"
+    assert head.meta["og:type"] == "website"
+
+
+def test_each_pages_picture_is_in_the_web_build_at_its_size() -> None:
+    # `npm run share-cards` saves them; vite copies web/public/ into dist/.
+    for page in PAGES.values():
+        png = (WEB_PUBLIC / "share" / f"{page.image}.png").read_bytes()
+        assert png[:8] == b"\x89PNG\r\n\x1a\n"
+        width, height = int.from_bytes(png[16:20], "big"), int.from_bytes(png[20:24], "big")
+        assert (width, height) == (SHARE_IMAGE_WIDTH, SHARE_IMAGE_HEIGHT)
+
+
+def test_the_pages_words_are_escaped() -> None:
+    page = PAGES["demo"]._replace(title='A "quoted" <b>title</b>', description="Tom & Jerry")
+
+    tags = page_html(INDEX_HTML, page)
+
+    assert "<b>" not in tags
+    assert Head(tags).meta["og:title"] == 'A "quoted" <b>title</b>'
+    assert Head(tags).meta["description"] == "Tom & Jerry"
+
+
+@pytest.mark.parametrize(
+    ("path", "title"),
+    [
+        ("/recipes", "Sift & Serve"),
+        ("/recipes/", "Sift & Serve"),
+        ("/recipes/demo", "Test-drive the recipe editor"),
+        ("/recipes/demo/", "Test-drive the recipe editor"),
+        ("/recipes/join", "Publish your own Recipes"),
+    ],
+)
+def test_the_served_home_demo_and_join_pages_carry_their_tags(client: TestClient, path: str, title: str) -> None:
+    response = client.get(path)
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    assert "x-robots-tag" not in response.headers
+    assert Head(response.text).meta["og:title"] == title
+    assert '<div id="root"></div>' in response.text
+
+
+def test_the_kitchen_has_no_sharing_tags(client: TestClient) -> None:
+    head = Head(client.get("/recipes/kitchen").text)
+
+    assert "og:image" not in head.meta
+
+
+def test_the_share_pictures_are_served_and_cached_for_a_day(conn: Conn, tmp_path: Path) -> None:
+    (tmp_path / "share").mkdir()
+    (tmp_path / "share" / "demo.png").write_bytes(b"\x89PNG fake")
+    client = make_client(conn, tmp_path, FakeRenderer())
+
+    picture = client.get("/recipes/share/demo.png")
+
+    assert picture.status_code == 200
+    assert picture.headers["content-type"] == "image/png"
+    assert picture.headers["cache-control"] == "public, max-age=86400"
+    assert client.head("/recipes/share/demo.png").status_code == 200
+    missing = client.get("/recipes/share/nope.png")
+    assert missing.status_code == 404
+    assert "cache-control" not in missing.headers

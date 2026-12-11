@@ -68,6 +68,9 @@ export {
   AccountMenu,
 } from '../web/src/SiteChrome'
 export { TourOfferCardView, TourCard, EndButton as TourEndButton } from '../web/src/tour/Tour'
+// The picture a link to the home, demo or join page shows in chat apps, Slack and social sites:
+// 1200×630, always in the light palette. The site's PNGs are saved from it (npm run share-cards).
+export { ShareCard } from '../web/src/share/ShareCard'
 
 // Reader
 export { HomeView } from '../web/src/reader/HomePage'

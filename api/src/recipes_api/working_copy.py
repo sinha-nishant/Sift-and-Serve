@@ -267,9 +267,9 @@ def slugify(title: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", ascii_title.lower()).strip("-") or "recipe"
 
 
-# Paths under /recipes that aren't Recipes: the Admin area, FastAPI and the built assets. A
-# Recipe at one of them could never be opened.
-RESERVED_SLUGS = frozenset({"admin", "api", "assets", "demo", "join", "kitchen"})
+# Paths under /recipes that aren't Recipes: the Admin area, FastAPI, the built assets, the share
+# pictures and the demo and join pages. A Recipe at one of them could never be opened.
+RESERVED_SLUGS = frozenset({"admin", "api", "assets", "demo", "join", "kitchen", "share"})
 
 
 def free_slug(conn: Conn, base: str, recipe_id: int) -> str:
