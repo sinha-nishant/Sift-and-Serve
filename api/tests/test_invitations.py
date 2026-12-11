@@ -150,6 +150,66 @@ def test_only_the_admin_manages_authors(conn: Conn, page: Page, method: str, pat
     assert answer.status_code == 403
 
 
+def waiting_request(conn: Conn, email: str = "keen@example.com", name: str = "Keen Cook") -> int:
+    row = conn.execute(
+        "insert into waitlist_requests (email, name) values (%s, %s) returning id", (email, name)
+    ).fetchone()
+    assert row is not None
+    request_id: int = row[0]
+    return request_id
+
+
+def decision(conn: Conn, request_id: int) -> tuple[bool, bool | None]:
+    row = conn.execute(
+        "select decided_at is not null, approved from waitlist_requests where id = %s", (request_id,)
+    ).fetchone()
+    assert row is not None
+    return row[0], row[1]
+
+
+def test_approving_a_waitlist_request_invites_them_with_their_name(
+    conn: Conn, page: Page, inviter: FakeInviter, admin: Author
+) -> None:
+    request_id = waiting_request(conn)
+
+    approved = page.as_(admin).post(f"{API}/waitlist/{request_id}/approve")
+
+    assert approved.status_code == 201
+    assert inviter.sent == [("keen@example.com", WELCOME_URL)]
+    assert decision(conn, request_id) == (True, True)
+    listed = page.as_(admin).get(f"{API}/authors").json()
+    assert [(i["email"], i["byline"]) for i in listed["invitations"]] == [("keen@example.com", "Keen Cook")]
+
+
+def test_the_admin_can_change_the_byline_when_approving(conn: Conn, page: Page, admin: Author) -> None:
+    request_id = waiting_request(conn)
+
+    approved = page.as_(admin).post(f"{API}/waitlist/{request_id}/approve", json={"byline": "K. Cook"})
+
+    assert approved.json()["invitation"]["byline"] == "K. Cook"
+
+
+def test_declining_a_waitlist_request_sends_nothing(
+    conn: Conn, page: Page, inviter: FakeInviter, admin: Author
+) -> None:
+    request_id = waiting_request(conn)
+
+    declined = page.as_(admin).post(f"{API}/waitlist/{request_id}/decline")
+
+    assert declined.status_code == 200
+    assert inviter.sent == [] and inviter.links == []
+    assert decision(conn, request_id) == (True, False)
+    assert page.as_(admin).get(f"{API}/authors").json()["invitations"] == []
+
+
+def test_a_decided_request_cant_be_decided_again(conn: Conn, page: Page, admin: Author) -> None:
+    request_id = waiting_request(conn)
+    page.as_(admin).post(f"{API}/waitlist/{request_id}/decline")
+
+    assert page.as_(admin).post(f"{API}/waitlist/{request_id}/approve").status_code == 404
+    assert page.as_(admin).post(f"{API}/waitlist/{request_id}/decline").status_code == 404
+
+
 def test_removing_an_author_puts_their_recipes_away(conn: Conn, page: Page, admin: Author) -> None:
     cook = new_author(conn, "A Cook")
     live = draft(conn)

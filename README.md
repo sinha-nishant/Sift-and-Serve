@@ -170,8 +170,8 @@ One-time setup:
 
 1. Create `.env` at the repo root (it is gitignored) with values from the `recipes-dev` Supabase
    project: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`,
-   `SUPABASE_DIRECT_DB_URL` and/or `SUPABASE_SESSION_POOLER_DB_URL`, `AUTHOR_USER_ID`, plus
-   `OPENROUTER_KEY` for the AI stages.
+   `SUPABASE_DIRECT_DB_URL` and/or `SUPABASE_SESSION_POOLER_DB_URL`, plus `OPENROUTER_KEY` for
+   the AI stages.
 2. If your Python came from python.org, install its TLS certificates, or HTTPS calls fail with
    `CERTIFICATE_VERIFY_FAILED`: run `/Applications/Python 3.13/Install Certificates.command`.
 3. `cd web && npm install` (uv installs the API's packages on first `uv run`).
@@ -210,15 +210,18 @@ The personal site works the same way: `cd site && npm ci && npm run build`, then
 http://127.0.0.1:8000/. FastAPI serves `site/dist` at `/` (`SITE_DIST_DIR` overrides the path);
 without a build, `/` answers 503. `cd site && npm run dev` runs it on its own.
 
-## Admin sign-in
+## Kitchen sign-in
 
-The Admin area is `/recipes/admin` (sign-in at `/recipes/admin/login`): the Author's Supabase
-Auth account, email and password, then a TOTP code (set up from a QR code on the first sign-in).
-The web app gets the project URL and publishable key from `/recipes/api/auth-config`, so
-`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `AUTHOR_USER_ID` in `.env` are all it needs.
+The Kitchen, where Authors work, is `/recipes/kitchen` (sign-in at `/recipes/kitchen/login`; old
+`/recipes/admin/...` links redirect there). An Author signs in with their Supabase Auth account's
+email and password; the Admin also needs a TOTP code (set up from a QR code on the first
+sign-in). The web app gets the project URL and publishable key from `/recipes/api/auth-config`,
+so `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env` are all it needs.
 FastAPI checks every `/recipes/api/admin/...` request itself (`api/src/recipes_api/auth.py`):
 the token must verify against the project's JWKS (fetched over HTTPS, so step 2 of the setup
-above matters) and be the Author's at `aal2`. No token: 401; another user, or no TOTP yet: 403.
+above matters) and belong to someone in the `authors` table who hasn't been removed, at `aal2`
+for the Admin and `aal1` for other Authors. No token: 401; anyone else, a removed Author, or the
+Admin without TOTP: 403. Another Author's Recipe answers 404 to all but the Admin.
 
 **CAPTCHA (Cloudflare Turnstile):** optional. With `TURNSTILE_SITE_KEY` set, `auth-config` also
 gives `turnstileSiteKey`, and the sign-in and forgot-password forms show the Turnstile widget
