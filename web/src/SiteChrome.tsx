@@ -9,28 +9,42 @@ import { Tour } from './tour/Tour'
 // The header and footer every page shares (Claude Design, "Recipe website design"): the logo,
 // the page's links and the dark-mode switch. The Kitchen shares it and adds a "Kitchen" badge.
 
-/** The site's mark: a bowl with steam, on the accent green. */
+// Where the sugar lands on the brownie's top, and where it is still falling.
+const SUGAR_ON_TOP = [
+  [22.5, 37.4], [27.2, 39.3], [32, 41.1], [27.2, 35.6], [32, 37.4],
+  [36.8, 39.3], [32, 33.7], [36.8, 35.6], [41.5, 37.4],
+]
+const SUGAR_FALLING = [[29, 20], [35, 22], [31, 26]]
+
+/**
+ * The site's mark (Claude Design, "Sift & Serve icon"): a sieve dusting sugar onto a brownie,
+ * drawn in 3D line on the butter highlight. Its own fixed colours, the same in both themes.
+ */
 export function Logo({ small = false }: { small?: boolean }) {
   // Sizes as classes, not an inline style: the server writes a style differently from the browser.
   return (
-    <span
+    <svg
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center bg-accent ${small ? 'size-[30px] rounded-field' : 'size-8 rounded-field'}`}
+      viewBox="0 0 64 64"
+      className={`shrink-0 ${small ? 'size-[30px]' : 'size-8'}`}
     >
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        className="stroke-on-accent"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M4 13h16a8 8 0 0 1-16 0Z" />
-        <path d="M8 9c0-2 1.5-2 1.5-4M12 9c0-2 1.5-2 1.5-4M16 9c0-2 1.5-2 1.5-4" />
-      </svg>
-    </span>
+      <rect width="64" height="64" rx="20" fill="#f6e08a" />
+      <g stroke="#141726" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M13 37.4L32 44.8V54.8L13 47.4Z" fill="#4a2a1b" />
+        <path d="M32 44.8L51 37.4V47.4L32 54.8Z" fill="#5d3522" />
+        <path d="M32 30L51 37.4L32 44.8L13 37.4Z" fill="#7a4a30" />
+        <path d="M32 30L51 37.4L32 44.8L13 37.4Z" fill="#fff" opacity=".35" stroke="none" />
+        {SUGAR_ON_TOP.map(([x, y]) => (
+          <circle key={`${x},${y}`} cx={x} cy={y} r="0.86" fill="#fff" stroke="none" />
+        ))}
+        <path d="M22 8a10 8 0 0 0 20 0Z" fill="#dfe5f5" />
+        <rect x="41" y="6.8" width="12" height="2.4" rx="1.2" fill="#dfe5f5" />
+        <ellipse cx="32" cy="8" rx="10" ry="2.6" fill="#1f2e58" />
+        {SUGAR_FALLING.map(([x, y]) => (
+          <circle key={`${x},${y}`} cx={x} cy={y} r="1.2" fill="#fff" strokeWidth="0.7" />
+        ))}
+      </g>
+    </svg>
   )
 }
 
