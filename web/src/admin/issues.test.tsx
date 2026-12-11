@@ -352,6 +352,8 @@ test('a refused Publish lists what still blocks it', async () => {
     'The Expert version is still being written',
   ])
   expect(section('Publish').getByRole('button', { name: 'Publish' })).toBeEnabled()
+  // The refusal is the only word on Publish: not beside "Nothing blocks Publish."
+  expect(section('Publish').queryByText(NOTHING_BLOCKS)).not.toBeInTheDocument()
   // The dialog closes on a refusal; the Publish step says why.
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

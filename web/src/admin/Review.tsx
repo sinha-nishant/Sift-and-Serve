@@ -314,13 +314,17 @@ export function PublishStep({
   const count = `${mustFix.length} Must fix ${mustFix.length === 1 ? 'item' : 'items'}`
   const [warning, setWarning] = useState(false)
   const warn = warning && check.length > 0
+  // A refusal is the one thing to say about Publish then: never beside "Nothing blocks Publish."
+  const refused = refusal !== undefined && !blocked && waitFor === ''
   return (
     <section aria-label={action} className={`space-y-2 ${panelClass} text-sm`}>
-      <p id="publish-why" className={`text-center ${blocked ? 'text-warn' : 'text-muted'}`}>
-        {blocked
-          ? `Fix ${count} before publishing: ${mustFix.map((x) => x.text).join('; ')}.`
-          : waitFor || 'Nothing blocks Publish.'}
-      </p>
+      {!refused && (
+        <p id="publish-why" className={`text-center ${blocked ? 'text-warn' : 'text-muted'}`}>
+          {blocked
+            ? `Fix ${count} before publishing: ${mustFix.map((x) => x.text).join('; ')}.`
+            : waitFor || 'Nothing blocks Publish.'}
+        </p>
+      )}
       <button
         type="button"
         className={cardButtonClass}
@@ -383,7 +387,7 @@ export function PublishStep({
         </div>
       )}
       {refusal && (
-        <div role="alert" className="text-warn">
+        <div role="alert" id={refused ? 'publish-why' : undefined} className="text-warn">
           <p>{refusal.message}</p>
           {refusal.reasons.length > 0 && (
             <ul className="mt-1 list-disc pl-5">
