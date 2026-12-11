@@ -1,0 +1,66 @@
+{
+ "recipe": "brownie",
+ "model": "haiku",
+ "version": "expert-36c003",
+ "method": [
+  {
+   "text": "Line the {r4} with {r5}.",
+   "substeps": []
+  },
+  {
+   "text": "Heat the {r2}. In a small bowl, add the {r3}.",
+   "substeps": []
+  },
+  {
+   "text": "Make the {r6}.",
+   "substeps": [
+    "In a large heat-proof bowl, combine the {r7} and {r8}.",
+    "Add {r9} of water to a saucepan. The bowl should sit on top without needing to be held.",
+    "Heat the water. Set the bowl on the pan. Stir the chocolate and coconut oil mixture.",
+    "As soon as the {r7} has completely melted and incorporated, remove the bowl from the heat. For a glass bowl, remove it {r10} earlier and keep mixing until melted.",
+    "If a layer of oil pools on the surface, remove the bowl from the heat immediately. If using a {r12}, keep the mixture at {r11}. If above this, briefly remove the bowl and reduce stove heat."
+   ]
+  },
+  {
+   "text": "While the {r6} is warm, add the {r13} and {r14}. Mix to combine.",
+   "substeps": []
+  },
+  {
+   "text": "In a separate bowl, mix the {r15}.",
+   "substeps": [
+    "If using a {r16} or sifter, sift the {r17} into the bowl instead of adding it directly."
+   ]
+  },
+  {
+   "text": "Mix the {r18} into the {r15}.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat the oven to {r19}.",
+   "substeps": []
+  },
+  {
+   "text": "In a separate bowl, mix the {r20} and {r21}. Then add the {r22} and {r23}.",
+   "substeps": []
+  },
+  {
+   "text": "Ensure the {r6} is room temperature, at most lukewarm. Then gradually mix in the {r24}.",
+   "substeps": []
+  },
+  {
+   "text": "Gradually fold the {r15} into the {r24}. Stop mixing as soon as just barely noticeable streaks of {r17} remain.",
+   "substeps": []
+  },
+  {
+   "text": "Bake for {r25}, testing for moist crumbs.",
+   "substeps": []
+  },
+  {
+   "text": "Cool on a {r26} until room temperature or lukewarm. If not adding frosting, slice and serve.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.0009848,
+ "seconds": 6.8
+}

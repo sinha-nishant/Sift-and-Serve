@@ -1,0 +1,62 @@
+{
+ "recipe": "nankhatai",
+ "model": "haiku",
+ "version": "expert-36c003",
+ "method": [
+  {
+   "text": "Set aside {r1}.",
+   "substeps": []
+  },
+  {
+   "text": "Pulse {r3} and {r4} in the {r2} until seeds are powdered.",
+   "substeps": []
+  },
+  {
+   "text": "Whisk {r6} with the {r5} until smooth and airy.",
+   "substeps": []
+  },
+  {
+   "text": "Add {r7}. Mix until no lumps remain.",
+   "substeps": []
+  },
+  {
+   "text": "In a separate bowl, sift {r8} and {r9}. Add {r10} and combine.",
+   "substeps": []
+  },
+  {
+   "text": "Add the pistachio and cardamom mix to the flour. Stir to combine.",
+   "substeps": []
+  },
+  {
+   "text": "Finely chop the remaining {r11}. Set aside.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat oven to {r12}.",
+   "substeps": []
+  },
+  {
+   "text": "Add the dry ingredients to {r6} and {r7}. Mix to a semi-soft dough.",
+   "substeps": []
+  },
+  {
+   "text": "Refrigerate dough for {r13}, airtight.",
+   "substeps": []
+  },
+  {
+   "text": "Divide dough into balls of {r14} each.",
+   "substeps": []
+  },
+  {
+   "text": "Score each ball with {r15} cuts to form a plus sign. Spread chopped pistachios over each ball. Press lightly into dough.",
+   "substeps": []
+  },
+  {
+   "text": "Bake on the {r17} for {r16} until lightly golden.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.00070836,
+ "seconds": 5.0
+}

@@ -1,0 +1,65 @@
+{
+ "recipe": "brownie",
+ "model": "sonnet",
+ "version": "expert-36c003",
+ "method": [
+  {
+   "text": "Line the {r4} with {r5}.",
+   "substeps": []
+  },
+  {
+   "text": "Heat the {r2}. Add the {r3} to a small bowl or cup to make the {r13}.",
+   "substeps": []
+  },
+  {
+   "text": "Make the {r6}: melt the {r7} and {r8} in a large heat-proof bowl over a pot with {r9} of water.",
+   "substeps": [
+    "The bowl must sit on the pot without being held.",
+    "Stir while heating.",
+    "Take the bowl off the heat as soon as the {r7} has melted and combined.",
+    "For a glass bowl, take it off {r10} earlier and keep mixing until melted and combined.",
+    "If oil pools on the surface, take it off the heat immediately. The {r7} is overheated.",
+    "With a {r12}, keep the mixture at {r11}. If it exceeds that, take the bowl off the heat briefly and lower the heat."
+   ]
+  },
+  {
+   "text": "While the {r6} is warm, mix in the {r13} and the {r14}.",
+   "substeps": []
+  },
+  {
+   "text": "Mix the {r15} in a separate bowl. Sift in the {r17} with a {r16} or sifter if you have one.",
+   "substeps": []
+  },
+  {
+   "text": "Mix the {r18} into the {r15}.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat the oven to {r19}.",
+   "substeps": []
+  },
+  {
+   "text": "In a separate bowl, mix the {r20} and {r21}. Add the {r22} and {r23}.",
+   "substeps": []
+  },
+  {
+   "text": "Make sure the {r6} is at room temperature, at most lukewarm. A hot {r6} risks curdling the {r21}. Gradually mix in the {r24}.",
+   "substeps": []
+  },
+  {
+   "text": "Gradually incorporate the {r15} into the {r24}. Stop mixing when just barely noticeable streaks of {r17} remain.",
+   "substeps": []
+  },
+  {
+   "text": "Bake {r25}. Test for moist crumbs.",
+   "substeps": []
+  },
+  {
+   "text": "Cool on a {r26} until room temperature or lukewarm. If not adding frosting, slice and serve.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.012636,
+ "seconds": 6.6
+}
