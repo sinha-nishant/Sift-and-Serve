@@ -367,7 +367,7 @@ def save_parsed(conn: Conn, recipe_id: int, parsed: ParsedRecipe) -> None:
         ),
     ]
     # The active and total times are the Author's (Review), never Processing's: a Processing
-    # result has none, so a new paste keeps the times already there. A Milestone restore brings
+    # result has none, so a new paste keeps the times already there. A Version restore brings
     # back its own.
     if "total_minutes" in parsed or "active_minutes" in parsed:
         updates.append(

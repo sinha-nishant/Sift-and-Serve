@@ -19,7 +19,7 @@ from recipes_api.allowance import AllowanceUsed, allowance_view, use_a_run
 from recipes_api.auth import AdminDep, AuthorDep, require_author
 from recipes_api.categories import CategoryError, list_categories, rename_category
 from recipes_api.db import Database
-from recipes_api.milestones import list_milestones, milestone_view, restore_milestone
+from recipes_api.versions import list_versions, version_view, restore_version
 from recipes_api.moderation import note_admin_change
 from recipes_api.ownership import refuse_others_recipes
 from recipes_api.pending import (
@@ -43,8 +43,8 @@ from recipes_api.replies import (
     Draft,
     Editable,
     Me,
-    Milestone,
-    MilestoneList,
+    Version,
+    VersionList,
     RecipeId,
     RenamedCategory,
 )
@@ -484,7 +484,7 @@ def publish_recipe(recipe_id: int, request: Request, author: AuthorDep) -> JSONR
         return _database_unavailable()
     if published is None:
         return JSONResponse(view, 202, headers=NO_STORE)
-    logger.info("Recipe %s published as %s, Milestone %s", recipe_id, published.slug, published.milestone)
+    logger.info("Recipe %s published as %s, Version %s", recipe_id, published.slug, published.version)
     return JSONResponse(view, headers=NO_STORE)
 
 
@@ -534,7 +534,7 @@ class CategoryName(BaseModel):
 @admin.put("/categories/{category_id}", response_model=RenamedCategory)
 def rename_a_category(category_id: int, body: CategoryName, request: Request, _admin: AdminDep) -> JSONResponse:
     """Rename a Category (the Admin only, spec §17). Everything holds it by id, so the new name shows everywhere,
-    Milestones included."""
+    Versions included."""
     try:
         with request.app.state.database.connection() as conn:
             try:
@@ -651,25 +651,25 @@ def paste_again(recipe_id: int, paste: Paste, request: Request, author: AuthorDe
     return JSONResponse({"id": recipe_id}, 202, headers=NO_STORE)
 
 
-# ---------- Milestones (spec §7) ----------
+# ---------- Versions (spec §7) ----------
 
-UNREADABLE_MILESTONE = "This Milestone was saved in a shape this version of the app can't read."
+UNREADABLE_VERSION = "This Version was saved in a shape this version of the app can't read."
 
 
 
-@admin.get("/recipes/{recipe_id}/milestones", response_model=MilestoneList)
-def milestones(recipe_id: int, request: Request) -> JSONResponse:
-    """A Recipe's Milestones, newest first, with number and date; and whether it has pending
+@admin.get("/recipes/{recipe_id}/versions", response_model=VersionList)
+def versions(recipe_id: int, request: Request) -> JSONResponse:
+    """A Recipe's Versions, newest first, with number and date; and whether it has pending
     changes, which a restore would replace."""
     try:
         with request.app.state.database.connection() as conn:
             recipe = get_recipe(conn, recipe_id)
             if recipe is None:
                 return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
-            listed = list_milestones(conn, recipe_id)
+            listed = list_versions(conn, recipe_id)
             pending = recipe.state.value in ("published", "unpublished") and has_working_copy(conn, recipe_id)
     except psycopg.Error as exc:
-        logger.warning("Recipe %s Milestones unreadable: %s", recipe_id, type(exc).__name__)
+        logger.warning("Recipe %s Versions unreadable: %s", recipe_id, type(exc).__name__)
         return _database_unavailable()
     return JSONResponse(
         {
@@ -680,27 +680,27 @@ def milestones(recipe_id: int, request: Request) -> JSONResponse:
                 "state": recipe.state.value,
                 "pending_changes": pending,
             },
-            "milestones": listed,
+            "versions": listed,
         },
         headers=NO_STORE,
     )
 
 
-@admin.get("/recipes/{recipe_id}/milestones/{number}", response_model=Milestone)
-def milestone(recipe_id: int, number: int, request: Request) -> JSONResponse:
-    """One Milestone in full: every Expertise Level, the scales and overrides, the Equipment,
+@admin.get("/recipes/{recipe_id}/versions/{number}", response_model=Version)
+def version(recipe_id: int, number: int, request: Request) -> JSONResponse:
+    """One Version in full: every Expertise Level, the scales and overrides, the Equipment,
     the photo and the Category under its name now."""
     try:
         with request.app.state.database.connection() as conn:
-            view = milestone_view(conn, recipe_id, number, request.app.state.photo_store)
+            view = version_view(conn, recipe_id, number, request.app.state.photo_store)
     except (KeyError, TypeError, ValueError):
-        logger.exception("Recipe %s Milestone %s couldn't be shown", recipe_id, number)
-        return JSONResponse({"detail": UNREADABLE_MILESTONE}, 409, headers=NO_STORE)
+        logger.exception("Recipe %s Version %s couldn't be shown", recipe_id, number)
+        return JSONResponse({"detail": UNREADABLE_VERSION}, 409, headers=NO_STORE)
     except psycopg.Error as exc:
-        logger.warning("Recipe %s Milestone %s unreadable: %s", recipe_id, number, type(exc).__name__)
+        logger.warning("Recipe %s Version %s unreadable: %s", recipe_id, number, type(exc).__name__)
         return _database_unavailable()
     if view is None:
-        return JSONResponse({"detail": "No such Milestone."}, 404, headers=NO_STORE)
+        return JSONResponse({"detail": "No such Version."}, 404, headers=NO_STORE)
     return JSONResponse(view, headers=NO_STORE)
 
 
@@ -711,11 +711,11 @@ class RestoreRequest(BaseModel):
 
 
 @admin.post(
-    "/recipes/{recipe_id}/milestones/{number}/restore", dependencies=[Depends(note_admin_change)], response_model=Draft
+    "/recipes/{recipe_id}/versions/{number}/restore", dependencies=[Depends(note_admin_change)], response_model=Draft
 )
 def restore(recipe_id: int, number: int, request: Request, body: RestoreRequest | None = None) -> JSONResponse:
-    """Restore a Milestone as pending changes, replacing any already there once the Author has
-    been warned. Nothing goes live until "Publish changes", which saves a new Milestone. Refused
+    """Restore a Version as pending changes, replacing any already there once the Author has
+    been warned. Nothing goes live until "Publish changes", which saves a new Version. Refused
     while "Publish changes" is rewriting (it would publish the restored content unreviewed).
     Answers with the Recipe as `GET /recipes/<id>` shows it."""
     database: Database = request.app.state.database
@@ -728,18 +728,18 @@ def restore(recipe_id: int, number: int, request: Request, body: RestoreRequest 
         with database.connection() as conn:
             try:
                 with conn.transaction():
-                    restore_milestone(conn, recipe_id, number, replace_pending=body is not None and body.replace_pending)
+                    restore_version(conn, recipe_id, number, replace_pending=body is not None and body.replace_pending)
             except EditRefused as exc:
                 return _edit_refused(exc)
             except (KeyError, TypeError, ValueError):
-                logger.exception("Recipe %s Milestone %s couldn't be restored", recipe_id, number)
-                return JSONResponse({"detail": UNREADABLE_MILESTONE}, 409, headers=NO_STORE)
+                logger.exception("Recipe %s Version %s couldn't be restored", recipe_id, number)
+                return JSONResponse({"detail": UNREADABLE_VERSION}, 409, headers=NO_STORE)
             request.app.state.publish_changes.forget(recipe_id)
             view = _view(request, conn, recipe_id)
     except psycopg.Error as exc:
-        logger.warning("Recipe %s Milestone %s not restored: %s", recipe_id, number, type(exc).__name__)
+        logger.warning("Recipe %s Version %s not restored: %s", recipe_id, number, type(exc).__name__)
         return _database_unavailable()
-    logger.info("Recipe %s: Milestone %s restored as pending changes", recipe_id, number)
+    logger.info("Recipe %s: Version %s restored as pending changes", recipe_id, number)
     return JSONResponse(view, headers=NO_STORE)
 
 

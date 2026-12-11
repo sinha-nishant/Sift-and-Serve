@@ -4,10 +4,10 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
 import type { Draft } from './drafts'
-import type { Milestone, MilestoneList } from './milestones'
+import type { Version, VersionList } from './versions'
 import { processedDraft } from './testDraft'
 
-// Milestones (#58): the Author lists a Recipe's Milestones, views one in full and restores it as
+// Versions (#58): the Author lists a Recipe's Versions, views one in full and restores it as
 // pending changes. FastAPI is a fake; each POST is recorded.
 const fakeClient = {
   auth: {
@@ -25,7 +25,7 @@ const fakeClient = {
 vi.mock('./supabase', () => ({ getSupabase: () => Promise.resolve(fakeClient) }))
 
 const API = `${BASE_PATH}/api/admin`
-let list: MilestoneList
+let list: VersionList
 let posts: { path: string; body: unknown }[]
 let refuseRestore = false
 
@@ -42,11 +42,11 @@ function restored(): Draft {
   return draft
 }
 
-function milestone(): Milestone {
+function version(): Version {
   const copy = restored().working_copy!
   const { issues: _issues, ...content } = copy
   return {
-    milestone: { number: 1, published_at: '2026-12-07T06:00:00Z' },
+    version: { number: 1, published_at: '2026-12-07T06:00:00Z' },
     content: { ...content, category: { name: 'Breads, renamed', is_new: false } },
     revisions: {
       beginner: {
@@ -96,15 +96,15 @@ const fetchMock = vi.fn((url: string, init?: RequestInit) => {
   if (path === '/me') return Promise.resolve(Response.json({ user_id: 'author', email: 'author@example.com' }))
   if (init?.method === 'POST') {
     posts.push({ path, body: init.body ? JSON.parse(String(init.body)) : null })
-    if (path === '/recipes/7/milestones/1/restore') {
+    if (path === '/recipes/7/versions/1/restore') {
       if (refuseRestore) {
         return Promise.resolve(Response.json({ detail: 'This replaces your pending changes.' }, { status: 409 }))
       }
       return Promise.resolve(Response.json(restored()))
     }
   }
-  if (path === '/recipes/7/milestones') return Promise.resolve(Response.json(list))
-  if (path === '/recipes/7/milestones/1') return Promise.resolve(Response.json(milestone()))
+  if (path === '/recipes/7/versions') return Promise.resolve(Response.json(list))
+  if (path === '/recipes/7/versions/1') return Promise.resolve(Response.json(version()))
   if (path === '/recipes/7') return Promise.resolve(Response.json(restored()))
   if (path === '/recipes/7/photo') return Promise.resolve(Response.json({ photo: null }))
   return Promise.resolve(Response.json({ detail: 'Not Found' }, { status: 404 }))
@@ -116,7 +116,7 @@ beforeEach(() => {
   refuseRestore = false
   list = {
     recipe: { id: 7, title: 'Brownies', slug: 'brownies', state: 'published', pending_changes: false },
-    milestones: [
+    versions: [
       { number: 2, published_at: '2026-12-07T08:00:00Z', title: 'Fudgier brownies', by_the_admin: false },
       { number: 1, published_at: '2026-12-07T06:00:00Z', title: 'Brownies', by_the_admin: false },
     ],
@@ -135,18 +135,18 @@ function openAt(path: string) {
   return router
 }
 
-test('Milestones are listed with number and date, newest first', async () => {
-  openAt('/recipes/kitchen/recipes/7/milestones')
+test('Versions are listed with number and date, newest first', async () => {
+  openAt('/recipes/kitchen/recipes/7/versions')
 
-  const listed = within(await screen.findByRole('list', { name: 'Milestones' }))
+  const listed = within(await screen.findByRole('list', { name: 'Versions' }))
   const items = listed.getAllByRole('listitem')
-  expect(items.map((item) => within(item).getByRole('link').textContent)).toEqual(['Milestone 2', 'Milestone 1'])
+  expect(items.map((item) => within(item).getByRole('link').textContent)).toEqual(['Version 2', 'Version 1'])
   expect(items[1]).toHaveTextContent('2026')
-  expect(within(items[1]).getByRole('link')).toHaveAttribute('href', '/recipes/kitchen/recipes/7/milestones/1')
+  expect(within(items[1]).getByRole('link')).toHaveAttribute('href', '/recipes/kitchen/recipes/7/versions/1')
 })
 
-test('viewing a Milestone shows every level, the scales, the Equipment, the photo and the Category', async () => {
-  openAt('/recipes/kitchen/recipes/7/milestones/1')
+test('viewing a Version shows every level, the scales, the Equipment, the photo and the Category', async () => {
+  openAt('/recipes/kitchen/recipes/7/versions/1')
 
   expect(await screen.findByRole('heading', { name: 'Pão de Queijo' })).toBeInTheDocument()
   expect(screen.getByText('Breads, renamed')).toBeInTheDocument()
@@ -163,12 +163,12 @@ test('viewing a Milestone shows every level, the scales, the Equipment, the phot
 
 test('restoring with no pending changes makes them and opens Review, without a warning', async () => {
   const confirm = vi.spyOn(window, 'confirm')
-  const router = openAt('/recipes/kitchen/recipes/7/milestones/1')
+  const router = openAt('/recipes/kitchen/recipes/7/versions/1')
 
   fireEvent.click(await restoreButton())
 
   await screen.findByRole('region', { name: 'Pending changes' })
-  expect(posts).toEqual([{ path: '/recipes/7/milestones/1/restore', body: { replace_pending: false } }])
+  expect(posts).toEqual([{ path: '/recipes/7/versions/1/restore', body: { replace_pending: false } }])
   expect(confirm).not.toHaveBeenCalled()
   expect(router.state.location.pathname).toBe('/recipes/kitchen/recipes/7')
 })
@@ -176,23 +176,23 @@ test('restoring with no pending changes makes them and opens Review, without a w
 test('restoring over pending changes warns first, and Cancel keeps them', async () => {
   list.recipe.pending_changes = true
   const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
-  openAt('/recipes/kitchen/recipes/7/milestones/1')
+  openAt('/recipes/kitchen/recipes/7/versions/1')
   const button = await restoreButton()
   expect(screen.getByRole('region', { name: 'Restore' })).toHaveTextContent('This replaces your pending changes.')
 
   fireEvent.click(button)
-  expect(confirm).toHaveBeenCalledWith('This replaces your pending changes. Restore this Milestone?')
+  expect(confirm).toHaveBeenCalledWith('This replaces your pending changes. Restore this Version?')
   expect(posts).toEqual([])
 
   fireEvent.click(button)
   await screen.findByRole('region', { name: 'Pending changes' })
-  expect(posts).toEqual([{ path: '/recipes/7/milestones/1/restore', body: { replace_pending: true } }])
+  expect(posts).toEqual([{ path: '/recipes/7/versions/1/restore', body: { replace_pending: true } }])
 })
 
 test('pending changes made elsewhere meanwhile are kept, and the next Restore warns', async () => {
   refuseRestore = true
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-  openAt('/recipes/kitchen/recipes/7/milestones/1')
+  openAt('/recipes/kitchen/recipes/7/versions/1')
   const button = await restoreButton()
 
   fireEvent.click(button)
@@ -203,17 +203,17 @@ test('pending changes made elsewhere meanwhile are kept, and the next Restore wa
   expect(posts).toHaveLength(1)
 })
 
-test('an archived Recipe’s Milestone can be viewed but not restored', async () => {
+test('an archived Recipe’s Version can be viewed but not restored', async () => {
   list.recipe.state = 'archived'
-  openAt('/recipes/kitchen/recipes/7/milestones/1')
+  openAt('/recipes/kitchen/recipes/7/versions/1')
 
-  expect(await screen.findByText('Only a published or unpublished Recipe can restore a Milestone.')).toBeInTheDocument()
+  expect(await screen.findByText('Only a published or unpublished Recipe can restore a Version.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Restore as pending changes' })).not.toBeInTheDocument()
 })
 
-test('a published Recipe’s page links to its Milestones', async () => {
+test('a published Recipe’s page links to its Versions', async () => {
   openAt('/recipes/kitchen/recipes/7')
 
-  const link = await screen.findByRole('link', { name: 'Milestones' })
-  expect(link).toHaveAttribute('href', '/recipes/kitchen/recipes/7/milestones')
+  const link = await screen.findByRole('link', { name: 'Versions' })
+  expect(link).toHaveAttribute('href', '/recipes/kitchen/recipes/7/versions')
 })

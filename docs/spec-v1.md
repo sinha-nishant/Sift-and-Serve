@@ -1,6 +1,6 @@
 # Sift & Serve (Recipes v1) — build spec
 
-Status: decided, 2026-12-06. Every item below was settled with the Author. Detail and reasoning live in the planning tickets (see [Sources](#sources)). Domain terms (Recipe, Revision, Expertise Level, Milestone…) are defined in [CONTEXT.md](../CONTEXT.md); this spec uses them exactly.
+Status: decided, 2026-12-06. Every item below was settled with the Author. Detail and reasoning live in the planning tickets (see [Sources](#sources)). Domain terms (Recipe, Revision, Expertise Level, Version…) are defined in [CONTEXT.md](../CONTEXT.md); this spec uses them exactly.
 
 ## 1. What v1 is
 
@@ -9,7 +9,7 @@ A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
 - **The Author** pastes a recipe as free text. Haiku processes it into a structured Recipe (Processing) and looks up missing weights; Opus writes the Beginner Revision and Sonnet the Expert one. The Author reviews everything, adds an optional photo and publishes.
 - **Readers** browse a photo grid. On a recipe page they switch Expertise Level (Hobbyist, Beginner, Expert), Scaling (½×, 1×, 2×) and grams on or off. It works on phones.
 
-**In v1:** Author sign-in, Publishing, editing with pending changes and Milestones, unpublishing, the home page, Reader recipe pages, step timers, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
+**In v1:** Author sign-in, Publishing, editing with pending changes and Versions, unpublishing, the home page, Reader recipe pages, step timers, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
 
 **Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), a full cook mode (step timers are in v1, §8), LLM cost tracking, "what can I make", evals, (multiple Authors by invitation are now §17), moving the bare `sinhanishant.com` off Squarespace.
 
@@ -93,7 +93,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
   - `waiting | running | done | failed`
   - started and last-progress times
   - the latest progress text
-- **Milestones:** `recipe_milestones` saves a full copy of the Recipe at each Publish that changed it (unpublishing and republishing alone saves none), with a number and date. That covers all levels, scales, overrides, Equipment, the photo reference and the Category, stored by id, so a renamed Category shows its new name and a restore never undoes a rename.
+- **Versions:** `recipe_versions` saves a full copy of the Recipe at each Publish that changed it (unpublishing and republishing alone saves none), with a number and date. That covers all levels, scales, overrides, Equipment, the photo reference and the Category, stored by id, so a renamed Category shows its new name and a restore never undoes a rename.
 - **Authors** (§17): each Recipe has an Author; see §17 for the tables Several Authors add.
 - **No deletes.** Recipes are only unpublished or archived. Removal, if ever needed, is a manual database job.
 
@@ -230,7 +230,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - equipment not on the list (with "Add to list")
   - an action moved from the ingredient list into the steps
   - words Processing added to a Step for a proposed Base pan
-  - an estimated value (decided 2026-12-09): after Processing, one Haiku call (`estimates.py`) estimates whatever the recipe leaves blank of the yield, the total time, the active time and the Base pan's size, from the pasted text, each with a few words of basis. Each estimate fills its field and is a Check item ("Estimated total time: 1 hr (prep 30 min + bake 30 min). Check it, or change it."; the total time never counts the final cooling) whose link goes to the field. "Accept" keeps it; changing the value makes it the Author's, and the item goes either way. A new paste never replaces times the Author already has. A failed or unusable estimate leaves the field blank, a Must fix as before. Estimates still unchecked are not part of a Milestone. Check items never block Publish, but while any is open the Publish button first warns, listing them, with "Review them" (to the Issues panel) and "Publish anyway" (decided 2026-12-09).
+  - an estimated value (decided 2026-12-09): after Processing, one Haiku call (`estimates.py`) estimates whatever the recipe leaves blank of the yield, the total time, the active time and the Base pan's size, from the pasted text, each with a few words of basis. Each estimate fills its field and is a Check item ("Estimated total time: 1 hr (prep 30 min + bake 30 min). Check it, or change it."; the total time never counts the final cooling) whose link goes to the field. "Accept" keeps it; changing the value makes it the Author's, and the item goes either way. A new paste never replaces times the Author already has. A failed or unusable estimate leaves the field blank, a Must fix as before. Estimates still unchecked are not part of a Version. Check items never block Publish, but while any is open the Publish button first warns, listing them, with "Review them" (to the Issues panel) and "Publish anyway" (decided 2026-12-09).
   - looked-up weights and volumes, as one item: "Review all ingredient conversions", which goes to the ingredients, where each looked-up value is marked. "Accept" confirms them all; "Edit" goes to the ingredients. A new looked-up value, or a new Processing result, asks again.
   - an ingredient named without a reference: in the editor, plain words matching an ingredient's name are underlined with a one-click "Link". Never a Must fix, and never a reason to retry Processing.
   - a new item for the Equipment list proposed in Review (it joins the list at Publish)
@@ -268,7 +268,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 - **Off** unless both `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` are set (and the AI key): then the page says the demo isn't available. Locally and on `recipes-dev`, Cloudflare's always-pass test keys turn it on.
 - **Cost:** a run costs about what a publish does (above), all on the shared OpenRouter key and its hard limit.
 
-## 7. Editing, unpublishing, Milestones
+## 7. Editing, unpublishing, Versions
 
 - **Editing:**
   - Edit opens the wizard at "Review", filled from the stored Recipe.
@@ -281,12 +281,12 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - Hobbyist Step changes make Beginner and Expert stale. "Publish changes" **rewrites stale Revisions automatically**, with checks.
   - If a rewrite still fails its checks after the retry, **nothing goes live**: the Recipe shows "Needs attention", and Readers keep the previous live Recipe until the Author rewrites again and publishes.
 - **Scales:** recomputed after every edit. Overrides are kept, and flagged on the Scales step when the base value they override changed.
-- **Unpublish:** sets `state` to `unpublished`. Everything is kept, and one click republishes what was last live, saving no Milestone; the Recipe keeps its `first_published_at` place in "newest first". If it has pending changes, Republish says "This Recipe has pending changes" and asks whether to publish them or the last live version. **No delete in the app.**
+- **Unpublish:** sets `state` to `unpublished`. Everything is kept, and one click republishes what was last live, saving no Version; the Recipe keeps its `first_published_at` place in "newest first". If it has pending changes, Republish says "This Recipe has pending changes" and asks whether to publish them or the last live version. **No delete in the app.**
 - **Archive:** from draft or unpublished (a published Recipe is unpublished first). Archived Recipes are hidden from the Admin recipe list behind an "Archived" filter, and kept whole. Nothing about an archived Recipe can be changed (the API answers 409 "This Recipe is archived. Unarchive it first.") until it is unarchived.
-- **Unarchive:** always returns the Recipe to draft, keeping its slug, Milestones, photos and `first_published_at`. Making it live again means Review and Publish.
-- **Milestones:**
+- **Unarchive:** always returns the Recipe to draft, keeping its slug, Versions, photos and `first_published_at`. Making it live again means Review and Publish.
+- **Versions:**
   - Every Publish that changed the Recipe saves one.
-  - The Admin area lists a Recipe's Milestones; each can be viewed and restored as pending changes. A restore never goes live by itself. If there are already pending changes, it first warns "This replaces your pending changes" and then replaces them; those changes are lost. When the Author publishes the restored changes, that Publish saves a new Milestone.
+  - The Admin area lists a Recipe's Versions; each can be viewed and restored as pending changes. A restore never goes live by itself. If there are already pending changes, it first warns "This replaces your pending changes" and then replaces them; those changes are lost. When the Author publishes the restored changes, that Publish saves a new Version.
   - Replaced photos are kept for this.
   - Supabase has no native version history, so this is built in the app.
 
@@ -355,7 +355,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - No original is kept.
   - Pages show the photo as a rounded square, filled, so an older non-square photo is shown cropped to its middle.
 - **Serving:** the browser loads a photo from this site, `/recipes/photos/<name>`, which FastAPI fetches from Supabase's CDN, not from Supabase's own host: the page and its photo share one connection, so there's no second connection that can stall (Safari behind iCloud Private Relay once waited 60 s for one). Only names as uploads make them are answered.
-- **Names and caching:** a random file name per upload, with `Cache-Control: public, max-age=31536000, immutable`. A replaced photo always gets a new name; old files stay for Milestones.
+- **Names and caching:** a random file name per upload, with `Cache-Control: public, max-age=31536000, immutable`. A replaced photo always gets a new name; old files stay for Versions.
 - **Storage limit:** the Admin area shows Storage used and warns at 80% of 1 GB, about 2,800 photos at an estimated 360 KB each.
 
 ## 10. Author sign-in and Admin
@@ -365,7 +365,7 @@ _Several Authors (§17) replace the single-Author check below and rename the Adm
 - **Sign-in:** Supabase Auth, email and password, **plus TOTP**.
   - Sign-ups are off; the Author's user is created by hand.
   - The session lasts until sign-out, and MFA is required on each new sign-in.
-- **Admin area:** `/recipes/admin`, with sign-in at `/recipes/admin/login`. It holds the recipe list, the Publishing flow, Milestones, and a Categories list where the Author renames Categories. It's `noindex`; Reader pages link it only for a signed-in Author (§8 header).
+- **Admin area:** `/recipes/admin`, with sign-in at `/recipes/admin/login`. It holds the recipe list, the Publishing flow, Versions, and a Categories list where the Author renames Categories. It's `noindex`; Reader pages link it only for a signed-in Author (§8 header).
 - **FastAPI token check:**
   - The Bearer token is verified locally against the project JWKS: ES256, `iss`, `aud = authenticated`, `exp`.
   - It requires `aal2` and `sub == AUTHOR_USER_ID`.
@@ -492,7 +492,7 @@ v1 had one Author. Now any number of Authors publish, each owning their own Reci
 **Data** (one migration, `authors`):
 - `authors`: `user_id` (the Supabase user), `byline` (1–60 characters), `is_admin` (at most one), `removed_at`, `created_at`. The migration makes the one user with a verified TOTP factor the Admin, with the byline "Nishant Sinha"; if Recipes exist and there is no such user, it fails.
 - `recipes.author_id` (required; existing Recipes go to the Admin) and `recipes.locked_at` (the Admin's Unpublish lock).
-- `recipe_milestones.published_by` (the Author or the Admin; existing Milestones get the Recipe's Author).
+- `recipe_versions.published_by` (the Author or the Admin; existing Versions get the Recipe's Author).
 - `recipes.admin_changed_at`: set when the Admin changes another Author's working copy, so the Author sees it; cleared when the working copy is published or discarded.
 - `invitations`: email (unique while open), byline, `user_id` once sent, `invited_at`, `accepted_at`, `revoked_at`.
 - `waitlist_requests`: email, name, `requested_at`, `decided_at`, `approved`.
@@ -503,7 +503,7 @@ v1 had one Author. Now any number of Authors publish, each owning their own Reci
 - An invited user who has set a password becomes an Author on their first request: their open Invitation is marked accepted and the `authors` row is created with its byline.
 - Supabase sign-ups stay off. Invitations use Supabase Auth's admin invite (the server's `SUPABASE_SECRET_KEY`), whose email goes through the same Resend SMTP as password resets; its link opens `/recipes/kitchen/welcome`, where the new Author sets a password. An address that already has a Supabase user (a removed Author, a revoked Invitation) gets Supabase's password email to the same page instead; accepting brings a removed Author back with the new Byline (their archived Recipes stay archived). A current Author can't be invited (409).
 
-**Ownership:** a router dependency (like the archived check, #81) refuses any Kitchen API path with a `recipe_id` or `slug` whose Recipe belongs to someone else, with 404, unless the caller is the Admin. The recipe list, photo storage total and Milestones follow the same rule. Only the Admin renames a Category (403 for others); any Author's Publish can add one. Only the Admin sees the Categories page, and only the Admin's Kitchen and header menu link to it; any other Author who opens it is told it's the Admin's. Each Category opens the Kitchen's recipe list filtered to it (`?category=<id>`). A recipe page asks `GET /recipes/api/admin/slugs/{slug}` whether to show Edit: 200 `{"editable": true}` for the Recipe's Author and the Admin, 404 otherwise.
+**Ownership:** a router dependency (like the archived check, #81) refuses any Kitchen API path with a `recipe_id` or `slug` whose Recipe belongs to someone else, with 404, unless the caller is the Admin. The recipe list, photo storage total and Versions follow the same rule. Only the Admin renames a Category (403 for others); any Author's Publish can add one. Only the Admin sees the Categories page, and only the Admin's Kitchen and header menu link to it; any other Author who opens it is told it's the Admin's. Each Category opens the Kitchen's recipe list filtered to it (`?category=<id>`). A recipe page asks `GET /recipes/api/admin/slugs/{slug}` whether to show Edit: 200 `{"editable": true}` for the Recipe's Author and the Admin, 404 otherwise.
 
 **The Kitchen** (renames the Admin area): `/recipes/kitchen`, sign-in at `/recipes/kitchen/login`; `/recipes/admin/...` redirects there. The API stays at `/recipes/api/admin/...`. `robots.txt` disallows both paths. Every Author's Kitchen shows their own Recipes and "Processing runs this month: x of 20"; a Recipe the Admin locked says so. The Admin's Kitchen adds every Author's Recipes (with Bylines), Authors, Invitations and Waitlist requests.
 - It has the Reader pages' header (§8) with a filled "Kitchen" link (to the Kitchen's home) beside the logo and no Demo; its sign-in pages show only the logo, the word "Kitchen" (not a link, which would only lead back to sign-in) and Dark mode.
@@ -514,7 +514,7 @@ v1 had one Author. Now any number of Authors publish, each owning their own Reci
 **Processing allowance:** 20 Processing runs per Author per calendar month (UTC). A new paste, a replaced draft text and a retry after a failed Processing run each count; the weight lookups and the Revisions don't. Past the allowance the run is refused (429) with when it resets. The Admin has none. The §12 hourly Publishing cap still applies to everyone.
 
 **Admin moderation:**
-- The Admin can open, edit, Publish, Unpublish, Archive and restore Milestones on any Recipe. Each Milestone records who published it; the Milestones list says "Published by the Admin" on the Admin's. When the Admin changes another Author's pending changes, that Author's Recipe page says "The Admin changed these pending changes."
+- The Admin can open, edit, Publish, Unpublish, Archive and restore Versions on any Recipe. Each Version records who published it; the Versions list says "Published by the Admin" on the Admin's. When the Admin changes another Author's pending changes, that Author's Recipe page says "The Admin changed these pending changes."
 - When the Admin Unpublishes another Author's Recipe it is locked: its Author can't republish it or publish its pending changes (409 "The Admin unpublished this Recipe. It can't go live again until the Admin releases it.") until the Admin releases it. The Author's Kitchen shows the lock; no email is sent.
 - **Removing an Author:** sets `removed_at` (they can no longer sign in to the Kitchen), Unpublishes their published Recipes and Archives all their Recipes. The Admin can't remove themself.
 

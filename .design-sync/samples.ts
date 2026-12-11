@@ -5,7 +5,7 @@
 import type { AuthorsList } from '../web/src/admin/authors'
 import type { Category } from '../web/src/admin/categories'
 import type { Draft, Revision, Scale, Scales } from '../web/src/admin/drafts'
-import type { Milestone, MilestoneList } from '../web/src/admin/milestones'
+import type { Version, VersionList } from '../web/src/admin/versions'
 import type { Photo } from '../web/src/admin/photos'
 import type { Allowance } from '../web/src/admin/ProcessingAllowance'
 import type { ListedRecipe, RecipeList } from '../web/src/admin/recipeStates'
@@ -176,9 +176,9 @@ export const PENDING: Draft = {
   recipe: { ...REVIEWED.recipe, state: 'published', pending_changes: true, first_published_at: '2026-11-02T10:00:00Z' },
 }
 
-export const MILESTONE_LIST: MilestoneList = {
+export const VERSION_LIST: VersionList = {
   recipe: { id: 11, title: 'Pão de Queijo', slug: 'pao-de-queijo', state: 'published', pending_changes: false },
-  milestones: [
+  versions: [
     { number: 3, published_at: '2026-12-01T18:20:00Z', title: 'Pão de Queijo', by_the_admin: true },
     { number: 2, published_at: '2026-11-20T09:05:00Z', title: 'Pão de Queijo', by_the_admin: false },
     { number: 1, published_at: '2026-11-02T10:00:00Z', title: 'Cheese Bread', by_the_admin: false },
@@ -186,8 +186,8 @@ export const MILESTONE_LIST: MilestoneList = {
 }
 
 const { issues: _issues, ...content } = DRAFT.working_copy!
-export const MILESTONE: Milestone = {
-  milestone: { number: 3, published_at: '2026-12-01T18:20:00Z' },
+export const VERSION: Version = {
+  version: { number: 3, published_at: '2026-12-01T18:20:00Z' },
   content: { ...content, category: { ...content.category } },
   revisions: { beginner: BEGINNER, expert: EXPERT },
   scales: SCALES.scales,

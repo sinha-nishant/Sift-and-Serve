@@ -38,8 +38,8 @@ uses `styles.css`, the site's real stylesheet. `index.html` lists them all.
 | `/admin/recipes/:id` | `admin-draft-processing`, `admin-draft-review`, `admin-draft-pending` | The draft, as a column of step cards. (1) Processing, with live progress. (2) Looking up missing weights. (3) Review: an Issues list ("Must fix" blocks Publish, "Check" to confirm), then Basics (title, makes, total and active time, headnote, Category, slug: each editable), Equipment (chips plus base pan and add-equipment selects), Ingredients (amount, unit, name, brand, prep; editable rows), and the Author's own steps. In the steps, references to ingredients, pans, times and temperatures are highlighted and editable. (4) Compare versions: the AI writes Beginner and Expert steps, side by side with the Author's (Hobbyist), each with an optional rewrite instruction. (5) Scales: ½×, 1× and 2× cards with pan, yield, bake time, oven temperature and overrides. (6) Photo upload. (7) Publish, disabled while anything must be fixed. A published recipe with unsaved edits shows a "Pending changes" banner (Discard changes, Paste new text). |
 | `/admin/edit/:slug` | `admin-edit` | Opens the draft of a published recipe, then goes to its draft page. |
 | `/admin/categories` | `admin-categories` | List of Categories with recipe and published counts, and Rename on each. |
-| `/admin/recipes/:id/milestones` | `admin-milestones` | Each Publish that changed the recipe: number, date, title. |
-| `/admin/recipes/:id/milestones/:number` | `admin-milestone` | One past version in full (photo, equipment, ingredients, all three step levels, scales), with "Restore as pending changes". |
+| `/admin/recipes/:id/versions` | `admin-versions` | Each Publish that changed the recipe: number, date, title. |
+| `/admin/recipes/:id/versions/:number` | `admin-version` | One past version in full (photo, equipment, ingredients, all three step levels, scales), with "Restore as pending changes". |
 
 ## Data, briefly
 

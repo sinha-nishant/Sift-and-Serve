@@ -24,7 +24,7 @@ export interface paths {
         /**
          * Upload Photo
          * @description Photo & publish (spec §9): the Working copy's photo, replaced by this upload (the old
-         *     files stay, for Milestones). The body is the file itself; `x`, `y` and `size` say which
+         *     files stay, for Versions). The body is the file itself; `x`, `y` and `size` say which
          *     square to keep.
          */
         put: operations["upload_photo_recipes_api_admin_recipes__recipe_id__photo_put"];
@@ -270,7 +270,7 @@ export interface paths {
         put?: never;
         /**
          * Unarchive Recipe
-         * @description Unarchive (spec §7): always back to draft, keeping its slug, Milestones and photos.
+         * @description Unarchive (spec §7): always back to draft, keeping its slug, Versions and photos.
          */
         post: operations["unarchive_recipe_recipes_api_admin_recipes__recipe_id__unarchive_post"];
         delete?: never;
@@ -290,7 +290,7 @@ export interface paths {
         put?: never;
         /**
          * Republish Recipe
-         * @description Republish (spec §7): what was last live comes back in one click, saving no Milestone and
+         * @description Republish (spec §7): what was last live comes back in one click, saving no Version and
          *     keeping its place in "newest first". With pending changes, the Author first chooses ("This
          *     Recipe has pending changes"): the last live version, or the changes, which are published as
          *     "Publish changes" does (stale Revisions rewritten first, in the background: then 202).
@@ -588,7 +588,7 @@ export interface paths {
         /**
          * Rename A Category
          * @description Rename a Category (the Admin only, spec §17). Everything holds it by id, so the new name shows everywhere,
-         *     Milestones included.
+         *     Versions included.
          */
         put: operations["rename_a_category_recipes_api_admin_categories__category_id__put"];
         post?: never;
@@ -685,7 +685,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/recipes/api/admin/recipes/{recipe_id}/milestones": {
+    "/recipes/api/admin/recipes/{recipe_id}/versions": {
         parameters: {
             query?: never;
             header?: never;
@@ -693,11 +693,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Milestones
-         * @description A Recipe's Milestones, newest first, with number and date; and whether it has pending
+         * Versions
+         * @description A Recipe's Versions, newest first, with number and date; and whether it has pending
          *     changes, which a restore would replace.
          */
-        get: operations["milestones_recipes_api_admin_recipes__recipe_id__milestones_get"];
+        get: operations["versions_recipes_api_admin_recipes__recipe_id__versions_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -706,7 +706,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/recipes/api/admin/recipes/{recipe_id}/milestones/{number}": {
+    "/recipes/api/admin/recipes/{recipe_id}/versions/{number}": {
         parameters: {
             query?: never;
             header?: never;
@@ -714,11 +714,11 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Milestone
-         * @description One Milestone in full: every Expertise Level, the scales and overrides, the Equipment,
+         * Version
+         * @description One Version in full: every Expertise Level, the scales and overrides, the Equipment,
          *     the photo and the Category under its name now.
          */
-        get: operations["milestone_recipes_api_admin_recipes__recipe_id__milestones__number__get"];
+        get: operations["version_recipes_api_admin_recipes__recipe_id__versions__number__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -727,7 +727,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/recipes/api/admin/recipes/{recipe_id}/milestones/{number}/restore": {
+    "/recipes/api/admin/recipes/{recipe_id}/versions/{number}/restore": {
         parameters: {
             query?: never;
             header?: never;
@@ -738,12 +738,12 @@ export interface paths {
         put?: never;
         /**
          * Restore
-         * @description Restore a Milestone as pending changes, replacing any already there once the Author has
-         *     been warned. Nothing goes live until "Publish changes", which saves a new Milestone. Refused
+         * @description Restore a Version as pending changes, replacing any already there once the Author has
+         *     been warned. Nothing goes live until "Publish changes", which saves a new Version. Refused
          *     while "Publish changes" is rewriting (it would publish the restored content unreviewed).
          *     Answers with the Recipe as `GET /recipes/<id>` shows it.
          */
-        post: operations["restore_recipes_api_admin_recipes__recipe_id__milestones__number__restore_post"];
+        post: operations["restore_recipes_api_admin_recipes__recipe_id__versions__number__restore_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1415,51 +1415,6 @@ export interface components {
             /** Note */
             note: string | null;
         };
-        /** Milestone */
-        Milestone: {
-            milestone: components["schemas"]["MilestoneNumber"];
-            content: components["schemas"]["RecipeContent"];
-            revisions: components["schemas"]["Revisions"];
-            /** Scales */
-            scales: components["schemas"]["Scale"][];
-            photo: components["schemas"]["Photo"] | null;
-        };
-        /** MilestoneList */
-        MilestoneList: {
-            recipe: components["schemas"]["MilestoneRecipe"];
-            /** Milestones */
-            milestones: components["schemas"]["MilestoneSummary"][];
-        };
-        /** MilestoneNumber */
-        MilestoneNumber: {
-            /** Number */
-            number: number;
-            /** Published At */
-            published_at: string;
-        };
-        /** MilestoneRecipe */
-        MilestoneRecipe: {
-            /** Id */
-            id: number;
-            /** Title */
-            title: string;
-            /** Slug */
-            slug: string;
-            state: components["schemas"]["RecipeState"];
-            /** Pending Changes */
-            pending_changes: boolean;
-        };
-        /** MilestoneSummary */
-        MilestoneSummary: {
-            /** Number */
-            number: number;
-            /** Published At */
-            published_at: string;
-            /** Title */
-            title: string;
-            /** By The Admin */
-            by_the_admin: boolean;
-        };
         /** MovedRecipe */
         MovedRecipe: {
             recipe: components["schemas"]["ListedRecipe"];
@@ -1683,7 +1638,7 @@ export interface components {
         };
         /**
          * RecipeContent
-         * @description A Recipe's content as Review lays it out; a Milestone's, which has no Issues.
+         * @description A Recipe's content as Review lays it out; a Version's, which has no Issues.
          */
         RecipeContent: {
             /** Title */
@@ -1990,6 +1945,51 @@ export interface components {
             min: number;
             /** Max */
             max: number;
+        };
+        /** Version */
+        Version: {
+            version: components["schemas"]["VersionNumber"];
+            content: components["schemas"]["RecipeContent"];
+            revisions: components["schemas"]["Revisions"];
+            /** Scales */
+            scales: components["schemas"]["Scale"][];
+            photo: components["schemas"]["Photo"] | null;
+        };
+        /** VersionList */
+        VersionList: {
+            recipe: components["schemas"]["VersionRecipe"];
+            /** Versions */
+            versions: components["schemas"]["VersionSummary"][];
+        };
+        /** VersionNumber */
+        VersionNumber: {
+            /** Number */
+            number: number;
+            /** Published At */
+            published_at: string;
+        };
+        /** VersionRecipe */
+        VersionRecipe: {
+            /** Id */
+            id: number;
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            state: components["schemas"]["RecipeState"];
+            /** Pending Changes */
+            pending_changes: boolean;
+        };
+        /** VersionSummary */
+        VersionSummary: {
+            /** Number */
+            number: number;
+            /** Published At */
+            published_at: string;
+            /** Title */
+            title: string;
+            /** By The Admin */
+            by_the_admin: boolean;
         };
         /** WaitlistRequest */
         WaitlistRequest: {
@@ -3153,7 +3153,7 @@ export interface operations {
             };
         };
     };
-    milestones_recipes_api_admin_recipes__recipe_id__milestones_get: {
+    versions_recipes_api_admin_recipes__recipe_id__versions_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3170,7 +3170,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MilestoneList"];
+                    "application/json": components["schemas"]["VersionList"];
                 };
             };
             /** @description Refused */
@@ -3184,7 +3184,7 @@ export interface operations {
             };
         };
     };
-    milestone_recipes_api_admin_recipes__recipe_id__milestones__number__get: {
+    version_recipes_api_admin_recipes__recipe_id__versions__number__get: {
         parameters: {
             query?: never;
             header?: never;
@@ -3202,7 +3202,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Milestone"];
+                    "application/json": components["schemas"]["Version"];
                 };
             };
             /** @description Refused */
@@ -3216,7 +3216,7 @@ export interface operations {
             };
         };
     };
-    restore_recipes_api_admin_recipes__recipe_id__milestones__number__restore_post: {
+    restore_recipes_api_admin_recipes__recipe_id__versions__number__restore_post: {
         parameters: {
             query?: never;
             header?: never;

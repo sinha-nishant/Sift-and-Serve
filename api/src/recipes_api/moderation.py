@@ -1,4 +1,4 @@
-"""Admin moderation (spec §17): who published each Milestone, the Admin's Unpublish lock, and
+"""Admin moderation (spec §17): who published each Version, the Admin's Unpublish lock, and
 the note that the Admin changed an Author's pending changes."""
 
 import logging

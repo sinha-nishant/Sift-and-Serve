@@ -486,8 +486,8 @@ export function DraftStepsView({
         )}
         {draft.recipe.first_published_at && (
           <p className="text-sm">
-            <Link className="underline" to={`/kitchen/recipes/${id}/milestones`}>
-              Milestones
+            <Link className="underline" to={`/kitchen/recipes/${id}/versions`}>
+              Versions
             </Link>{' '}
             <span className="text-muted">(each Publish that changed it; view or restore one)</span>
           </p>

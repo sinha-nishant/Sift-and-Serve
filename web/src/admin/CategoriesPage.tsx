@@ -8,7 +8,7 @@ import { inputClass } from '../surfaces'
 import { useAuthor, type AuthorStatus } from './useAuthor'
 
 // `/recipes/kitchen/categories` (spec §10): every Category, where the Author renames one. None is
-// ever deleted. Recipes and Milestones hold a Category by id, so the new name shows everywhere.
+// ever deleted. Recipes and Versions hold a Category by id, so the new name shows everywhere.
 // A Category that Processing proposes joins this list only when its Recipe is published.
 export function CategoriesPage() {
   const author = useAuthor()
@@ -100,7 +100,7 @@ function CategoryList({
 
   const renamed = (category: Category) => {
     setEditing(null)
-    setSaved(`Renamed to “${category.name}”. It shows everywhere, including Milestones.`)
+    setSaved(`Renamed to “${category.name}”. It shows everywhere, including Versions.`)
   }
 
   return (

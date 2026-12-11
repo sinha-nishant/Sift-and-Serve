@@ -5,13 +5,13 @@ Recipe state; CONTEXT.md "Recipe"):
 
 - Unpublish: published → unpublished. Readers get a 404; everything is kept, pending changes
   included.
-- Republish: unpublished → published, bringing back what was last live, with no Milestone and
+- Republish: unpublished → published, bringing back what was last live, with no Version and
   the same `first_published_at`. If the Recipe has pending changes, the Author chooses: the
   last live version (the changes stay pending), or the changes, which go through "Publish
-  changes" (pending.py) and save a Milestone if they changed the Recipe.
+  changes" (pending.py) and save a Version if they changed the Recipe.
 - Archive: draft or unpublished → archived (a published Recipe is unpublished first). Kept
   whole.
-- Unarchive: archived → draft, always, keeping the slug, Milestones, photos and
+- Unarchive: archived → draft, always, keeping the slug, Versions, photos and
   `first_published_at`. A Recipe that was live before gets a Working copy of its live content
   (unless it kept pending changes), so making it live again means Review and Publish.
 
@@ -144,7 +144,7 @@ def check_republish(conn: Conn, recipe_id: int, choice: Choice | None, by: str |
 
 
 def republish_live(conn: Conn, recipe_id: int) -> None:
-    """Bring back what was last live: no Milestone, the same `first_published_at`. Pending
+    """Bring back what was last live: no Version, the same `first_published_at`. Pending
     changes stay pending."""
     _locked_state(conn, recipe_id, "republish")
     _set_state(conn, recipe_id, "published")

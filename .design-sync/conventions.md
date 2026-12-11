@@ -28,7 +28,7 @@ const { RecipesRouter, HomeView, samples } = window.RecipesWeb
 
 `path` sets the starting URL, without the `/recipes` base: `/` (home), `/<slug>` (a recipe),
 `/demo`, `/join`, `/kitchen`, `/kitchen/new`, `/kitchen/recipes/<id>`,
-`/kitchen/recipes/<id>/milestones`, `/kitchen/recipes/<id>/milestones/<number>`,
+`/kitchen/recipes/<id>/versions`, `/kitchen/recipes/<id>/versions/<number>`,
 `/kitchen/categories`, `/kitchen/authors`, `/kitchen/edit/<slug>`, `/kitchen/login`,
 `/kitchen/reset-password`, `/kitchen/welcome`. Old `/admin/...` links redirect to `/kitchen/...` in the app; do not design for
 them.
@@ -54,7 +54,7 @@ inert and takes the focus.
 
 Realistic data ships as `window.RecipesWeb.samples`: `CARDS`, `BROWNIES` (a full recipe),
 `RECIPE_LIST`, `CATEGORIES`, `SCALES`, `BEGINNER` and `EXPERT` (revisions), `DRAFT`, `REVIEWED`,
-`PROCESSING`, `PENDING`, `MILESTONE_LIST`, `MILESTONE`, `PHOTO`, `PHOTO_URL`, `AUTHORS` (Authors,
+`PROCESSING`, `PENDING`, `VERSION_LIST`, `VERSION`, `PHOTO`, `PHOTO_URL`, `AUTHORS` (Authors,
 Invitations and Waitlist requests) and `ALLOWANCE` (processing used of the allowance), and others in
 `samples`. Prefer these to invented data.
 

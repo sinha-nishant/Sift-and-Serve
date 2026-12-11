@@ -322,10 +322,10 @@ def not_found_html(index_html: str) -> str:
 
 def sitemap_entries(conn: Conn) -> list[tuple[str, datetime | None]]:
     """The Recipes home, then each published Recipe with when it last went live (its latest
-    Milestone, else its first Publish)."""
+    Version, else its first Publish)."""
     rows = conn.execute(
-        "select r.slug, coalesce(max(m.published_at), r.first_published_at) from recipes r"
-        " left join recipe_milestones m on m.recipe_id = r.id"
+        "select r.slug, coalesce(max(v.published_at), r.first_published_at) from recipes r"
+        " left join recipe_versions v on v.recipe_id = r.id"
         " where r.state = 'published'"
         " group by r.id order by r.first_published_at desc, r.id desc"
     ).fetchall()

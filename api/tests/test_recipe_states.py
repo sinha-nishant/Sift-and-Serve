@@ -10,7 +10,7 @@ import pytest
 from fakes import FakeAI, OneConnectionDatabase
 from fastapi.testclient import TestClient
 from test_pending import STEP_ONE, client_with, published, reader, revisions_with, step_one
-from test_publish import draft, milestones, recipe_row
+from test_publish import draft, versions, recipe_row
 from test_revisions import beginner, expert
 
 from recipes_api.pending import PublishChanges, start_editing
@@ -108,9 +108,9 @@ def test_unpublish_keeps_everything_and_republish_brings_back_the_last_live_reci
 
     assert check_republish(conn, recipe_id, None) == "live"
     republish_live(conn, recipe_id)
-    # Same slug, same first_published_at (its place in "newest first"), no new Milestone.
+    # Same slug, same first_published_at (its place in "newest first"), no new Version.
     assert recipe_row(conn, recipe_id) == before
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1]
+    assert [m[0] for m in versions(conn, recipe_id)] == [1]
 
 
 def test_republish_with_pending_changes_asks_which(conn: Conn) -> None:
@@ -150,15 +150,15 @@ def test_archive_from_draft_or_unpublished_and_unarchive_returns_to_draft(conn: 
     archive(conn, recipe_id)
     unarchive(conn, recipe_id)
 
-    # A draft again, never straight to published, keeping its slug, Milestones and
+    # A draft again, never straight to published, keeping its slug, Versions and
     # first_published_at; its last live content is copied in to review.
     assert recipe_row(conn, recipe_id)[:3] == ("draft", slug, first_published_at)
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1]
+    assert [m[0] for m in versions(conn, recipe_id)] == [1]
     copy = load_parsed(conn, recipe_id)
     assert copy is not None and copy["title"] == live["title"]
-    # Publishing it again changes nothing, so saves no Milestone, and keeps its place.
+    # Publishing it again changes nothing, so saves no Version, and keeps its place.
     result = publish(conn, recipe_id)
-    assert result.milestone is None
+    assert result.version is None
     assert recipe_row(conn, recipe_id)[:3] == ("published", slug, first_published_at)
 
 
@@ -264,7 +264,7 @@ def test_unpublish_hides_the_recipe_from_readers_and_republish_brings_it_back(
     assert republished.status_code == 200
     assert republished.json()["recipe"]["state"] == "published"
     assert reader(client, slug) == before
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1]
+    assert [m[0] for m in versions(conn, recipe_id)] == [1]
 
 
 def test_republish_over_http_asks_then_publishes_the_changes(conn: Conn, tmp_path: Path) -> None:
@@ -288,7 +288,7 @@ def test_republish_over_http_asks_then_publishes_the_changes(conn: Conn, tmp_pat
     assert len(beginner_ai.calls) == len(expert_ai.calls) == 1
     assert state_of(conn, recipe_id) == "published"
     assert "neatly" in step_one(reader(client, slug))
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1, 2]
+    assert [m[0] for m in versions(conn, recipe_id)] == [1, 2]
     shown = client.get(admin(recipe_id)).json()
     assert shown["recipe"]["pending_changes"] is False
 
@@ -307,7 +307,7 @@ def test_republish_last_live_keeps_the_pending_changes(conn: Conn, tmp_path: Pat
     assert response.json()["recipe"]["state"] == "published"
     assert response.json()["recipe"]["pending_changes"] is True
     assert reader(client, slug)["title"] != "Not yet"
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1]
+    assert [m[0] for m in versions(conn, recipe_id)] == [1]
 
 
 def test_archive_and_unarchive_over_http(conn: Conn, tmp_path: Path) -> None:
@@ -396,7 +396,7 @@ ARCHIVED_CHANGES: list[tuple[str, str, dict[str, Any]]] = [
     ("post", "/edit", {}),
     ("post", "/discard", {}),
     ("post", "/paste", {"json": {"text": "Brownies\n\n1 cup flour\n\nMix."}}),
-    ("post", "/milestones/1/restore", {"json": {"replace_pending": True}}),
+    ("post", "/versions/1/restore", {"json": {"replace_pending": True}}),
     ("put", "/photo", {"content": b"not really a photo", "headers": {"content-type": "image/jpeg"}}),
 ]
 

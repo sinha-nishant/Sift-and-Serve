@@ -9,7 +9,7 @@ import pytest
 from fakes import OneConnectionDatabase
 from fastapi.testclient import TestClient
 from test_admin_recipes import app_client
-from test_publish import draft, milestones
+from test_publish import draft, versions
 
 from recipes_api.categories import CategoryError, list_categories, rename_category
 from recipes_api.processing import Processing
@@ -87,7 +87,7 @@ def test_a_category_proposed_by_processing_joins_the_list_only_at_publish(
     assert name in [c["name"] for c in client.get(URL).json()["categories"]]
 
 
-def test_a_rename_shows_on_the_recipe_its_working_copy_and_its_milestones(
+def test_a_rename_shows_on_the_recipe_its_working_copy_and_its_versions(
     conn: Conn, client: TestClient
 ) -> None:
     recipe_id, category_id = published_draft(conn)
@@ -108,8 +108,8 @@ def test_a_rename_shows_on_the_recipe_its_working_copy_and_its_milestones(
     use_category(conn, other, category_id)
     working = load_parsed(conn, other)
     assert working is not None and working["category"] == {"name": "Bar cookies", "is_new": False}
-    # A Milestone holds the Category by id, so it shows the new name and a restore keeps it.
-    [(_, _, content)] = milestones(conn, recipe_id)
+    # A Version holds the Category by id, so it shows the new name and a restore keeps it.
+    [(_, _, content)] = versions(conn, recipe_id)
     shown = conn.execute("select name from categories where id = %s", (content["category_id"],)).fetchone()
     assert shown is not None and shown[0] == "Bar cookies"
 

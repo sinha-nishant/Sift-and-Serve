@@ -85,7 +85,7 @@ linked from every Reader page's header ("Demo").
 - Review and fix everything before Publish; Must fix items block it. Estimated values (yield,
   times, pan size) are Check items to accept or change.
 - Add a photo, set which scales are offered, publish, then edit with pending changes that stay
-  private until "Publish changes". Every publish is kept as a Milestone that can be viewed or
+  private until "Publish changes". Every publish is kept as a Version that can be viewed or
   restored. Recipes can be unpublished or archived.
 
 **AI:** Claude models through OpenRouter: Haiku 5.5 for Processing, Opus 5.5 for the Beginner

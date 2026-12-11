@@ -5,22 +5,22 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { CHIP_COLOURS } from './chipColours'
 import { splitReferences, type ReferenceLabel, type Revision, type Scale } from './drafts'
 import {
-  fetchMilestone,
-  fetchMilestones,
-  milestoneDate,
+  fetchVersion,
+  fetchVersions,
+  versionDate,
   REPLACES_PENDING,
-  restoreMilestone,
-  type Milestone,
-  type MilestoneList,
-} from './milestones'
+  restoreVersion,
+  type Version,
+  type VersionList,
+} from './versions'
 import { errorMessage } from './signIn'
 import { cardButtonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
 import { useAuthor } from './useAuthor'
 
-// Milestones (spec §7): a Recipe's history, one saved copy per Publish that changed it. The
+// Versions (spec §7): a Recipe's history, one saved copy per Publish that changed it. The
 // Author views one in full and can restore it as pending changes; a restore never goes live by
-// itself, and publishing the restored changes saves a new Milestone.
+// itself, and publishing the restored changes saves a new Version.
 
 function useSupabase(): { supabase?: SupabaseClient; problem?: string; loading: boolean } {
   const author = useAuthor()
@@ -30,17 +30,17 @@ function useSupabase(): { supabase?: SupabaseClient; problem?: string; loading: 
   return { loading: true }
 }
 
-// `/recipes/kitchen/recipes/<id>/milestones`: the list, newest first, with number and date.
-export function MilestonesPage() {
+// `/recipes/kitchen/recipes/<id>/versions`: the list, newest first, with number and date.
+export function VersionsPage() {
   const { id = '' } = useParams()
   const { supabase, problem, loading } = useSupabase()
-  const [list, setList] = useState<MilestoneList>()
+  const [list, setList] = useState<VersionList>()
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!supabase) return
     let cancelled = false
-    fetchMilestones(supabase, id).then(
+    fetchVersions(supabase, id).then(
       (found) => !cancelled && setList(found),
       (err: unknown) => !cancelled && setError(errorMessage(err)),
     )
@@ -50,7 +50,7 @@ export function MilestonesPage() {
   }, [supabase, id])
 
   return (
-    <MilestonesView
+    <VersionsView
       id={id}
       loading={loading || (!!supabase && !list && !error)}
       error={problem ?? error}
@@ -59,18 +59,18 @@ export function MilestonesPage() {
   )
 }
 
-export type MilestonesViewProps = {
+export type VersionsViewProps = {
   /** The Recipe's id, for its links. */
   id: string
   loading: boolean
   error: string
-  list?: MilestoneList
+  list?: VersionList
 }
 
-/** A Recipe's Milestones, newest first, with number and date. */
-export function MilestonesView({ id, loading, error, list }: MilestonesViewProps) {
+/** A Recipe's Versions, newest first, with number and date. */
+export function VersionsView({ id, loading, error, list }: VersionsViewProps) {
   return (
-    <AdminFrame title="Milestones" wide nav>
+    <AdminFrame title="Versions" wide nav>
       {loading && <p className="text-muted">Loading…</p>}
       <ErrorText error={error} />
       {list && (
@@ -80,16 +80,16 @@ export function MilestonesView({ id, loading, error, list }: MilestonesViewProps
               {list.recipe.title}
             </Link>
           </p>
-          {list.milestones.length === 0 ? (
-            <p className="text-muted">No Milestones yet: one is saved at each Publish that changes the Recipe.</p>
+          {list.versions.length === 0 ? (
+            <p className="text-muted">No Versions yet: one is saved at each Publish that changes the Recipe.</p>
           ) : (
-            <ol aria-label="Milestones" className="divide-y divide-line rounded-2xl border border-line bg-card">
-              {list.milestones.map((m) => (
+            <ol aria-label="Versions" className="divide-y divide-line rounded-2xl border border-line bg-card">
+              {list.versions.map((m) => (
                 <li key={m.number} className="flex flex-wrap items-baseline gap-3 p-3">
-                  <Link className="font-semibold underline" to={`/kitchen/recipes/${id}/milestones/${m.number}`}>
-                    Milestone {m.number}
+                  <Link className="font-semibold underline" to={`/kitchen/recipes/${id}/versions/${m.number}`}>
+                    Version {m.number}
                   </Link>
-                  <span className="text-sm text-muted">{milestoneDate(m.published_at)}</span>
+                  <span className="text-sm text-muted">{versionDate(m.published_at)}</span>
                   <span className="text-sm">{m.title}</span>
                   {m.by_the_admin && <span className="text-sm text-muted">Published by the Admin</span>}
                 </li>
@@ -102,26 +102,26 @@ export function MilestonesView({ id, loading, error, list }: MilestonesViewProps
   )
 }
 
-// `/recipes/kitchen/recipes/<id>/milestones/<number>`: one Milestone in full, with Restore.
-export function MilestonePage() {
+// `/recipes/kitchen/recipes/<id>/versions/<number>`: one Version in full, with Restore.
+export function VersionPage() {
   const { id = '', number = '' } = useParams()
   const { supabase, problem, loading } = useSupabase()
   const navigate = useNavigate()
-  const [milestone, setMilestone] = useState<Milestone>()
+  const [version, setVersion] = useState<Version>()
   // Undefined while the list loads, null if it failed.
-  const [recipe, setRecipe] = useState<MilestoneList['recipe'] | null>()
+  const [recipe, setRecipe] = useState<VersionList['recipe'] | null>()
   const [error, setError] = useState('')
   const [restoring, setRestoring] = useState(false)
 
   useEffect(() => {
     if (!supabase) return
     let cancelled = false
-    fetchMilestone(supabase, id, number).then(
-      (found) => !cancelled && setMilestone(found),
+    fetchVersion(supabase, id, number).then(
+      (found) => !cancelled && setVersion(found),
       (err: unknown) => !cancelled && setError(errorMessage(err)),
     )
     // Only for the state and whether changes are pending; if it fails, Restore asks anyway.
-    fetchMilestones(supabase, id).then(
+    fetchVersions(supabase, id).then(
       (list) => !cancelled && setRecipe(list.recipe),
       () => !cancelled && setRecipe(null),
     )
@@ -135,11 +135,11 @@ export function MilestonePage() {
 
   async function restore() {
     if (!supabase) return
-    if (pending && !window.confirm(`${REPLACES_PENDING} Restore this Milestone?`)) return
+    if (pending && !window.confirm(`${REPLACES_PENDING} Restore this Version?`)) return
     setRestoring(true)
     setError('')
     try {
-      await restoreMilestone(supabase, id, number, pending)
+      await restoreVersion(supabase, id, number, pending)
       navigate(`/kitchen/recipes/${id}`)
     } catch (err) {
       const message = errorMessage(err)
@@ -151,12 +151,12 @@ export function MilestonePage() {
   }
 
   return (
-    <MilestoneView
+    <VersionView
       id={id}
       number={number}
-      loading={loading || (!!supabase && !milestone && !error)}
+      loading={loading || (!!supabase && !version && !error)}
       problem={problem ?? ''}
-      milestone={milestone}
+      version={version}
       recipe={recipe}
       error={error}
       restoring={restoring}
@@ -165,48 +165,48 @@ export function MilestonePage() {
   )
 }
 
-export type MilestoneViewProps = {
+export type VersionViewProps = {
   /** The Recipe's id, for its links. */
   id: string
   number: string
   loading: boolean
   /** Why the Author can't see it (sign-in). */
   problem: string
-  milestone?: Milestone
+  version?: Version
   /** The Recipe's state and pending changes: undefined while loading, null if that failed. */
-  recipe?: MilestoneList['recipe'] | null
+  recipe?: VersionList['recipe'] | null
   error: string
   restoring: boolean
   onRestore: () => void
 }
 
-/** One Milestone in full, with Restore as pending changes. */
-export function MilestoneView({
+/** One Version in full, with Restore as pending changes. */
+export function VersionView({
   id,
   number,
   loading,
   problem,
-  milestone,
+  version,
   recipe,
   error,
   restoring,
   onRestore,
-}: MilestoneViewProps) {
+}: VersionViewProps) {
   const restorable = recipe == null || recipe.state === 'published' || recipe.state === 'unpublished'
   return (
-    <AdminFrame title={`Milestone ${number}`} wide nav>
+    <AdminFrame title={`Version ${number}`} wide nav>
       {loading && <p className="text-muted">Loading…</p>}
       <ErrorText error={problem} />
       <p>
-        <Link className="underline" to={`/kitchen/recipes/${id}/milestones`}>
-          All Milestones
+        <Link className="underline" to={`/kitchen/recipes/${id}/versions`}>
+          All Versions
         </Link>
       </p>
-      {milestone && (
+      {version && (
         <>
           <section aria-label="Restore" className={`space-y-2 ${panelClass} text-sm`}>
             <p>
-              Published {milestoneDate(milestone.milestone.published_at)}. Restoring makes this the
+              Published {versionDate(version.version.published_at)}. Restoring makes this the
               Recipe’s pending changes for you to review; Readers see nothing new until you choose
               “Publish changes”.
               {recipe?.pending_changes && ` ${REPLACES_PENDING}`}
@@ -216,10 +216,10 @@ export function MilestoneView({
                 {restoring ? 'Restoring…' : 'Restore as pending changes'}
               </button>
             ) : (
-              <p className="text-muted">Only a published or unpublished Recipe can restore a Milestone.</p>
+              <p className="text-muted">Only a published or unpublished Recipe can restore a Version.</p>
             )}
           </section>
-          <MilestoneContent milestone={milestone} />
+          <VersionContent version={version} />
         </>
       )}
       <ErrorText error={error} />
@@ -270,14 +270,14 @@ const LEVELS = [
   ['expert', 'Expert'],
 ] as const
 
-function MilestoneContent({ milestone }: { milestone: Milestone }) {
-  const copy = milestone.content
+function VersionContent({ version }: { version: Version }) {
+  const copy = version.content
   return (
     <article className="space-y-6">
-      {milestone.photo && (
+      {version.photo && (
         // Square, as Readers saw it (spec §9).
         <img
-          src={milestone.photo.large}
+          src={version.photo.large}
           alt={copy.title}
           className="aspect-square w-full max-w-md rounded-card bg-photo object-cover"
         />
@@ -336,7 +336,7 @@ function MilestoneContent({ milestone }: { milestone: Milestone }) {
         ))}
       </section>
       {LEVELS.map(([level, name]) => {
-        const revision = level === 'hobbyist' ? undefined : milestone.revisions[level]
+        const revision = level === 'hobbyist' ? undefined : version.revisions[level]
         if (level !== 'hobbyist' && !revision) return null
         return (
           <section key={level} aria-label={`${name} steps`} className="space-y-2">
@@ -364,7 +364,7 @@ function MilestoneContent({ milestone }: { milestone: Milestone }) {
       <section aria-label="Scales" className="space-y-3">
         <h3 className="font-semibold">Scales</h3>
         <div className="grid gap-4 md:grid-cols-3">
-          {milestone.scales.map((scale) => (
+          {version.scales.map((scale) => (
             <ScaleCard key={scale.factor} scale={scale} />
           ))}
         </div>

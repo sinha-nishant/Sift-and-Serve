@@ -70,17 +70,17 @@ def recipe_row(conn: Conn, recipe_id: int) -> tuple[Any, ...]:
     return tuple(row)
 
 
-def milestones(conn: Conn, recipe_id: int) -> list[tuple[Any, ...]]:
+def versions(conn: Conn, recipe_id: int) -> list[tuple[Any, ...]]:
     return [
         tuple(r)
         for r in conn.execute(
-            "select number, published_at, content from recipe_milestones where recipe_id = %s order by number",
+            "select number, published_at, content from recipe_versions where recipe_id = %s order by number",
             (recipe_id,),
         )
     ]
 
 
-def test_publishing_makes_the_draft_live_once_and_saves_milestone_1(conn: Conn) -> None:
+def test_publishing_makes_the_draft_live_once_and_saves_version_1(conn: Conn) -> None:
     recipe_id = draft(conn)
     slug = recipe_row(conn, recipe_id)[1]
 
@@ -94,8 +94,8 @@ def test_publishing_makes_the_draft_live_once_and_saves_milestone_1(conn: Conn) 
     live = load_parsed(conn, recipe_id, LIVE)
     assert live is not None
     assert sorted(load_scales(conn, recipe_id, LIVE)) == [0.5, 1.0, 2.0]
-    [(number, published_at, content)] = milestones(conn, recipe_id)
-    assert number == published.milestone == 1
+    [(number, published_at, content)] = versions(conn, recipe_id)
+    assert number == published.version == 1
     assert published_at is not None
     assert content["category_id"] == category_id
     assert set(content["revisions"]) == {"beginner", "expert"}
@@ -140,7 +140,7 @@ def test_a_must_fix_refuses_the_publish_and_changes_nothing(conn: Conn) -> None:
     assert refused.value.status == 409
     assert refused.value.reasons == ["Missing yield"]
     assert recipe_row(conn, recipe_id)[0] == "draft"
-    assert milestones(conn, recipe_id) == []
+    assert versions(conn, recipe_id) == []
 
 
 def test_revisions_not_written_refuse_the_publish(conn: Conn) -> None:

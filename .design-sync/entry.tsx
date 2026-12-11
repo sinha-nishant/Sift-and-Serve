@@ -92,7 +92,7 @@ export { NewRecipeView } from '../web/src/admin/NewRecipePage'
 export { EditView } from '../web/src/admin/EditPage'
 export { CategoriesView } from '../web/src/admin/CategoriesPage'
 export { DraftView, DraftStepsView, UnpublishedStep, ArchivedStep } from '../web/src/admin/DraftPage'
-export { MilestonesView, MilestoneView } from '../web/src/admin/MilestonesPage'
+export { VersionsView, VersionView } from '../web/src/admin/VersionsPage'
 export { AuthorsView } from '../web/src/admin/AuthorsPage'
 
 // Admin pieces
@@ -121,6 +121,6 @@ export {
   iconButtonClass,
 } from '../web/src/buttons'
 
-// The previews' sample data (recipes, drafts, Categories, Milestones), for designs to fill the
+// The previews' sample data (recipes, drafts, Categories, Versions), for designs to fill the
 // views with: window.RecipesWeb.samples.CARDS and so on.
 export * as samples from './samples'

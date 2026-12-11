@@ -9,7 +9,7 @@ A person with an account who publishes recipes on the site. All Authors are equa
 _Avoid_: user, member, contributor
 
 **Admin**
-The site owner. An Author who can also edit, Publish, Unpublish or Archive any Author's recipe (the Author sees which unpublished changes and Milestones are the Admin's, and can restore an earlier Milestone), is emailed whenever any recipe is Published or republished, has no Processing allowance, is the only one who signs in with TOTP, and lets new Authors in through Invitations and Waitlist requests.
+The site owner. An Author who can also edit, Publish, Unpublish or Archive any Author's recipe (the Author sees which unpublished changes and Versions are the Admin's, and can restore an earlier Version), is emailed whenever any recipe is Published or republished, has no Processing allowance, is the only one who signs in with TOTP, and lets new Authors in through Invitations and Waitlist requests.
 
 **Invitation**
 The Admin's offer of an account to a named email address. Needs no further approval: accepting it creates an Author.
@@ -45,7 +45,7 @@ A baking recipe of the Author's, in one of four states: draft, published, unpubl
 What a Recipe makes: a number and a unit word with its plural. The unit is pieces (30 cookies), servings (serves 8), an amount (2 cups) or whole items (1 loaf). Pieces, servings and amounts scale by the factor; a whole item stays 1 when the scale picks a different pan, and becomes 2 when the scale uses two pans.
 
 **Category**
-The one grouping a Recipe belongs to on the home page (e.g. "Cookies", "Breads"). The list starts with Cookies, Cakes, Breads, Pies and pastries, Bars and brownies, Desserts, Candy, Indian sweets (mithai: barfi, halwa, ladoo; never Candy), Savory snacks, and Frostings and fillings. Any Author's Publish can grow the list; only the Admin renames a Category; none is ever removed. AI proposes one during Processing, preferring an existing Category; a new one joins the list only when the Recipe is published. Readers see only Categories that have a published Recipe. A renamed Category shows its new name everywhere, including in Milestones.
+The one grouping a Recipe belongs to on the home page (e.g. "Cookies", "Breads"). The list starts with Cookies, Cakes, Breads, Pies and pastries, Bars and brownies, Desserts, Candy, Indian sweets (mithai: barfi, halwa, ladoo; never Candy), Savory snacks, and Frostings and fillings. Any Author's Publish can grow the list; only the Admin renames a Category; none is ever removed. AI proposes one during Processing, preferring an existing Category; a new one joins the list only when the Recipe is published. Readers see only Categories that have a published Recipe. A renamed Category shows its new name everywhere, including in Versions.
 _Avoid_: "tag", "type".
 
 **Ingredient group**
@@ -109,7 +109,7 @@ How many Processing runs an Author may start each month. Every run counts, inclu
 The Author's check of a draft Recipe or of pending changes: the processed Recipe, the Revisions and the scales, before a Publish. Only the Author reviews; the AI processes.
 
 **Publish**
-Make a draft Recipe, or a Recipe's pending changes, live for Readers. The first Publish moves a Recipe from draft to published; later ones replace what Readers see. A Publish that changes the Recipe saves a Milestone. Nothing goes live unless every Revision matches the Hobbyist version and passes its checks.
+Make a draft Recipe, or a Recipe's pending changes, live for Readers. The first Publish moves a Recipe from draft to published; later ones replace what Readers see. A Publish that changes the Recipe saves a Version. Nothing goes live unless every Revision matches the Hobbyist version and passes its checks.
 
 **Publishing flow**
 The Author's step-by-step path in the Kitchen from pasted text to a Publish: Processing, reviewing the result, comparing the Revisions, setting the scales, adding a photo.
@@ -118,18 +118,18 @@ The Author's step-by-step path in the Kitchen from pasted text to a Publish: Pro
 One AI step of the Publishing flow whose progress the Author watches: Processing, the weight lookups, the Beginner Revision or the Expert Revision. Each is waiting, running, done or failed.
 
 **Draft**
-The state of a Recipe that isn't live and isn't one click from live: it must be reviewed and published. A new Recipe starts as a draft, and an unarchived Recipe returns to draft, keeping its slug, Milestones and photos. Readers never see it.
+The state of a Recipe that isn't live and isn't one click from live: it must be reviewed and published. A new Recipe starts as a draft, and an unarchived Recipe returns to draft, keeping its slug, Versions and photos. Readers never see it.
 _Avoid_: "draft" for edits to a published Recipe; those are pending changes.
 
 **Pending changes**
 Edits to a published or unpublished Recipe that aren't live yet. Readers keep seeing the last published content until the Author publishes the changes; the Author can also discard them.
 
-**Milestone**
-A saved copy of a Recipe exactly as it was at one Publish that changed it, kept as its history, with who Published it (its Author or the Admin). The Author can view a Milestone and restore it as pending changes (replacing any existing pending changes, after a warning); nothing goes live until those are published, which saves a new Milestone.
-_Avoid_: "version" (confused with Revision), "snapshot", "backup".
+**Version**
+A saved copy of a Recipe exactly as it was at one Publish that changed it, kept as its history, with who Published it (its Author or the Admin). The Author can view a Version and restore it as pending changes (replacing any existing pending changes, after a warning); nothing goes live until those are published, which saves a new Version.
+_Avoid_: "milestone" (its old name), "snapshot", "backup". Not a Revision: a Version is the whole Recipe at one Publish, a Revision is one Level's rewording within it.
 
 **Unpublish**
-Hide a published Recipe from Readers while keeping it, its Milestones and its photos. Republishing it brings back what was last live and saves no Milestone; it keeps its original place in "newest first". If it has pending changes, the Author chooses whether to republish with them or the last live version. Recipes are never deleted. When the Admin Unpublishes another Author's Recipe it is locked: its Author can't republish it until the Admin releases it.
+Hide a published Recipe from Readers while keeping it, its Versions and its photos. Republishing it brings back what was last live and saves no Version; it keeps its original place in "newest first". If it has pending changes, the Author chooses whether to republish with them or the last live version. Recipes are never deleted. When the Admin Unpublishes another Author's Recipe it is locked: its Author can't republish it until the Admin releases it.
 
 **Archive**
 Put a draft or unpublished Recipe away: hidden from Readers and, by default, from the Kitchen's recipe list, but kept whole. A published Recipe must be unpublished first. Unarchiving always returns it to draft, never straight to published.

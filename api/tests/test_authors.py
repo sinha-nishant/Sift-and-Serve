@@ -140,7 +140,7 @@ def test_the_owner_and_the_admin_get_through_the_same_guard(conn: Conn, kitchen:
     for author in (cook, the_admin(conn)):
         client = kitchen.as_(author)
         assert client.get(f"/recipes/api/admin/recipes/{recipe_id}").status_code == 200
-        assert client.get(f"/recipes/api/admin/recipes/{recipe_id}/milestones").status_code == 200
+        assert client.get(f"/recipes/api/admin/recipes/{recipe_id}/versions").status_code == 200
         assert client.get(f"/recipes/api/admin/slugs/{slug}").status_code == 200
 
 
@@ -369,7 +369,7 @@ def test_pasting_over_a_draft_uses_a_run_and_is_refused_past_the_allowance(
 
 def published_by_column(conn: Conn, recipe_id: int) -> list[str]:
     rows = conn.execute(
-        "select published_by::text from recipe_milestones where recipe_id = %s order by number", (recipe_id,)
+        "select published_by::text from recipe_versions where recipe_id = %s order by number", (recipe_id,)
     ).fetchall()
     return [row[0] for row in rows]
 
@@ -380,23 +380,23 @@ def a_reviewed_draft_of(conn: Conn, author: Author) -> int:
     return recipe_id
 
 
-def test_a_milestone_records_that_its_author_published_it(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+def test_a_version_records_that_its_author_published_it(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
     recipe_id = a_reviewed_draft_of(conn, cook)
 
     assert kitchen.as_(cook).post(f"/recipes/api/admin/recipes/{recipe_id}/publish").status_code == 200
 
     assert published_by_column(conn, recipe_id) == [cook.user_id]
-    listed = kitchen.client.get(f"/recipes/api/admin/recipes/{recipe_id}/milestones").json()["milestones"]
+    listed = kitchen.client.get(f"/recipes/api/admin/recipes/{recipe_id}/versions").json()["versions"]
     assert listed[0]["by_the_admin"] is False
 
 
-def test_a_milestone_the_admin_published_says_so(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
+def test_a_version_the_admin_published_says_so(conn: Conn, kitchen: Kitchen, cook: Author) -> None:
     recipe_id = a_reviewed_draft_of(conn, cook)
 
     assert kitchen.as_(the_admin(conn)).post(f"/recipes/api/admin/recipes/{recipe_id}/publish").status_code == 200
 
     assert published_by_column(conn, recipe_id) == [admin_id(conn)]
-    listed = kitchen.as_(cook).get(f"/recipes/api/admin/recipes/{recipe_id}/milestones").json()["milestones"]
+    listed = kitchen.as_(cook).get(f"/recipes/api/admin/recipes/{recipe_id}/versions").json()["versions"]
     assert listed[0]["by_the_admin"] is True
 
 

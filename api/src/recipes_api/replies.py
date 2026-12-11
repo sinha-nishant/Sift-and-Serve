@@ -194,7 +194,7 @@ class Issues(Reply):
 
 
 class RecipeContent(Reply):
-    """A Recipe's content as Review lays it out; a Milestone's, which has no Issues."""
+    """A Recipe's content as Review lays it out; a Version's, which has no Issues."""
 
     title: str
     headnote: str
@@ -387,14 +387,14 @@ class Editable(Reply):
     editable: Literal[True]
 
 
-class MilestoneSummary(Reply):
+class VersionSummary(Reply):
     number: int
     published_at: str
     title: str
     by_the_admin: bool
 
 
-class MilestoneRecipe(Reply):
+class VersionRecipe(Reply):
     id: int
     title: str
     slug: str
@@ -402,18 +402,18 @@ class MilestoneRecipe(Reply):
     pending_changes: bool
 
 
-class MilestoneList(Reply):
-    recipe: MilestoneRecipe
-    milestones: list[MilestoneSummary]
+class VersionList(Reply):
+    recipe: VersionRecipe
+    versions: list[VersionSummary]
 
 
-class MilestoneNumber(Reply):
+class VersionNumber(Reply):
     number: int
     published_at: str
 
 
-class Milestone(Reply):
-    milestone: MilestoneNumber
+class Version(Reply):
+    version: VersionNumber
     content: RecipeContent
     revisions: Revisions
     scales: list[Scale]

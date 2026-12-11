@@ -157,7 +157,7 @@ def archive_recipe(recipe_id: int, request: Request) -> JSONResponse:
 
 @recipe_list_admin.post("/recipes/{recipe_id}/unarchive", response_model=replies.MovedRecipe)
 def unarchive_recipe(recipe_id: int, request: Request) -> JSONResponse:
-    """Unarchive (spec §7): always back to draft, keeping its slug, Milestones and photos."""
+    """Unarchive (spec §7): always back to draft, keeping its slug, Versions and photos."""
     return _move(request, recipe_id, "unarchived", lambda conn: unarchive(conn, recipe_id), forget=True)
 
 
@@ -174,7 +174,7 @@ class RepublishChoice(BaseModel):
 def republish_recipe(
     recipe_id: int, request: Request, author: AuthorDep, body: RepublishChoice | None = None
 ) -> JSONResponse:
-    """Republish (spec §7): what was last live comes back in one click, saving no Milestone and
+    """Republish (spec §7): what was last live comes back in one click, saving no Version and
     keeping its place in "newest first". With pending changes, the Author first chooses ("This
     Recipe has pending changes"): the last live version, or the changes, which are published as
     "Publish changes" does (stale Revisions rewritten first, in the background: then 202)."""
@@ -230,5 +230,5 @@ def _republish_changes(request: Request, recipe_id: int, by: str) -> JSONRespons
         listed = None
     if published is None:
         return JSONResponse({"recipe": listed}, 202, headers=NO_STORE)
-    logger.info("Recipe %s republished with its changes, Milestone %s", recipe_id, published.milestone)
+    logger.info("Recipe %s republished with its changes, Version %s", recipe_id, published.version)
     return JSONResponse({"recipe": listed}, headers=NO_STORE)

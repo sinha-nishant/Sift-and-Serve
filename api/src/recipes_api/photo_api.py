@@ -105,7 +105,7 @@ async def _not_editable(database: Database, recipe_id: int) -> JSONResponse:
 )
 async def upload_photo(recipe_id: int, request: Request) -> JSONResponse:
     """Photo & publish (spec §9): the Working copy's photo, replaced by this upload (the old
-    files stay, for Milestones). The body is the file itself; `x`, `y` and `size` say which
+    files stay, for Versions). The body is the file itself; `x`, `y` and `size` say which
     square to keep."""
     length = request.headers.get("content-length")
     if length is None or not length.isdigit():

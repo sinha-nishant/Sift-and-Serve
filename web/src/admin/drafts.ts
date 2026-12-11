@@ -161,7 +161,7 @@ export function changeRevisionNote(
   return ok(text === null ? client.DELETE(path, { params }) : client.PUT(path, { params, body: { text } }))
 }
 
-// Publish: FastAPI makes the Working copy live and saves a Milestone, answering with the
+// Publish: FastAPI makes the Working copy live and saves a Version, answering with the
 // Recipe's new view. A refusal (409) also lists each thing still blocking it.
 export class PublishError extends Error {
   readonly reasons: string[]
