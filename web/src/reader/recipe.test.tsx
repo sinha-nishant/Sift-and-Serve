@@ -532,3 +532,11 @@ test('picking a Level puts it in the address', async () => {
 
   await waitFor(() => expect(router.state.location.search).toBe('?level=expert'))
 })
+
+test('the footer links to the source on GitHub', async () => {
+  stubFetch(Response.json(BROWNIES))
+  renderAt('/recipes/brownies')
+  const link = await screen.findByRole('link', { name: 'Source on GitHub' })
+  expect(link).toHaveAttribute('href', 'https://github.com/sinha-nishant/Sift-and-Serve')
+  expect(link).toHaveAttribute('target', '_blank')
+})
