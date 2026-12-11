@@ -18,7 +18,7 @@ Metadata:
 Parameters:
   GitHubSubjectPrefix:
     Type: String
-    Default: repo:sinha-nishant@46798485/Recipes@1485589028
+    Default: repo:sinha-nishant@46798485/Sift-and-Serve@1485589028
     Description: >-
       The repository part of GitHub's OIDC sub claim. The repo uses immutable subjects
       (owner and repository ids, from gh api repos/OWNER/REPO/actions/oidc/customization/sub),
