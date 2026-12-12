@@ -72,7 +72,8 @@ test('a changed bold time stays bold and is sage; a changed wait keeps its pill 
   const temperature = within(step).getByText('325°F (165°C)')
   expect(temperature.closest('strong')).not.toBeNull()
   expect(temperature.closest('ins')).toHaveClass('text-sage', 'font-semibold')
-  const pill = within(step).getByRole('button', { name: 'Start a 30 minutes timer' })
+  // The pill's label replaces its text, so it says the wait changed.
+  const pill = within(step).getByRole('button', { name: 'changed: Start a 30 minutes timer' })
   expect(pill.querySelector('ins')).toHaveClass('text-sage')
 })
 

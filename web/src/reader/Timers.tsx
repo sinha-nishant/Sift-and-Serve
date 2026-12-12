@@ -44,6 +44,14 @@ function sameWait(t: Timer, id: string, slug: string, step: string, low: number,
   return t.id === id || (t.slug === slug && t.step === step && t.low === low && t.high === high)
 }
 
+// A changed wait's own timer: its id, or the same wait in the same chat Step after an edit moved
+// it to another Part (the index at the end of the id). Never an Original timer, whose key has no
+// chat mark.
+function sameChangedWait(t: Timer, id: string, low: number, high: number) {
+  const stepPrefix = id.slice(0, id.lastIndexOf('/') + 1)
+  return t.id === id || (t.id.startsWith(stepPrefix) && t.low === low && t.high === high)
+}
+
 // The shared clock while anything counts; otherwise it stands still.
 const still = () => () => {}
 function useNow(ticking: boolean): number {
@@ -86,7 +94,7 @@ export function TimerPill({
   changed?: boolean
 }) {
   const { min, max } = part.timer
-  const timer = useTimers().find((t) => (changed ? t.id === id : sameWait(t, id, slug, step, min, max)))
+  const timer = useTimers().find((t) => (changed ? sameChangedWait(t, id, min, max) : sameWait(t, id, slug, step, min, max)))
   const now = useNow(timer !== undefined && timer.pausedLeft === null)
   const running = timer !== undefined
   const left = timer && (isRinging(timer, now) ? 'now' : clock(timeLeft(timer, now)))
@@ -103,7 +111,8 @@ export function TimerPill({
         const level = id.slice(id.indexOf('#') + 1, id.indexOf('/'))
         startTimer({ id, slug, title, level, step, label: part.text, low: min, high: max })
       }}
-      aria-label={running ? `${part.text}, timer running, ${left} left` : `Start a ${part.text} timer`}
+      // The label replaces the button's text, so a changed wait says so in it.
+      aria-label={`${changed ? 'changed: ' : ''}${running ? `${part.text}, timer running, ${left} left` : `Start a ${part.text} timer`}`}
       className={`relative inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 align-baseline font-semibold after:absolute after:-inset-x-1 after:-inset-y-1 after:content-[''] ${
         running ? 'border-accent bg-accent-soft text-accent' : 'border-tile-line bg-tile text-ink hover:border-edge'
       }`}
@@ -111,9 +120,7 @@ export function TimerPill({
       <ClockGlyph />
       {changed ? (
         <ins data-chat-mark="" className="font-semibold text-sage no-underline">
-          <span className="sr-only">changed: </span>
           {part.text}
-          <span className="sr-only"> end of change</span>
         </ins>
       ) : (
         part.text

@@ -11,6 +11,7 @@ export const START_OVER = 'Start over'
 export const CONFIRM_START_OVER = 'Start over? This clears the chat and your changes to the recipe.'
 export const CLEAR_CHAT = 'Clear chat and changes'
 export const KEEP = 'Keep'
+export const START_OVER_FAILED = 'Couldn’t start over. Try again in a moment.'
 
 export const LOG_LABEL = 'Chat'
 export const NOT_SAVED: Notice = ['This chat isn’t saved.', 'It’s gone when you close this tab.']

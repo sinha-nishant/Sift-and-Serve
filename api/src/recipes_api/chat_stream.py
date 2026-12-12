@@ -154,6 +154,7 @@ _ID = r"(?:\{[iegrn]\d+\}|[iegrn]\d+)"
 _PARENTHESISED = re.compile(rf"\s?\(\s*{_ID}(?:\s*,\s*{_ID})*\s*\)")
 _BRACED = re.compile(r"\{([iegrn]\d+)\}")
 _BARE = re.compile(r"(?<![A-Za-z0-9_])([iegrn]\d+)(?![A-Za-z0-9_])")
+_WORD_CHAR = re.compile(r"[A-Za-z0-9_]")
 # Suffixes that could still grow into something the filter changes.
 _OPEN_PARENTHESIS = re.compile(r"\s?\([\s,{}iegrn0-9]*")
 _OPEN_BRACE = re.compile(r"\{(?:[iegrn]\d*)?")
@@ -171,6 +172,9 @@ class IdFilter:
         self.labels = labels
         self.removed = 0
         self._held = ""
+        # The last character released: a bare id at the start of the next piece is part of a
+        # word when it follows a letter ("Mix the Ra" then "g1 ..." is "Rag1", not an id).
+        self._before = ""
 
     def feed(self, text: str) -> str:
         buf = self._held + text
@@ -192,9 +196,17 @@ class IdFilter:
             self.removed += 1
             return self.labels.get(m.group(1), "")
 
+        def bare(m: re.Match[str]) -> str:
+            if m.start() == 0 and _WORD_CHAR.fullmatch(self._before):
+                return m.group(0)
+            return words(m)
+
         text = _PARENTHESISED.sub(drop, text)
         text = _BRACED.sub(words, text)
-        return _BARE.sub(words, text)
+        text = _BARE.sub(bare, text)
+        if text:
+            self._before = text[-1]
+        return text
 
 
 def _hold_from(buf: str) -> int:

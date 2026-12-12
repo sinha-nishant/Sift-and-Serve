@@ -113,6 +113,20 @@ def test_a_failing_email_never_raises(conn: Conn) -> None:
     announcements(conn, Broken()).out_of_credits()
 
 
+def test_a_failed_send_gives_the_day_back_so_the_next_402_emails(conn: Conn) -> None:
+    last_sent_hours_ago(conn, None)
+
+    class Broken(FakeNotifier):
+        def send(self, to: str, subject: str, text: str) -> None:
+            raise RuntimeError("Resend is down")
+
+    announcements(conn, Broken()).out_of_credits()
+    notifier = FakeNotifier()
+    announcements(conn, notifier).out_of_credits()
+
+    assert len(notifier.sent) == 1
+
+
 def test_a_queue_that_refuses_never_raises() -> None:
     def refuse(task: Any) -> None:
         raise RuntimeError("shut down")

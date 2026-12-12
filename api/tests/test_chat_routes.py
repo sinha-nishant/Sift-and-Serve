@@ -20,7 +20,7 @@ from test_chat_config import CONFIGURED, KEY, TEST_HOST, published_slug
 from test_chat_turn import answer, pieces, retry_answer
 from test_demo import FakeVerifier
 
-from recipes_api import chat_blob, chat_limits, chat_settings, versions
+from recipes_api import chat_api, chat_blob, chat_limits, chat_settings, versions
 from recipes_api.auth import AdminAuth, Author, optional_author, require_author
 from recipes_api.chat_api import BAD_BLOB, CHAT_EXPIRED, TOO_LONG, UNKNOWN_OPTION
 from recipes_api.chat_edits import original_method, place_text, places_of
@@ -514,6 +514,80 @@ def test_chat_page_answers_original_and_changed(signed_in: Chat) -> None:
     assert signed_in.page(scale="0.5").status_code == 404
 
 
+def unavailable_scale(chat: Chat) -> str:
+    """A Scale the live Version stores but can't make, as the query names it."""
+    scales = chat.live_content()["scales"]
+    factor = next((f for f, s in scales.items() if not s["available"]), None)
+    if factor is None:
+        pytest.skip("every Scale of the published brownie is available")
+    return f"{float(factor):g}"
+
+
+def test_chat_page_refuses_a_scale_that_cant_be_made(signed_in: Chat, anonymous: Chat) -> None:
+    scale = unavailable_scale(signed_in)
+    signed_in.reply(say("Done.", edits=drop_sieve(signed_in)))
+    signed_in.turn(turnstile=TOKEN)
+    anonymous.reply(say("Done.", edits=drop_sieve(anonymous)))
+    blob = anonymous.turn(turnstile=TOKEN).blob
+
+    for view in ("changed", "original"):
+        assert signed_in.page(scale=scale, view=view).status_code == 404
+        assert anonymous.anonymous_page(blob, scale=float(scale), view=view).status_code == 404
+
+
+def test_an_anonymous_page_for_another_recipes_version_is_400(anonymous: Chat) -> None:
+    anonymous.reply(say())
+    payload = chat_blob.verify(anonymous.turn(turnstile=TOKEN).blob, KEY)
+    row = anonymous.conn.execute(
+        "select id from recipe_versions where recipe_id <> %s limit 1", (anonymous.recipe_id,)
+    ).fetchone()
+    other = chat_blob.sign({**payload, "version_id": row[0] if row else -1}, KEY)
+
+    response = anonymous.anonymous_page(other)
+
+    assert (response.status_code, response.json()["detail"]) == (400, BAD_BLOB)
+
+
+def test_a_turn_refuses_to_write_over_a_copy_written_since_it_was_read(
+    signed_in: Chat, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    signed_in.reply(say())
+    signed_in.turn(turnstile=TOKEN)
+    chat_id = signed_in.chat_row()["id"]
+    start_call = chat_limits.start_call
+
+    def another_write_first(conn: Any, *args: Any, **kwargs: Any) -> Any:
+        # Another call's turn commits its copy between this turn's read and its start.
+        conn.execute("update recipe_chats set revision = revision + 1 where id = %s", (chat_id,))
+        return start_call(conn, *args, **kwargs)
+
+    monkeypatch.setattr(chat_limits, "start_call", another_write_first)
+    signed_in.reply(say("Done.", edits=drop_sieve(signed_in)))
+    stream = signed_in.turn(text="Skip the sieve then.")
+
+    assert stream.parts[-1] == {"type": "error", "errorText": INTERRUPTED}
+    chat = signed_in.chat_row()
+    assert chat["revision"] == 1 and chat["copy"]["dropped"]["equipment"] == []
+    assert (signed_in.calls()[-1]["outcome"], signed_in.calls()[-1]["counted"]) == ("failed", False)
+
+
+def test_an_error_after_the_call_starts_ends_it_free_and_leaves_no_409(
+    signed_in: Chat, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: Any) -> Any:
+        raise RuntimeError("the prompt failed")
+
+    monkeypatch.setattr(chat_api, "prompt", broken)
+    response = signed_in.post(turnstile=TOKEN)
+
+    assert response.status_code == 503
+    [call] = signed_in.calls()
+    assert (call["outcome"], call["counted"]) == ("failed", False)
+    monkeypatch.undo()
+    signed_in.reply(say())
+    assert signed_in.post(turnstile=TOKEN).status_code == 200
+
+
 def test_the_signed_in_routes_refuse_anonymous_callers(anonymous: Chat) -> None:
     for response in (anonymous.get(), anonymous.delete(), anonymous.page()):
         assert response.status_code == 401
@@ -590,6 +664,17 @@ def test_an_expired_chat_is_400_chat_expired_but_its_page_still_renders(anonymou
     page = anonymous.anonymous_page(first.blob)
     assert page.status_code == 200 and page.headers["cache-control"] == "no-store"
     assert "removed" in [c for c in page.json()["equipment_chat"] if c]
+
+
+def test_a_blob_whose_calls_were_swept_is_400_chat_expired(anonymous: Chat) -> None:
+    anonymous.reply(say())
+    first = anonymous.turn(turnstile=TOKEN)
+    # The startup sweep deletes anonymous rows after 30 days.
+    anonymous.conn.execute("delete from chat_calls where chat_key = %s", (first.parts[0]["messageMetadata"]["chat_key"],))
+
+    response = anonymous.post(text="Again", blob=first.blob)
+
+    assert response.status_code == 400 and response.json() == {"detail": CHAT_EXPIRED, "code": "chat_expired"}
 
 
 def test_a_changed_blob_is_400(anonymous: Chat) -> None:

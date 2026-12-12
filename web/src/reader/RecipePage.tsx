@@ -141,6 +141,20 @@ function RecipeAt({ slug }: { slug: string }) {
   // After a failed switch the controls show the choices on screen.
   const showing = switchFailed && shown?.kind === 'found' ? choicesOf(shown.recipe) : choices
 
+  // Every recipe address carries its Level.
+  const putLevelInAddress = useCallback(
+    (level: Level) =>
+      setSearch(
+        (now) => {
+          const query = new URLSearchParams(now)
+          query.set('level', level)
+          return query
+        },
+        { replace: true },
+      ),
+    [setSearch],
+  )
+
   const choose = (next: Partial<Choices>) => {
     const nextKey = choicesQuery({ ...showing, ...next })
     // Asking again for a choice that failed tries it again.
@@ -148,17 +162,7 @@ function RecipeAt({ slug }: { slug: string }) {
       setPages(({ [nextKey]: _failed, ...rest }) => rest)
     }
     setChoices({ ...showing, ...next })
-    if (next.level) {
-      const level = next.level
-      setSearch(
-        (now) => {
-          const query = new URLSearchParams(now)
-          query.set('level', level)
-          return query
-        },
-        { replace: true },
-      )
-    }
+    if (next.level) putLevelInAddress(next.level)
   }
 
   // Recipe chat (spec-reader-chat §3.4, §3.10): after hydration a chat with edits shows its own
@@ -166,19 +170,20 @@ function RecipeAt({ slug }: { slug: string }) {
   const flipTo = useCallback(
     (level: Level) => {
       setChoices((now) => (now.level === level ? now : { ...now, level }))
-      setSearch(
-        (now) => {
-          const query = new URLSearchParams(now)
-          query.set('level', level)
-          return query
-        },
-        { replace: true },
-      )
+      putLevelInAddress(level)
     },
-    [setSearch],
+    [putLevelInAddress],
   )
   const chat = useChatPage(slug, choices, flipTo)
   const chatPage = chat.page
+  // After a failed switch the controls show the chat page on screen, as the live page's do.
+  const chatShowing = chat.shownChoices ?? choices
+  const chooseInChat = (next: Partial<Choices>) => {
+    const target = { ...chatShowing, ...next }
+    chat.retry(target)
+    setChoices(target)
+    if (next.level) putLevelInAddress(next.level)
+  }
 
   const title = shown?.kind === 'found' ? shown.recipe.title : ''
   useEffect(() => {
@@ -194,11 +199,11 @@ function RecipeAt({ slug }: { slug: string }) {
   return (
     <RecipeView
       loaded={chatPage ? { kind: 'found', recipe: chatPage } : shown}
-      choices={chat.hasEdits ? choices : showing}
+      choices={chat.hasEdits ? chatShowing : showing}
       busy={chat.hasEdits ? chat.busy : wanted === undefined}
-      switchFailed={!chat.hasEdits && switchFailed}
+      switchFailed={chat.hasEdits ? chat.switchFailed : switchFailed}
       switchLimited={!chat.hasEdits && switchFailed ? wanted.limited : undefined}
-      onChoose={chat.hasEdits ? (next) => setChoices((now) => ({ ...now, ...next })) : choose}
+      onChoose={chat.hasEdits ? chooseInChat : choose}
       chat={chat}
     />
   )

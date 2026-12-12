@@ -553,11 +553,13 @@ type ChatServer = {
   chat?: { has_edits: boolean; level?: Level; live?: { number: number; published_at: string } }
   /** `chat/page` by view; the Level asked for is set on it. */
   page?: { changed: ChatRecipe; original: ChatRecipe }
+  /** A `chat/page` address that answers 503 while this says so. */
+  failing?: (url: string) => boolean
 }
 
 // The live page, `chat/config` (chat off, so no launcher), the signed-in chat and its page, and
 // Start over, by address and method.
-function serveChat({ chat, page = { changed: CHAT_BROWNIES, original: CHAT_ORIGINAL } }: ChatServer) {
+function serveChat({ chat, page = { changed: CHAT_BROWNIES, original: CHAT_ORIGINAL }, failing }: ChatServer) {
   const version = CHAT_BROWNIES.version
   const live = chat?.live ?? version
   const fetch = vi.fn((url: string, init: RequestInit = {}) => {
@@ -566,6 +568,7 @@ function serveChat({ chat, page = { changed: CHAT_BROWNIES, original: CHAT_ORIGI
     if (path.endsWith('/chat/config')) return Promise.resolve(Response.json({ available: false }))
     if (path.endsWith('/chat/page')) {
       if (!chat) return Promise.resolve(Response.json({ detail: 'No chat on this Recipe.' }, { status: 404 }))
+      if (failing?.(url)) return Promise.resolve(Response.json({ detail: 'Try again.' }, { status: 503 }))
       const body = init.body ? (JSON.parse(String(init.body)) as Record<string, string>) : {}
       const view = (params.get('view') ?? body.view ?? 'changed') as 'changed' | 'original'
       const level = (params.get('level') ?? body.level ?? 'hobbyist') as Level
@@ -698,6 +701,46 @@ test('Level and Scale changes fetch the chat page again while “With my changes
         '/recipes/api/recipes/brownies/chat/page?level=beginner&scale=2&grams=true&view=changed',
       ),
     )
+  })
+})
+
+test('a Level picked while “With my changes” is on goes in the address', async () => {
+  await signedIn(async () => {
+    serveChat({ chat: { has_edits: true } })
+    const router = renderAt('/recipes/brownies')
+    await screen.findByText(addedWhisk)
+
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Expertise level' })).getByRole('radio', { name: 'Beginner' }))
+
+    await waitFor(() => expect(router.state.location.search).toBe('?level=beginner'))
+  })
+})
+
+test('a chat page that fails to load keeps the page shown, says so, and the same choice tries again', async () => {
+  await signedIn(async () => {
+    let down = true
+    const fetch = serveChat({ chat: { has_edits: true }, failing: (url) => down && url.includes('level=expert') })
+    renderAt('/recipes/brownies')
+    await screen.findByText(addedWhisk)
+    const level = screen.getByRole('radiogroup', { name: 'Expertise level' })
+
+    fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('That Level couldn’t be loaded')
+    expect(screen.getByText(addedWhisk)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(within(level).getByRole('radio', { name: 'Hobbyist' })).toHaveAttribute('aria-checked', 'true'),
+    )
+    const asked = chatPageCalls(fetch).length
+
+    down = false
+    fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
+
+    await waitFor(() =>
+      expect(within(level).getByRole('radio', { name: 'Expert' })).toHaveAttribute('aria-checked', 'true'),
+    )
+    expect(chatPageCalls(fetch).length).toBe(asked + 1)
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })
 

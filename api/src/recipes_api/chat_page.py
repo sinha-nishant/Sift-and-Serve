@@ -25,7 +25,7 @@ from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from typing import Any, Literal
 
-from recipes_api.chat_edits import LEVELS, Copy, has_edits, original_method
+from recipes_api.chat_edits import LEVELS, OWN_METHOD, Copy, has_edits, original_method
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe
 from recipes_api.reader import (
     Part,
@@ -41,7 +41,7 @@ from recipes_api.reader import (
 )
 from recipes_api.recipe_view import pan_text
 from recipes_api.revision_store import Revision
-from recipes_api.scaling import Overrides, Pan, Scale, bake_refs, oven_refs, scale_recipe
+from recipes_api.scaling import Amount, Overrides, Pan, Scale, _one_or_range, bake_refs, oven_refs, scale_recipe
 from recipes_api.versions import overrides_from_json, scale_from_json
 
 View = Literal["original", "changed"]
@@ -51,7 +51,6 @@ TOKEN = re.compile(r"\w+|\s+|[^\w\s]")
 WORD = re.compile(r"\w")
 # The Levels in the control's order.
 CONTROL_ORDER = ("beginner", "hobbyist", "expert")
-OWN_METHOD = ("own_edits", "rewritten")
 
 
 # ---------- the Version ----------
@@ -109,15 +108,17 @@ def copy_recipe(original: ParsedRecipe, chat_copy: Copy) -> dict[str, Any]:
 
 def copy_scale(version: VersionRecipe, chat_copy: Copy, factor: float) -> Scale:
     """The copy at `factor` (§9.1): every amount, time and temperature computed from the copy,
-    with the Author's overrides on what the chat left as it was; pan, availability, yield and
-    warning from the stored Scale (the chat never changes the Base pan)."""
+    with the Author's overrides on what the chat left as it was (the bake time too, unless the
+    chat changed the bake time Reference); pan, availability, yield and warning from the stored
+    Scale (the chat never changes the Base pan)."""
     stored = version.scales[factor]
     original = version.recipe
+    bake_ids = bake_refs(original)
     computed = scale_recipe(
         copy_recipe(original, chat_copy),
         factor,
         version.overrides.get(factor),
-        bake_ids=bake_refs(original),
+        bake_ids=bake_ids,
         oven_ids=oven_refs(original, "temperature"),
         as_written=set(chat_copy["changed_times"]),
         original=stored.overridable,
@@ -126,12 +127,17 @@ def copy_scale(version: VersionRecipe, chat_copy: Copy, factor: float) -> Scale:
     base_id = original["base_pan"]["equipment_id"]
     if base_id in stored.equipment:
         equipment[base_id] = stored.equipment[base_id]
+    bake_time = stored.bake_time
+    if bake_ids and bake_ids[0] in chat_copy["changed_times"]:
+        ref = next(r for r in chat_copy["refs"] if r["id"] == bake_ids[0])
+        bake_time = Amount(*_one_or_range(ref["min"], ref["max"]), "min", "min")
     return replace(
         stored,
         measures=computed.measures,
         hints=computed.hints,
         references=computed.references,
         equipment=equipment,
+        bake_time=bake_time,
     )
 
 
@@ -443,13 +449,17 @@ def chat_page(
     found = version_recipe(content)
     if view == "original":
         page = _original_page(found, slug, level, factor, grams)
+        scales = scale_choices(found.recipe, found.scales)
     else:
         page = _changed_page(content, found, chat_copy, level_states, slug, level, factor, grams)
+        # The Batch size control's bake times from the copy too, as the page's (§9.1).
+        copied = {f: copy_scale(found, chat_copy, f) for f in found.scales}
+        scales = scale_choices(copy_recipe(found.recipe, chat_copy), copied)
     return {
         **page,
         # The Version's photo file names, or None; the route makes them URLs.
         "photo": content.get("photo"),
-        "scales": scale_choices(found.recipe, found.scales),
+        "scales": scales,
         "levels": levels_of(found),
         "byline": byline,
         "version": dict(version),

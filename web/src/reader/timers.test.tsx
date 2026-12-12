@@ -153,7 +153,7 @@ function openChat(page: ChatRecipe = CHAT_BROWNIES) {
 test('“With my changes” keys the Method’s timers with the chat marker, and the Level is still read', async () => {
   openChat()
   const step = await screen.findByRole('article', { name: 'Step 2' })
-  fireEvent.click(await within(step).findByRole('button', { name: 'Start a 30 minutes timer' }))
+  fireEvent.click(await within(step).findByRole('button', { name: 'changed: Start a 30 minutes timer' }))
   const [timer] = getTimers()
   expect(timer!.id).toMatch(/^brownies~chat#hobbyist\/2\//)
   expect(timer!.level).toBe('hobbyist')
@@ -166,8 +166,16 @@ test('a running Original timer never shows on a changed pill, even of the same l
   startTimer({ id: 'brownies#hobbyist/2/3', slug: 'brownies', title: 'Fudgy Brownies', level: 'hobbyist', step: '2', label: '30 minutes', low: 30, high: 30 })
   openChat()
   const step = await screen.findByRole('article', { name: 'Step 2' })
-  expect(await within(step).findByRole('button', { name: 'Start a 30 minutes timer' })).toBeInTheDocument()
+  expect(await within(step).findByRole('button', { name: 'changed: Start a 30 minutes timer' })).toBeInTheDocument()
   expect(within(step).queryByRole('button', { name: /timer running/ })).toBeNull()
+})
+
+test('a changed pill keeps its timer when a later edit moves the wait to another Part of the Step', async () => {
+  // Started when the wait was the Step's first Part; an edit since put text before it.
+  startTimer({ id: 'brownies~chat#hobbyist/2/1', slug: 'brownies', title: 'Fudgy Brownies', level: 'hobbyist', step: '2', label: '30 minutes', low: 30, high: 30 })
+  openChat()
+  const step = await screen.findByRole('article', { name: 'Step 2' })
+  expect(await within(step).findByRole('button', { name: /^changed: 30 minutes, timer running/ })).toBeInTheDocument()
 })
 
 test('an unchanged wait under “With my changes” still shows the Original’s timer (same Step and length)', async () => {

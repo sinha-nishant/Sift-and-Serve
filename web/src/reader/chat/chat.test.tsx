@@ -61,6 +61,8 @@ type Setup = {
   posts?: Reply[]
   signedIn?: boolean
   width?: number
+  /** The DELETE's answer: 204 unless given. */
+  deleted?: Response
 }
 
 let fetchMock: ReturnType<typeof vi.fn>
@@ -73,7 +75,7 @@ function stubWidth(width: number) {
   })
 }
 
-function stub({ config = CONFIG, saved, posts: replies = [], signedIn = false, width = 1200 }: Setup = {}) {
+function stub({ config = CONFIG, saved, posts: replies = [], signedIn = false, width = 1200, deleted }: Setup = {}) {
   if (signedIn) localStorage.setItem('sb-example-auth-token', '{}')
   stubWidth(width)
   posts = [...replies]
@@ -84,7 +86,7 @@ function stub({ config = CONFIG, saved, posts: replies = [], signedIn = false, w
     if (url === '/recipes/api/recipes/brownies/chat' && method === 'GET')
       return Promise.resolve(saved ?? Response.json({ detail: 'No chat on this Recipe.' }, { status: 404 }))
     if (url === '/recipes/api/recipes/brownies/chat' && method === 'DELETE')
-      return Promise.resolve(new Response(null, { status: 204 }))
+      return Promise.resolve(deleted ?? new Response(null, { status: 204 }))
     if (url === '/recipes/api/recipes/brownies/chat' && method === 'POST') {
       const next = posts.shift()
       if (!next) throw new Error('No reply ready for this POST')
@@ -260,7 +262,8 @@ describe('an anonymous Reader', () => {
     const panel = await openChat()
     await type(panel, 'No sieve.')
 
-    expect(await within(panel).findByLabelText('Thinking…')).toBeInTheDocument()
+    // Read out as a status, its text not hidden.
+    expect((await within(panel).findByText('Thinking…')).closest('[role="status"]')).not.toBeNull()
     expect(within(panel).getByRole('textbox', { name: 'Message' })).toBeDisabled()
 
     await live.push(
@@ -268,7 +271,7 @@ describe('an anonymous Reader', () => {
       { type: 'text-start', id: 'reply' },
       { type: 'text-delta', id: 'reply', delta: 'Whisk the ' },
     )
-    expect(within(panel).queryByLabelText('Thinking…')).toBeNull()
+    expect(within(panel).queryByText('Thinking…')).toBeNull()
     expect(within(panel).getByText(/Whisk the/)).toBeInTheDocument()
     expect(within(panel).getByTestId('caret')).toBeInTheDocument()
 
@@ -592,6 +595,38 @@ describe('a signed-in person', () => {
       ),
     ).toBe(true)
     expect(within(panel).getByText('0 of 10 in this chat · 5 of 15 today')).toBeInTheDocument()
+  })
+
+  it('a Start over the server refuses keeps the chat and the draft, says so, and can be tried again', async () => {
+    stub({ signedIn: true, saved: Response.json(SAVED), deleted: Response.json({ detail: 'Try again.' }, { status: 503 }) })
+    const panel = await openChat()
+    await within(panel).findByText('Done.')
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Message' }), { target: { value: 'Half the sugar?' } })
+    fireEvent.click(within(panel).getByRole('button', { name: 'Start over' }))
+    const confirm = within(panel).getByRole('alertdialog', { name: 'Start over' })
+    // The confirmation takes focus.
+    expect(within(confirm).getByRole('button', { name: 'Keep' })).toHaveFocus()
+
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Clear chat and changes' }))
+
+    expect(await within(confirm).findByRole('alert')).toHaveTextContent('Couldn’t start over. Try again in a moment.')
+    expect(within(panel).getByText('Done.')).toBeInTheDocument()
+    expect(within(panel).getByRole('textbox', { name: 'Message' })).toHaveValue('Half the sugar?')
+  })
+
+  it('Escape in the Start over confirmation cancels it and leaves the panel open', async () => {
+    stub({ signedIn: true, saved: Response.json(SAVED) })
+    const panel = await openChat()
+    await within(panel).findByText('Done.')
+    const startOver = within(panel).getByRole('button', { name: 'Start over' })
+    fireEvent.click(startOver)
+    const keep = within(panel).getByRole('button', { name: 'Keep' })
+
+    fireEvent.keyDown(keep, { key: 'Escape' })
+
+    expect(within(panel).queryByRole('alertdialog')).toBeNull()
+    expect(screen.getByRole('complementary', { name: 'Recipe chat' })).toBeInTheDocument()
+    expect(startOver).toHaveFocus()
   })
 
   it('signing out resets the panel to an empty anonymous chat', async () => {

@@ -7,14 +7,14 @@ Scale).
   `revision_checks.check_revision`'s `blank_text` and `undeclared_links` on the edited Method,
   after the turn's new References are numbered. Any hard finding refuses the turn's edits.
 - **Soft** (`soft_findings`): feed the one retry, and are applied anyway if the retry does no
-  better. "New" means in the edited text of a place but not in the Original text of the same
-  place at that Level:
+  better. "New" means in the edited text of a place but not in its text before the turn (the
+  Original's, unless an earlier turn edited it):
   - new `stray_digits` and `number_words` (`check_revision` reports every one, with no
     baseline; the chat keeps only the new);
   - `placeholder_written_out`: a `{rN}` of the Original text gone from the edited text while its
     label now appears there outside any placeholder;
   - `stale_words`: after a `change_line` that renames an item, or a `drop_line`, the old item's
-    words outside placeholders anywhere in that Level's Steps.
+    words (the line's item before the turn) outside placeholders anywhere in that Level's Steps.
 - Not used: `missing_links`, `invented_links`, `long_sentences`, `banned_words`,
   `microwave_outside_tip`.
 
@@ -129,8 +129,10 @@ def soft_findings(
     original_lines: Mapping[str, Mapping[str, Any]],
 ) -> Findings:
     """The new problems the turn's Step edits brought in, by check name (empty lists dropped).
-    `edited` is the Level's whole Method after the turn (the Original's when it has no Step
-    edits), `original` the Level's Original Method, `original_lines` the Version's lines by id."""
+    `edited` is the Level's whole Method after the turn, `original` the same Method before it
+    (the Original's when the Level had no Step edits), so only the places this turn wrote are
+    checked; `original_lines` the copy's lines by id before the turn, so a renamed line's old
+    item is the name this turn replaced (a line added in the chat too)."""
     del level  # Every check here reads the same at each Level.
     after, before = _places(edited), _places(original)
     found: Findings = {"stray_digits": [], "number_words": [], "placeholder_written_out": []}

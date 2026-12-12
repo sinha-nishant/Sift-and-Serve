@@ -75,6 +75,9 @@ export function ChatPanel({
     outside,
   })
   const [confirming, setConfirming] = useState(false)
+  const [startOverFailed, setStartOverFailed] = useState(false)
+  const startOverButton = useRef<HTMLButtonElement>(null)
+  const keepButton = useRef<HTMLButtonElement>(null)
   const turnstile = useRef<TurnstileHandle>(null)
   const log = useRef<HTMLDivElement>(null)
   const closeButton = useRef<HTMLButtonElement>(null)
@@ -88,16 +91,32 @@ export function ChatPanel({
     if (element && open) element.scrollTop = element.scrollHeight
   }, [chat.messages, chat.status, chat.problem, open])
 
-  // Opening moves focus into the panel; Escape closes it.
+  // Opening moves focus into the panel. Escape inside it closes it (or cancels Start over).
   useEffect(() => {
-    if (!open) return
-    ;(input.current ?? closeButton.current)?.focus()
-    const escape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', escape)
-    return () => document.removeEventListener('keydown', escape)
-  }, [open, onClose])
+    if (open) (input.current ?? closeButton.current)?.focus()
+  }, [open])
+
+  // The Start over confirmation takes focus, so it is announced and answered from the keyboard.
+  useEffect(() => {
+    if (confirming) keepButton.current?.focus()
+  }, [confirming])
+
+  const cancelStartOver = () => {
+    setConfirming(false)
+    setStartOverFailed(false)
+    startOverButton.current?.focus()
+  }
+  const confirmStartOver = () => {
+    setStartOverFailed(false)
+    chat.startOver().then(
+      () => {
+        setConfirming(false)
+        setDraft('')
+        ;(input.current ?? closeButton.current)?.focus()
+      },
+      () => setStartOverFailed(true),
+    )
+  }
 
   const stopped = Boolean(chat.refused) || chat.limit !== undefined || chat.expired || chat.loading
   const canTap = !chat.busy && !stopped
@@ -138,6 +157,11 @@ export function ChatPanel({
       data-layout={layout}
       className={`fixed z-40 flex-col bg-card text-ink ${frame} ${open ? 'flex' : 'hidden'}`}
       style={sheet ? { bottom, maxHeight: `calc(100dvh - ${bottom}px - 24px)` } : { bottom }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return
+        if (confirming) cancelStartOver()
+        else onClose()
+      }}
     >
       {sheet && <span aria-hidden="true" className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong" />}
       <div className="flex items-center gap-2 border-b border-line px-4 py-3">
@@ -145,6 +169,7 @@ export function ChatPanel({
         <h2 className={`min-w-0 flex-1 font-display font-bold ${sizes.title}`}>{copy.TITLE}</h2>
         {messages.length > 0 && (
           <button
+            ref={startOverButton}
             type="button"
             aria-label={copy.START_OVER}
             title={copy.START_OVER}
@@ -172,24 +197,23 @@ export function ChatPanel({
         <div
           role="alertdialog"
           aria-label={copy.START_OVER}
+          aria-describedby="chat-start-over"
           className={`flex flex-col gap-2 border-b border-line bg-seg px-4 py-3 ${sizes.body}`}
         >
-          <p>{copy.CONFIRM_START_OVER}</p>
+          <p id="chat-start-over">{copy.CONFIRM_START_OVER}</p>
+          {startOverFailed && <p role="alert">{copy.START_OVER_FAILED}</p>}
           <div className="flex gap-2">
             <button
               type="button"
-              onClick={() => {
-                setConfirming(false)
-                setDraft('')
-                void chat.startOver()
-              }}
+              onClick={confirmStartOver}
               className="min-h-10 cursor-pointer rounded-full bg-accent px-4 py-1.5 font-semibold text-on-accent hover:bg-accent-hover"
             >
               {copy.CLEAR_CHAT}
             </button>
             <button
+              ref={keepButton}
               type="button"
-              onClick={() => setConfirming(false)}
+              onClick={cancelStartOver}
               className="min-h-10 cursor-pointer rounded-full px-4 py-1.5 font-semibold text-accent hover:bg-card"
             >
               {copy.KEEP}
@@ -256,13 +280,13 @@ export function ChatPanel({
         )}
 
         {thinking && (
-          <p aria-label={copy.THINKING} className="flex items-center gap-1.5 text-muted">
+          <p role="status" className="flex items-center gap-1.5 text-muted">
             <span aria-hidden="true" className="flex items-center gap-1">
               <Dot delay="0ms" />
               <Dot delay="150ms" />
               <Dot delay="300ms" />
             </span>
-            <span aria-hidden="true">{copy.THINKING}</span>
+            <span>{copy.THINKING}</span>
           </p>
         )}
 

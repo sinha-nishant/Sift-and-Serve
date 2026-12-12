@@ -70,6 +70,12 @@ export type ChatPageState = {
   pageView: ChatView | undefined
   /** A chat page for the choices on screen is on its way. */
   busy: boolean
+  /** The chat page for the choices asked for failed to load; the one shown stays (`shownChoices`). */
+  switchFailed: boolean
+  /** The choices of the page on screen after a failed switch, for the controls. */
+  shownChoices: Choices | undefined
+  /** Before asking for `choices`: one that failed is tried again. */
+  retry: (choices: Choices) => void
   /** The chat has Chat edits: the toggle shows. */
   hasEdits: boolean
   view: ChatView
@@ -240,6 +246,18 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
       })
   }, [signedIn, slug, forget, keep])
 
+  const retry = useCallback(
+    (next: Choices) => {
+      const nextKey = `${generation}|${view}|${choicesQuery(next)}`
+      setFailed((now) => {
+        if (!now[nextKey]) return now
+        const { [nextKey]: _failed, ...rest } = now
+        return rest
+      })
+    },
+    [generation, view],
+  )
+
   const startOver = useCallback(async () => {
     if (source?.kind === 'signed-in') await deleteChat(slug)
     else clearAnonymous(slug)
@@ -248,11 +266,15 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
 
   const shownKey = wanted ? key : lastKey
   const page = on && shownKey !== undefined ? pages[shownKey] : undefined
+  const switchFailed = on && wanted === undefined && Boolean(failed[key]) && page !== undefined
   const republished = on && stamps !== undefined && stamps.live.number > stamps.version.number
   return {
     page,
     pageView: page && shownKey ? (shownKey.split('|')[1] as ChatView) : undefined,
     busy: on && wanted === undefined && !failed[key],
+    switchFailed,
+    shownChoices: switchFailed && page ? { level: page.level, factor: page.factor, grams: page.grams } : undefined,
+    retry,
     hasEdits: on,
     view,
     setView,

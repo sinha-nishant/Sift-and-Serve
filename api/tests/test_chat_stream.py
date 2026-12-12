@@ -275,6 +275,13 @@ def test_words_that_only_look_like_an_id_start_are_released_with_the_next_delta(
     assert ids.removed == 0
 
 
+def test_an_id_like_run_after_a_released_word_stays_part_of_that_word() -> None:
+    # "Ra" can't start an id, so it goes out at once; "g1" then continues the word "Rag1".
+    out, ids = stream_through(["Mix the Ra", "g1 well, then i1."])
+    assert "".join(out) == "Mix the Rag1 well, then butter."
+    assert ids.removed == 1
+
+
 def test_option_labels_are_cleaned_too() -> None:
     assert clean_ids("Skip the sieve (e2)", LABELS) == ("Skip the sieve", 1)
     assert clean_ids("Use n1", LABELS) == ("Use coconut oil", 1)

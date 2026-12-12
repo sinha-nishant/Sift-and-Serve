@@ -16,7 +16,7 @@ from chat_fakes import CHAT_COST, CHAT_OUTPUT_TOKENS, FakeAsyncOpenRouter, answe
 from recipes_api import chat_blob
 from recipes_api.ai import AIBudgetReached
 from recipes_api.chat_ai import AIRateLimited
-from recipes_api.chat_edits import Copy, new_level_states
+from recipes_api.chat_edits import Applied, Copy, apply_turn, new_level_states, original_method, parse_new_refs, parse_ops
 from recipes_api.chat_prompt import FAILED_NOTE
 from recipes_api.chat_turn import (
     INTERRUPTED,
@@ -31,6 +31,7 @@ from recipes_api.chat_turn import (
     open_call,
     prompt,
     tappable,
+    try_edits,
     turn_parts,
     with_turn,
 )
@@ -45,6 +46,7 @@ SIEVE = EQUIPMENT["sieve"]
 WHISK_STEP = {"op": "step_text", "place": "5.1", "text": "Whisk the {r17} in rather than adding it all at once. This helps avoid clumps."}
 DROP_SIEVE = {"op": "drop_equipment", "equipment": SIEVE}
 DROP_PAN = {"op": "drop_equipment", "equipment": EQUIPMENT["pan"]}
+MIXTURE_FIXED = {"op": "step_text", "place": "3.3", "text": "Put the saucepan on the stove and heat the water. Set the bowl on top. Stir the {r7} and {r8}."}
 
 
 def answer(
@@ -352,6 +354,105 @@ def test_a_reader_who_leaves_used_the_call_with_its_tokens_so_far() -> None:
     assert (call_id, outcome, counted, cost) == (CALL_ID, "aborted", True, None)
     assert tokens is not None and tokens > 0
     assert keeper.kept == []
+
+
+def test_a_reader_who_leaves_while_the_stream_is_suspended_still_used_the_call() -> None:
+    # FastAPI's SSE producer can be cancelled while blocked sending: the generator is then
+    # closed (GeneratorExit) at its `yield`, never cancelled inside it.
+    openrouter = FakeAsyncOpenRouter([answer_reply(pieces(answer(reply="A long reply that goes on and on."), 5))])
+    ai = openrouter.client()
+    ledger, keeper, chat = FakeLedger(), FakeKeeper(), state()
+    ask = Ask("message", "Hi", "hobbyist", 1.0)
+
+    async def go() -> None:
+        p = prompt(chat, ask)
+        turn = Turn(ai, ledger, keeper, chat, ask, p, CALL_ID, dict(COUNTS), await open_call(ai, p))
+        parts = turn_parts(turn)
+        async for part in parts:
+            if part["type"] == "text-delta":
+                break
+        await parts.aclose()
+
+    asyncio.run(go())
+
+    assert [e[:4] for e in ledger.ended] == [(CALL_ID, "aborted", True, None)]
+    assert keeper.kept == []
+
+
+def test_any_other_error_in_the_turn_ends_the_call_free_with_an_error() -> None:
+    openrouter = FakeAsyncOpenRouter([answer_reply([answer()])])
+    ai = openrouter.client()
+    ledger, keeper, chat = FakeLedger(), FakeKeeper(), state()
+    ask = Ask("message", "Hi", "hobbyist", 1.0)
+
+    async def go() -> list[dict[str, Any]]:
+        p = prompt(chat, ask)
+        opened = await open_call(ai, p)
+        opened.error = RuntimeError("not an AI error")
+        turn = Turn(ai, ledger, keeper, chat, ask, p, CALL_ID, dict(COUNTS), opened)
+        return [part async for part in turn_parts(turn)]
+
+    parts = asyncio.run(go())
+
+    assert [p["type"] for p in parts][-2:] == ["message-metadata", "error"]
+    assert parts[-1]["errorText"] == INTERRUPTED
+    assert [e[:3] for e in ledger.ended] == [(CALL_ID, "failed", False)]
+
+
+# ---------- edits on top of earlier turns ----------
+
+
+def applied(chat_copy: Copy, ops: list[dict[str, Any]], level: str = "hobbyist") -> Copy:
+    result = apply_turn(chat_copy, CONTENT, parse_ops(ops), parse_new_refs([]), level, 1.0)
+    assert isinstance(result, Applied), result
+    return result.copy
+
+
+BUTTER: dict[str, Any] = {
+    "op": "change_line",
+    "line": LINE["coconut_oil"],
+    "item": "Butter",
+    "prep_note": "",
+    "measures": [{"kind": "weight", "min": 113, "max": 113, "unit": "g"}, {"kind": "volume", "min": 0.5, "max": 0.5, "unit": "cup"}],
+    "liquid": False,
+}
+BUTTER_STEP = {"op": "step_text", "place": "3.3", "text": "Heat the water. Set the bowl on top. Stir the {r7} and the melted butter."}
+
+
+def test_a_step_edit_at_a_stale_level_starts_from_its_original_steps() -> None:
+    stale = applied(ready_copy(), [{"op": "step_text", "place": "1", "text": "An old rewrite of step one."}], "beginner")
+    chat = ChatState(11, CONTENT, stale, {"hobbyist": "own_edits", "beginner": "stale", "expert": "none"}, [])
+    ask = Ask("message", "Change step 2.", "beginner", 1.0)
+
+    assert "An old rewrite" not in prompt(chat, ask).user.recipe_now
+    tried = try_edits(chat, "beginner", 1.0, [{"op": "step_text", "place": "2", "text": "A new step two."}], [])
+
+    assert tried.applied is not None
+    method = tried.applied.copy["methods"]["beginner"]
+    original = original_method(CONTENT, "beginner")
+    assert method[0] == original[0]
+    assert method[1]["text"] == "A new step two." and method[2:] == original[2:]
+
+
+def test_findings_an_earlier_turn_applied_anyway_are_not_found_again() -> None:
+    earlier = applied(ready_copy(), [{"op": "step_text", "place": "7", "text": "Bake for 30 minutes."}])
+    chat = ChatState(11, CONTENT, earlier, {"hobbyist": "own_edits", "beginner": "none", "expert": "none"}, [])
+
+    tried = try_edits(chat, "hobbyist", 1.0, [BUTTER, MIXTURE_FIXED], [])
+
+    assert tried.checked.clean, tried.checked.as_dict()
+
+
+def test_stale_words_are_the_name_this_turn_replaced_not_the_originals() -> None:
+    earlier = applied(ready_copy(), [BUTTER, BUTTER_STEP])
+    chat = ChatState(11, CONTENT, earlier, {"hobbyist": "own_edits", "beginner": "none", "expert": "none"}, [])
+
+    new_amount = try_edits(chat, "beginner", 1.0, [{**BUTTER, "measures": [{"kind": "weight", "min": 120, "max": 120, "unit": "g"}, {"kind": "volume", "min": 0.5, "max": 0.5, "unit": "cup"}]}], [])
+    assert new_amount.checked.soft == {}
+
+    olive_oil = try_edits(chat, "hobbyist", 1.0, [{**BUTTER, "item": "Olive oil"}], [])
+    assert "step 3.3: still says “butter”, which this turn changed" in olive_oil.checked.soft["stale_words"]
+    assert not any("coconut oil" in item for item in olive_oil.checked.soft["stale_words"])
 
 
 # ---------- anonymous: the blob after each turn ----------

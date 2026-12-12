@@ -59,6 +59,8 @@ from recipes_api.scaling import FACTORS, QUARTER_CUP, TSP, VOLUME_PLURAL
 
 LEVELS = ("hobbyist", "beginner", "expert")
 LEVEL_STATES = ("none", "own_edits", "rewritten", "stale")
+# The states whose Level shows the copy's Method; any other shows its Original (§9.2).
+OWN_METHOD = ("own_edits", "rewritten")
 SPARE_LINES = 5
 SPARE_EQUIPMENT = 3
 TIME_KINDS = ("duration", "temperature")
@@ -357,6 +359,14 @@ def new_level_states(started_level: str | None = None) -> dict[str, str]:
     """Every Level at `none`: no Step edits of its own yet."""
     assert started_level is None or started_level in LEVELS
     return {level: "none" for level in LEVELS}
+
+
+def shown_copy(chat_copy: Copy, level_states: Mapping[str, str]) -> Copy:
+    """The copy as the page shows it (§9.2): a Level's Method only while its state is
+    `own_edits` or `rewritten`. A stale Level's kept rewrite is left out, so a turn there reads
+    and edits its Original Steps, not the stale ones."""
+    methods = {level: m for level, m in chat_copy["methods"].items() if level_states.get(level, "none") in OWN_METHOD}
+    return {**chat_copy, "methods": methods}
 
 
 def has_edits(chat_copy: Copy) -> bool:

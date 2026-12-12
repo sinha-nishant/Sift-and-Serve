@@ -25,7 +25,7 @@ that rewrites a target Level's Steps to follow the changes a chat made at anothe
 import copy
 import json
 import logging
-from collections.abc import AsyncIterator, Mapping, Sequence
+from collections.abc import AsyncGenerator, AsyncIterator, Mapping, Sequence
 from typing import Any
 
 import anyio
@@ -255,7 +255,7 @@ async def _retry(turn: Turn, target: str, source: str, answer_text: str, first: 
     return tried, _ops_json(answer.edits)
 
 
-async def _rewrite_body(turn: Turn) -> AsyncIterator[Part]:
+async def _rewrite_body(turn: Turn) -> AsyncGenerator[Part]:
     state, ask = turn.state, turn.ask
     target = ask.target or ask.level
     source = source_level(state.turns, state.level_states)
@@ -346,7 +346,7 @@ async def _after_answer(turn: Turn, target: str, source: str, result: ChatResult
     yield ui.finish()
 
 
-def rewrite_parts(turn: Turn) -> AsyncIterator[Part]:
+def rewrite_parts(turn: Turn) -> AsyncGenerator[Part]:
     """A Level rewrite's stream parts (§5.3): `start`, `data-chat-edits` or `data-edits-failed`,
     an anonymous chat's `data-chat-state`, the corrected counts when it failed, `finish`."""
     return turn_parts(turn, _rewrite_body)

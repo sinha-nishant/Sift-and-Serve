@@ -31,6 +31,7 @@ import logging
 import re
 import secrets
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Mapping, Sequence
+from contextlib import aclosing
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any, Literal, Protocol
@@ -58,6 +59,7 @@ from recipes_api.chat_edits import (
     parse_new_refs,
     parse_ops,
     place_text,
+    shown_copy,
 )
 from recipes_api.chat_limits import Caller, Counts
 from recipes_api.chat_page import copy_recipe, copy_scale, version_recipe
@@ -151,7 +153,8 @@ class Prompt:
 def prompt(state: ChatState, ask: Ask) -> Prompt:
     """The call's system blocks, messages and schema (`chat_prompt`)."""
     ids = ChatIds.for_version(state.content)
-    user = UserTurn(ask.kind, ask.text, recipe_now(state.content, state.copy, ask.level, ask.factor))
+    now = recipe_now(state.content, shown_copy(state.copy, state.level_states), ask.level, ask.factor)
+    user = UserTurn(ask.kind, ask.text, now)
     return Prompt(
         ids=ids,
         system=system_blocks(original_block(state.content, ids, ask.level, ask.factor)),
@@ -356,22 +359,27 @@ class Tried:
 def try_edits(
     state: ChatState, level: str, factor: float, raw_edits: Sequence[Any], raw_new_refs: Sequence[Any]
 ) -> Tried:
-    """Apply an answer's edits on the copy and check them (§7.1, §7.2). Nothing is kept here."""
+    """Apply an answer's edits on the copy and check them (§7.1, §7.2). Nothing is kept here.
+    The edits apply to the copy as the page shows it (`shown_copy`: a stale Level's Steps are
+    its Original's). The soft checks compare with the copy before this turn, so what earlier
+    turns applied anyway isn't found again, and the stale words are the names this turn
+    replaced."""
     try:
         ops = parse_ops(raw_edits)
         new_refs = parse_new_refs(raw_new_refs)
     except ValidationError as exc:
         return Tried(Checked(hard={"shape": [f"the edits aren't in the ops' shape: {exc.error_count()} problem(s)"]}), [], None)
-    result = apply_turn(state.copy, state.content, ops, new_refs, level, factor)
+    before = shown_copy(state.copy, state.level_states)
+    result = apply_turn(before, state.content, ops, new_refs, level, factor)
     original = original_method(state.content, level)
     if not isinstance(result, Applied):
         return Tried(Checked(hard=hard_findings(level, original, original, result.findings)), ops, None)
     edited = result.copy["methods"].get(level, original)
-    lines = {line["id"]: line for g in state.content["recipe"]["groups"] for line in g["lines"]}
+    lines = {line["id"]: line for g in before["groups"] for line in g["lines"]}
     soft = soft_findings(
         level,
         edited,
-        original,
+        before["methods"].get(level, original),
         page_labels(state.content, result.copy, level, factor),
         [o.model_dump() for o in ops],
         lines,
@@ -498,22 +506,30 @@ async def _retry(turn: Turn, answer_text: str, first: Checked) -> tuple[Tried | 
     return tried, _ops_json(answer.edits)
 
 
-Body = Callable[[Turn], AsyncIterator[Part]]
+Body = Callable[[Turn], AsyncGenerator[Part]]
 
 
 async def turn_parts(turn: Turn, body: Body | None = None) -> AsyncGenerator[Part]:
     """The turn's stream parts, `start` to `finish` (or `error`). `body` sends what comes after
     `start`: a message's or tap's reply and edits by default, a Level rewrite's edits for
-    `chat_rewrite`. Raising `TurnFailed` ends the call free with an `error` part."""
+    `chat_rewrite`. Raising `TurnFailed` ends the call free with an `error` part; so does any
+    other exception (a server error is free, §10.3), with the interrupted copy.
+
+    A Reader who leaves ends the call `aborted`, counted. The generator learns of it either as a
+    cancellation, or as GeneratorExit when it is closed (or finalized) while suspended at a
+    `yield`: FastAPI's SSE producer can be cancelled while blocked sending, which leaves this
+    generator suspended until it is closed."""
     stream = turn.opened.stream
     yield ui.start(turn.message_id, turn.metadata)
     try:
-        async for part in (body or _turn_body)(turn):
-            yield part
-    except anyio.get_cancelled_exc_class():
+        async with aclosing((body or _turn_body)(turn)) as parts:
+            async for part in parts:
+                yield part
+    except (anyio.get_cancelled_exc_class(), GeneratorExit):
         # The Reader left: the call was still used (§10.3).
         with anyio.CancelScope(shield=True):
             if not turn.ended:
+                turn.ended = True
                 try:
                     await turn.ledger.end_call(
                         turn.call_id, "aborted", counted=True, cost=None, output_tokens=stream.output_tokens
@@ -526,6 +542,11 @@ async def turn_parts(turn: Turn, body: Body | None = None) -> AsyncGenerator[Par
         if not turn.ended:
             yield await _free(turn, "failed")
         yield ui.error(failed.text)
+    except Exception as exc:
+        logger.exception("Chat call %s: the turn failed: %s", turn.call_id, type(exc).__name__)
+        if not turn.ended:
+            yield await _free(turn, "failed")
+        yield ui.error(INTERRUPTED)
     finally:
         with anyio.CancelScope(shield=True):
             await stream.aclose()
@@ -549,7 +570,7 @@ async def _free(turn: Turn, outcome: str) -> Part:
     return ui.metadata(counts)
 
 
-async def _turn_body(turn: Turn) -> AsyncIterator[Part]:
+async def _turn_body(turn: Turn) -> AsyncGenerator[Part]:
     state, ask = turn.state, turn.ask
     stream = turn.opened.stream
     reader = ui.ReplyReader()

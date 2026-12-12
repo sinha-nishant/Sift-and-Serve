@@ -9,7 +9,9 @@ from typing import Any
 import psycopg
 import pytest
 
-from recipes_api import chat_calls
+from fakes import OneConnectionDatabase
+
+from recipes_api import chat_calls, main
 from recipes_api.db import Database
 from recipes_api.main import chat_startup
 
@@ -79,3 +81,20 @@ def test_startup_without_a_database_is_logged_not_fatal(caplog: pytest.LogCaptur
     chat_startup(Database(None))
 
     assert "Recipe chat's startup sweeps" in caplog.text
+
+
+def test_the_sweeps_still_happen_when_the_version_backfill_fails(
+    conn: Conn, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    running = call(conn)
+    old_anonymous = call(conn, outcome="done", started="now() - interval '31 days'")
+
+    def broken(_conn: Conn) -> int:
+        raise RuntimeError("backfill failed")
+
+    monkeypatch.setattr(main, "backfill_versions", broken)
+    chat_startup(OneConnectionDatabase(conn))
+
+    assert row(conn, running) == ("interrupted", False, True)
+    assert row(conn, old_anonymous) is None
+    assert "Couldn't backfill Recipe Versions: RuntimeError" in caplog.text

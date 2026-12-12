@@ -148,24 +148,28 @@ def published_recipe(
 
 def chat_startup(database: Database) -> None:
     """At startup (spec-reader-chat §4, §12): `chat_calls` rows of an earlier process become
-    interrupted and uncounted, anonymous ones older than 30 days go, and every published Recipe
-    gets a Version (`versions.backfill_versions`), all in one transaction. A database that doesn't
-    answer (or anything else that fails here) is logged by class name, not fatal, as
-    `Processing.interrupt_unfinished` does."""
+    interrupted and uncounted and anonymous ones older than 30 days go, in one transaction; then
+    every published Recipe gets a Version (`versions.backfill_versions`) in its own, so a failing
+    backfill can't undo the sweeps (a `running` row left would refuse the chat with 409 and stay
+    counted). A database that doesn't answer (or anything else that fails here) is logged by
+    class name, not fatal, as `Processing.interrupt_unfinished` does."""
     try:
         with database.connection(timeout=5.0) as conn:
             interrupted = chat_calls.interrupt_running(conn)
             deleted = chat_calls.delete_old_anonymous(conn)
-            backfilled = backfill_versions(conn)
     except Exception as exc:  # never stops the app starting
         logger.warning("Couldn't run Recipe chat's startup sweeps: %s", type(exc).__name__)
         return
     logger.info(
-        "Recipe chat startup: %d call(s) interrupted, %d old anonymous call(s) deleted, %d Version(s) backfilled",
-        interrupted,
-        deleted,
-        backfilled,
+        "Recipe chat startup: %d call(s) interrupted, %d old anonymous call(s) deleted", interrupted, deleted
     )
+    try:
+        with database.connection(timeout=5.0) as conn:
+            backfilled = backfill_versions(conn)
+    except Exception as exc:  # never stops the app starting
+        logger.warning("Couldn't backfill Recipe Versions: %s", type(exc).__name__)
+        return
+    logger.info("Recipe chat startup: %d Version(s) backfilled", backfilled)
 
 
 def _lists(database: Database) -> Lists:

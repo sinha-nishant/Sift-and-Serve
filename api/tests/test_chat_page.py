@@ -376,6 +376,24 @@ def test_a_chat_added_time_renders_at_beginner_and_expert() -> None:
     assert "1 minute" in text_of(place(page(both, level="beginner"), "5.2"))
 
 
+def test_the_batch_size_controls_bake_times_follow_a_changed_bake_time() -> None:
+    content = with_bake_override()
+    changed = applied([{"op": "change_time", "ref": REF["bake"], "min": 40, "max": 45}], content=content)
+    for factor in (1.0, 2.0):
+        found = page(changed, factor=factor, content=content)
+        assert [s["bake_time"] for s in found["scales"]] == ["40–45 minutes"] * 3
+    original = page(changed, factor=2.0, content=content, view="original")
+    assert [s["bake_time"] for s in original["scales"]][1:] == ["27–30 minutes", "35–40 minutes"]
+
+
+def test_an_unedited_copy_at_every_scale_is_the_original_with_the_authors_overrides() -> None:
+    content = with_bake_override()
+    for factor in (0.5, 1.0, 2.0):
+        changed = page(ready_copy(), factor=factor, content=content)
+        assert no_marks(changed)
+        assert changed == page(ready_copy(), factor=factor, content=content, view="original")
+
+
 def test_pan_yield_and_warning_at_two_times_are_the_stored_scales() -> None:
     chat_copy = applied([COCONUT_TO_BUTTER, *NO_SIEVE])
     changed = page(chat_copy, factor=2.0)

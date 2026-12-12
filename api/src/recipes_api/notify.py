@@ -8,7 +8,8 @@ configured.
 - **Out of OpenRouter credits** (spec-reader-chat §10.4): when OpenRouter answers 402 anywhere
   (Processing, the Revisions, the Demo, Recipe chat), at most one a day. The day is claimed in
   the `ai_credit_alerts` row with a conditional write (`claim_daily_send`), not in memory: every
-  push to main restarts the process, and two processes must not both send.
+  push to main restarts the process, and two processes must not both send. A send that fails
+  gives the day back (`release_daily_send`), so the next 402 tries again.
 """
 
 import logging
@@ -128,6 +129,12 @@ def claim_daily_send(conn: Any) -> bool:
     return row is not None
 
 
+def release_daily_send(conn: Any) -> None:
+    """Undo today's claim after the email failed to send, so the next 402 tries again rather
+    than leaving the Admin unwarned for a day (this email is the only alert, §10.4)."""
+    conn.execute("update ai_credit_alerts set last_sent_at = null")
+
+
 class Announcements:
     """Tells the Admin about other Authors' Publishes and about running out of OpenRouter
     credits, in the background."""
@@ -176,10 +183,19 @@ class Announcements:
             if to is None:
                 logger.warning("Out-of-credits email not sent: the Admin has no email address")
                 return
+        except Exception as exc:
+            logger.warning("Out-of-credits email not sent: %s", type(exc).__name__)
+            return
+        try:
             self._notifier.send(to, OUT_OF_CREDITS_SUBJECT, OUT_OF_CREDITS_TEXT)
             logger.info("Out-of-credits email sent to the Admin")
         except Exception as exc:
             logger.warning("Out-of-credits email not sent: %s", type(exc).__name__)
+            try:
+                with self._database.connection() as conn:
+                    release_daily_send(conn)
+            except Exception as release_exc:
+                logger.warning("Out-of-credits claim not released: %s", type(release_exc).__name__)
 
     def _tell(self, recipe_id: int, by: str | None) -> None:
         try:

@@ -21,9 +21,11 @@ requests a minute per IP covers it with no wiring.
 
 import logging
 from collections.abc import AsyncIterable
+from contextlib import aclosing
 from dataclasses import dataclass
 from typing import Annotated, Any, Literal
 
+import anyio
 import psycopg
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
@@ -43,6 +45,7 @@ from recipes_api.chat_prompt import offered_scales
 from recipes_api.chat_rewrite import refusal, rewrite_parts, rewrite_prompt
 from recipes_api.chat_settings import ChatConfig
 from recipes_api.chat_turn import (
+    INTERRUPTED,
     RESTING,
     AnonymousKeeper,
     Ask,
@@ -208,6 +211,9 @@ class _Prepared:
     chat_key: str | None
     first: bool
     chat_id: int | None = None
+    # The signed-in chat's `revision` when its copy was read here: the turn's write checks it.
+    # A chat read() didn't find starts at 0, so one another call opened (and wrote) since fails.
+    revision: int = 0
 
 
 def _ask_of(body: ChatAsk) -> Ask:
@@ -245,7 +251,7 @@ def _signed_in_chat(conn: Any, author: Author, recipe_id: int) -> _Prepared:
     assert found is not None and found.content is not None
     turns = chat_store.turns(conn, chat.id)
     state = ChatState(found.id, found.content, chat.copy, chat.level_states, turns)
-    return _Prepared(recipe_id, caller, state, str(chat.id), not turns, chat.id)
+    return _Prepared(recipe_id, caller, state, str(chat.id), not turns, chat.id, chat.revision)
 
 
 def _verified_blob(blob: str, key: str) -> dict[str, Any]:
@@ -255,9 +261,13 @@ def _verified_blob(blob: str, key: str) -> dict[str, Any]:
         raise _refuse(400, BAD_BLOB) from None
 
 
-def _live_key(conn: Any, chat_key: str) -> None:
-    """An anonymous chat key with a call, minted less than 24 hours ago (§5.4)."""
+def _live_key(conn: Any, chat_key: str, *, signed: bool) -> None:
+    """An anonymous chat key with a call, minted less than 24 hours ago (§5.4). A signed blob's
+    key with no call left is long expired: the startup sweep deletes anonymous rows after 30
+    days. An unsigned key with none can't be read."""
     started = chat_blob.first_started_at(conn, chat_key)
+    if started is None and signed:
+        raise _refuse(400, CHAT_EXPIRED, {"code": "chat_expired"})
     if started is None:
         raise _refuse(400, BAD_BLOB)
     if chat_blob.expired(started, chat_blob.now(conn)):
@@ -270,7 +280,7 @@ def _anonymous_chat(conn: Any, body: ChatAsk, config: ChatConfig, host: str | No
     if body.blob:
         payload = _verified_blob(body.blob, config.signing_key)
         chat_key: str = payload["chat_key"]
-        _live_key(conn, chat_key)
+        _live_key(conn, chat_key, signed=True)
         found = chat_store.version(conn, recipe_id, payload["version_id"])
         if found is None or found.content is None:
             raise _refuse(400, BAD_BLOB)
@@ -278,7 +288,7 @@ def _anonymous_chat(conn: Any, body: ChatAsk, config: ChatConfig, host: str | No
         return _Prepared(recipe_id, caller, state, chat_key, not state.turns)
     if body.chat_key:
         # The chat's first call failed before any blob: it has a key but no turn.
-        _live_key(conn, body.chat_key)
+        _live_key(conn, body.chat_key, signed=False)
         return _Prepared(recipe_id, caller, _fresh_state(conn, recipe_id), body.chat_key, True)
     return _Prepared(recipe_id, caller, _fresh_state(conn, recipe_id), None, True)
 
@@ -319,9 +329,9 @@ async def prepare_turn(
             chat_limits.check(conn, prepared.caller, prepared.chat_key)
             return prepared
 
-    def start(prepared: _Prepared) -> tuple[chat_limits.Started, int | None]:
+    def start(prepared: _Prepared) -> chat_limits.Started:
         with database.connection() as conn:
-            started = chat_limits.start_call(
+            return chat_limits.start_call(
                 conn,
                 prepared.caller,
                 kind=ask.kind,
@@ -330,42 +340,50 @@ async def prepare_turn(
                 version_id=prepared.state.version_id,
                 level=ask.level,
             )
-        if started.chat_id is None:
-            return started, None
-        with database.connection() as conn:
-            chat = chat_store.open_chat(conn, prepared.caller.account_id or "", prepared.recipe_id)
-        return started, None if chat is None else chat.revision
 
     try:
         prepared = await run_in_threadpool(read)
         if prepared.first:
             await chat_limits.verify_turnstile(verifier, body.turnstile or "", host)
-        started, revision = await run_in_threadpool(start, prepared)
+        started = await run_in_threadpool(start, prepared)
     except ChatRefused as refused:
         raise _refused(refused) from None
     except psycopg.Error as exc:
         logger.warning("Chat: database unreachable: %s", type(exc).__name__)
         raise _refuse(503, DATABASE_DOWN) from None
 
+    # The counted `running` row is committed: from here, anything that stops the turn before
+    # its stream ends the call free (a server error is free, §10.3), so it leaves no 409.
     state = prepared.state
     ledger = DatabaseLedger(database, prepared.caller)
     on_out_of_credits = request.app.state.announcements.out_of_credits
-    p = rewrite_prompt(state, ask.target, ask.factor) if ask.kind == "rewrite" and ask.target else prompt(state, ask)
+
+    async def end_free() -> None:
+        with anyio.CancelScope(shield=True):
+            try:
+                await ledger.end_call(started.call_id, "failed", counted=False, cost=None, output_tokens=None)
+            except Exception as db_exc:
+                logger.warning("Chat call %s: couldn't end it: %s", started.call_id, type(db_exc).__name__)
+
     try:
+        p = rewrite_prompt(state, ask.target, ask.factor) if ask.kind == "rewrite" and ask.target else prompt(state, ask)
         opened = await open_call(ai, p)
     except (AIBudgetReached, AIRateLimited) as exc:
         budget = isinstance(exc, AIBudgetReached)
         if budget:
             on_out_of_credits()
-        try:
-            await ledger.end_call(started.call_id, "failed", counted=False, cost=None, output_tokens=None)
-        except psycopg.Error as db_exc:
-            logger.warning("Chat call %s: couldn't end it: %s", started.call_id, type(db_exc).__name__)
+        await end_free()
         raise (_refuse(503, RESTING) if budget else _refuse(429, BUSY)) from None
+    except BaseException as exc:
+        await end_free()
+        if isinstance(exc, Exception):
+            logger.exception("Chat call %s: the turn failed before its stream: %s", started.call_id, type(exc).__name__)
+            raise _refuse(503, INTERRUPTED) from None
+        raise
 
     keeper: Keeper
     if started.chat_id is not None:
-        keeper = chat_store.SignedInKeeper(database, started.chat_id, revision or 0)
+        keeper = chat_store.SignedInKeeper(database, started.chat_id, prepared.revision)
     else:
         assert config.signing_key is not None
         keeper = AnonymousKeeper(config.signing_key, started.chat_key, state)
@@ -384,10 +402,12 @@ async def prepare_turn(
 )
 async def post_chat(turn: Annotated[Turn, Depends(prepare_turn)]) -> AsyncIterable[ServerSentEvent]:
     finished = False
-    parts = rewrite_parts(turn) if turn.ask.kind == "rewrite" else turn_parts(turn)
-    async for part in parts:
-        finished = part["type"] == "finish"
-        yield ui.event(part)
+    # Closed with this generator, however it ends: a Reader who leaves while the stream is
+    # suspended still gets the call recorded `aborted` (`turn_parts`).
+    async with aclosing(rewrite_parts(turn) if turn.ask.kind == "rewrite" else turn_parts(turn)) as parts:
+        async for part in parts:
+            finished = part["type"] == "finish"
+            yield ui.event(part)
     if finished:
         yield ui.DONE
 
@@ -481,6 +501,9 @@ def _page(
 ) -> JSONResponse:
     live = chat_store.live_version(conn, recipe_id)
     assert live is not None and found.content is not None
+    if factor not in offered_scales(found.content):
+        # As the Recipe page: a Scale that can't be made isn't shown (`reader_recipe`).
+        return JSONResponse({"detail": NOT_OFFERED}, 404, headers=NO_STORE)
     try:
         page = chat_page(
             found.content,
