@@ -485,9 +485,11 @@ def test_a_revision_out_of_credits_calls_the_hook_once(
 ) -> None:
     told: list[None] = []
     r = revisions(conn, FakeAI([Answer(error=error)]), FakeAI([expert()]))
+    client = client_for(r)
+    # After the app is built: it wires the real email hook in.
     r.on_out_of_credits = lambda: told.append(None)
 
-    client_for(r).post(f"/recipes/api/admin/recipes/{recipe_id}/revisions")
+    client.post(f"/recipes/api/admin/recipes/{recipe_id}/revisions")
 
     assert revision_states(conn, recipe_id) == {"beginner": "failed", "expert": "done"}
     assert len(told) == calls

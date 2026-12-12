@@ -398,7 +398,11 @@ async def prepare_turn(
     "/recipes/{slug}/chat",
     response_class=EventSourceResponse,
     dependencies=[Depends(ui.stream_headers)],
-    responses={200: {"description": "The AI SDK UI message stream (spec-reader-chat §5.3)."}},
+    responses={
+        200: {"description": "The AI SDK UI message stream (spec-reader-chat §5.3)."},
+        # Refusals before the stream are JSON, not the stream's media type.
+        "default": {**replies.ERRORS["default"], "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ApiError"}}}},
+    },
 )
 async def post_chat(turn: Annotated[Turn, Depends(prepare_turn)]) -> AsyncIterable[ServerSentEvent]:
     finished = False
