@@ -783,3 +783,42 @@ class ChatRecipe(ReaderRecipe):
     equipment_chat: list[ChatMark | None]
     version: VersionStamp
     live_version: VersionStamp
+
+
+# ---------- Recipe chat: the signed-in chat (chat_api.py) ----------
+
+
+class ChatUIMessage(Reply):
+    """One message of a chat as the AI SDK's `UIMessage` (`useChat`'s initial messages): the
+    Reader's text, or the reply's text with the data parts the stream sent."""
+
+    id: str
+    role: Literal["user", "assistant"]
+    parts: list[dict[str, Any]]
+
+
+class ChatCounts(Reply):
+    """The counter's numbers (spec-reader-chat §3.3); all null for the Admin."""
+
+    chat_used: int | None
+    chat_limit: int | None
+    day_used: int | None
+    day_limit: int | None
+    next_free_in_hours: int | None
+
+
+class ChatState(Reply):
+    level: Level
+    has_edits: bool
+    level_states: dict[str, Literal["none", "own_edits", "rewritten", "stale"]]
+    counts: ChatCounts
+
+
+class ChatMessages(Reply):
+    """`GET .../chat`: a signed-in person's open chat on the Recipe, to restore the panel and the
+    page (spec-reader-chat §5.2)."""
+
+    messages: list[ChatUIMessage]
+    version: VersionStamp
+    live_version: VersionStamp
+    state: ChatState

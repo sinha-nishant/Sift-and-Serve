@@ -915,6 +915,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recipes/api/recipes/{slug}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Messages */
+        get: operations["chat_messages_recipes_api_recipes__slug__chat_get"];
+        put?: never;
+        /** Post Chat */
+        post: operations["post_chat_recipes_api_recipes__slug__chat_post"];
+        /**
+         * Start Over
+         * @description Start over (§3.6): the open chat is cleared; the next message starts a new one at the
+         *     live Version, with Turnstile. 204 also when there was none.
+         */
+        delete: operations["start_over_recipes_api_recipes__slug__chat_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipes/api/recipes/{slug}/chat/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chat Page Signed In
+         * @description The page with the signed-in chat's copy: "Original" or "With my changes" (§5.2).
+         */
+        get: operations["chat_page_signed_in_recipes_api_recipes__slug__chat_page_get"];
+        put?: never;
+        /**
+         * Chat Page Anonymous
+         * @description The page with an anonymous chat's copy, from its blob (§5.2, §5.4). An expired blob
+         *     still renders, its signature checked, so "With my changes" stays until Start over.
+         */
+        post: operations["chat_page_anonymous_recipes_api_recipes__slug__chat_page_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recipes/api/auth-config": {
         parameters: {
             query?: never;
@@ -1059,6 +1107,36 @@ export interface components {
             name: string;
         };
         /**
+         * ChatAsk
+         * @description `POST .../chat`'s body (§5.2): a typed `text` or a tapped `option`, at the Level and Scale
+         *     the Reader is looking at. `turnstile` on a chat's first message; an anonymous chat's later
+         *     calls carry its `blob`, or the `chat_key` while it has none.
+         */
+        ChatAsk: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "message" | "tap";
+            /** Text */
+            text?: string | null;
+            /** Option */
+            option?: string | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "beginner" | "hobbyist" | "expert";
+            /** Scale */
+            scale: number;
+            /** Turnstile */
+            turnstile?: string | null;
+            /** Blob */
+            blob?: string | null;
+            /** Chat Key */
+            chat_key?: string | null;
+        };
+        /**
          * ChatAvailability
          * @description `GET .../chat/config`, for everyone: whether chat shows on this Recipe, Turnstile's site
          *     key when it does, and the caller's calls today. The counts are null for the Admin.
@@ -1076,6 +1154,222 @@ export interface components {
             next_free_in_hours: number | null;
         };
         /**
+         * ChatCounts
+         * @description The counter's numbers (spec-reader-chat §3.3); all null for the Admin.
+         */
+        ChatCounts: {
+            /** Chat Used */
+            chat_used: number | null;
+            /** Chat Limit */
+            chat_limit: number | null;
+            /** Day Used */
+            day_used: number | null;
+            /** Day Limit */
+            day_limit: number | null;
+            /** Next Free In Hours */
+            next_free_in_hours: number | null;
+        };
+        /** ChatGroup */
+        ChatGroup: {
+            /** Name */
+            name: string;
+            /** Lines */
+            lines: components["schemas"]["ChatLine"][];
+        };
+        /** ChatLine */
+        ChatLine: {
+            /** Amount */
+            amount: string;
+            /** Item */
+            item: string;
+            /** Brand */
+            brand: string;
+            /** Prep Note */
+            prep_note: string;
+            /** Substitution Note */
+            substitution_note: string;
+            /** Optional */
+            optional: boolean;
+            /** Looked Up */
+            looked_up: boolean;
+            /** Chat */
+            chat: ("added" | "changed" | "removed") | null;
+            marks: components["schemas"]["ChatLineMarks"] | null;
+        };
+        /**
+         * ChatLineMarks
+         * @description A changed line's fields as Parts, the words the chat wrote `changed`.
+         */
+        ChatLineMarks: {
+            /** Amount */
+            amount: components["schemas"]["ChatPart"][];
+            /** Item */
+            item: components["schemas"]["ChatPart"][];
+            /** Prep Note */
+            prep_note: components["schemas"]["ChatPart"][];
+        };
+        /**
+         * ChatMessages
+         * @description `GET .../chat`: a signed-in person's open chat on the Recipe, to restore the panel and the
+         *     page (spec-reader-chat §5.2).
+         */
+        ChatMessages: {
+            /** Messages */
+            messages: components["schemas"]["ChatUIMessage"][];
+            version: components["schemas"]["VersionStamp"];
+            live_version: components["schemas"]["VersionStamp"];
+            state: components["schemas"]["ChatState"];
+        };
+        /** ChatNeed */
+        ChatNeed: {
+            /** Amount */
+            amount: string;
+            /** Item */
+            item: string;
+            /** Chat */
+            chat: ("added" | "changed" | "removed") | null;
+        };
+        /**
+         * ChatPageAsk
+         * @description `POST .../chat/page`'s body: an anonymous chat's blob, and the page's choices.
+         */
+        ChatPageAsk: {
+            /** Blob */
+            blob: string;
+            /**
+             * Level
+             * @default hobbyist
+             * @enum {string}
+             */
+            level: "beginner" | "hobbyist" | "expert";
+            /**
+             * Scale
+             * @default 1
+             */
+            scale: number;
+            /**
+             * Grams
+             * @default true
+             */
+            grams: boolean;
+            /**
+             * View
+             * @default changed
+             * @enum {string}
+             */
+            view: "original" | "changed";
+        };
+        /**
+         * ChatPart
+         * @description A Step's Part on the chat page: `changed` where the word diff against the Original marked
+         *     it (spec-reader-chat §8), `removed` on a Reference to a line or Equipment item the chat
+         *     dropped (shown with its Original label, struck through).
+         */
+        ChatPart: {
+            /** Text */
+            text: string;
+            /** Kind */
+            kind?: string;
+            timer?: components["schemas"]["Timer"];
+            /** Changed */
+            changed?: boolean;
+            /** Removed */
+            removed?: boolean;
+        };
+        /**
+         * ChatRecipe
+         * @description `GET .../chat/page`: the Recipe page from the chat's Version, as the Original or with the
+         *     chat's changes, marked (spec-reader-chat §5.2).
+         */
+        ChatRecipe: {
+            /** Slug */
+            slug: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "beginner" | "hobbyist" | "expert";
+            /**
+             * Factor
+             * @enum {number}
+             */
+            factor: 0.5 | 1 | 2;
+            /** Grams */
+            grams: boolean;
+            /** Title */
+            title: string;
+            /** Headnote */
+            headnote: string;
+            photo: components["schemas"]["Photo"] | null;
+            /** Makes */
+            makes: string;
+            /** Time */
+            time: string;
+            /** Category */
+            category: string;
+            /** Byline */
+            byline: string;
+            /** Pan */
+            pan: string | null;
+            /** Equipment */
+            equipment: string[];
+            /** Groups */
+            groups: components["schemas"]["ChatGroup"][];
+            /** Sources */
+            sources: components["schemas"]["SourcesOf"][];
+            /** Scales */
+            scales: components["schemas"]["ScaleChoice"][];
+            /** Levels */
+            levels: ("beginner" | "hobbyist" | "expert")[];
+            /** Untested Warning */
+            untested_warning: string;
+            /** Method Sources */
+            method_sources: components["schemas"]["Source"][];
+            /** Opening Note */
+            opening_note: string;
+            /** Method */
+            method: components["schemas"]["ChatStep"][];
+            /** Equipment Chat */
+            equipment_chat: (("added" | "changed" | "removed") | null)[];
+            version: components["schemas"]["VersionStamp"];
+            live_version: components["schemas"]["VersionStamp"];
+        };
+        /** ChatState */
+        ChatState: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "beginner" | "hobbyist" | "expert";
+            /** Has Edits */
+            has_edits: boolean;
+            /** Level States */
+            level_states: {
+                [key: string]: "none" | "own_edits" | "rewritten" | "stale";
+            };
+            counts: components["schemas"]["ChatCounts"];
+        };
+        /** ChatStep */
+        ChatStep: {
+            /** Number */
+            number: number;
+            /** Of */
+            of: number;
+            /** Parts */
+            parts: components["schemas"]["ChatPart"][];
+            /** Substeps */
+            substeps: components["schemas"]["ChatSubstep"][];
+            /** Needs */
+            needs: components["schemas"]["ChatNeed"][];
+        };
+        /** ChatSubstep */
+        ChatSubstep: {
+            /** Number */
+            number: string;
+            /** Parts */
+            parts: components["schemas"]["ChatPart"][];
+        };
+        /**
          * ChatSwitch
          * @description The Kitchen's Recipe chat switch: on or off, and whether the server has chat's keys.
          */
@@ -1089,6 +1383,24 @@ export interface components {
         ChatSwitchChange: {
             /** Enabled */
             enabled: boolean;
+        };
+        /**
+         * ChatUIMessage
+         * @description One message of a chat as the AI SDK's `UIMessage` (`useChat`'s initial messages): the
+         *     Reader's text, or the reply's text with the data parts the stream sent.
+         */
+        ChatUIMessage: {
+            /** Id */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "user" | "assistant";
+            /** Parts */
+            parts: {
+                [key: string]: unknown;
+            }[];
         };
         /** ChosenPan */
         ChosenPan: {
@@ -2046,6 +2358,13 @@ export interface components {
             state: components["schemas"]["RecipeState"];
             /** Pending Changes */
             pending_changes: boolean;
+        };
+        /** VersionStamp */
+        VersionStamp: {
+            /** Number */
+            number: number;
+            /** Published At */
+            published_at: string;
         };
         /** VersionSummary */
         VersionSummary: {
@@ -3655,6 +3974,172 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChatAvailability"];
+                };
+            };
+            /** @description Refused */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    chat_messages_recipes_api_recipes__slug__chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessages"];
+                };
+            };
+            /** @description Refused */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_chat_recipes_api_recipes__slug__chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatAsk"];
+            };
+        };
+        responses: {
+            /** @description The AI SDK UI message stream (spec-reader-chat §5.3). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
+                };
+            };
+            /** @description Refused */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    start_over_recipes_api_recipes__slug__chat_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refused */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    chat_page_signed_in_recipes_api_recipes__slug__chat_page_get: {
+        parameters: {
+            query?: {
+                level?: "beginner" | "hobbyist" | "expert";
+                scale?: "0.5" | "1" | "2";
+                grams?: boolean;
+                view?: "original" | "changed";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatRecipe"];
+                };
+            };
+            /** @description Refused */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    chat_page_anonymous_recipes_api_recipes__slug__chat_page_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatPageAsk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatRecipe"];
                 };
             };
             /** @description Refused */

@@ -35,9 +35,11 @@ from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
 from recipes_api import chat_calls, replies
+from recipes_api import chat_api as chat_api_module
 from recipes_api.notify import Announcements, Notifier, ResendNotifier
 from recipes_api.waitlist import Waitlist, waitlist_api
 from recipes_api.chat_admin import chat_admin
+from recipes_api.chat_ai import ChatAI, OpenRouterChatAI
 from recipes_api.chat_api import chat_api
 from recipes_api.chat_settings import ChatConfig
 from recipes_api.authors_admin import authors_admin
@@ -47,7 +49,7 @@ from recipes_api.admin import admin
 from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, OpenRouterClient
 from recipes_api.auth import AdminAuth, Authors, DatabaseAuthors
 from recipes_api.db import Database
-from recipes_api.demo import Demo, demo_api
+from recipes_api.demo import Demo, TurnstileVerifier, Verifier, demo_api
 from recipes_api.home import home
 from recipes_api.photo_api import photo_admin
 from recipes_api.photos import CACHE_CONTROL, PHOTO_NAME, PhotoStore, StorageUnavailable, SupabaseStorage, photo_urls
@@ -219,6 +221,8 @@ def create_app(
     waitlist: Waitlist | None = None,
     notifier: Notifier | None = None,
     chat_config: ChatConfig | None = None,
+    chat_ai: ChatAI | None = None,
+    chat_verifier: Verifier | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -253,6 +257,10 @@ def create_app(
         demo = Demo.from_env(os.environ, lambda: _lists(database))
     if chat_config is None:
         chat_config = ChatConfig.from_env(os.environ)
+    if chat_ai is None:
+        chat_ai = OpenRouterChatAI.from_env(os.environ)
+    if chat_verifier is None and chat_config.secret_key is not None:
+        chat_verifier = TurnstileVerifier(chat_config.secret_key)
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:
@@ -287,6 +295,9 @@ def create_app(
     app.state.limits = limits
     app.state.demo = demo
     app.state.chat_config = chat_config
+    # Recipe chat's AI client and Turnstile check (chat_api.py); None until their keys are set.
+    app.state.chat_ai = chat_ai
+    app.state.chat_verifier = chat_verifier
     # Spec §12: the Reader API is limited per IP (rate_limit.py); Publishing in its route.
     app.add_middleware(ReaderLimit, limit=limits.reader)
     app.state.photo_store = photo_store
@@ -311,6 +322,8 @@ def create_app(
     app.include_router(demo_api, prefix="/recipes/api")
     app.include_router(waitlist_api, prefix="/recipes/api")
     app.include_router(chat_api, prefix="/recipes/api")
+    # A chat turn's JSON refusals, decided before its stream starts (chat_api.prepare_turn).
+    app.add_exception_handler(chat_api_module.Answered, chat_api_module.answered)
     app.include_router(api, prefix="/recipes/api")
     app.include_router(acme_challenge_router(acme_webroot))
 

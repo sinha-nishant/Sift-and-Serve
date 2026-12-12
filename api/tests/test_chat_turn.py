@@ -1,0 +1,418 @@
+"""One chat turn's stream, start to finish (spec-reader-chat §5.3, §6.7, §7.4, §7.5, §9.3,
+§10.3, §14.1 Stream contract), on the brownie, with the real async AI client pointed at a fake
+OpenRouter and the `chat_calls` rows and the turn's keeping faked. No database: the routes'
+tests (test_chat_routes.py) run the same turns against recipes-dev."""
+
+import asyncio
+import json
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+from chat_brownie import EQUIPMENT, LINE, REF, ready_copy, version_content
+from chat_fakes import CHAT_COST, CHAT_OUTPUT_TOKENS, FakeAsyncOpenRouter, answer_reply, failing_stream_reply, status_reply
+
+from recipes_api import chat_blob
+from recipes_api.ai import AIBudgetReached
+from recipes_api.chat_ai import AIRateLimited
+from recipes_api.chat_edits import Copy, new_level_states
+from recipes_api.chat_prompt import FAILED_NOTE
+from recipes_api.chat_turn import (
+    INTERRUPTED,
+    RESTING,
+    AnonymousKeeper,
+    Ask,
+    ChatState,
+    Opened,
+    Turn,
+    TurnRecord,
+    history,
+    open_call,
+    prompt,
+    tappable,
+    turn_parts,
+    with_turn,
+)
+
+CONTENT = version_content()
+COUNTS = {"chat_used": 3, "chat_limit": 10, "day_used": 5, "day_limit": 15, "next_free_in_hours": None}
+FREE = {**COUNTS, "chat_used": 2, "day_used": 4}
+CALL_ID = 7
+KEY = "test-signing-key"
+
+SIEVE = EQUIPMENT["sieve"]
+WHISK_STEP = {"op": "step_text", "place": "5.1", "text": "Whisk the {r17} in rather than adding it all at once. This helps avoid clumps."}
+DROP_SIEVE = {"op": "drop_equipment", "equipment": SIEVE}
+DROP_PAN = {"op": "drop_equipment", "equipment": EQUIPMENT["pan"]}
+
+
+def answer(
+    reply: str = "You can skip the sieve.",
+    *,
+    edits: Sequence[dict[str, Any]] = (),
+    options: Sequence[str] = (),
+    switch_scale: str = "none",
+    could_mean: Sequence[str] = (SIEVE,),
+) -> str:
+    return json.dumps(
+        {
+            "could_mean": list(could_mean),
+            "reply": reply,
+            "edits": list(edits),
+            "new_refs": [],
+            "options": [{"label": label} for label in options],
+            "switch_scale": switch_scale,
+        }
+    )
+
+
+def pieces(text: str, size: int = 9) -> list[str]:
+    return [text[i : i + size] for i in range(0, len(text), size)]
+
+
+def retry_answer(edits: Sequence[dict[str, Any]]) -> str:
+    return json.dumps({"edits": list(edits), "new_refs": []})
+
+
+class FakeLedger:
+    def __init__(self) -> None:
+        self.ended: list[tuple[int, str, bool, float | None, int | None]] = []
+        self.retries: list[int] = []
+
+    async def end_call(
+        self, call_id: int, outcome: str, *, counted: bool, cost: float | None, output_tokens: int | None
+    ) -> dict[str, int | None]:
+        self.ended.append((call_id, outcome, counted, cost, output_tokens))
+        return dict(COUNTS) if counted else dict(FREE)
+
+    async def start_retry(self, parent: int) -> int:
+        self.retries.append(parent)
+        return 100 + len(self.retries)
+
+
+class FakeKeeper:
+    def __init__(self) -> None:
+        self.kept: list[tuple[TurnRecord, Copy | None, dict[str, str] | None]] = []
+
+    async def keep(self, record: TurnRecord, chat_copy: Copy | None, level_states: dict[str, str] | None) -> list[Any]:
+        self.kept.append((record, chat_copy, level_states))
+        return []
+
+
+def state(turns: list[dict[str, Any]] | None = None) -> ChatState:
+    return ChatState(11, CONTENT, ready_copy(), new_level_states(), turns or [])
+
+
+class Run:
+    def __init__(self, openrouter: FakeAsyncOpenRouter, parts: list[dict[str, Any]], ledger: FakeLedger, keeper: Any, emails: list[str]) -> None:
+        self.openrouter = openrouter
+        self.parts = parts
+        self.ledger = ledger
+        self.keeper = keeper
+        self.emails = emails
+
+    @property
+    def types(self) -> list[str]:
+        return [p["type"] for p in self.parts]
+
+    def data(self, name: str) -> Any:
+        return next(p["data"] for p in self.parts if p["type"] == f"data-{name}")
+
+    @property
+    def text(self) -> str:
+        return "".join(p["delta"] for p in self.parts if p["type"] == "text-delta")
+
+    @property
+    def record(self) -> TurnRecord:
+        kept: TurnRecord = self.keeper.kept[-1][0]
+        return kept
+
+
+def run(
+    replies: list[Any],
+    ask: Ask | None = None,
+    chat: ChatState | None = None,
+    keeper: Any = None,
+) -> Run:
+    openrouter = FakeAsyncOpenRouter(replies)
+    ai = openrouter.client()
+    chat = chat or state()
+    ask = ask or Ask("message", "I don't have a sieve.", "hobbyist", 1.0)
+    ledger, keeper = FakeLedger(), keeper or FakeKeeper()
+    emails: list[str] = []
+
+    async def go() -> list[dict[str, Any]]:
+        p = prompt(chat, ask)
+        opened = await open_call(ai, p)
+        turn = Turn(ai, ledger, keeper, chat, ask, p, CALL_ID, dict(COUNTS), opened, lambda: emails.append("402"))
+        return [part async for part in turn_parts(turn)]
+
+    return Run(openrouter, asyncio.run(go()), ledger, keeper, emails)
+
+
+# ---------- a message with no edits ----------
+
+
+def test_a_message_with_no_edits_streams_its_reply_in_order_and_counts() -> None:
+    result = run([answer_reply(pieces(answer(options=["Skip the sieve", "Use a whisk instead"])))])
+
+    assert result.types[0] == "start" and result.types[1] == "text-start"
+    assert set(result.types[2:-3]) == {"text-delta"}
+    assert result.types[-3:] == ["text-end", "data-options", "finish"]
+    assert result.parts[0]["messageMetadata"] == COUNTS
+    assert result.text == "You can skip the sieve."
+    assert result.data("options") == {"options": ["Skip the sieve", "Use a whisk instead"]}
+    assert result.ledger.ended == [(CALL_ID, "done", True, CHAT_COST, CHAT_OUTPUT_TOKENS)]
+    record = result.record
+    assert (record.kind, record.text, record.applied, record.note) == ("message", "I don't have a sieve.", False, None)
+    assert record.reply_clean == "You can skip the sieve." and record.options == ["Skip the sieve", "Use a whisk instead"]
+    assert json.loads(record.answer)["reply"] == "You can skip the sieve."
+    assert record.recipe_now == "No changes yet."
+    assert result.keeper.kept[-1][1:] == (None, None)
+
+
+def test_the_reply_streams_as_it_comes_not_at_the_end() -> None:
+    result = run([answer_reply(pieces(answer(reply="One two three four five six seven."), 4))])
+
+    deltas = [p["delta"] for p in result.parts if p["type"] == "text-delta"]
+    assert len(deltas) > 3
+
+
+def test_ids_never_reach_the_reader_in_the_reply_or_the_options() -> None:
+    reply = f"Skip the sieve ({SIEVE}) and whisk the {{{REF['flour']}}} instead."
+    result = run([answer_reply(pieces(answer(reply=reply, options=[f"Use {{{REF['sieve']}}} anyway"]), 3))])
+
+    assert result.text == "Skip the sieve and whisk the all-purpose flour instead."
+    assert result.data("options") == {"options": ["Use sieve anyway"]}
+    assert result.record.reply_raw == reply
+
+
+# ---------- edits ----------
+
+
+def test_a_tap_that_edits_applies_them_and_says_what_changed() -> None:
+    earlier = [{"kind": "message", "text": "I don't have a sieve.", "recipe_now": "No changes yet.", "answer": "{}", "note": None, "options": ["Use a whisk instead"], "tapped": None}]
+    result = run(
+        [answer_reply(pieces(answer(reply="Done.", edits=[DROP_SIEVE, WHISK_STEP])))],
+        Ask("tap", "Use a whisk instead", "hobbyist", 1.0),
+        state(earlier),
+    )
+
+    assert result.types[-3:] == ["text-end", "data-chat-edits", "finish"]
+    assert result.data("chat-edits") == {
+        "lines": {"changed": 0, "added": 0, "removed": 0},
+        "equipment": {"added": 0, "removed": 1},
+        "levels": ["hobbyist"],
+    }
+    record, chat_copy, level_states = result.keeper.kept[-1]
+    assert record.applied and record.findings["chosen"] == "first"
+    assert chat_copy is not None and chat_copy["dropped"]["equipment"] == [SIEVE]
+    assert level_states == {"hobbyist": "own_edits", "beginner": "none", "expert": "none"}
+    assert result.openrouter.bodies()[0]["messages"][-1]["content"][-1]["text"].endswith("Reader tapped your option: Use a whisk instead")
+    assert result.ledger.retries == []
+
+
+def test_a_soft_finding_then_a_clean_retry_applies_the_retry_uncounted() -> None:
+    digits = {**WHISK_STEP, "text": "Whisk the {r17} for 2 minutes rather than adding it all at once."}
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Done.", edits=[DROP_SIEVE, digits]))),
+            answer_reply([retry_answer([DROP_SIEVE, WHISK_STEP])]),
+        ]
+    )
+
+    assert result.types[-2:] == ["data-chat-edits", "finish"]
+    assert result.ledger.retries == [CALL_ID]
+    assert result.ledger.ended == [(101, "done", False, CHAT_COST, CHAT_OUTPUT_TOKENS), (CALL_ID, "done", True, CHAT_COST, CHAT_OUTPUT_TOKENS)]
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert record.findings["chosen"] == "retry" and "stray_digits" in record.findings["first"]
+    assert record.retry_edits == [DROP_SIEVE, WHISK_STEP]
+    assert chat_copy is not None and chat_copy["methods"]["hobbyist"][4]["substeps"][0] == WHISK_STEP["text"]
+    retry_request = result.openrouter.bodies()[1]
+    assert set(retry_request["output_config"]["format"]["schema"]["properties"]) == {"edits", "new_refs"}
+
+
+def test_both_answers_failing_hard_apply_nothing_and_the_call_is_free() -> None:
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Done.", edits=[DROP_PAN]))),
+            answer_reply([retry_answer([DROP_PAN])]),
+        ]
+    )
+
+    assert result.types[-4:] == ["text-end", "data-edits-failed", "message-metadata", "finish"]
+    assert result.data("edits-failed") == {}
+    assert result.parts[-2]["messageMetadata"] == FREE
+    record, chat_copy, level_states = result.keeper.kept[-1]
+    assert (record.applied, record.note, chat_copy, level_states) == (False, FAILED_NOTE, None, None)
+    assert "base_pan" in record.findings["first"] and record.findings["chosen"] is None
+    assert result.ledger.ended[-1] == (CALL_ID, "done", False, CHAT_COST, CHAT_OUTPUT_TOKENS)
+
+
+def test_a_retry_that_fails_to_answer_leaves_the_first_answers_findings() -> None:
+    result = run([answer_reply(pieces(answer(reply="Done.", edits=[DROP_PAN]))), status_reply(400)])
+
+    assert "data-edits-failed" in result.types
+    assert result.ledger.ended[0][:3] == (101, "failed", False)
+
+
+# ---------- switch_scale (§9.3) ----------
+
+
+@pytest.mark.parametrize(
+    ("value", "at", "sent"),
+    [("2", 1.0, {"scale": 2}), ("2", 2.0, None), ("1", 2.0, {"scale": 1}), ("none", 1.0, None), ("0.5", 1.0, None)],
+)
+def test_switch_scale_is_sent_only_for_an_offered_scale_other_than_the_current(value: str, at: float, sent: Any) -> None:
+    result = run([answer_reply([answer(reply="The 2x bakes in a 9x13.", switch_scale=value)])], Ask("message", "I only have a 9x13 pan.", "hobbyist", at))
+
+    parts = [p["data"] for p in result.parts if p["type"] == "data-switch-scale"]
+    assert parts == ([sent] if sent else [])
+
+
+# ---------- failures during the stream ----------
+
+
+@pytest.mark.parametrize(
+    ("reply", "text", "emails"),
+    [
+        (lambda: failing_stream_reply(['{"could_mean": [], "reply": "You can'], "billing_error"), RESTING, ["402"]),
+        (lambda: failing_stream_reply(['{"could_mean": [], "reply": "You can'], "rate_limit_error"), "The chat is busy. Try again in a minute.", []),
+        (lambda: failing_stream_reply(['{"could_mean": [], "reply": "You can'], "overloaded_error"), INTERRUPTED, []),
+        (lambda: answer_reply(['{"could_mean": [], "reply": "You can'], stop_reason="max_tokens"), INTERRUPTED, []),
+        (lambda: answer_reply(['{"could_mean": [], "reply": "You can", "edits": "no"}']), INTERRUPTED, []),
+    ],
+)
+def test_a_failure_during_the_stream_ends_with_corrected_counts_then_an_error(reply: Any, text: str, emails: list[str]) -> None:
+    result = run([reply()])
+
+    assert result.types[-2:] == ["message-metadata", "error"]
+    assert result.parts[-2]["messageMetadata"] == FREE
+    assert result.parts[-1] == {"type": "error", "errorText": text}
+    assert result.ledger.ended[-1][:3] == (CALL_ID, "failed", False)
+    assert result.keeper.kept == []
+    assert result.emails == emails
+    assert "finish" not in result.types
+
+
+def test_a_429_is_retried_before_the_first_text_delta_and_not_after() -> None:
+    before = run([status_reply(429), answer_reply([answer()])])
+    assert before.types[-1] == "finish" and before.openrouter.waits == [2.0]
+
+    after = run([failing_stream_reply(['{"could_mean": [], "reply": "Yo'], "rate_limit_error"), answer_reply([answer()])])
+    assert after.types[-1] == "error" and len(after.openrouter.requests) == 1
+
+
+# ---------- before the first byte ----------
+
+
+@pytest.mark.parametrize(("replies", "error"), [([status_reply(402)], AIBudgetReached), ([status_reply(429)] * 3, AIRateLimited)])
+def test_a_402_or_an_exhausted_429_before_the_first_byte_is_raised_for_json(replies: list[Any], error: type[Exception]) -> None:
+    openrouter = FakeAsyncOpenRouter(replies)
+    chat = state()
+
+    async def go() -> Opened:
+        return await open_call(openrouter.client(), prompt(chat, Ask("message", "Hi", "hobbyist", 1.0)))
+
+    with pytest.raises(error):
+        asyncio.run(go())
+
+
+def test_another_error_before_the_first_byte_becomes_the_streams_error() -> None:
+    result = run([status_reply(400)])
+
+    assert result.types == ["start", "text-start", "message-metadata", "error"]
+    assert result.parts[-1]["errorText"] == INTERRUPTED
+
+
+# ---------- the Reader leaves ----------
+
+
+def test_a_reader_who_leaves_used_the_call_with_its_tokens_so_far() -> None:
+    openrouter = FakeAsyncOpenRouter([answer_reply(pieces(answer(reply="A long reply that goes on and on."), 5))])
+    ai = openrouter.client()
+    ledger, keeper, chat = FakeLedger(), FakeKeeper(), state()
+    ask = Ask("message", "Hi", "hobbyist", 1.0)
+
+    async def go() -> None:
+        p = prompt(chat, ask)
+        turn = Turn(ai, ledger, keeper, chat, ask, p, CALL_ID, dict(COUNTS), await open_call(ai, p))
+        parts = turn_parts(turn)
+        async for part in parts:
+            if part["type"] == "text-delta":
+                break
+        with pytest.raises(asyncio.CancelledError):
+            await parts.athrow(asyncio.CancelledError())
+
+    asyncio.run(go())
+
+    assert len(ledger.ended) == 1
+    call_id, outcome, counted, cost, tokens = ledger.ended[0]
+    assert (call_id, outcome, counted, cost) == (CALL_ID, "aborted", True, None)
+    assert tokens is not None and tokens > 0
+    assert keeper.kept == []
+
+
+# ---------- anonymous: the blob after each turn ----------
+
+
+def test_an_anonymous_turn_ends_with_a_new_signed_blob() -> None:
+    chat = state()
+    keeper = AnonymousKeeper(KEY, "k3y", chat, clock=lambda: datetime(2026, 12, 12, tzinfo=UTC))
+    result = run([answer_reply([answer(reply="Done.", edits=[DROP_SIEVE, WHISK_STEP], options=["Thanks"])])], chat=chat, keeper=keeper)
+
+    assert result.types[-4:] == ["data-options", "data-chat-edits", "data-chat-state", "finish"]
+    blob = chat_blob.verify(result.data("chat-state")["blob"], KEY)
+    assert (blob["chat_key"], blob["version_id"], blob["issued_at"]) == ("k3y", 11, "2026-12-12T00:00:00+00:00")
+    assert blob["copy"]["dropped"]["equipment"] == [SIEVE]
+    assert blob["level_states"]["hobbyist"] == "own_edits"
+    assert [t["text"] for t in blob["turns"]] == ["I don't have a sieve."]
+    assert blob["turns"][0]["options"] == ["Thanks"]
+
+
+def test_an_anonymous_turn_whose_edits_failed_still_gets_a_blob_with_its_note() -> None:
+    chat = state()
+    keeper = AnonymousKeeper(KEY, "k3y", chat)
+    result = run([answer_reply([answer(edits=[DROP_PAN])]), answer_reply([retry_answer([DROP_PAN])])], chat=chat, keeper=keeper)
+
+    assert result.types[-4:] == ["data-edits-failed", "data-chat-state", "message-metadata", "finish"]
+    blob = chat_blob.verify(result.data("chat-state")["blob"], KEY)
+    assert blob["turns"][-1]["note"] == FAILED_NOTE
+    assert blob["copy"] == ready_copy()
+
+
+# ---------- the history and taps ----------
+
+
+def turn(kind: str, text: str, options: list[str] | None = None, note: str | None = None) -> dict[str, Any]:
+    return {"kind": kind, "text": text, "recipe_now": "No changes yet.", "answer": "{}", "note": note, "options": options or [], "tapped": None}
+
+
+def test_only_the_latest_replys_options_can_be_tapped() -> None:
+    turns = [turn("message", "No sieve", ["Skip it", "Use a whisk"]), turn("tap", "Use a whisk", ["Thanks"])]
+
+    assert tappable(turns) == ["Thanks"]
+    assert tappable([]) == []
+    assert tappable(turns[:1]) == ["Skip it", "Use a whisk"]
+
+
+def test_a_failed_taps_label_can_be_tapped_again() -> None:
+    turns = [turn("message", "No sieve", ["Skip it", "Use a whisk"]), turn("tap", "Use a whisk", note=FAILED_NOTE)]
+
+    assert tappable(turns) == ["Use a whisk"]
+
+
+def test_a_tap_marks_the_option_it_tapped() -> None:
+    record = TurnRecord("tap", "hobbyist", 1.0, "Use a whisk", "No changes yet.", "{}", [], "Done.", "Done.", [], [], None, {}, True, None, 3)
+
+    after = with_turn([turn("message", "No sieve", ["Skip it", "Use a whisk"])], record)
+
+    assert after[0]["tapped"] == "Use a whisk"
+    assert after[1]["text"] == "Use a whisk" and after[1]["tapped"] is None
+
+
+def test_the_history_resends_each_turn_as_it_was_with_a_failed_turns_note() -> None:
+    past = history([turn("message", "No sieve", ["Skip it"]), turn("tap", "Skip it", note=FAILED_NOTE), {**turn("rewrite", ""), "kind": "rewrite"}])
+
+    assert [(p.user.kind, p.user.text, p.note) for p in past] == [("message", "No sieve", None), ("tap", "Skip it", FAILED_NOTE)]
