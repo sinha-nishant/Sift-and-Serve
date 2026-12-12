@@ -1108,20 +1108,23 @@ export interface components {
         };
         /**
          * ChatAsk
-         * @description `POST .../chat`'s body (§5.2): a typed `text` or a tapped `option`, at the Level and Scale
-         *     the Reader is looking at. `turnstile` on a chat's first message; an anonymous chat's later
-         *     calls carry its `blob`, or the `chat_key` while it has none.
+         * @description `POST .../chat`'s body (§5.2): a typed `text`, a tapped `option`, or a Level rewrite of
+         *     `target_level`, at the Level and Scale the Reader is looking at. `turnstile` on a chat's
+         *     first message; an anonymous chat's later calls carry its `blob`, or the `chat_key` while it
+         *     has none.
          */
         ChatAsk: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "message" | "tap";
+            kind: "message" | "tap" | "rewrite";
             /** Text */
             text?: string | null;
             /** Option */
             option?: string | null;
+            /** Target Level */
+            target_level?: ("beginner" | "hobbyist" | "expert") | null;
             /**
              * Level
              * @enum {string}
@@ -1333,6 +1336,12 @@ export interface components {
             equipment_chat: (("added" | "changed" | "removed") | null)[];
             version: components["schemas"]["VersionStamp"];
             live_version: components["schemas"]["VersionStamp"];
+            /** Has Edits */
+            has_edits: boolean;
+            /** Level States */
+            level_states: {
+                [key: string]: "none" | "own_edits" | "rewritten" | "stale";
+            };
         };
         /** ChatState */
         ChatState: {

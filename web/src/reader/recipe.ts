@@ -32,6 +32,20 @@ export type ScaleChoice = Schemas['ScaleChoice']
 // drew on.
 export type ReaderRecipe = Schemas['ReaderRecipe']
 
+// Recipe chat's page (spec-reader-chat §3.5, §5.2): the Recipe at the chat's Version, as the
+// Original or "With my changes", with the marks the API set (the page computes no diff). Each
+// type is a ReaderRecipe's with the chat's fields, so the page's components draw either.
+export type ChatRecipe = Schemas['ChatRecipe']
+// `changed`: a run the word diff marked; `removed`: a Reference to a dropped line or Equipment item.
+export type ChatPart = Schemas['ChatPart']
+export type ChatLine = Schemas['ChatLine']
+export type ChatMark = NonNullable<ChatLine['chat']>
+export type LevelState = Schemas['ChatState']['level_states'][string]
+// What the page's components draw: the live page, or a chat page with its marks.
+export type MarkedPart = Part & { changed?: boolean; removed?: boolean }
+export type MarkedLine = Line & { chat?: ChatMark | null; marks?: ChatLine['marks'] }
+export type MarkedNeed = Need & { chat?: ChatMark | null }
+
 // What the Reader picked. Never remembered: every visit, and every shared link, opens these.
 export type Choices = { level: Level; factor: Factor; grams: boolean }
 export const DEFAULT_CHOICES: Choices = { level: 'hobbyist', factor: 1, grams: true }

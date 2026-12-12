@@ -106,12 +106,14 @@ class ChatState:
 
 @dataclass(frozen=True)
 class Ask:
-    """What the Reader sent: a typed message or a tapped Option's label, at a Level and Scale."""
+    """What the Reader sent: a typed message or a tapped Option's label, at a Level and Scale;
+    or a Level rewrite (`chat_rewrite`) of `target`, its `text` the target's name."""
 
-    kind: Literal["message", "tap"]
+    kind: Literal["message", "tap", "rewrite"]
     text: str
     level: str
     factor: float
+    target: str | None = None
 
 
 def history(turns: Sequence[Mapping[str, Any]]) -> list[PastTurn]:
@@ -246,6 +248,8 @@ class TurnRecord:
     applied: bool
     note: str | None
     call_id: int
+    # Whether the turn's applied edits wrote Steps (a Level rewrite's source, §6.8).
+    step_edits: bool = False
 
     def as_turn(self) -> dict[str, Any]:
         """What the chat's history keeps of it (the blob's `turns` entry)."""
@@ -258,6 +262,7 @@ class TurnRecord:
             "note": self.note,
             "options": self.options,
             "tapped": None,
+            "step_edits": self.step_edits,
         }
 
 
@@ -493,12 +498,17 @@ async def _retry(turn: Turn, answer_text: str, first: Checked) -> tuple[Tried | 
     return tried, _ops_json(answer.edits)
 
 
-async def turn_parts(turn: Turn) -> AsyncGenerator[Part]:
-    """The turn's stream parts, `start` to `finish` (or `error`)."""
+Body = Callable[[Turn], AsyncIterator[Part]]
+
+
+async def turn_parts(turn: Turn, body: Body | None = None) -> AsyncGenerator[Part]:
+    """The turn's stream parts, `start` to `finish` (or `error`). `body` sends what comes after
+    `start`: a message's or tap's reply and edits by default, a Level rewrite's edits for
+    `chat_rewrite`. Raising `TurnFailed` ends the call free with an `error` part."""
     stream = turn.opened.stream
     yield ui.start(turn.message_id, turn.metadata)
     try:
-        async for part in _turn_body(turn):
+        async for part in (body or _turn_body)(turn):
             yield part
     except anyio.get_cancelled_exc_class():
         # The Reader left: the call was still used (§10.3).
@@ -519,6 +529,11 @@ async def turn_parts(turn: Turn) -> AsyncGenerator[Part]:
     finally:
         with anyio.CancelScope(shield=True):
             await stream.aclose()
+
+
+# For `chat_rewrite`, which runs its body inside `turn_parts`.
+TurnFailed = _Failed
+call_events = _events
 
 
 async def _free(turn: Turn, outcome: str) -> Part:
@@ -604,6 +619,7 @@ async def _after_reply(
     retry_edits: list[dict[str, Any]] | None = None
     new_copy: Copy | None = None
     new_states: dict[str, str] | None = None
+    step_edits = False
     after: list[Part] = []
     note: str | None = None
     if answer.edits or answer.new_refs:
@@ -619,6 +635,7 @@ async def _after_reply(
         if picked is not None and picked.applied is not None:
             new_copy = picked.applied.copy
             new_states = next_level_states(state.level_states, ask.level, picked.ops)
+            step_edits = any(o.op == "step_text" for o in picked.ops)
             after.append(ui.data("chat-edits", edits_summary(picked.ops, ask.level)))
             if picked.checked.soft_count:
                 logger.info("Chat call %s: %d soft finding(s) applied anyway", turn.call_id, picked.checked.soft_count)
@@ -650,6 +667,7 @@ async def _after_reply(
         applied=new_copy is not None,
         note=note,
         call_id=turn.call_id,
+        step_edits=step_edits,
     )
     after += await turn.keeper.keep(record, new_copy, new_states)
     failed = note is not None

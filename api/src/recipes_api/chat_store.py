@@ -7,7 +7,9 @@ and the Versions a chat reads.
   (`chat_limits`) makes it, at the live Version, on its first message.
 - `turns` and `save_turn`: a chat's completed turns in order, and one more, written with the copy
   and Level states when its edits applied, under the chat's row lock (`n` is the next number)
-  and the `revision` guard.
+  and the `revision` guard. A Level rewrite (`chat_rewrite`) is a turn too, `kind = rewrite` at
+  its target Level, with no Reader text or reply; `turns` keeps it (its applied ops tell no
+  rewrite source, `chat_rewrite.source_level` skips it), the log leaves it out.
 - `ui_messages`: the turns as the AI SDK's `UIMessage`s, with the data parts the live stream sent,
   for `GET .../chat`; `chat_level`: the Level the page opens at.
 

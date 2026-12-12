@@ -6,6 +6,7 @@ import { App } from '../App'
 import { BASE_PATH } from '../basePath'
 import { INITIAL_RECIPE_ID, readInitialRecipe } from '../reader/initialRecipe'
 import type { ReaderRecipe } from '../reader/recipe'
+import { CHAT_BROWNIES } from '../reader/chat/testChatPage'
 import { BROWNIES } from '../reader/testRecipe'
 import { routes } from '../routes'
 import { renderRecipePage } from './render'
@@ -239,4 +240,36 @@ test('once the reader moves on, coming back to the Recipe asks the API for it ag
 
   // The embedded page was for the first view only: after an edit and a republish it is stale.
   expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
+})
+
+// Recipe chat's page side (spec-reader-chat §3.10): the server renders the live Original for
+// everyone; a chat's toggle, bars and marks come only after hydration.
+test('the server render has no chat toggle, bars or marks, and a tab’s chat flips only after hydrating', async () => {
+  const html = renderRecipePage(BROWNIES)
+  expect(html).not.toContain('data-chat-mark')
+  expect(html).not.toContain('With my changes')
+  expect(html).not.toContain('You have changes from a chat')
+  expect(html).not.toContain('The Author updated this recipe')
+
+  sessionStorage.setItem(
+    'recipes.chat.brownies',
+    JSON.stringify({ blob: 'signed-blob', messages: [], firstLevel: 'hobbyist', editLevel: 'hobbyist' }),
+  )
+  try {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.endsWith('/chat/config')) return Promise.resolve(Response.json({ available: false }))
+        if (url.endsWith('/chat/page')) return Promise.resolve(Response.json(CHAT_BROWNIES))
+        return Promise.resolve(Response.json(BROWNIES))
+      }),
+    )
+    const { errors, container } = await hydrate(BROWNIES)
+    expect(errors).toEqual([])
+    expect(await within(container).findByRole('radiogroup', { name: 'Recipe' })).toBeInTheDocument()
+    expect(within(container).getByRole('region', { name: 'Changes from a chat' })).toBeInTheDocument()
+    expect(container.querySelector('[data-chat-mark]')).not.toBeNull()
+  } finally {
+    sessionStorage.clear()
+  }
 })

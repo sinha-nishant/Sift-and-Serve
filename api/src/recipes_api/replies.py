@@ -783,6 +783,10 @@ class ChatRecipe(ReaderRecipe):
     equipment_chat: list[ChatMark | None]
     version: VersionStamp
     live_version: VersionStamp
+    # The chat's state, so an anonymous tab (no `GET .../chat`) knows whether the toggle shows
+    # and which Levels get the Level rewrite bar (§3.4, §3.7).
+    has_edits: bool
+    level_states: dict[str, Literal["none", "own_edits", "rewritten", "stale"]]
 
 
 # ---------- Recipe chat: the signed-in chat (chat_api.py) ----------

@@ -67,22 +67,26 @@ const ClockGlyph = () => (
   </svg>
 )
 
-/** A wait in a Step's text: tapped, it starts this Step's timer; while it runs, it counts down. */
+/** A wait in a Step's text: tapped, it starts this Step's timer; while it runs, it counts down.
+ * A wait Recipe chat changed (`changed`) keeps the pill's look with its time in sage, and shows
+ * only its own timer: a running Original timer never shows on it (spec-reader-chat §3.6). */
 export function TimerPill({
   part,
   id,
   slug,
   title,
   step,
+  changed = false,
 }: {
   part: Part & { timer: NonNullable<Part['timer']> }
   id: string
   slug: string
   title: string
   step: string
+  changed?: boolean
 }) {
   const { min, max } = part.timer
-  const timer = useTimers().find((t) => sameWait(t, id, slug, step, min, max))
+  const timer = useTimers().find((t) => (changed ? t.id === id : sameWait(t, id, slug, step, min, max)))
   const now = useNow(timer !== undefined && timer.pausedLeft === null)
   const running = timer !== undefined
   const left = timer && (isRinging(timer, now) ? 'now' : clock(timeLeft(timer, now)))
@@ -105,7 +109,15 @@ export function TimerPill({
       }`}
     >
       <ClockGlyph />
-      {part.text}
+      {changed ? (
+        <ins data-chat-mark="" className="font-semibold text-sage no-underline">
+          <span className="sr-only">changed: </span>
+          {part.text}
+          <span className="sr-only"> end of change</span>
+        </ins>
+      ) : (
+        part.text
+      )}
       {running && <span className="tabular-nums">· {left}</span>}
     </button>
   )

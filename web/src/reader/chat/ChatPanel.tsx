@@ -7,7 +7,7 @@ import * as copy from './copy'
 import type { ChatLayout } from './layout'
 import { ChatGlyph } from './ChatGlyph'
 import { dataOf, isTap, tappedOption, textOf, type ChatMessage } from './messages'
-import { useRecipeChat, type ChatLimit, type ChatProblem, type ChatSummary } from './useRecipeChat'
+import { useRecipeChat, type ChatLimit, type ChatProblem, type ChatSummary, type OutsideTurn } from './useRecipeChat'
 
 // The chat panel (spec-reader-chat §3.2, §3.3; the canvas's ChatPanel board): header with Start
 // over and Close, the Start over confirmation, the log, and the composer with "AI suggestions" and
@@ -33,6 +33,8 @@ export type ChatPanelProps = {
   onClose: () => void
   onSummary?: (summary: ChatSummary) => void
   onChatChanged?: () => void
+  /** A call the page made outside the log (a Level rewrite). */
+  outside?: OutsideTurn
 }
 
 // Text sizes (§3.1): title 17 px (16 on phone), what is read or tapped 15 (14), fine print 13
@@ -57,6 +59,7 @@ export function ChatPanel({
   onClose,
   onSummary,
   onChatChanged,
+  outside,
 }: ChatPanelProps) {
   const [draft, setDraft] = useState('')
   const chat = useRecipeChat({
@@ -69,6 +72,7 @@ export function ChatPanel({
     onChatChanged,
     onSummary,
     onRestoreDraft: setDraft,
+    outside,
   })
   const [confirming, setConfirming] = useState(false)
   const turnstile = useRef<TurnstileHandle>(null)

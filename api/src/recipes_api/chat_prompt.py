@@ -364,7 +364,7 @@ class UserTurn:
     """What the Reader sent: typed text, or a tapped Option's label; with "Recipe now" as it was
     when they sent it (stored with the turn, since the turn is resent as it was)."""
 
-    kind: Literal["message", "tap"]
+    kind: Literal["message", "tap", "rewrite"]
     text: str
     recipe_now: str
 

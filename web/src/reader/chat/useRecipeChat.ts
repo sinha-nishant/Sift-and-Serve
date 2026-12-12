@@ -18,7 +18,13 @@ export type ChatLimit = { kind: 'chat' } | { kind: 'day'; hours: number | null }
 /** A reply that ended badly: refused before its stream (JSON), or cut during it. */
 export type ChatProblem = { kind: 'refused'; refusal: ChatRefusal } | { kind: 'interrupted'; text: string }
 
-export type ChatSummary = { hasChat: boolean; lastReply: string }
+/** For the launcher and the page: the edge tab's dot, the peek bar's last reply, and, for the
+ * Level rewrite bar, whether a limit is reached (or the chat ended) and whether a reply streams. */
+export type ChatSummary = { hasChat: boolean; lastReply: string; limited: boolean; busy: boolean }
+
+/** A call the page made outside the log (a Level rewrite, §3.7): each new `n` is one, with the
+ * counts it ended on. An anonymous chat's new blob is already in this tab's storage. */
+export type OutsideTurn = { n: number; counts?: ChatCounts }
 
 export type RecipeChatOptions = {
   slug: string
@@ -36,6 +42,7 @@ export type RecipeChatOptions = {
   onSummary?: (summary: ChatSummary) => void
   /** A typed message refused before its stream goes back into the message box. */
   onRestoreDraft?: (text: string) => void
+  outside?: OutsideTurn
 }
 
 export function useRecipeChat({
@@ -48,6 +55,7 @@ export function useRecipeChat({
   onChatChanged,
   onSummary,
   onRestoreDraft,
+  outside,
 }: RecipeChatOptions) {
   const [signedIn, setSignedIn] = useState(signedInAtLoad)
   // A new Chat for each new chat (Start over, sign-out): `useChat` keeps one per id.
@@ -227,7 +235,23 @@ export function useRecipeChat({
   useEffect(() => {
     if (knownKey) setDayKept(JSON.parse(knownKey) as ChatCounts)
   }, [knownKey])
-  const counts = known ?? (dayKept ? { ...dayKept, chat_used: dayKept.chat_used === null ? null : 0 } : fromConfig)
+  // A Level rewrite's counts, until a reply brings newer ones.
+  const [override, setOverride] = useState<{ counts: ChatCounts; base: string }>()
+  const outsideN = outside?.n ?? 0
+  useEffect(() => {
+    if (outsideN === 0 || !outside) return
+    // The rewrite's blob, so the next message carries its Steps.
+    if (!signedIn) {
+      const kept = loadAnonymous(slug)
+      if (kept?.blob) anonymous.current.blob = kept.blob
+    }
+    // eslint-disable-next-line react/set-state-in-effect
+    if (outside.counts) setOverride({ counts: outside.counts, base: knownKey })
+    // Once per outside call.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outsideN])
+  const latest = override && override.base === knownKey ? override.counts : known
+  const counts = latest ?? (dayKept ? { ...dayKept, chat_used: dayKept.chat_used === null ? null : 0 } : fromConfig)
   // The Admin is exempt from both limits and sees no counter (§10.1).
   const admin = counts !== undefined && (counts.chat_limit === null || counts.day_limit === null)
 
@@ -235,9 +259,10 @@ export function useRecipeChat({
 
   const lastText = lastReply(messages)
   const hasChat = messages.length > 0
+  const limited = limit !== undefined || expired
   useEffect(() => {
-    onSummary?.({ hasChat, lastReply: lastText })
-  }, [hasChat, lastText, onSummary])
+    onSummary?.({ hasChat, lastReply: lastText, limited, busy })
+  }, [hasChat, lastText, limited, busy, onSummary])
 
   const send = useCallback(
     (text: string, tap = false) => {

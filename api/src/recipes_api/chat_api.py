@@ -40,6 +40,7 @@ from recipes_api.chat_edits import has_edits, new_copy, new_level_states
 from recipes_api.chat_limits import Caller, ChatRefused
 from recipes_api.chat_page import View, chat_page, levels_of, version_recipe
 from recipes_api.chat_prompt import offered_scales
+from recipes_api.chat_rewrite import refusal, rewrite_parts, rewrite_prompt
 from recipes_api.chat_settings import ChatConfig
 from recipes_api.chat_turn import (
     RESTING,
@@ -115,6 +116,7 @@ NOT_OFFERED = "That Level or Scale isn't available for this Recipe."
 BAD_BLOB = "This chat can't be read. Start over to begin a new one."
 CHAT_EXPIRED = "This chat has ended. Start over to begin a new one."
 NO_CHAT = "No chat on this Recipe."
+NO_TARGET = "Name the Level to rewrite."
 
 
 class Answered(Exception):
@@ -151,15 +153,17 @@ Level = Literal["beginner", "hobbyist", "expert"]
 
 
 class ChatAsk(BaseModel):
-    """`POST .../chat`'s body (§5.2): a typed `text` or a tapped `option`, at the Level and Scale
-    the Reader is looking at. `turnstile` on a chat's first message; an anonymous chat's later
-    calls carry its `blob`, or the `chat_key` while it has none."""
+    """`POST .../chat`'s body (§5.2): a typed `text`, a tapped `option`, or a Level rewrite of
+    `target_level`, at the Level and Scale the Reader is looking at. `turnstile` on a chat's
+    first message; an anonymous chat's later calls carry its `blob`, or the `chat_key` while it
+    has none."""
 
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["message", "tap"]
+    kind: Literal["message", "tap", "rewrite"]
     text: str | None = None
     option: str | None = None
+    target_level: Level | None = None
     level: Level
     scale: Factor
     turnstile: str | None = None
@@ -214,6 +218,10 @@ def _ask_of(body: ChatAsk) -> Ask:
         if len(text) > MAX_MESSAGE:
             raise _refuse(400, TOO_LONG)
         return Ask("message", text, body.level, body.scale)
+    if body.kind == "rewrite":
+        if body.target_level is None:
+            raise _refuse(400, NO_TARGET)
+        return Ask("rewrite", body.target_level, body.level, body.scale, body.target_level)
     if not body.option:
         raise _refuse(400, UNKNOWN_OPTION)
     return Ask("tap", body.option, body.level, body.scale)
@@ -301,6 +309,13 @@ async def prepare_turn(
                 raise _refuse(400, NOT_OFFERED)
             if ask.kind == "tap" and ask.text not in tappable(prepared.state.turns):
                 raise _refuse(400, UNKNOWN_OPTION)
+            if ask.kind == "rewrite":
+                # Never a chat's first call, so never Turnstile (§10.1).
+                if ask.target not in levels_of(version_recipe(content)):
+                    raise _refuse(400, NOT_OFFERED)
+                why = refusal(prepared.state, ask.target)
+                if why is not None:
+                    raise _refuse(400, why)
             chat_limits.check(conn, prepared.caller, prepared.chat_key)
             return prepared
 
@@ -335,7 +350,7 @@ async def prepare_turn(
     state = prepared.state
     ledger = DatabaseLedger(database, prepared.caller)
     on_out_of_credits = request.app.state.announcements.out_of_credits
-    p = prompt(state, ask)
+    p = rewrite_prompt(state, ask.target, ask.factor) if ask.kind == "rewrite" and ask.target else prompt(state, ask)
     try:
         opened = await open_call(ai, p)
     except (AIBudgetReached, AIRateLimited) as exc:
@@ -369,7 +384,8 @@ async def prepare_turn(
 )
 async def post_chat(turn: Annotated[Turn, Depends(prepare_turn)]) -> AsyncIterable[ServerSentEvent]:
     finished = False
-    async for part in turn_parts(turn):
+    parts = rewrite_parts(turn) if turn.ask.kind == "rewrite" else turn_parts(turn)
+    async for part in parts:
         finished = part["type"] == "finish"
         yield ui.event(part)
     if finished:

@@ -25,7 +25,7 @@ from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from typing import Any, Literal
 
-from recipes_api.chat_edits import LEVELS, Copy, original_method
+from recipes_api.chat_edits import LEVELS, Copy, has_edits, original_method
 from recipes_api.parse_checks import PLACEHOLDER, ParsedRecipe
 from recipes_api.reader import (
     Part,
@@ -454,4 +454,8 @@ def chat_page(
         "byline": byline,
         "version": dict(version),
         "live_version": dict(live_version),
+        # The chat's state, for a tab with no `GET .../chat` (anonymous): the toggle shows only
+        # with edits, the Level rewrite bar only at `none` and `stale` (§3.4, §3.7).
+        "has_edits": has_edits(chat_copy),
+        "level_states": {name: level_states.get(name, "none") for name in LEVELS},
     }

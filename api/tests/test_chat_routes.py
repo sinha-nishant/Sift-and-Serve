@@ -23,7 +23,7 @@ from test_demo import FakeVerifier
 from recipes_api import chat_blob, chat_limits, chat_settings, versions
 from recipes_api.auth import AdminAuth, Author, optional_author, require_author
 from recipes_api.chat_api import BAD_BLOB, CHAT_EXPIRED, TOO_LONG, UNKNOWN_OPTION
-from recipes_api.chat_edits import original_method, place_text
+from recipes_api.chat_edits import original_method, place_text, places_of
 from recipes_api.chat_prompt import FAILED_NOTE
 from recipes_api.chat_turn import INTERRUPTED, RESTING
 from recipes_api.db import Database
@@ -618,3 +618,103 @@ def test_a_first_call_that_failed_goes_on_with_its_key(anonymous: Chat) -> None:
     stream = anonymous.turn(chat_key=key, turnstile=TOKEN)
 
     assert chat_blob.verify(stream.blob, KEY)["chat_key"] == key
+
+
+# ---------- the Level rewrite (§3.7, §5.3, §6.8) ----------
+
+
+def other_level(chat: Chat) -> str:
+    """A Level the published brownie has a Revision for (the rewrite's target)."""
+    levels = [name for name in ("beginner", "expert") if name in chat.live_content()["revisions"]]
+    if not levels:
+        pytest.skip("the published brownie has no Beginner or Expert Revision")
+    return levels[0]
+
+
+def rewrite_of(chat: Chat, target: str) -> list[dict[str, Any]]:
+    """Step ops for `target` that drop the sieve's Reference from its Original Method."""
+    content = chat.live_content()
+    method = original_method(content, target)
+    sieve_ref = next(r["id"] for r in content["recipe"]["refs"] if r.get("target") == chat.ids["sieve"])
+    ops = []
+    for place in places_of(method):
+        text = place_text(method, place)
+        if f"{{{sieve_ref}}}" in text:
+            ops.append({"op": "step_text", "place": place, "text": text.replace(f"{{{sieve_ref}}}", "bowl")})
+    return ops
+
+
+def rewrite_reply(edits: list[dict[str, Any]]) -> httpx2.Response:
+    return answer_reply([json.dumps({"edits": edits, "new_refs": []})])
+
+
+BAD_REWRITE = [{"op": "step_text", "place": "1", "text": "Use the {r999}."}]
+
+
+def test_a_rewrite_streams_its_edits_sets_rewritten_counts_and_stays_out_of_the_log(signed_in: Chat) -> None:
+    target = other_level(signed_in)
+    signed_in.reply(say("Done.", edits=drop_sieve(signed_in)), rewrite_reply(rewrite_of(signed_in, target)))
+    signed_in.turn(turnstile=TOKEN)
+
+    stream = signed_in.turn("rewrite", target_level=target, level=target)
+
+    assert stream.types == ["start", "data-chat-edits", "finish"] and stream.done
+    assert stream.parts[0]["messageMetadata"]["chat_used"] == 2
+    assert stream.data("chat-edits")["levels"] == [target]
+    chat = signed_in.chat_row()
+    assert chat["level_states"][target] == "rewritten" and chat["level_states"]["hobbyist"] == "own_edits"
+    assert target in chat["copy"]["methods"]
+    rewrite = signed_in.turns()[-1]
+    assert (rewrite["kind"], rewrite["level"], rewrite["applied"], rewrite["reader_text"]) == ("rewrite", target, True, None)
+    calls = signed_in.calls()
+    assert (calls[-1]["kind"], calls[-1]["counted"]) == ("rewrite", True)
+    assert len(signed_in.verifier.calls) == 1
+    reply = signed_in.get().json()
+    assert len(reply["messages"]) == 2 and reply["state"]["counts"]["chat_used"] == 2
+    page = signed_in.page(level=target).json()
+    assert page["level_states"][target] == "rewritten"
+
+
+def test_a_rewrite_is_refused_at_own_edits_or_rewritten_and_without_step_edits(signed_in: Chat) -> None:
+    target = other_level(signed_in)
+    assert signed_in.post("rewrite", target_level=target, level=target).status_code == 400
+    signed_in.reply(say("Done.", edits=drop_sieve(signed_in)), rewrite_reply(rewrite_of(signed_in, target)))
+    signed_in.turn(turnstile=TOKEN)
+
+    assert signed_in.post("rewrite", target_level="hobbyist").status_code == 400
+    assert signed_in.post("rewrite", level=target).status_code == 400
+    signed_in.turn("rewrite", target_level=target, level=target)
+    refused = signed_in.post("rewrite", target_level=target, level=target)
+
+    assert refused.status_code == 400 and refused.json()["detail"] == "These steps already have your changes."
+    assert [c["kind"] for c in signed_in.calls()] == ["message", "rewrite"]
+
+
+def test_a_failed_rewrite_is_free_with_corrected_counts_and_keeps_the_state(signed_in: Chat) -> None:
+    target = other_level(signed_in)
+    signed_in.reply(say("Done.", edits=drop_sieve(signed_in)), rewrite_reply(BAD_REWRITE), rewrite_reply(BAD_REWRITE))
+    signed_in.turn(turnstile=TOKEN)
+
+    stream = signed_in.turn("rewrite", target_level=target, level=target)
+
+    assert stream.types == ["start", "data-edits-failed", "message-metadata", "finish"] and stream.done
+    assert stream.parts[0]["messageMetadata"]["chat_used"] == 2
+    assert stream.parts[-2]["messageMetadata"]["chat_used"] == 1
+    chat = signed_in.chat_row()
+    assert chat["level_states"][target] == "none" and chat["revision"] == 1
+    first, retry = signed_in.calls()[-2:]
+    assert (first["kind"], first["counted"]) == ("rewrite", False)
+    assert (retry["parent"], retry["counted"]) == (first["id"], False)
+
+
+def test_an_anonymous_rewrite_sends_its_blob(anonymous: Chat) -> None:
+    target = other_level(anonymous)
+    anonymous.reply(say("Done.", edits=drop_sieve(anonymous)), rewrite_reply(rewrite_of(anonymous, target)))
+    first = anonymous.turn(turnstile=TOKEN)
+
+    stream = anonymous.turn("rewrite", target_level=target, level=target, blob=first.blob)
+
+    assert stream.types == ["start", "data-chat-edits", "data-chat-state", "finish"]
+    payload = chat_blob.verify(stream.blob, KEY)
+    assert payload["level_states"][target] == "rewritten"
+    assert anonymous.post("rewrite", target_level=target, level=target).status_code == 400

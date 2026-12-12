@@ -7,7 +7,7 @@ import { ChatGlyph } from './ChatGlyph'
 import * as copy from './copy'
 import { useChatLayout, useTimerBarHeight } from './layout'
 import { lastReply } from './messages'
-import type { ChatSummary } from './useRecipeChat'
+import type { ChatSummary, OutsideTurn } from './useRecipeChat'
 
 // What opens Recipe chat (spec-reader-chat §3.1): the edge tab on a laptop, the peek bar on a
 // phone. Small and not lazy: it asks `GET .../chat/config` after hydration and shows nothing
@@ -27,17 +27,43 @@ export type ChatLauncherProps = {
   onDockedChange?: (docked: boolean) => void
   /** After every reply, restore and Start over (slice 13 re-fetches `chat/page`). */
   onChatChanged?: () => void
+  /** Each new number opens the panel: the page bars' "Open the chat". */
+  openRequest?: number
+  /** Each new number starts the panel afresh: after the page's "Start over on the updated recipe". */
+  resetKey?: number
+  /** The chat's state for the page: the Level rewrite bar reads the limits and whether a reply streams. */
+  onSummary?: (summary: ChatSummary) => void
+  /** A call the page made outside the log (a Level rewrite): its counts, and this tab's new blob. */
+  outside?: OutsideTurn
 }
 
 type Answer = { kind: 'config'; config: ChatConfig } | { kind: 'refused'; detail: string }
 
-export function ChatLauncher({ recipe, level, factor, switchScale, onDockedChange, onChatChanged }: ChatLauncherProps) {
+export function ChatLauncher({
+  recipe,
+  level,
+  factor,
+  switchScale,
+  onDockedChange,
+  onChatChanged,
+  openRequest = 0,
+  resetKey = 0,
+  onSummary,
+  outside,
+}: ChatLauncherProps) {
   const slug = recipe.slug
   const [answer, setAnswer] = useState<Answer>()
   const [open, setOpen] = useState(false)
   const [panelWanted, setPanelWanted] = useState(false)
   const [signedIn, setSignedIn] = useState(false)
-  const [summary, setSummary] = useState<ChatSummary>({ hasChat: false, lastReply: '' })
+  const [summary, setSummary] = useState<ChatSummary>({ hasChat: false, lastReply: '', limited: false, busy: false })
+  const summarize = useCallback(
+    (next: ChatSummary) => {
+      setSummary(next)
+      onSummary?.(next)
+    },
+    [onSummary],
+  )
   const layout = useChatLayout()
   const bottom = useTimerBarHeight()
   const opener = useRef<HTMLButtonElement>(null)
@@ -51,7 +77,9 @@ export function ChatLauncher({ recipe, level, factor, switchScale, onDockedChang
         const session = hasAuthorSession()
         setSignedIn(session)
         const kept = session ? undefined : loadAnonymous(slug)
-        if (kept) setSummary({ hasChat: kept.messages.length > 0, lastReply: lastReply(kept.messages) })
+        if (kept) {
+          setSummary((now) => ({ ...now, hasChat: kept.messages.length > 0, lastReply: lastReply(kept.messages) }))
+        }
         // Restore a signed-in chat, or one kept in this tab, without waiting for a click.
         if (session || hasAnonymousChat(slug)) setPanelWanted(true)
       })
@@ -66,6 +94,15 @@ export function ChatLauncher({ recipe, level, factor, switchScale, onDockedChang
     window.addEventListener(SIGNED_OUT_EVENT, signedOut)
     return () => window.removeEventListener(SIGNED_OUT_EVENT, signedOut)
   }, [])
+
+  // The page bars' "Open the chat".
+  useEffect(() => {
+    if (openRequest === 0) return
+    // A request from outside the launcher, as a click on the edge tab would be.
+    // eslint-disable-next-line react/set-state-in-effect
+    setPanelWanted(true)
+    setOpen(true)
+  }, [openRequest])
 
   const shown = answer !== undefined && (answer.kind === 'refused' || answer.config.available)
   const docked = shown && open && layout === 'docked'
@@ -123,6 +160,7 @@ export function ChatLauncher({ recipe, level, factor, switchScale, onDockedChang
       {panelWanted && (
         <Suspense fallback={null}>
           <ChatPanel
+            key={resetKey}
             recipe={recipe}
             level={level}
             factor={factor}
@@ -134,8 +172,9 @@ export function ChatLauncher({ recipe, level, factor, switchScale, onDockedChang
             layout={layout}
             bottom={bottom}
             onClose={close}
-            onSummary={setSummary}
+            onSummary={summarize}
             onChatChanged={onChatChanged}
+            outside={outside}
           />
         </Suspense>
       )}
