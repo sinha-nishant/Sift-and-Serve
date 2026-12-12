@@ -37,6 +37,10 @@
   --warn: #8a2e1e;
   --warn-soft: #fbe6df;
   --warn-line: #f2cfc3;
+  /* Recipe chat's sage ink (spec-reader-chat §3.5): what a chat changed or added. */
+  --sage: #3b6a45; /* changed words, added tile label: 6.3:1 on the card */
+  --sage-soft: #dcebd6; /* added tile and chip fill, the panel's sage line, the page bars */
+  --sage-line: #66936d; /* added tile and chip border */
   color-scheme: light;
 
   /* Font sizes by role (phone, then 40 rem and wider below). Components use text-<role>. */
@@ -138,6 +142,9 @@
   --warn: #f2b9a6;
   --warn-soft: #40261e;
   --warn-line: #5a3528;
+  --sage: #a3d1a6; /* 9.2:1 on the card */
+  --sage-soft: #2a4232;
+  --sage-line: #5a8a62;
   color-scheme: dark;
 }
 
@@ -169,6 +176,9 @@
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
   --color-warn-line: var(--warn-line);
+  --color-sage: var(--sage);
+  --color-sage-soft: var(--sage-soft);
+  --color-sage-line: var(--sage-line);
   /* Font sizes and corners by role (values in :root above). */
   --text-fine: var(--fs-fine);
   --text-fine--line-height: var(--lh-fine);

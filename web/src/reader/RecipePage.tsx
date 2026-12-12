@@ -1,12 +1,13 @@
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { readerCardClass } from '../surfaces'
-import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { hasAuthorSession, SIGNED_OUT_EVENT } from '../account'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { EquipmentIcon } from './equipmentIcons'
 import { InitialRecipe } from './initialRecipe'
 import { ClockIcon } from './ClockIcon'
+import { ChatLauncher } from './chat/ChatLauncher'
 import { TimerBar, TimerPill } from './Timers'
 import { getAwake, setAwake, subscribeAwake } from './timerStore'
 import { limitedMessage } from './limited'
@@ -221,13 +222,20 @@ export function RecipeView({
   )
 }
 
+// Whether Recipe chat's panel is docked open beside the page (spec-reader-chat §3.1): the page
+// then narrows by the panel's 360 px and stays usable.
+const ChatDock = createContext<(docked: boolean) => void>(() => {})
+
 // The page's header, its width and its footer.
 function ReaderFrame({ children }: { children: ReactNode }) {
   const { slug } = useParams()
+  const [docked, setDocked] = useState(false)
   return (
-    <div className="flex min-h-screen flex-col bg-page text-ink">
+    <div className={`flex min-h-screen flex-col bg-page text-ink ${docked ? 'pr-[360px]' : ''}`}>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-20 sm:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-20 sm:px-6">
+        <ChatDock.Provider value={setDocked}>{children}</ChatDock.Provider>
+      </main>
       <SiteFooter
         link={
           <Link to="/" className={footerLinkClass}>
@@ -278,6 +286,7 @@ const h2 = 'font-display text-section font-bold'
 
 function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: RecipeProps) {
   const textSize = useTextSize()
+  const setDocked = useContext(ChatDock)
   return (
     <article aria-busy={busy}>
       <nav aria-label="Breadcrumb" className="pt-6 pb-2 text-small">
@@ -450,6 +459,14 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           )}
         </section>
       </div>
+      {/* Recipe chat: nothing in the server's HTML; after hydration, only while chat is on. */}
+      <ChatLauncher
+        recipe={recipe}
+        level={recipe.level}
+        factor={recipe.factor}
+        switchScale={(factor) => choose({ factor })}
+        onDockedChange={setDocked}
+      />
     </article>
   )
 }
