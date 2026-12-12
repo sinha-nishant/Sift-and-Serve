@@ -5,7 +5,7 @@ A baking-recipe site: Authors publish their own recipes; anyone can read them, w
 ## Glossary
 
 **Author**
-A person with an account who publishes recipes on the site. All Authors are equal; each owns the recipes they publish. Accounts are only created from an Invitation or an approved Waitlist request. An Author's Publish needs no approval. Each Author has a monthly Processing allowance. When the Admin removes an Author, their Recipes are Unpublished and Archived.
+The role of a signed-in account: someone who publishes recipes on the site. There are no other accounts, so every signed-in person is an Author, whether or not they have published. All Authors are equal; each owns the recipes they publish. Accounts are only created from an Invitation or an approved Waitlist request. An Author's Publish needs no approval. Each Author has a monthly Processing allowance. When the Admin removes an Author, their Recipes are Unpublished and Archived.
 _Avoid_: user, member, contributor
 
 **Admin**
@@ -25,7 +25,17 @@ The signed-in part of the site, shared by every Author, where they publish and e
 _Avoid_: Admin area
 
 **Reader**
-Anyone viewing published Recipes, signed in or not: an Author reading the site is a Reader too. Picks the Expertise Level, Scaling and grams; needs no sign-in. The Recipe looks the same to everyone, except that an Author reading a Recipe they wrote, or the Admin reading any Recipe, can also open it for editing. The site's header is not part of that: a signed-in Author's header differs.
+Anyone viewing published Recipes, signed in or not: an Author reading the site is a Reader too. Picks the Expertise Level, Scaling and grams; needs no sign-in. The Recipe looks the same to everyone, except that an Author reading a Recipe they wrote, or the Admin reading any Recipe, can also open it for editing. The site's header is not part of that: a signed-in Author's header differs. A Reader can also hold a Recipe chat, which shows that Reader alone their Chat edits; a signed-in person's chats are saved, an anonymous Reader's live only in that browser tab.
+
+**Recipe chat**
+A Reader's conversation with AI about one published Recipe, tied to the Version that was live when it started. It answers questions and can make Chat edits; one per signed-in person per Recipe, which Start over clears.
+
+**Chat edits**
+The changes a Recipe chat makes to a Recipe as it was at one Version: Ingredient lines and Equipment swapped, dropped or added, and Step words at one Level. The Recipe itself never changes. The page shows them, marked in sage green, under the "Original / With my changes" toggle.
+_Avoid_: calling the edited copy a "version": a Version is the whole Recipe at one Publish.
+
+**Option**
+A tappable answer the chat offers in its reply; a tap is sent as the Reader's next message and counts as one.
 
 **Demo**
 The page where anyone pastes a recipe to see it processed and rewritten at each Expertise Level, a few times a day; nothing is saved. It links the Showcase Recipe as a finished example.

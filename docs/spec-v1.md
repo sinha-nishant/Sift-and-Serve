@@ -11,7 +11,7 @@ A personal baking-recipe site at **https://www.sinhanishant.com/recipes**.
 
 **In v1:** Author sign-in, Publishing, editing with pending changes and Versions, unpublishing, the home page, Reader recipe pages, step timers, the Expertise Level control with its disclaimer, Scaling, photos, sharing and search tags, monitoring.
 
-**Not in v1 (later efforts):** Reader chat with Haiku (v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), a full cook mode (step timers are in v1, §8), LLM cost tracking, "what can I make", evals, (multiple Authors by invitation are now §17), moving the bare `sinhanishant.com` off Squarespace.
+**Not in v1 (later efforts):** Reader chat, now specified as Recipe chat in [spec-reader-chat.md](spec-reader-chat.md) (Sonnet 5.5; v1 must not block it, see §12), backups, AI substitutions, YouTube technique clips, metric/imperial conversion (grams are in scope), a full cook mode (step timers are in v1, §8), LLM cost tracking, "what can I make", evals, (multiple Authors by invitation are now §17), moving the bare `sinhanishant.com` off Squarespace.
 
 ## 2. Architecture
 
@@ -99,7 +99,7 @@ Normalized Postgres tables. Every number a Reader sees is stored, never computed
 
 ## 4. AI calls
 
-All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k), and a check of `stop_reason`. Never send `temperature`.
+All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k), and a check of `stop_reason`. Never send `temperature`. The one exception is Recipe chat: its calls use `max_tokens` 8,000, the only per-call bound with no spend cap (the largest Sonnet output measured in its prototype was 2,325 tokens), and a `max_tokens` stop is an uncounted error ([spec-reader-chat.md](spec-reader-chat.md) §6.1).
 
 1. **Processing** (free text → Recipe; called the parse in code):
    - One streamed Messages call with a strict `output_config.format` JSON schema. The schema has no nullable or union fields (sentinels instead) and sets `additionalProperties: false` everywhere.
@@ -402,10 +402,11 @@ Everything is enforced in FastAPI:
 - **Demo mode** (§6): Turnstile on every run and rewrite, 5 runs (rewrites included) per IP a day, 2 at once, 120 edits a minute.
 - **Media input:** the Recipe photo (§9) is the only file, image, audio or video input anywhere on the site; a test guards it.
 - **Large floods:** an accepted v1 risk. The CPU-credit alarm (§13) flags them, and a CDN in front is the later fix.
-- **For the future Reader chat** (not built in v1; designs must not prevent it):
-  - 30 messages per IP a day.
-  - An app-level daily spend cap.
-  - A plain message when a cap is hit.
+- **For the future Reader chat** (not built in v1; designs must not prevent it; specified in [spec-reader-chat.md](spec-reader-chat.md) §10):
+  - 15 messages a day per account (signed in) and per IP (anonymous), over a rolling 24 hours. Every AI call counts: a message, an Option tap, a Level rewrite.
+  - 10 messages per chat.
+  - No app-level daily spend cap: chat shares Processing's prepaid OpenRouter key, so the credits are the only stop.
+  - A plain message when a limit is hit.
   - It will need streaming from FastAPI, which this setup allows.
 
 ## 13. Operations
@@ -465,6 +466,7 @@ Everything is enforced in FastAPI:
 | Supabase (free plan) | $0 |
 | OpenRouter: about $0.15–0.25 per publish (Beginner on Opus with its research, about $0.14 measured on 2026-12-07), plus about $0.002 per weight lookup from the tables and about $0.005 per one that needs the web search; about 40 publishes or Beginner rewrites a month fit in $10 | Prepaid credits, with the limit set on OpenRouter |
 | OpenRouter prompt caching (#77): each call's system prompt, with its schema and tools, is cached for 5 minutes. The first call writes it at 1.25x the input price; a repeat within 5 minutes (the next Recipe's Processing, a Revision's retry or Rewrite, an attempt after a 429) reads it at 0.1x. Measured 2026-12-07 with a one-line request: the Processing prefix (5,468 tokens on Haiku) cost $0.00069 written and $0.00006 read; Expert's (559 tokens on Sonnet) $0.00158 and $0.00024. A table pick's schema lists that ingredient's USDA rows, so only the same ingredient again reads it (whole milk: $0.00195, then $0.00093); a new ingredient pays the write, about $0.0002 more than uncached. The weight search was already cached by OpenRouter's tool loop, so it is unchanged. A prefix under 512 tokens isn't cached | Included above |
+| OpenRouter, Recipe chat ([spec-reader-chat.md](spec-reader-chat.md) §13): Sonnet 5.5 low, about $0.001–0.023 a call (a typed message $0.001–0.013, an editing tap $0.005–0.023, a Level rewrite about $0.008), a 9-call chat about $0.036, at most about $0.35 a day per account or IP. It shares the prepaid key with Processing and has no cap of its own; the out-of-credits (402) email to the Admin is the only alert | Prepaid credits, shared with Processing |
 | OpenRouter web search (Parallel) | About $0.001 per search (fast mode, the weight lookups) or $0.005 (the research's search tool, default mode) |
 | Route 53 HTTPS health check (uptime) | About $1–2.75 |
 | CloudWatch Logs | Likely $0 (expected well under the free tier; unconfirmed) |
