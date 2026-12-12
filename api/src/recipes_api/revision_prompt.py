@@ -220,7 +220,7 @@ def expert_message(
 
 def author_notes_section(author_notes: Sequence[str]) -> str:
     """The level's Revision notes (spec §4.3), last, so they read as the Author's word on this
-    version; '' when there are none. The hard rules still win: the checks run either way."""
+    Revision; '' when there are none. The hard rules still win: the checks run either way."""
     if not author_notes:
         return ""
     # One line each, so a note written over several lines stays one bullet.

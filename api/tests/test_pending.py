@@ -1,6 +1,6 @@
 """Pending changes (#56; spec §7 Editing): Edit copies a published Recipe's live content into a
 Working copy; Readers keep seeing the live Recipe until "Publish changes", which rewrites stale
-Revisions first and saves a Milestone when the Recipe changed; "Discard" drops the changes.
+Revisions first and saves a Version when the Recipe changed; "Discard" drops the changes.
 recipes-dev's database in a rolled-back transaction, the Author's check overridden, fake AI."""
 
 import itertools
@@ -13,7 +13,7 @@ import pytest
 from fakes import FakeAI, OneConnectionDatabase, brownie_revision
 from fastapi.testclient import TestClient
 from test_admin_recipes import app_client
-from test_publish import draft, milestones, recipe_row
+from test_publish import draft, versions, recipe_row
 from test_revisions import beginner, expert
 
 from recipes_api.pending import (
@@ -56,8 +56,8 @@ def published(conn: Conn, *, override: bool = False) -> int:
     return recipe_id
 
 
-def as_milestone(conn: Conn, recipe_id: int, role: str) -> Any:
-    """A content row the way a Milestone keeps it, ids renamed by position, to compare copies."""
+def as_version(conn: Conn, recipe_id: int, role: str) -> Any:
+    """A content row the way a Version keeps it, ids renamed by position, to compare copies."""
     return _canonical(snapshot(conn, recipe_id, role))
 
 
@@ -83,7 +83,7 @@ def test_edit_copies_the_live_recipe_whole_into_pending_changes(conn: Conn) -> N
     assert start_editing(conn, recipe_id) is True
 
     # Everything the live content holds, new rows: Revisions, sources, scales and overrides too.
-    assert as_milestone(conn, recipe_id, WORKING_COPY) == as_milestone(conn, recipe_id, LIVE)
+    assert as_version(conn, recipe_id, WORKING_COPY) == as_version(conn, recipe_id, LIVE)
     live, copy = load_parsed(conn, recipe_id, LIVE), load_parsed(conn, recipe_id)
     assert live is not None and copy is not None
     assert copy["groups"][0]["id"] != live["groups"][0]["id"]
@@ -174,7 +174,7 @@ def test_scales_are_recomputed_after_an_edit_keeping_overrides_and_flagging_them
 # ---------- Publish changes ----------
 
 
-def test_publishing_changes_replaces_the_live_recipe_and_saves_a_milestone(conn: Conn) -> None:
+def test_publishing_changes_replaces_the_live_recipe_and_saves_a_version(conn: Conn) -> None:
     recipe_id = published(conn)
     first = recipe_row(conn, recipe_id)
     start_editing(conn, recipe_id)
@@ -182,27 +182,27 @@ def test_publishing_changes_replaces_the_live_recipe_and_saves_a_milestone(conn:
 
     result = publish(conn, recipe_id)
 
-    assert result.milestone == 2
+    assert result.version == 2
     assert recipe_row(conn, recipe_id) == first  # state, slug, first_published_at, Category
     live = load_parsed(conn, recipe_id, LIVE)
     assert live is not None and live["title"] == "Fudgier brownies"
     assert load_parsed(conn, recipe_id) is None
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1, 2]
-    assert milestones(conn, recipe_id)[1][2]["recipe"]["title"] == "Fudgier brownies"
+    assert [m[0] for m in versions(conn, recipe_id)] == [1, 2]
+    assert versions(conn, recipe_id)[1][2]["recipe"]["title"] == "Fudgier brownies"
     # Nothing pending now.
     with pytest.raises(PublishRefused) as refused:
         publish(conn, recipe_id)
     assert refused.value.detail == "There are no pending changes to publish."
 
 
-def test_publishing_changes_that_change_nothing_saves_no_milestone(conn: Conn) -> None:
+def test_publishing_changes_that_change_nothing_saves_no_version(conn: Conn) -> None:
     recipe_id = published(conn)
     start_editing(conn, recipe_id)
     apply_edit(conn, recipe_id, {"op": "basics", "title": "Something else"})
     apply_edit(conn, recipe_id, {"op": "basics", "title": load_parsed(conn, recipe_id, LIVE)["title"]})  # type: ignore[index]
 
-    assert publish(conn, recipe_id).milestone is None
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1]
+    assert publish(conn, recipe_id).version is None
+    assert [m[0] for m in versions(conn, recipe_id)] == [1]
 
 
 def test_an_unpublished_recipes_changes_wait_for_its_republish(conn: Conn) -> None:
@@ -219,14 +219,14 @@ def test_an_unpublished_recipes_changes_wait_for_its_republish(conn: Conn) -> No
 
 def test_discard_drops_the_pending_changes_and_keeps_the_live_recipe(conn: Conn) -> None:
     recipe_id = published(conn)
-    before = as_milestone(conn, recipe_id, LIVE)
+    before = as_version(conn, recipe_id, LIVE)
     start_editing(conn, recipe_id)
     apply_edit(conn, recipe_id, {"op": "step", "number": 1, "text": STEP_ONE, "substeps": []})
 
     discard(conn, recipe_id)
 
     assert load_parsed(conn, recipe_id) is None
-    assert as_milestone(conn, recipe_id, LIVE) == before
+    assert as_version(conn, recipe_id, LIVE) == before
     with pytest.raises(EditRefused):
         discard(conn, recipe_id)  # nothing left to discard
 
@@ -298,7 +298,7 @@ def test_readers_see_the_live_recipe_until_the_changes_are_published(conn: Conn,
     assert response.json()["recipe"]["pending_changes"] is False
     after = reader(client, slug)
     assert after["title"] == "Fudgier brownies"
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1, 2]
+    assert [m[0] for m in versions(conn, recipe_id)] == [1, 2]
 
 
 def test_discard_over_http_leaves_readers_with_the_live_recipe(conn: Conn, tmp_path: Path) -> None:
@@ -340,7 +340,7 @@ def test_publish_changes_rewrites_stale_revisions_first(conn: Conn, tmp_path: Pa
     assert shown["recipe"]["pending_changes"] is False
     assert shown["publish_changes"] is None
     assert "neatly" in step_one(reader(client, slug))
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1, 2]
+    assert [m[0] for m in versions(conn, recipe_id)] == [1, 2]
     assert problems_live(conn, recipe_id) == {}
 
 
@@ -368,9 +368,9 @@ def test_a_rewrite_that_still_fails_its_checks_puts_nothing_live(conn: Conn, tmp
     assert shown["recipe"]["pending_changes"] is True
     assert shown["publish_changes"]["state"] == NEEDS_ATTENTION
     [reason] = shown["publish_changes"]["reasons"]
-    assert reason.startswith("The Expert version fails its checks (")
+    assert reason.startswith("The Expert Revision fails its checks (")
     assert reader(client, slug) == before
-    assert [m[0] for m in milestones(conn, recipe_id)] == [1]
+    assert [m[0] for m in versions(conn, recipe_id)] == [1]
 
 
 def test_paste_starts_the_pending_changes_over_and_keeps_the_slug(conn: Conn, tmp_path: Path) -> None:
@@ -448,8 +448,8 @@ def test_a_new_photo_is_a_pending_change_until_published(conn: Conn) -> None:
     assert live_photo(conn, recipe_id) == {"large": "old-1600.webp", "small": "old-600.webp"}
     publish(conn, recipe_id)
     assert live_photo(conn, recipe_id) == {"large": "new-1600.webp", "small": "new-600.webp"}
-    photos = [m[2]["photo"]["large"] for m in milestones(conn, recipe_id)]
-    assert photos == ["old-1600.webp", "new-1600.webp"]  # each Milestone keeps its own photo
+    photos = [m[2]["photo"]["large"] for m in versions(conn, recipe_id)]
+    assert photos == ["old-1600.webp", "new-1600.webp"]  # each Version keeps its own photo
 
 
 class NameTakenMeanwhile:

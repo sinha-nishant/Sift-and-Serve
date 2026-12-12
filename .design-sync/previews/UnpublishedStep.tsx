@@ -14,7 +14,7 @@ export const NeedsAttention = () => (
     status={{
       state: 'needs_attention',
       levels: ['expert'],
-      reasons: ['The Expert version couldn’t be written again. Retry it, then republish.'],
+      reasons: ['The Expert Revision couldn’t be written again. Retry it, then republish.'],
     }}
   />
 )

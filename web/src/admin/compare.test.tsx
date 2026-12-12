@@ -6,8 +6,8 @@ import { routes } from '../routes'
 import type { Draft, Revision } from './drafts'
 import { processedDraft, stage } from './testDraft'
 
-// Compare versions (#46): from Review, the Author has Beginner and Expert written in parallel,
-// follows both stages, retries only a failed one, and compares the three versions. FastAPI is a
+// Compare Levels (#46): from Review, the Author has Beginner and Expert written in parallel,
+// follows both stages, retries only a failed one, and compares the three Levels. FastAPI is a
 // fake that serves the draft's states in turn.
 const fakeClient = {
   auth: {
@@ -78,7 +78,7 @@ const bothDone: Draft = {
     issues: {
       must_fix: [],
       check: [
-        { text: 'Expert version: Missing links: none', target: { field: 'revisions' }, actions: [], name: '' },
+        { text: 'Expert Revision: Missing links: none', target: { field: 'revisions' }, actions: [], name: '' },
       ],
       fyi: [],
     },
@@ -123,20 +123,20 @@ function renderDraft() {
 const stateOf = (name: string) =>
   within(screen.getByRole('region', { name })).getByTestId('stage-state')
 
-test('from Review both versions are written in parallel and compared beside Hobbyist', async () => {
+test('from Review both Revisions are written in parallel and compared beside Hobbyist', async () => {
   drafts = [reviewed, reviewed, writing, writing, bothDone]
   renderDraft()
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Write Beginner and Expert versions' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Write Beginner and Expert Revisions' }))
 
   expect(await screen.findByText('Looking up common mistakes…')).toBeInTheDocument()
   expect(posts).toEqual(['/recipes/7/revisions'])
-  expect(stateOf('Beginner version')).toHaveTextContent('Running')
-  expect(stateOf('Expert version')).toHaveTextContent('Running')
+  expect(stateOf('Beginner Revision')).toHaveTextContent('Running')
+  expect(stateOf('Expert Revision')).toHaveTextContent('Running')
 
-  const beginner = await screen.findByTestId('version-beginner')
-  expect(stateOf('Beginner version')).toHaveTextContent('Done')
-  expect(stateOf('Expert version')).toHaveTextContent('Done')
+  const beginner = await screen.findByTestId('revision-beginner')
+  expect(stateOf('Beginner Revision')).toHaveTextContent('Done')
+  expect(stateOf('Expert Revision')).toHaveTextContent('Done')
   expect(within(beginner).getByText(/until smooth/)).toBeInTheDocument()
   // The time Beginner added is highlighted; Hobbyist's own References aren't.
   const added = beginner.querySelectorAll('[data-new-reference]')
@@ -145,40 +145,40 @@ test('from Review both versions are written in parallel and compared beside Hobb
     'href',
     'https://example.com/pao',
   )
-  const compare = screen.getByRole('region', { name: 'Compare versions' })
+  const compare = screen.getByRole('region', { name: 'Compare Levels' })
   expect(within(compare).getByRole('heading', { name: 'Hobbyist (yours)' })).toBeInTheDocument()
-  expect(within(screen.getByTestId('version-expert')).getByText('Missing links: none')).toBeInTheDocument()
-  expect(screen.getByText('Expert version: Missing links: none')).toBeInTheDocument()
+  expect(within(screen.getByTestId('revision-expert')).getByText('Missing links: none')).toBeInTheDocument()
+  expect(screen.getByText('Expert Revision: Missing links: none')).toBeInTheDocument()
 })
 
-test('only the failed version offers its own Retry, and the other is kept', async () => {
+test('only the failed Revision offers its own Retry, and the other is kept', async () => {
   drafts = [beginnerFailed]
   renderDraft()
 
   const retry = await screen.findByRole('button', { name: 'Retry Beginner' })
   expect(screen.queryByRole('button', { name: 'Retry Expert' })).not.toBeInTheDocument()
   expect(screen.getByText("Couldn't reach the AI service.")).toBeInTheDocument()
-  expect(within(screen.getByTestId('version-expert')).getByText(/Whisk/)).toBeInTheDocument()
-  expect(within(screen.getByTestId('version-beginner')).getByText('Not written yet.')).toBeInTheDocument()
+  expect(within(screen.getByTestId('revision-expert')).getByText(/Whisk/)).toBeInTheDocument()
+  expect(within(screen.getByTestId('revision-beginner')).getByText('Not written yet.')).toBeInTheDocument()
 
   fireEvent.click(retry)
   await screen.findByRole('button', { name: 'Retry Beginner' })
   expect(posts).toEqual(['/recipes/7/stages/beginner/retry'])
 })
 
-test('a Must fix keeps a failed version from being retried', async () => {
+test('a Must fix keeps a failed Revision from being retried', async () => {
   drafts = [{ ...beginnerFailed, working_copy: base.working_copy }]
   renderDraft()
 
   expect(await screen.findByRole('button', { name: 'Retry Beginner' })).toBeDisabled()
-  const row = screen.getByRole('region', { name: 'Beginner version' })
+  const row = screen.getByRole('region', { name: 'Beginner Revision' })
   expect(within(row).getByText('Fix the items marked “Must fix” first.')).toBeInTheDocument()
 })
 
-test('a Must fix keeps the versions from being written', async () => {
+test('a Must fix keeps the Revisions from being written', async () => {
   drafts = [{ ...reviewed, working_copy: base.working_copy }]
   renderDraft()
 
-  expect(await screen.findByRole('button', { name: 'Write Beginner and Expert versions' })).toBeDisabled()
+  expect(await screen.findByRole('button', { name: 'Write Beginner and Expert Revisions' })).toBeDisabled()
   expect(screen.getByText('Fix the items marked “Must fix” first.')).toBeInTheDocument()
 })

@@ -1,21 +1,21 @@
-"""Publish (spec §6 Photo & publish, §3 Recipe and Milestones, §7 Editing): a reviewed draft
+"""Publish (spec §6 Photo & publish, §3 Recipe and Versions, §7 Editing): a reviewed draft
 Recipe goes live for Readers, and later a published Recipe's pending changes replace what they
 see ("Publish changes"), as do an unpublished one's when the Author republishes with them.
 
 `publish` refuses while anything blocks it (`blockers`): a Must fix item, or a Revision that
 isn't written, is still being written, fails its checks or was written before the latest
-Hobbyist edits ("Nothing goes live unless every Revision matches the Hobbyist version and passes
+Hobbyist edits ("Nothing goes live unless every Revision matches the Hobbyist Method and passes
 its checks"). Otherwise, in the caller's transaction:
 
 1. A proposed Category and proposed Equipment items join their lists, and the scales are
    recomputed (a proposed item had no scale row until it was on the list).
 2. The Working copy becomes the live content, the content Readers see (`working_copy.LIVE`); no
    rows are copied, so its References, Revisions and scales keep their ids. The live content it
-   replaces (a published Recipe's, or an unarchived one's) is deleted; its Milestone keeps it.
+   replaces (a published Recipe's, or an unarchived one's) is deleted; its Version keeps it.
 3. The Recipe is published: `state`, its title and Category, and `first_published_at`, set once
    (which also locks the slug, see review.py).
-4. Milestone N is saved when this Publish changed the Recipe: the whole Recipe as it went live,
-   with its number and date. Content that matches the latest Milestone (pending changes edited
+4. Version N is saved when this Publish changed the Recipe: the whole Recipe as it went live,
+   with its number and date. Content that matches the latest Version (pending changes edited
    back to what was live, say) saves none.
 
 Stale Revisions aren't rewritten here: "Publish changes" does that first (pending.py).
@@ -62,8 +62,8 @@ class PublishRefused(Exception):
 class Published:
     slug: str
     first_published_at: datetime
-    # None when the Publish changed nothing, so no Milestone was saved.
-    milestone: int | None
+    # None when the Publish changed nothing, so no Version was saved.
+    version: int | None
 
 
 # What keeps a Revision from going live. A rewrite can fix the first three by itself, so
@@ -89,19 +89,19 @@ def revision_problems(
         state = stage_states.get(level)
         revision = revisions.get(level)
         if state in ("waiting", "running"):
-            problems[level] = (BEING_WRITTEN, f"The {name} version is still being written")
+            problems[level] = (BEING_WRITTEN, f"The {name} Revision is still being written")
         elif revision is None:
-            problems[level] = (NOT_WRITTEN, f"The {name} version hasn't been written")
+            problems[level] = (NOT_WRITTEN, f"The {name} Revision hasn't been written")
         elif state == "failed":
-            problems[level] = (LAST_RUN_FAILED, f"The {name} version needs a rewrite: its last run failed")
+            problems[level] = (LAST_RUN_FAILED, f"The {name} Revision needs a rewrite: its last run failed")
         elif revision.hobbyist_hash != current:
-            problems[level] = (STALE, f"The {name} version was written before your latest step edits")
+            problems[level] = (STALE, f"The {name} Revision was written before your latest step edits")
         else:
             new = {r["id"]: r["kind"] for r in revision.new_refs}
             failing = failures(check_revision(level, revision.method, recipe["method"], new))
             if failing:
                 checks = ", ".join(n.replace("_", " ") for n in failing)
-                problems[level] = (FAILS_CHECKS, f"The {name} version fails its checks ({checks})")
+                problems[level] = (FAILS_CHECKS, f"The {name} Revision fails its checks ({checks})")
     return problems
 
 
@@ -186,7 +186,7 @@ def _plain(value: Any) -> Any:
 
 
 def snapshot(conn: Conn, recipe_id: int, role: str = LIVE) -> dict[str, Any]:
-    """The live Recipe, whole, as a Milestone keeps it (spec §3): the Hobbyist content, both
+    """The live Recipe, whole, as a Version keeps it (spec §3): the Hobbyist content, both
     Revisions, every scale and override, the Equipment, the photo and the Category by id. With
     `role` WORKING_COPY, the Working copy the same way."""
     recipe = load_parsed(conn, recipe_id, role)
@@ -212,13 +212,13 @@ def snapshot(conn: Conn, recipe_id: int, role: str = LIVE) -> dict[str, Any]:
         "scales": _plain({f: asdict(s) for f, s in load_scales(conn, recipe_id, role).items()}),
         "overrides": _plain({f: asdict(o) for f, o in load_overrides(conn, recipe_id, role).items()}),
         # Both file names, or None: a Recipe can be published without a photo. Replaced photos'
-        # files are never deleted, so a Milestone's photo can always be shown again.
+        # files are never deleted, so a Version's photo can always be shown again.
         "photo": live_photo(conn, recipe_id) if role == LIVE else working_copy_photo(conn, recipe_id),
     }
 
 
 def _canonical(content: dict[str, Any]) -> Any:
-    """A Milestone's content with its row ids ("g12", "i40", "e7") renamed by position, so two
+    """A Version's content with its row ids ("g12", "i40", "e7") renamed by position, so two
     copies of the same Recipe compare equal: pending changes are a copy of the live content, with
     new ids (pending.py). References keep their numbers."""
     recipe = content.get("recipe", {})
@@ -245,19 +245,19 @@ def _canonical(content: dict[str, Any]) -> Any:
     return rename(json.loads(json.dumps(content)))
 
 
-def _save_milestone(conn: Conn, recipe_id: int, by: str) -> int | None:
-    """Milestone N for the content now live, unless it is the same as the latest Milestone (a
+def _save_version(conn: Conn, recipe_id: int, by: str) -> int | None:
+    """Version N for the content now live, unless it is the same as the latest Version (a
     Publish that changed nothing). Returns its number, or None."""
     content = snapshot(conn, recipe_id)
     latest = conn.execute(
-        "select content from recipe_milestones where recipe_id = %s order by number desc limit 1",
+        "select content from recipe_versions where recipe_id = %s order by number desc limit 1",
         (recipe_id,),
     ).fetchone()
     if latest is not None and _canonical(latest[0]) == _canonical(content):
         return None
     row = conn.execute(
-        "insert into recipe_milestones (recipe_id, number, content, published_by)"
-        " select %s, coalesce(max(number), 0) + 1, %s, %s from recipe_milestones where recipe_id = %s"
+        "insert into recipe_versions (recipe_id, number, content, published_by)"
+        " select %s, coalesce(max(number), 0) + 1, %s, %s from recipe_versions where recipe_id = %s"
         " returning number",
         (recipe_id, Jsonb(content), by, recipe_id),
     ).fetchone()
@@ -270,7 +270,7 @@ def publish(conn: Conn, recipe_id: int, *, republish: bool = False, by: str | No
     """Publish a draft Recipe, or a published Recipe's pending changes (see the module's
     docstring); with `republish`, also an unpublished Recipe's pending changes, which the recipe
     list's Republish chose (recipe_states.py). `by` is who publishes (the Recipe's Author when
-    None), recorded on its Milestone. Raises PublishRefused, with nothing changed, when it can't
+    None), recorded on its Version. Raises PublishRefused, with nothing changed, when it can't
     go live, as when the Admin locked it and `by` isn't the Admin (spec §17)."""
     row = conn.execute(
         "select state::text, author_id::text from recipes where id = %s for update", (recipe_id,)
@@ -307,7 +307,7 @@ def publish(conn: Conn, recipe_id: int, *, republish: bool = False, by: str | No
     _add_proposed_items(conn, content_id)
     recompute_scales(conn, recipe_id)
     # The content it replaces: a published Recipe's, or that of one published before and
-    # unarchived to draft. Its Milestone keeps a copy.
+    # unarchived to draft. Its Version keeps a copy.
     conn.execute("delete from recipe_contents where recipe_id = %s and role = 'live'", (recipe_id,))
     conn.execute(
         "update recipe_contents set role = 'live', pasted_text = null, updated_at = now()"
@@ -322,4 +322,4 @@ def publish(conn: Conn, recipe_id: int, *, republish: bool = False, by: str | No
         (content_id, recipe_id),
     ).fetchone()
     assert published is not None
-    return Published(published[0], published[1], _save_milestone(conn, recipe_id, by or author_id))
+    return Published(published[0], published[1], _save_version(conn, recipe_id, by or author_id))

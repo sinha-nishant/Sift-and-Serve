@@ -99,18 +99,18 @@ test('Rewrite on one level sends its instruction, and the note is listed under t
   drafts = [rewritingBeginner]
   renderDraft()
 
-  const beginner = await screen.findByTestId('version-beginner')
+  const beginner = await screen.findByTestId('revision-beginner')
   fireEvent.change(within(beginner).getByLabelText(/Instruction for the Beginner rewrite/), {
     target: { value: 'Mention the oven light.' },
   })
   fireEvent.click(within(beginner).getByRole('button', { name: 'Rewrite Beginner' }))
 
-  expect(await within(beginner).findByText('Writing the Beginner version…')).toBeInTheDocument()
+  expect(await within(beginner).findByText('Writing the Beginner Revision…')).toBeInTheDocument()
   expect(requests).toEqual([
     { method: 'POST', path: '/recipes/7/revisions/beginner', body: { instruction: 'Mention the oven light.' } },
   ])
   // Expert is untouched and can still be rewritten on its own.
-  const expert = screen.getByTestId('version-expert')
+  const expert = screen.getByTestId('revision-expert')
   expect(within(expert).getByRole('button', { name: 'Rewrite Expert' })).toBeEnabled()
 
   drafts = [withNotes]
@@ -148,22 +148,22 @@ test('a note can be edited and removed', async () => {
   expect(requests[1]).toEqual({ method: 'DELETE', path: '/recipes/7/revision-notes/12', body: null })
 })
 
-test('there is no way to type a version’s text', async () => {
+test('there is no way to type a Revision’s text', async () => {
   before = withNotes
   renderDraft()
 
-  const beginner = await screen.findByTestId('version-beginner')
+  const beginner = await screen.findByTestId('revision-beginner')
   // The only text boxes are the instruction (and a note, once its Edit is pressed).
   expect(within(beginner).getAllByRole('textbox')).toEqual([
     within(beginner).getByLabelText(/Instruction for the Beginner rewrite/),
   ])
-  expect(within(screen.getByTestId('version-expert')).getAllByRole('textbox')).toHaveLength(1)
+  expect(within(screen.getByTestId('revision-expert')).getAllByRole('textbox')).toHaveLength(1)
 })
 
 test('a Must fix keeps a level from being rewritten', async () => {
   before = { ...withNotes, working_copy: base.working_copy }
   renderDraft()
 
-  const beginner = await screen.findByTestId('version-beginner')
+  const beginner = await screen.findByTestId('revision-beginner')
   expect(within(beginner).getByRole('button', { name: 'Rewrite Beginner' })).toBeDisabled()
 })

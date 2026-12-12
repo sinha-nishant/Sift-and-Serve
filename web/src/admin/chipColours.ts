@@ -1,4 +1,4 @@
-// References as coloured chips, one colour per kind (Review and Compare versions), with a
+// References as coloured chips, one colour per kind (Review and Compare Levels), with a
 // darker shade of the same colour in dark mode.
 export const CHIP_COLOURS: Record<string, string> = {
   ingredient: 'bg-amber-100 text-amber-950 dark:bg-amber-900/50 dark:text-amber-100',

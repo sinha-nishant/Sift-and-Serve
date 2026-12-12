@@ -9,7 +9,7 @@ import { ErrorText } from './ui'
 
 // The photo half of Photo & publish (spec §6, §9): optional, one per Recipe. Choosing a file
 // opens the crop dialog, and "Use photo" uploads it with the square to keep; a new one replaces
-// the old (whose files are kept, for Milestones). The preview is the 600 px file, as on the home
+// the old (whose files are kept, for Versions). The preview is the 600 px file, as on the home
 // page's cards, and is square like them.
 //
 // `onBusy` says why Publish must wait ('' when it needn't): Publish while the dialog is open or

@@ -13,8 +13,8 @@ import * as NewRecipe from '../.design-sync/previews/NewRecipeView'
 import * as Edit from '../.design-sync/previews/EditView'
 import * as Categories from '../.design-sync/previews/CategoriesView'
 import * as Steps from '../.design-sync/previews/DraftStepsView'
-import * as Milestones from '../.design-sync/previews/MilestonesView'
-import * as Milestone from '../.design-sync/previews/MilestoneView'
+import * as Versions from '../.design-sync/previews/VersionsView'
+import * as Version from '../.design-sync/previews/VersionView'
 import { DraftView, DemoView } from '../.design-sync/entry'
 
 const author = { kind: 'signed-in', email: 'author@example.com' } as const
@@ -43,6 +43,6 @@ export const screens: [string, string, string, ReactElement][] = [
   ['admin-draft-pending', '/admin/recipes/11', 'Published recipe with pending changes', draft(<Steps.PendingChanges />)],
   ['admin-edit', '/admin/edit/pao-de-queijo', 'Edit a published recipe (opening)', <Edit.Opening />],
   ['admin-categories', '/admin/categories', 'Categories', <Categories.Categories />],
-  ['admin-milestones', '/admin/recipes/11/milestones', 'Milestones', <Milestones.Milestones />],
-  ['admin-milestone', '/admin/recipes/11/milestones/3', 'One Milestone', <Milestone.Milestone />],
+  ['admin-versions', '/admin/recipes/11/versions', 'Versions', <Versions.Versions />],
+  ['admin-version', '/admin/recipes/11/versions/3', 'One Version', <Version.Version />],
 ]

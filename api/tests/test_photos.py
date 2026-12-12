@@ -576,9 +576,9 @@ def test_the_photo_goes_live_with_the_publish_and_a_reader_sees_it(
 
     page = client.get(f"/recipes/api/recipes/{published.json()['recipe']['slug']}").json()
     assert page["photo"] == {"large": f"https://cdn.test/photos/{large}", "small": f"https://cdn.test/photos/{small}"}
-    # Its Milestone keeps both names.
+    # Its Version keeps both names.
     row = conn.execute(
-        "select content->'photo' from recipe_milestones where recipe_id = %s", (recipe_id,)
+        "select content->'photo' from recipe_versions where recipe_id = %s", (recipe_id,)
     ).fetchone()
     assert row is not None and row[0] == {"large": large, "small": small}
     # Published: no changes in progress to add a photo to (pending changes come later), but

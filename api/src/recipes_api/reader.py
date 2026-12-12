@@ -331,7 +331,7 @@ def untested_warning(scale: Scale) -> str:
     single = scale.pan.count == 1 and scale.pan.cups_used is None
     pan = _a(pan_text(scale.pan)) if single else pan_text(scale.pan)
     return (
-        f"Not tested at {size} size. This version uses {pan}"
+        f"Not tested at {size} size. At this scale it uses {pan}"
         " instead of the original. Watch the bake and check doneness early."
     )
 

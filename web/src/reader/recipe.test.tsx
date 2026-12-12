@@ -264,8 +264,8 @@ test('Beginner shows its Method with the disclaimer and its Sources, and no ther
   expect(fetch).toHaveBeenCalledTimes(asked)
   expect(within(level).getByRole('radio', { name: 'Beginner' })).toHaveAttribute('aria-checked', 'true')
   // Beginner and Expert say they are AI-written: a badge on each button, a callout above the steps.
-  expect(screen.getByText(/Rewritten from the Hobbyist version\. Amounts, times and temperatures are unchanged\./)).toHaveTextContent(
-    'AI-written. Rewritten from the Hobbyist version.',
+  expect(screen.getByText(/Rewritten from the Hobbyist Method\. Amounts, times and temperatures are unchanged\./)).toHaveTextContent(
+    'AI-written. Rewritten from the Hobbyist Method.',
   )
   expect(within(within(level).getByRole('radio', { name: 'Beginner' })).getByText('AI')).toBeInTheDocument()
   expect(within(within(level).getByRole('radio', { name: 'Expert' })).getByText('AI')).toBeInTheDocument()
@@ -280,7 +280,7 @@ test('Beginner shows its Method with the disclaimer and its Sources, and no ther
   // Expert: the disclaimer stays, the Headnote goes, and the warning and Sources are Beginner's.
   fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
   await waitFor(() => expect(screen.queryByText('Dense and dark.')).toBeNull())
-  expect(screen.getByText(/Rewritten from the Hobbyist version/)).toBeInTheDocument()
+  expect(screen.getByText(/Rewritten from the Hobbyist Method/)).toBeInTheDocument()
   expect(screen.queryByRole('note')).toBeNull()
   expect(within(method).queryByRole('link', { name: 'Brownie mistakes' })).toBeNull()
 
@@ -299,7 +299,7 @@ test('2× shows the stored scaled page with the untested-scale warning above the
       makes: '32 brownies',
       pan: '9×13 rectangular pan',
       untested_warning:
-        'Not tested at double size. This version uses a 9×13 rectangular pan instead of the original. Watch the bake and check doneness early.',
+        'Not tested at double size. At this scale it uses a 9×13 rectangular pan instead of the original. Watch the bake and check doneness early.',
     },
   })
   renderAt('/recipes/brownies')
@@ -349,7 +349,7 @@ test('Measurements “As written” asks for the page without grams', async () =
   expect(within(measurements).getByRole('radio', { name: 'As written' })).toHaveAttribute('aria-checked', 'true')
 })
 
-test('Beginner and Expert show a spinner while their version loads', async () => {
+test('Beginner and Expert show a spinner while their Method loads', async () => {
   let release: (page: Response) => void = () => {}
   const fetch = vi.fn((url: string) =>
     url.includes('level=')
@@ -365,11 +365,11 @@ test('Beginner and Expert show a spinner while their version loads', async () =>
 
   const beginner = within(level).getByRole('radio', { name: 'Beginner' })
   expect(within(beginner).getByTestId('level-spinner')).toBeInTheDocument()
-  expect(screen.getByRole('status')).toHaveTextContent('Loading the Beginner version…')
+  expect(screen.getByRole('status')).toHaveTextContent('Loading the Beginner Method…')
 
   release(Response.json({ ...BROWNIES, level: 'beginner' }))
   await waitFor(() => expect(screen.queryByTestId('level-spinner')).toBeNull())
-  expect(screen.queryByText('Loading the Beginner version…')).toBeNull()
+  expect(screen.queryByText('Loading the Beginner Method…')).toBeNull()
 })
 
 test('a choice that fails to load keeps the page and says so', async () => {
@@ -379,7 +379,7 @@ test('a choice that fails to load keeps the page and says so', async () => {
 
   fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
 
-  expect(await screen.findByRole('alert')).toHaveTextContent('That version couldn’t be loaded')
+  expect(await screen.findByRole('alert')).toHaveTextContent('That Level couldn’t be loaded')
   expect(screen.getByRole('heading', { level: 1, name: 'Fudgy Brownies' })).toBeInTheDocument()
   await waitFor(() =>
     expect(within(level).getByRole('radio', { name: 'Hobbyist' })).toHaveAttribute('aria-checked', 'true'),
@@ -507,7 +507,7 @@ test('another Author signed in on this browser gets no Edit link', async () => {
   }
 })
 
-test('a link with ?level=beginner opens the Beginner version', async () => {
+test('a link with ?level=beginner opens the Beginner Revision', async () => {
   serve({ '': {}, 'level=beginner': { level: 'beginner', method: [{ ...BROWNIES.method[0], parts: [{ text: 'Melt it gently.' }] }] } })
   renderAt('/recipes/brownies?level=beginner')
 

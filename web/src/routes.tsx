@@ -27,12 +27,12 @@ export const routes: RouteObject[] = [
     lazy: async () => ({ Component: (await import('./admin/DraftPage')).DraftPage }),
   },
   {
-    path: '/kitchen/recipes/:id/milestones',
-    lazy: async () => ({ Component: (await import('./admin/MilestonesPage')).MilestonesPage }),
+    path: '/kitchen/recipes/:id/versions',
+    lazy: async () => ({ Component: (await import('./admin/VersionsPage')).VersionsPage }),
   },
   {
-    path: '/kitchen/recipes/:id/milestones/:number',
-    lazy: async () => ({ Component: (await import('./admin/MilestonesPage')).MilestonePage }),
+    path: '/kitchen/recipes/:id/versions/:number',
+    lazy: async () => ({ Component: (await import('./admin/VersionsPage')).VersionPage }),
   },
   {
     path: '/kitchen/categories',

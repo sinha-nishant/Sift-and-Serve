@@ -27,7 +27,7 @@ nobody else can list, upload, replace or delete.
   profile stays.
 - Names and caching: a random name per upload (`new_names`), stored with
   `Cache-Control: public, max-age=31536000, immutable` and never overwritten. A replaced photo
-  gets new names and the old files stay, for Milestones.
+  gets new names and the old files stay, for Versions.
 
 The photo belongs to the Working copy (`recipe_contents.photo_large` and `photo_small`), and a
 Publish makes it live with the rest of the content.

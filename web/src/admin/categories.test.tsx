@@ -108,7 +108,7 @@ test('the Author renames a Category and the list shows the new name', async () =
   expect(screen.queryByText('Cookies')).not.toBeInTheDocument()
   expect(renames).toEqual([{ id: 2, name: 'Bar cookies' }])
   expect(screen.getByRole('status')).toHaveTextContent(
-    'Renamed to “Bar cookies”. It shows everywhere, including Milestones.',
+    'Renamed to “Bar cookies”. It shows everywhere, including Versions.',
   )
 })
 

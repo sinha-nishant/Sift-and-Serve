@@ -548,7 +548,7 @@ def revision_checks(level: str, revision: Revision, recipe: ParsedRecipe) -> lis
 
 
 def revision_view(level: str, revision: Revision, recipe: ParsedRecipe) -> dict[str, Any]:
-    """One Revision for Compare versions: its Steps, its own new References (Beginner's, which
+    """One Revision for Compare Levels: its Steps, its own new References (Beginner's, which
     the page highlights) with their labels, its sources, the checks failing now, and whether
     Hobbyist has changed since it was written."""
     new_labels = reference_labels({**recipe, "refs": revision.new_refs})
@@ -566,7 +566,7 @@ def revision_view(level: str, revision: Revision, recipe: ParsedRecipe) -> dict[
 
 
 def revision_issues(revisions: dict[str, dict[str, Any]]) -> list[Issue]:
-    """The Revisions' items for the Issues panel (spec §6), each linking to Compare versions:
+    """The Revisions' items for the Issues panel (spec §6), each linking to Compare Levels:
     a check still failing after its retry (Check), and a Revision the Hobbyist edits made
     stale (FYI)."""
     where = {"field": "revisions"}
@@ -575,10 +575,10 @@ def revision_issues(revisions: dict[str, dict[str, Any]]) -> list[Issue]:
         if level not in revisions:
             continue
         name = REVISION_NAMES[level]
-        issues += [Issue("check", f"{name} version: {item}", where) for item in revisions[level]["checks"]]
+        issues += [Issue("check", f"{name} Revision: {item}", where) for item in revisions[level]["checks"]]
         if revisions[level]["stale"]:
             issues.append(
-                Issue("fyi", f"The {name} version was written before your latest step edits", where)
+                Issue("fyi", f"The {name} Revision was written before your latest step edits", where)
             )
     return issues
 

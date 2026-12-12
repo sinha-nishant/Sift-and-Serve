@@ -389,7 +389,7 @@ class PublishChanges:
                 self._set(recipe_id, None)
                 self.on_published(recipe_id, by)
                 logger.info(
-                    "Recipe %s: changes published after rewriting, Milestone %s", recipe_id, published.milestone
+                    "Recipe %s: changes published after rewriting, Version %s", recipe_id, published.version
                 )
                 return
         except PublishRefused as exc:

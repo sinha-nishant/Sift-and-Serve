@@ -1,8 +1,8 @@
 """The Categories list in the Admin area (spec §10, §3 Category).
 
 The Author grows the list and can rename a Category; none is ever removed, so there is no
-delete. Recipes, Working copies and Milestones all hold a Category by id, so a rename shows
-its new name everywhere at once (home-page chips, recipe pages, Milestones) and a Milestone
+delete. Recipes, Working copies and Versions all hold a Category by id, so a rename shows
+its new name everywhere at once (home-page chips, recipe pages, Versions) and a Version
 restore never undoes it. A Category that Processing proposes stays on its Working copy
 (`proposed_category`) and joins this list only when its Recipe is published (publish.py).
 """

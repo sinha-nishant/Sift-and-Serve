@@ -55,10 +55,10 @@ Paste any recipe and watch it go through the same pipeline the Author uses to pu
    steps, and the links between each step and the ingredients, temperatures and times it uses.
    What the recipe leaves out (yield, total and active time, pan size) is estimated, for the
    Author to check. It flags problems to fix, such as an unused ingredient.
-2. **Two rewrites run side by side**: a Beginner version, with techniques explained, doneness
-   cues and common mistakes (from a web search), and a terse Expert version.
+2. **Two rewrites run side by side**: a Beginner Revision, with techniques explained, doneness
+   cues and common mistakes (from a web search), and a terse Expert Revision.
 3. **Edit it** in the Author's own Review editor: ingredients, steps and the links between them,
-   then "Rewrite with my edits" to write both versions again.
+   then "Rewrite with my edits" to write both Revisions again.
 
 Nothing is saved: a demo run lives in the server's memory for 30 minutes after you last touch
 it. Each visitor gets 5 runs a day, each behind a Cloudflare Turnstile check. The demo is also
@@ -85,7 +85,7 @@ linked from every Reader page's header ("Demo").
 - Review and fix everything before Publish; Must fix items block it. Estimated values (yield,
   times, pan size) are Check items to accept or change.
 - Add a photo, set which scales are offered, publish, then edit with pending changes that stay
-  private until "Publish changes". Every publish is kept as a Milestone that can be viewed or
+  private until "Publish changes". Every publish is kept as a Version that can be viewed or
   restored. Recipes can be unpublished or archived.
 
 **AI:** Claude models through OpenRouter: Haiku 5.5 for Processing, Opus 5.5 for the Beginner

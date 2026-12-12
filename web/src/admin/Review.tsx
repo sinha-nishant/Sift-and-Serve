@@ -371,7 +371,7 @@ export function PublishStep({
       )}
       {rewriting && (
         <p role="status" className="text-muted">
-          {`Rewriting the ${status.levels.map(levelName).join(' and ')} ${status.levels.length === 1 ? 'version' : 'versions'} first; the changes go live when ${status.levels.length === 1 ? 'it passes its' : 'they pass their'} checks.`}
+          {`Rewriting the ${status.levels.map(levelName).join(' and ')} ${status.levels.length === 1 ? 'Revision' : 'Revisions'} first; the changes go live when ${status.levels.length === 1 ? 'it passes its' : 'they pass their'} checks.`}
         </p>
       )}
       {status?.state === 'needs_attention' && (

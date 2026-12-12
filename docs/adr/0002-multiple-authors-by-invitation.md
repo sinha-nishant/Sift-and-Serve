@@ -9,7 +9,7 @@ v1 had one Author, the site owner, and sign-ups were off. We now let other peopl
 - **Open sign-up.** Rejected: every Author's Processing run costs AI credit the Admin pays for, and an open form invites spam and abuse under the site owner's domain.
 - **Private workspaces only (visitors keep their own recipes, nothing goes public).** Rejected: the goal is a small shared cookbook, which the demo's "Sign-up is coming" already promised.
 - **Admin approves every Publish.** Rejected: people are already vetted at the door, and Processing's Issues panel already blocks a Publish with Must fix problems. Unpublishing afterwards is enough at this scale.
-- **Admin can only Unpublish or Archive, never edit, others' Recipes.** Rejected: the Admin needs to fix a problem directly. Instead every Milestone records who Published it, the Author sees which changes are the Admin's, and can restore an earlier Milestone.
+- **Admin can only Unpublish or Archive, never edit, others' Recipes.** Rejected: the Admin needs to fix a problem directly. Instead every Version records who Published it, the Author sees which changes are the Admin's, and can restore an earlier Version.
 
 ## Consequences
 

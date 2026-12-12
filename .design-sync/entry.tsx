@@ -92,7 +92,7 @@ export { NewRecipeView } from '../web/src/admin/NewRecipePage'
 export { EditView } from '../web/src/admin/EditPage'
 export { CategoriesView } from '../web/src/admin/CategoriesPage'
 export { DraftView, DraftStepsView, UnpublishedStep, ArchivedStep } from '../web/src/admin/DraftPage'
-export { MilestonesView, MilestoneView } from '../web/src/admin/MilestonesPage'
+export { VersionsView, VersionView } from '../web/src/admin/VersionsPage'
 export { AuthorsView } from '../web/src/admin/AuthorsPage'
 
 // Admin pieces
@@ -105,7 +105,7 @@ export { ProcessingAllowanceView } from '../web/src/admin/ProcessingAllowance'
 export { PendingChanges } from '../web/src/admin/PendingChanges'
 export { ScalesStep } from '../web/src/admin/ScalesStep'
 export { ReviewView, PublishStep, PublishedStep } from '../web/src/admin/Review'
-export { CompareVersions, RevisionSteps } from '../web/src/admin/CompareVersions'
+export { CompareLevels, RevisionSteps } from '../web/src/admin/CompareLevels'
 export { default as RefField } from '../web/src/admin/RefField'
 export { AdminFrame, ErrorText, CodeField } from '../web/src/admin/ui'
 
@@ -121,6 +121,6 @@ export {
   iconButtonClass,
 } from '../web/src/buttons'
 
-// The previews' sample data (recipes, drafts, Categories, Milestones), for designs to fill the
+// The previews' sample data (recipes, drafts, Categories, Versions), for designs to fill the
 // views with: window.RecipesWeb.samples.CARDS and so on.
 export * as samples from './samples'

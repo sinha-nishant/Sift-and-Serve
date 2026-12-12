@@ -29,8 +29,8 @@
     "CategoriesView": "groups/admin-screens.md",
     "DraftView": "groups/admin-screens.md",
     "DraftStepsView": "groups/admin-screens.md",
-    "MilestonesView": "groups/admin-screens.md",
-    "MilestoneView": "groups/admin-screens.md",
+    "VersionsView": "groups/admin-screens.md",
+    "VersionView": "groups/admin-screens.md",
     "RecipeListView": "groups/admin.md",
     "StorageUsedView": "groups/admin.md",
     "PhotoStepView": "groups/admin.md",
@@ -39,7 +39,7 @@
     "ReviewView": "groups/admin.md",
     "PublishStep": "groups/admin.md",
     "PublishedStep": "groups/admin.md",
-    "CompareVersions": "groups/admin.md",
+    "CompareLevels": "groups/admin.md",
     "RevisionSteps": "groups/admin.md",
     "RefField": "groups/admin.md",
     "AdminFrame": "groups/basics.md",
@@ -104,16 +104,16 @@
     "DraftStepsView": {
       "cardMode": "column"
     },
-    "MilestonesView": {
+    "VersionsView": {
       "cardMode": "column"
     },
-    "MilestoneView": {
+    "VersionView": {
       "cardMode": "column"
     },
     "ReviewView": {
       "cardMode": "column"
     },
-    "CompareVersions": {
+    "CompareLevels": {
       "cardMode": "column"
     },
     "RecipeListView": {

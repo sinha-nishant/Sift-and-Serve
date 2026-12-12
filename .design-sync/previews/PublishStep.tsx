@@ -7,7 +7,7 @@ export const Refused = () => (
   <PublishStep
     mustFix={[]}
     onPublish={noop}
-    refusal={{ message: "Couldn't publish yet.", reasons: ['The Expert version is out of date: write it again.'] }}
+    refusal={{ message: "Couldn't publish yet.", reasons: ['The Expert Revision is out of date: write it again.'] }}
   />
 )
 export const PublishChanges = () => <PublishStep mustFix={[]} onPublish={noop} action="Publish changes" status={{ state: 'rewriting', levels: ['expert'], reasons: [] }} />

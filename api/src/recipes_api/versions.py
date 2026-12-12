@@ -1,16 +1,16 @@
-"""Milestones in the Admin area (spec §7 Milestones, §3 Data model, §9 Photos): the Author lists a
-Recipe's Milestones, views one in full, and restores one as pending changes.
+"""Versions in the Admin area (spec §7 Versions, §3 Data model, §9 Photos): the Author lists a
+Recipe's Versions, views one in full, and restores one as pending changes.
 
-A Milestone is the whole Recipe as one Publish that changed it put it live (`publish.snapshot`),
-kept as JSON in `recipe_milestones`. Supabase keeps no history of its own, so this is it.
+A Version is the whole Recipe as one Publish that changed it put it live (`publish.snapshot`),
+kept as JSON in `recipe_versions`. Supabase keeps no history of its own, so this is it.
 
-- `list_milestones`: number and date, newest first.
-- `milestone_view`: one Milestone as the Admin area shows it: the Hobbyist content, both
+- `list_versions`: number and date, newest first.
+- `version_view`: one Version as the Admin area shows it: the Hobbyist content, both
   Revisions, every scale with the Author's overrides (as stored at that Publish), the Equipment,
   the photo and the Category. The Category is kept by id, so a renamed one shows its new name.
-- `restore_milestone`: the Milestone becomes the Recipe's pending changes, the same Working copy
+- `restore_version`: the Version becomes the Recipe's pending changes, the same Working copy
   "Edit" makes (pending.py), replacing any pending changes already there. Nothing goes live: the
-  Author reviews them and chooses "Publish changes", which saves a new Milestone. Its photo's
+  Author reviews them and chooses "Publish changes", which saves a new Version. Its photo's
   files were never deleted (spec §9), so the photo comes back too.
 """
 
@@ -26,8 +26,8 @@ from recipes_api.scaling import Amount, Overridable, Overrides, Pan, Scale
 from recipes_api.working_copy import Conn, _content_id, _one, _rows, fail_stuck_stages, save_parsed
 
 
-def list_milestones(conn: Conn, recipe_id: int) -> list[dict[str, Any]]:
-    """The Recipe's Milestones, newest first: number, date (ISO), the title it had then, and
+def list_versions(conn: Conn, recipe_id: int) -> list[dict[str, Any]]:
+    """The Recipe's Versions, newest first: number, date (ISO), the title it had then, and
     whether the Admin published it (spec §17)."""
     return [
         {
@@ -38,19 +38,19 @@ def list_milestones(conn: Conn, recipe_id: int) -> list[dict[str, Any]]:
         }
         for r in _rows(
             conn,
-            "select m.number, m.published_at, m.content -> 'recipe' ->> 'title' as title,"
+            "select v.number, v.published_at, v.content -> 'recipe' ->> 'title' as title,"
             " coalesce(a.is_admin, false) as by_the_admin"
-            " from recipe_milestones m left join authors a on a.user_id = m.published_by"
-            " where m.recipe_id = %s order by m.number desc",
+            " from recipe_versions v left join authors a on a.user_id = v.published_by"
+            " where v.recipe_id = %s order by v.number desc",
             (recipe_id,),
         )
     ]
 
 
-def _milestone(conn: Conn, recipe_id: int, number: int) -> dict[str, Any] | None:
+def _version(conn: Conn, recipe_id: int, number: int) -> dict[str, Any] | None:
     rows = _rows(
         conn,
-        "select number, published_at, content from recipe_milestones where recipe_id = %s and number = %s",
+        "select number, published_at, content from recipe_versions where recipe_id = %s and number = %s",
         (recipe_id, number),
     )
     return rows[0] if rows else None
@@ -76,7 +76,7 @@ def _overridable(value: dict[str, Any]) -> Overridable:
 
 
 def _scale(value: dict[str, Any]) -> Scale:
-    """A stored scale back from the Milestone's JSON (`publish._plain`)."""
+    """A stored scale back from the Version's JSON (`publish._plain`)."""
 
     def amounts(by_id: dict[str, dict[str, Any]]) -> dict[str, dict[str, Amount]]:
         return {k: {kind: Amount(**a) for kind, a in v.items()} for k, v in by_id.items()}
@@ -110,17 +110,17 @@ def _overrides(value: dict[str, Any]) -> Overrides:
 
 
 def _category(conn: Conn, category_id: int | None) -> dict[str, Any]:
-    """The Milestone's Category under its name now (a rename shows everywhere)."""
+    """The Version's Category under its name now (a rename shows everywhere)."""
     row = None
     if category_id is not None:
         row = conn.execute("select name from categories where id = %s", (category_id,)).fetchone()
     return {"name": row[0] if row else "", "is_new": False}
 
 
-def milestone_view(conn: Conn, recipe_id: int, number: int, store: PhotoStore) -> dict[str, Any] | None:
-    """Milestone `number` of the Recipe in full (see the module's docstring), or None if there
-    is no such Milestone."""
-    found = _milestone(conn, recipe_id, number)
+def version_view(conn: Conn, recipe_id: int, number: int, store: PhotoStore) -> dict[str, Any] | None:
+    """Version `number` of the Recipe in full (see the module's docstring), or None if there
+    is no such Version."""
+    found = _version(conn, recipe_id, number)
     if found is None:
         return None
     content: dict[str, Any] = found["content"]
@@ -138,7 +138,7 @@ def milestone_view(conn: Conn, recipe_id: int, number: int, store: PhotoStore) -
     overrides = content.get("overrides", {})
     scales = sorted(content.get("scales", {}).items(), key=lambda item: float(item[0]))
     return {
-        "milestone": {"number": found["number"], "published_at": found["published_at"].isoformat()},
+        "version": {"number": found["number"], "published_at": found["published_at"].isoformat()},
         "content": copy,
         "revisions": revisions,
         "scales": [
@@ -153,7 +153,7 @@ def milestone_view(conn: Conn, recipe_id: int, number: int, store: PhotoStore) -
 
 
 def _restore_revision(conn: Conn, content_id: int, level: str, revision: dict[str, Any]) -> None:
-    """One level's Revision as the Milestone kept it: its Steps, Beginner's own References under
+    """One level's Revision as the Version kept it: its Steps, Beginner's own References under
     their own numbers (the Steps name them), the Hobbyist hash it was written from, and its
     sources."""
     for ref in revision.get("new_refs", []):
@@ -205,7 +205,7 @@ def _restore_overrides(conn: Conn, content_id: int, overrides: dict[str, Any]) -
                 "select id from equipment where lower(name) = lower(%s)", (pan["name"],)
             ).fetchone()
             if row is None:
-                raise EditRefused(409, f"The {pan['name']} this Milestone's overrides use isn't on the Equipment list.")
+                raise EditRefused(409, f"The {pan['name']} this Version's overrides use isn't on the Equipment list.")
             pan_id = row[0]
         conn.execute(
             "insert into scale_overrides (content_id, factor, pan_equipment_id, pan_size,"
@@ -248,17 +248,17 @@ def _restore_sources(conn: Conn, content_id: int, recipe: dict[str, Any]) -> Non
 REPLACES_PENDING = "This replaces your pending changes."
 
 
-def restore_milestone(conn: Conn, recipe_id: int, number: int, *, replace_pending: bool = True) -> None:
-    """Restore Milestone `number` as the Recipe's pending changes (see the module's docstring).
-    Raises EditRefused: 404 for no such Recipe or Milestone; 409 unless the Recipe is published
+def restore_version(conn: Conn, recipe_id: int, number: int, *, replace_pending: bool = True) -> None:
+    """Restore Version `number` as the Recipe's pending changes (see the module's docstring).
+    Raises EditRefused: 404 for no such Recipe or Version; 409 unless the Recipe is published
     or unpublished, while a stage is still writing to its pending changes, or when it has
     pending changes and `replace_pending` is False (the Author wasn't warned about them)."""
     state = _state(conn, recipe_id)
-    found = _milestone(conn, recipe_id, number)
+    found = _version(conn, recipe_id, number)
     if found is None:
-        raise EditRefused(404, "No such Milestone.")
+        raise EditRefused(404, "No such Version.")
     if state not in ("published", "unpublished"):
-        raise EditRefused(409, "Only a published or unpublished Recipe can restore a Milestone.")
+        raise EditRefused(409, "Only a published or unpublished Recipe can restore a Version.")
     fail_stuck_stages(conn, recipe_id)
     if any(s in BUSY for s in stage_states(conn, recipe_id).values()):
         raise EditRefused(409, "Wait for the steps still running to finish, then restore.")

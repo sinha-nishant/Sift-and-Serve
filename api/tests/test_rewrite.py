@@ -87,7 +87,7 @@ def test_rewrite_reruns_only_that_levels_stage_with_checks(conn: Conn, recipe_id
     shown = draft(client, recipe_id)
     assert shown["expert"]["state"] == "done"
     assert shown["revisions"]["expert"]["checks"] == ["Missing links: square pan, parchment paper"]
-    assert "Expert version: Missing links: square pan, parchment paper" in [
+    assert "Expert Revision: Missing links: square pan, parchment paper" in [
         i["text"] for i in shown["working_copy"]["issues"]["check"]
     ]
     assert shown["revisions"]["beginner"]["checks"] == []
