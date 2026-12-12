@@ -1,0 +1,10 @@
+data: {"type":"start","messageId":"msg-4","messageMetadata":{"chat_used":3,"chat_limit":10,"day_used":5,"day_limit":15,"next_free_in_hours":null}}
+
+data: {"type":"text-start","id":"reply"}
+
+data: {"type":"text-delta","id":"reply","delta":"You can "}
+
+data: {"type":"message-metadata","messageMetadata":{"chat_used":2,"chat_limit":10,"day_used":4,"day_limit":15,"next_free_in_hours":null}}
+
+data: {"type":"error","errorText":"The reply was interrupted."}
+

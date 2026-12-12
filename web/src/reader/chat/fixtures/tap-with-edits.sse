@@ -1,0 +1,22 @@
+data: {"type":"start","messageId":"msg-2","messageMetadata":{"chat_used":3,"chat_limit":10,"day_used":5,"day_limit":15,"next_free_in_hours":null}}
+
+data: {"type":"text-start","id":"reply"}
+
+data: {"type":"text-delta","id":"reply","delta":"Done. "}
+
+data: {"type":"text-delta","id":"reply","delta":"I've switched to the 9x13 pan."}
+
+data: {"type":"text-end","id":"reply"}
+
+data: {"type":"data-switch-scale","data":{"scale":2}}
+
+: ping
+
+data: {"type":"data-chat-edits","data":{"lines":{"changed":1,"added":0,"removed":0},"equipment":{"added":1,"removed":1},"levels":["hobbyist"]}}
+
+data: {"type":"message-metadata","messageMetadata":{"chat_used":2,"chat_limit":10,"day_used":4,"day_limit":15,"next_free_in_hours":null}}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

@@ -1,0 +1,18 @@
+data: {"type":"start","messageId":"msg-5","messageMetadata":{"chat_used":1,"chat_limit":10,"day_used":1,"day_limit":15,"next_free_in_hours":null,"chat_key":"k3y-from-the-server"}}
+
+data: {"type":"text-start","id":"reply"}
+
+data: {"type":"text-delta","id":"reply","delta":"Use coconut oil "}
+
+data: {"type":"text-delta","id":"reply","delta":"in place of the butter."}
+
+data: {"type":"text-end","id":"reply"}
+
+data: {"type":"data-options","data":{"options":["Use coconut oil"]}}
+
+data: {"type":"data-chat-state","data":{"blob":"eyJjaGF0X2tleSI6Ii4uLiJ9.c2lnbmF0dXJl"}}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

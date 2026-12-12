@@ -1,0 +1,18 @@
+data: {"type":"start","messageId":"msg-6","messageMetadata":{"chat_used":3,"chat_limit":10,"day_used":5,"day_limit":15,"next_free_in_hours":null}}
+
+data: {"type":"text-start","id":"reply"}
+
+data: {"type":"text-delta","id":"reply","delta":"Here's the change."}
+
+data: {"type":"text-end","id":"reply"}
+
+data: {"type":"data-edits-failed","data":{}}
+
+data: {"type":"data-chat-state","data":{"blob":"eyJjaGF0X2tleSI6Ii4uLiJ9.c2lnbmF0dXJl"}}
+
+data: {"type":"message-metadata","messageMetadata":{"chat_used":2,"chat_limit":10,"day_used":4,"day_limit":15,"next_free_in_hours":null}}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

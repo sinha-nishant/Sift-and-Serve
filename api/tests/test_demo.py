@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from test_edits import LISTS
 from test_rate_limit import ReachableDatabase
 
-from recipes_api.ai import AIBudgetReached
+from recipes_api.ai import AIBudgetReached, AIUnavailable
 from recipes_api.db import Database
 from recipes_api.demo import (
     BUSY,
@@ -657,3 +657,36 @@ def test_routes_rewrite_a_run(tmp_path: Path) -> None:
     assert rewritten.status_code == 202
     assert rewritten.json()["used"] == 2
     assert rewritten.json()["stages"]["beginner"]["state"] == "done"
+
+
+# ---------- out of credits: the Admin's email (spec-reader-chat §10.4) ----------
+
+
+def test_running_out_of_credits_in_processing_calls_the_hook_once() -> None:
+    told: list[None] = []
+    demo = make_demo(processing=[Answer(error=AIBudgetReached())])
+    demo.on_out_of_credits = lambda: told.append(None)
+
+    run(demo)
+
+    assert len(told) == 1
+
+
+def test_running_out_of_credits_in_a_level_calls_the_hook_once() -> None:
+    told: list[None] = []
+    demo = make_demo(expert=[Answer(error=AIBudgetReached())])
+    demo.on_out_of_credits = lambda: told.append(None)
+
+    run(demo)
+
+    assert len(told) == 1
+
+
+def test_other_failures_dont_call_the_credit_hook() -> None:
+    told: list[None] = []
+    demo = make_demo(processing=[Answer(error=AIUnavailable())])
+    demo.on_out_of_credits = lambda: told.append(None)
+
+    run(demo)
+
+    assert told == []

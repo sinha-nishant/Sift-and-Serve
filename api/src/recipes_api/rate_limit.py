@@ -28,10 +28,12 @@ real client addresses on IPv4 and IPv6. `serve.py` sets `proxy_headers=False`, a
 here reads `X-Forwarded-For`, which any client can set. IPv6 clients are counted per /64,
 since one home or server usually gets a whole /64.
 
-**For the future Reader chat:** a `Limit` takes any window, so its 30 messages per IP a day
-is `Limit(30, 24 * 60 * 60)` keyed by `client_key`, and the daily spend cap is a key-less
-count. `ReaderLimit` is plain ASGI middleware (not Starlette's `BaseHTTPMiddleware`), so
-streamed responses pass straight through.
+**Recipe chat** (docs/spec-reader-chat.md §10): its routes are Reader API routes, so the 60
+a minute covers them. Its own limits (15 AI calls a day per account or IP, 10 per chat) are
+not a `Limit`: they are counted in Postgres from `chat_calls` (`chat_limits.py`), since every
+deploy restarts this process and the counts must survive it; anonymous callers are keyed by an
+HMAC of `client_key`. There is no spend cap. `ReaderLimit` is plain ASGI middleware (not
+Starlette's `BaseHTTPMiddleware`), so chat's streamed responses pass straight through.
 """
 
 import ipaddress

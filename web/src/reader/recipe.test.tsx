@@ -4,7 +4,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { SIGNED_OUT_EVENT } from '../account'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
-import type { ReaderRecipe } from './recipe'
+import { CHAT_BROWNIES, CHAT_ORIGINAL } from './chat/testChatPage'
+import type { ChatRecipe, Level, ReaderRecipe } from './recipe'
 import { BROWNIES } from './testRecipe'
 
 // A signed-in Author's Supabase client: adminFetch reads the session's token from it.
@@ -543,4 +544,330 @@ test('the footer links to the source on GitHub', async () => {
     'href',
     'https://www.linkedin.com/in/sinha-nishant/',
   )
+})
+
+// ---------- Recipe chat on the page (spec-reader-chat §3.4, §3.8 to §3.10) ----------
+
+type ChatServer = {
+  /** `GET .../chat`'s state, or undefined for no chat (404). */
+  chat?: { has_edits: boolean; level?: Level; live?: { number: number; published_at: string } }
+  /** `chat/page` by view; the Level asked for is set on it. */
+  page?: { changed: ChatRecipe; original: ChatRecipe }
+  /** A `chat/page` address that answers 503 while this says so. */
+  failing?: (url: string) => boolean
+}
+
+// The live page, `chat/config` (chat off, so no launcher), the signed-in chat and its page, and
+// Start over, by address and method.
+function serveChat({ chat, page = { changed: CHAT_BROWNIES, original: CHAT_ORIGINAL }, failing }: ChatServer) {
+  const version = CHAT_BROWNIES.version
+  const live = chat?.live ?? version
+  const fetch = vi.fn((url: string, init: RequestInit = {}) => {
+    const [path = '', query = ''] = url.split('?')
+    const params = new URLSearchParams(query)
+    if (path.endsWith('/chat/config')) return Promise.resolve(Response.json({ available: false }))
+    if (path.endsWith('/chat/page')) {
+      if (!chat) return Promise.resolve(Response.json({ detail: 'No chat on this Recipe.' }, { status: 404 }))
+      if (failing?.(url)) return Promise.resolve(Response.json({ detail: 'Try again.' }, { status: 503 }))
+      const body = init.body ? (JSON.parse(String(init.body)) as Record<string, string>) : {}
+      const view = (params.get('view') ?? body.view ?? 'changed') as 'changed' | 'original'
+      const level = (params.get('level') ?? body.level ?? 'hobbyist') as Level
+      const factor = Number(params.get('scale') ?? body.scale ?? 1) as ChatRecipe['factor']
+      return Promise.resolve(Response.json({ ...page[view], level, factor, live_version: live }))
+    }
+    if (path.endsWith('/chat')) {
+      if (init.method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }))
+      if (!chat) return Promise.resolve(Response.json({ detail: 'No chat on this Recipe.' }, { status: 404 }))
+      return Promise.resolve(
+        Response.json({
+          messages: [],
+          version,
+          live_version: live,
+          state: {
+            level: chat.level ?? 'hobbyist',
+            has_edits: chat.has_edits,
+            level_states: CHAT_BROWNIES.level_states,
+            counts: { chat_used: 1, chat_limit: 10, day_used: 1, day_limit: 15, next_free_in_hours: null },
+          },
+        }),
+      )
+    }
+    if (path.startsWith('/recipes/api/admin/')) return Promise.resolve(Response.json({}, { status: 404 }))
+    return Promise.resolve(Response.json({ ...BROWNIES, level: params.get('level') ?? 'hobbyist' }))
+  })
+  vi.stubGlobal('fetch', fetch)
+  return fetch
+}
+
+// The whisk the chat added, as an Equipment tile.
+const addedWhisk = (_: string, element: Element | null) =>
+  element?.tagName === 'LI' && element.textContent === 'Added: whisk'
+
+const chatPageCalls = (fetch: ReturnType<typeof vi.fn>) =>
+  fetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/chat/page'))
+
+async function signedIn(run: () => Promise<void>) {
+  localStorage.setItem('sb-example-auth-token', '{}')
+  try {
+    await run()
+  } finally {
+    localStorage.removeItem('sb-example-auth-token')
+  }
+}
+
+test('a signed-in person’s chat with edits flips the page “With my changes” after hydration, with the bar', async () => {
+  await signedIn(async () => {
+    const fetch = serveChat({ chat: { has_edits: true } })
+    renderAt('/recipes/brownies')
+    const toggle = await screen.findByRole('radiogroup', { name: 'Recipe' })
+    expect(within(toggle).getByRole('radio', { name: 'With my changes' })).toHaveAttribute('aria-checked', 'true')
+    expect(await screen.findByText(addedWhisk)).toBeInTheDocument()
+    const bar = screen.getByRole('region', { name: 'Changes from a chat' })
+    expect(bar).toHaveTextContent('You have changes from a chat. Changes and additions are in sage green.')
+    expect(within(bar).getByRole('button', { name: 'Open the chat' })).toBeInTheDocument()
+    expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies/chat', expect.anything())
+    expect(chatPageCalls(fetch)).toEqual([
+      '/recipes/api/recipes/brownies/chat/page?level=hobbyist&scale=1&grams=true&view=changed',
+    ])
+  })
+})
+
+test('the flip opens at the Level the chat’s edits were made', async () => {
+  await signedIn(async () => {
+    const fetch = serveChat({ chat: { has_edits: true, level: 'beginner' } })
+    const router = renderAt('/recipes/brownies')
+    await screen.findByRole('radiogroup', { name: 'Recipe' })
+    await waitFor(() => expect(router.state.location.search).toBe('?level=beginner'))
+    await waitFor(() => expect(chatPageCalls(fetch).at(-1)).toContain('level=beginner'))
+  })
+})
+
+test('the toggle shows only when the chat has edits', async () => {
+  await signedIn(async () => {
+    const fetch = serveChat({ chat: { has_edits: false } })
+    renderAt('/recipes/brownies')
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies/chat', expect.anything()))
+    await act(async () => {})
+    expect(screen.queryByRole('radiogroup', { name: 'Recipe' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Changes from a chat' })).toBeNull()
+    expect(document.querySelector('[data-chat-mark]')).toBeNull()
+  })
+})
+
+test('a Reader with no session and no chat in the tab never asks for a chat page', async () => {
+  const fetch = serveChat({})
+  renderAt('/recipes/brownies')
+  await screen.findByRole('heading', { level: 1, name: 'Fudgy Brownies' })
+  await act(async () => {})
+  expect(screen.queryByRole('radiogroup', { name: 'Recipe' })).toBeNull()
+  expect(fetch.mock.calls.map(([url]) => String(url)).filter((url) => url.includes('/chat') && !url.endsWith('/config'))).toEqual([])
+})
+
+test('“Original” shows the chat’s Version with no marks, and switches back', async () => {
+  await signedIn(async () => {
+    const fetch = serveChat({ chat: { has_edits: true } })
+    renderAt('/recipes/brownies')
+    const toggle = await screen.findByRole('radiogroup', { name: 'Recipe' })
+    await screen.findByText(addedWhisk)
+
+    fireEvent.click(within(toggle).getByRole('radio', { name: 'Original' }))
+    await waitFor(() => expect(document.querySelector('[data-chat-mark]')).toBeNull())
+    expect(within(toggle).getByRole('radio', { name: 'Original' })).toHaveAttribute('aria-checked', 'true')
+    expect(chatPageCalls(fetch).at(-1)).toContain('view=original')
+    expect(screen.queryByText(addedWhisk)).toBeNull()
+
+    fireEvent.click(within(toggle).getByRole('radio', { name: 'With my changes' }))
+    expect(await screen.findByText(addedWhisk)).toBeInTheDocument()
+  })
+})
+
+test('Level and Scale changes fetch the chat page again while “With my changes” is on', async () => {
+  await signedIn(async () => {
+    const fetch = serveChat({ chat: { has_edits: true } })
+    renderAt('/recipes/brownies')
+    await screen.findByText(addedWhisk)
+
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Expertise level' })).getByRole('radio', { name: 'Beginner' }))
+    await waitFor(() =>
+      expect(chatPageCalls(fetch).at(-1)).toBe(
+        '/recipes/api/recipes/brownies/chat/page?level=beginner&scale=1&grams=true&view=changed',
+      ),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: /Batch size/ }))
+    fireEvent.click(within(screen.getByRole('listbox', { name: /^Batch size/ })).getByRole('option', { name: /^2 · / }))
+    await waitFor(() =>
+      expect(chatPageCalls(fetch).at(-1)).toBe(
+        '/recipes/api/recipes/brownies/chat/page?level=beginner&scale=2&grams=true&view=changed',
+      ),
+    )
+  })
+})
+
+test('a Level picked while “With my changes” is on goes in the address', async () => {
+  await signedIn(async () => {
+    serveChat({ chat: { has_edits: true } })
+    const router = renderAt('/recipes/brownies')
+    await screen.findByText(addedWhisk)
+
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Expertise level' })).getByRole('radio', { name: 'Beginner' }))
+
+    await waitFor(() => expect(router.state.location.search).toBe('?level=beginner'))
+  })
+})
+
+test('a chat page that fails to load keeps the page shown, says so, and the same choice tries again', async () => {
+  await signedIn(async () => {
+    let down = true
+    const fetch = serveChat({ chat: { has_edits: true }, failing: (url) => down && url.includes('level=expert') })
+    renderAt('/recipes/brownies')
+    await screen.findByText(addedWhisk)
+    const level = screen.getByRole('radiogroup', { name: 'Expertise level' })
+
+    fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('That Level couldn’t be loaded')
+    expect(screen.getByText(addedWhisk)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(within(level).getByRole('radio', { name: 'Hobbyist' })).toHaveAttribute('aria-checked', 'true'),
+    )
+    const asked = chatPageCalls(fetch).length
+
+    down = false
+    fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
+
+    await waitFor(() =>
+      expect(within(level).getByRole('radio', { name: 'Expert' })).toHaveAttribute('aria-checked', 'true'),
+    )
+    expect(chatPageCalls(fetch).length).toBe(asked + 1)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+test('after the Author republished, the Republish bar replaces the return-visit bar', async () => {
+  await signedIn(async () => {
+    serveChat({ chat: { has_edits: true, live: { number: 2, published_at: '2026-12-14T12:00:00+00:00' } } })
+    renderAt('/recipes/brownies')
+    const bar = await screen.findByRole('region', { name: 'Recipe updated' })
+    expect(bar).toHaveTextContent(
+      'The Author updated this recipe on 14 Dec, after your chat. Your changes are on the recipe as it was then.',
+    )
+    expect(within(bar).getByRole('button', { name: 'Start over on the updated recipe' })).toBeInTheDocument()
+    expect(within(bar).getByRole('button', { name: 'Open the chat' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Changes from a chat' })).toBeNull()
+  })
+})
+
+test('“Start over on the updated recipe” clears the chat and the page goes back to the live Recipe', async () => {
+  await signedIn(async () => {
+    const fetch = serveChat({ chat: { has_edits: true, live: { number: 2, published_at: '2026-12-14T12:00:00+00:00' } } })
+    renderAt('/recipes/brownies')
+    const bar = await screen.findByRole('region', { name: 'Recipe updated' })
+    fireEvent.click(within(bar).getByRole('button', { name: 'Start over on the updated recipe' }))
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies/chat', expect.objectContaining({ method: 'DELETE' })),
+    )
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Recipe updated' })).toBeNull())
+    expect(screen.queryByRole('radiogroup', { name: 'Recipe' })).toBeNull()
+    expect(document.querySelector('[data-chat-mark]')).toBeNull()
+  })
+})
+
+test('signing out goes back to the live Original', async () => {
+  await signedIn(async () => {
+    serveChat({ chat: { has_edits: true } })
+    renderAt('/recipes/brownies')
+    await screen.findByText(addedWhisk)
+    act(() => {
+      window.dispatchEvent(new Event(SIGNED_OUT_EVENT))
+    })
+    expect(screen.queryByRole('radiogroup', { name: 'Recipe' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'Changes from a chat' })).toBeNull()
+    expect(document.querySelector('[data-chat-mark]')).toBeNull()
+  })
+})
+
+test('an anonymous tab’s chat with edits flips after a reload, from the blob kept in the tab', async () => {
+  sessionStorage.setItem(
+    'recipes.chat.brownies',
+    JSON.stringify({ blob: 'signed-blob', messages: [], firstLevel: 'hobbyist', editLevel: 'hobbyist' }),
+  )
+  try {
+    const fetch = serveChat({ chat: { has_edits: true } })
+    renderAt('/recipes/brownies')
+    expect(await screen.findByText(addedWhisk)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Changes from a chat' })).toBeInTheDocument()
+    const post = fetch.mock.calls.find(([url]) => String(url).endsWith('/chat/page'))!
+    expect(post[1]).toMatchObject({ method: 'POST' })
+    expect(JSON.parse(String((post[1] as RequestInit).body))).toEqual({
+      blob: 'signed-blob',
+      level: 'hobbyist',
+      scale: 1,
+      grams: true,
+      view: 'changed',
+    })
+  } finally {
+    sessionStorage.clear()
+  }
+})
+
+const streams = import.meta.glob<string>('./chat/fixtures/*.sse', { query: '?raw', import: 'default', eager: true })
+
+test('after a turn with the chat’s first edits, the page fetches the chat page again and shows “With my changes”', async () => {
+  await signedIn(async () => {
+    // A laptop: the panel docks.
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }))
+    let turned = false
+    const fetch = vi.fn((url: string, init: RequestInit = {}) => {
+      const path = url.split('?')[0]!
+      const method = init.method ?? 'GET'
+      if (path.endsWith('/chat/config'))
+        return Promise.resolve(
+          Response.json({ available: true, siteKey: 'site-key', day_used: 1, day_limit: 15, next_free_in_hours: null }),
+        )
+      if (path.endsWith('/chat/page'))
+        return Promise.resolve(Response.json({ ...CHAT_BROWNIES, has_edits: turned }))
+      if (path.endsWith('/chat') && method === 'POST') {
+        turned = true
+        return Promise.resolve(
+          new Response(streams['./chat/fixtures/tap-with-edits.sse'], { headers: { 'content-type': 'text/event-stream' } }),
+        )
+      }
+      if (path.endsWith('/chat'))
+        return Promise.resolve(
+          Response.json({
+            messages: [
+              { id: 'u1', role: 'user', parts: [{ type: 'text', text: 'I don’t have a sieve.' }] },
+              { id: 'a1', role: 'assistant', parts: [{ type: 'text', text: 'Skip it or whisk.' }] },
+            ],
+            version: CHAT_BROWNIES.version,
+            live_version: CHAT_BROWNIES.live_version,
+            state: {
+              level: 'hobbyist',
+              has_edits: false,
+              level_states: CHAT_BROWNIES.level_states,
+              counts: { chat_used: 1, chat_limit: 10, day_used: 1, day_limit: 15, next_free_in_hours: null },
+            },
+          }),
+        )
+      if (path.startsWith('/recipes/api/admin/')) return Promise.resolve(Response.json({}, { status: 404 }))
+      return Promise.resolve(Response.json(BROWNIES))
+    })
+    vi.stubGlobal('fetch', fetch)
+    renderAt('/recipes/brownies')
+    fireEvent.click(await screen.findByRole('button', { name: /Ask about the recipe/ }))
+    const panel = await screen.findByRole('complementary', { name: 'Recipe chat' })
+    await within(panel).findByText('Skip it or whisk.')
+    expect(screen.queryByRole('radiogroup', { name: 'Recipe' })).toBeNull()
+
+    fireEvent.change(within(panel).getByRole('textbox', { name: 'Message' }), { target: { value: 'Use a whisk.' } })
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Send' })).toBeEnabled())
+    fireEvent.click(within(panel).getByRole('button', { name: 'Send' }))
+
+    const toggle = await screen.findByRole('radiogroup', { name: 'Recipe' })
+    expect(within(toggle).getByRole('radio', { name: 'With my changes' })).toHaveAttribute('aria-checked', 'true')
+    expect(await screen.findByText(addedWhisk)).toBeInTheDocument()
+    // No return-visit bar: this isn't a return visit.
+    expect(screen.queryByRole('region', { name: 'Changes from a chat' })).toBeNull()
+  })
 })

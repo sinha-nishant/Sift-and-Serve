@@ -3,7 +3,8 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
-import type { ReaderRecipe } from './recipe'
+import { CHAT_BROWNIES } from './chat/testChatPage'
+import type { ChatRecipe, ReaderRecipe } from './recipe'
 import { BROWNIES } from './testRecipe'
 import {
   addMinute,
@@ -118,4 +119,70 @@ test('the same wait at another Level shows that timer, and other Recipes’ time
   const bar = screen.getByRole('region', { name: 'Timers' })
   expect(within(bar).getByText('Step 2 · 25 minutes')).toBeInTheDocument()
   expect(within(bar).getByRole('link', { name: 'Sticky Buns' })).toHaveAttribute('href', '/recipes/buns')
+})
+
+// ---------- Recipe chat (spec-reader-chat §3.6) ----------
+
+// A signed-in person's chat with edits: the page flips "With my changes" (CHAT_BROWNIES: Step 2
+// bakes for a changed 30 minutes).
+function openChat(page: ChatRecipe = CHAT_BROWNIES) {
+  localStorage.setItem('sb-example-auth-token', '{}')
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      const path = url.split('?')[0]!
+      if (path.endsWith('/chat/config')) return Promise.resolve(Response.json({ available: false }))
+      if (path.endsWith('/chat/page')) return Promise.resolve(Response.json(page))
+      if (path.endsWith('/chat'))
+        return Promise.resolve(
+          Response.json({
+            messages: [],
+            version: CHAT_BROWNIES.version,
+            live_version: CHAT_BROWNIES.live_version,
+            state: { level: 'hobbyist', has_edits: true, level_states: CHAT_BROWNIES.level_states, counts: {} },
+          }),
+        )
+      if (path.startsWith('/recipes/api/admin/')) return Promise.resolve(Response.json({}, { status: 404 }))
+      return Promise.resolve(Response.json(BROWNIES))
+    }),
+  )
+  const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes/brownies'] })
+  render(<RouterProvider router={router} />)
+}
+
+test('“With my changes” keys the Method’s timers with the chat marker, and the Level is still read', async () => {
+  openChat()
+  const step = await screen.findByRole('article', { name: 'Step 2' })
+  fireEvent.click(await within(step).findByRole('button', { name: 'changed: Start a 30 minutes timer' }))
+  const [timer] = getTimers()
+  expect(timer!.id).toMatch(/^brownies~chat#hobbyist\/2\//)
+  expect(timer!.level).toBe('hobbyist')
+  expect(timer!.slug).toBe('brownies')
+  // The bar still shows it as this Recipe's.
+  expect(within(screen.getByRole('region', { name: 'Timers' })).getByText('Step 2 · 30 minutes')).toBeInTheDocument()
+})
+
+test('a running Original timer never shows on a changed pill, even of the same length', async () => {
+  startTimer({ id: 'brownies#hobbyist/2/3', slug: 'brownies', title: 'Fudgy Brownies', level: 'hobbyist', step: '2', label: '30 minutes', low: 30, high: 30 })
+  openChat()
+  const step = await screen.findByRole('article', { name: 'Step 2' })
+  expect(await within(step).findByRole('button', { name: 'changed: Start a 30 minutes timer' })).toBeInTheDocument()
+  expect(within(step).queryByRole('button', { name: /timer running/ })).toBeNull()
+})
+
+test('a changed pill keeps its timer when a later edit moves the wait to another Part of the Step', async () => {
+  // Started when the wait was the Step's first Part; an edit since put text before it.
+  startTimer({ id: 'brownies~chat#hobbyist/2/1', slug: 'brownies', title: 'Fudgy Brownies', level: 'hobbyist', step: '2', label: '30 minutes', low: 30, high: 30 })
+  openChat()
+  const step = await screen.findByRole('article', { name: 'Step 2' })
+  expect(await within(step).findByRole('button', { name: /^changed: 30 minutes, timer running/ })).toBeInTheDocument()
+})
+
+test('an unchanged wait under “With my changes” still shows the Original’s timer (same Step and length)', async () => {
+  const unchanged = structuredClone(CHAT_BROWNIES)
+  delete unchanged.method[1]!.parts[3]!.changed
+  startTimer({ id: 'brownies#hobbyist/2/3', slug: 'brownies', title: 'Fudgy Brownies', level: 'hobbyist', step: '2', label: '30 minutes', low: 30, high: 30 })
+  openChat(unchanged)
+  const step = await screen.findByRole('article', { name: 'Step 2' })
+  expect(await within(step).findByRole('button', { name: /30 minutes, timer running/ })).toBeInTheDocument()
 })

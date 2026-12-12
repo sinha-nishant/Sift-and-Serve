@@ -12,13 +12,18 @@ kept as JSON in `recipe_versions`. Supabase keeps no history of its own, so this
   "Edit" makes (pending.py), replacing any pending changes already there. Nothing goes live: the
   Author reviews them and chooses "Publish changes", which saves a new Version. Its photo's
   files were never deleted (spec §9), so the photo comes back too.
+- `backfill_versions`: Version 1, from LIVE, for each published Recipe that has no Version
+  (spec-reader-chat §12): one published before Versions existed and not republished since.
+  Run at every startup (main.py); after the first it finds nothing.
 """
 
 from typing import Any
 
+from psycopg.types.json import Jsonb
+
 from recipes_api.pending import BUSY, EditRefused, _settle_failed_stages, _state, has_working_copy
 from recipes_api.photos import PhotoStore, photo_urls
-from recipes_api.publish import stage_states
+from recipes_api.publish import snapshot, stage_states
 from recipes_api.recipe_view import revision_view, scale_view, working_copy_view
 from recipes_api.revision_store import LEVELS, Revision
 from recipes_api.scales import _dec, recompute_scales
@@ -75,7 +80,7 @@ def _overridable(value: dict[str, Any]) -> Overridable:
     return Overridable(value["pan"], _pair(value["bake_time"]), value["oven_temperature"])
 
 
-def _scale(value: dict[str, Any]) -> Scale:
+def scale_from_json(value: dict[str, Any]) -> Scale:
     """A stored scale back from the Version's JSON (`publish._plain`)."""
 
     def amounts(by_id: dict[str, dict[str, Any]]) -> dict[str, dict[str, Amount]]:
@@ -100,7 +105,7 @@ def _scale(value: dict[str, Any]) -> Scale:
     )
 
 
-def _overrides(value: dict[str, Any]) -> Overrides:
+def overrides_from_json(value: dict[str, Any]) -> Overrides:
     return Overrides(
         pan=_pan(value["pan"]),
         bake_time=_pair(value["bake_time"]),
@@ -142,7 +147,7 @@ def version_view(conn: Conn, recipe_id: int, number: int, store: PhotoStore) -> 
         "content": copy,
         "revisions": revisions,
         "scales": [
-            scale_view(recipe, _scale(scale), _overrides(overrides[key]) if key in overrides else None)
+            scale_view(recipe, scale_from_json(scale), overrides_from_json(overrides[key]) if key in overrides else None)
             for key, scale in scales
         ],
         "photo": photo_urls(store, content.get("photo")),
@@ -289,3 +294,28 @@ def restore_version(conn: Conn, recipe_id: int, number: int, *, replace_pending:
     _restore_overrides(conn, content_id, content.get("overrides", {}))
     recompute_scales(conn, recipe_id)
     _settle_failed_stages(conn, recipe_id)
+
+
+# ---------- the backfill ----------
+
+
+def backfill_versions(conn: Conn) -> int:
+    """Version 1 for each published Recipe with no Version, from its live content, dated at its
+    first Publish and by its Author, so it looks as if that Publish had saved it (no Republish
+    bar for a chat started on it). Never saved lazily anywhere else: that would date it wrongly.
+    Returns how many were saved; a second call saves none."""
+    missing = _rows(
+        conn,
+        "select r.id, r.first_published_at, r.author_id from recipes r"
+        " where r.state = 'published'"
+        " and not exists (select 1 from recipe_versions v where v.recipe_id = r.id)"
+        " order by r.id",
+        (),
+    )
+    for recipe in missing:
+        conn.execute(
+            "insert into recipe_versions (recipe_id, number, published_at, content, published_by)"
+            " values (%s, 1, %s, %s, %s)",
+            (recipe["id"], recipe["first_published_at"], Jsonb(snapshot(conn, recipe["id"])), recipe["author_id"]),
+        )
+    return len(missing)

@@ -30,7 +30,7 @@ from datetime import datetime
 import psycopg
 from typing import Any
 
-from recipes_api.ai import AIClient, AIError, AIResult
+from recipes_api.ai import AIBudgetReached, AIClient, AIError, AIResult
 from recipes_api.db import Database
 from recipes_api.estimates import estimate_missing
 from recipes_api.parse_checks import (
@@ -213,6 +213,22 @@ def _inline(task: Callable[[], None]) -> None:
     task()
 
 
+def out_of_credits(exc: BaseException) -> bool:
+    """Whether `exc` is OpenRouter's 402 (`AIBudgetReached`), or wraps one: Processing and the
+    Revisions raise their own failures `from` the AI's error."""
+    seen: BaseException | None = exc
+    for _ in range(10):
+        if seen is None:
+            return False
+        if isinstance(seen, AIBudgetReached):
+            return True
+        if seen.__cause__ is not None:
+            seen = seen.__cause__
+        else:
+            seen = None if seen.__suppress_context__ else seen.__context__
+    return False
+
+
 class Processing:
     """Starts and runs Processing for pasted recipes. `submit` runs a task in the background:
     a thread pool in the app, inline in tests."""
@@ -236,6 +252,9 @@ class Processing:
             submit = self._executor.submit
         self._submit = submit
         self._clock = clock
+        # Called when a stage fails because OpenRouter is out of credits (notify.py's email to
+        # the Admin, wired in main.py).
+        self.on_out_of_credits: Callable[[], None] = lambda: None
 
     def shutdown(self) -> None:
         if self._executor is not None:
@@ -330,12 +349,22 @@ class Processing:
             logger.info("Processing Recipe %s stopped: the stage was marked failed or retried", recipe_id)
         except ProcessingFailed as exc:
             self._fail(recipe_id, run, exc.message)
+            self._tell_if_out_of_credits(exc)
             return
-        except Exception:
+        except Exception as exc:
             logger.exception("Processing Recipe %s failed", recipe_id)
             self._fail(recipe_id, run, UNEXPECTED_ERROR)
+            self._tell_if_out_of_credits(exc)
             return
         self.run_lookups(recipe_id)
+
+    def _tell_if_out_of_credits(self, exc: BaseException) -> None:
+        if not out_of_credits(exc):
+            return
+        try:
+            self.on_out_of_credits()
+        except Exception:
+            logger.exception("Out-of-credits hook failed")
 
     def retry_lookups(self, recipe_id: int) -> bool:
         """Retry a failed weight lookups stage in the background. False if it isn't failed.
@@ -359,9 +388,10 @@ class Processing:
             self._look_up(recipe_id, run)
         except Superseded:
             logger.info("Weight lookups for Recipe %s stopped: the stage was marked failed or retried", recipe_id)
-        except Exception:
+        except Exception as exc:
             logger.exception("Weight lookups for Recipe %s failed", recipe_id)
             self._fail(recipe_id, run, LOOKUPS_FAILED, WEIGHT_LOOKUPS)
+            self._tell_if_out_of_credits(exc)
 
     def _look_up(self, recipe_id: int, run: datetime) -> None:
         assert self._ai is not None

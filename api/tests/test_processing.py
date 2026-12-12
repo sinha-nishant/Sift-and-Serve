@@ -30,6 +30,7 @@ from recipes_api.processing import (
     AINotConfigured,
     Processing,
     ProcessingFailed,
+    out_of_credits,
     parse_recipe,
 )
 from recipes_api.progress import ProgressBatcher
@@ -411,3 +412,45 @@ def test_a_failure_reading_the_paste_fails_the_stage_with_retry(conn: Conn) -> N
 
     [stage] = stages(conn, recipe_id)
     assert (stage.state, stage.error) == ("failed", "Something went wrong while processing your recipe.")
+
+
+# ---------- out of credits: the Admin's email (spec-reader-chat §10.4) ----------
+
+
+def test_running_out_of_credits_calls_the_hook_once(conn: Conn) -> None:
+    told: list[None] = []
+    processing = Processing(OneConnectionDatabase(conn), FakeAI([Answer(error=AIBudgetReached())]), submit=lambda task: task())
+    processing.on_out_of_credits = lambda: told.append(None)
+
+    processing.start("Brownies", admin_id(conn))
+
+    assert len(told) == 1
+
+
+def test_other_ai_failures_dont_call_the_credit_hook(conn: Conn) -> None:
+    told: list[None] = []
+    processing = Processing(OneConnectionDatabase(conn), FakeAI([Answer(error=AIUnavailable())]), submit=lambda task: task())
+    processing.on_out_of_credits = lambda: told.append(None)
+
+    processing.start("Brownies", admin_id(conn))
+
+    assert told == []
+
+
+@pytest.mark.parametrize(
+    ("error", "budget"),
+    [
+        (AIBudgetReached(), True),
+        (ProcessingFailed("x"), False),
+        (AIUnavailable(), False),
+    ],
+)
+def test_out_of_credits_is_found_through_wrapped_errors(error: Exception, budget: bool) -> None:
+    assert out_of_credits(error) is budget
+    try:
+        try:
+            raise error
+        except Exception as inner:
+            raise ProcessingFailed("wrapped") from inner
+    except ProcessingFailed as wrapped:
+        assert out_of_credits(wrapped) is budget

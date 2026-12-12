@@ -7,7 +7,7 @@ layer needs; the rounding helpers are public so their rules can be tested one by
 
 import math
 import re
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -481,9 +481,24 @@ def _yield(recipe: ParsedRecipe, factor: float, pan: Pan | None) -> Amount | Non
     return Amount(lo, hi, y["unit"], y["unit_plural"])
 
 
-def scale_recipe(recipe: ParsedRecipe, factor: float, overrides: Overrides | None = None) -> Scale:
+def scale_recipe(
+    recipe: ParsedRecipe,
+    factor: float,
+    overrides: Overrides | None = None,
+    *,
+    bake_ids: list[str] | None = None,
+    oven_ids: list[str] | None = None,
+    as_written: Collection[str] = (),
+    original: Overridable | None = None,
+) -> Scale:
     """The Recipe at ½×, 1× or 2× (spec §5), with the Author's overrides for that scale. 1×
-    takes no overrides."""
+    takes no overrides.
+
+    A Recipe chat's copy (spec-reader-chat §9.1) passes what it must not find from its own,
+    edited, Method and References: `bake_ids` and `oven_ids` (the Original's bake time and oven
+    temperature References), `original` (the Original's bake time and oven temperature, which
+    the overrides replace), and `as_written`, the References the chat changed, which no override
+    touches."""
     if factor == 1 or overrides is None:
         overrides = Overrides()
     equipment_items = {e["id"]: e for e in recipe["equipment"]}
@@ -503,15 +518,19 @@ def scale_recipe(recipe: ParsedRecipe, factor: float, overrides: Overrides | Non
     if base is not None and overridden:
         pan = overrides.pan or computed.pan or Pan(base.name, base.size)
 
-    oven_ids = oven_refs(recipe, "temperature")
+    if oven_ids is None:
+        oven_ids = oven_refs(recipe, "temperature")
     refs = {r["id"]: r for r in recipe["refs"]}
     # The bake time lives only in the Steps: the first duration in a Step that bakes. The
     # Author's bake time override replaces it, and any later Reference with the same value.
-    bake_ids = bake_refs(recipe)
+    if bake_ids is None:
+        bake_ids = bake_refs(recipe)
     base_bake = (refs[bake_ids[0]]["min"], refs[bake_ids[0]]["max"]) if bake_ids else None
     # The first oven temperature is the one the Author overrides; later ones (a lowered oven)
     # keep their distance from it.
     base_oven = refs[oven_ids[0]]["min"] if oven_ids else None
+    if original is not None:
+        base_bake, base_oven = original.bake_time, original.oven_temperature
     overridable = Overridable(describe_pan(computed), base_bake, base_oven)
 
     measures: dict[str, dict[str, Amount]] = {}
@@ -536,6 +555,9 @@ def scale_recipe(recipe: ParsedRecipe, factor: float, overrides: Overrides | Non
             continue
         value = _scale_value_ref(ref, factor)
         is_bake_time = ref["id"] in bake_ids and base_bake == (ref["min"], ref["max"])
+        if ref["id"] in as_written:
+            references[ref["id"]] = {"": value}
+            continue
         if overrides.bake_time and is_bake_time:
             value = replace(value, min=overrides.bake_time[0], max=_one_or_range(*overrides.bake_time)[1])
         if overrides.oven_temperature and base_oven is not None and ref["id"] in oven_ids:

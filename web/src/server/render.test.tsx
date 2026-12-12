@@ -6,6 +6,7 @@ import { App } from '../App'
 import { BASE_PATH } from '../basePath'
 import { INITIAL_RECIPE_ID, readInitialRecipe } from '../reader/initialRecipe'
 import type { ReaderRecipe } from '../reader/recipe'
+import { CHAT_BROWNIES } from '../reader/chat/testChatPage'
 import { BROWNIES } from '../reader/testRecipe'
 import { routes } from '../routes'
 import { renderRecipePage } from './render'
@@ -22,8 +23,10 @@ vi.mock('../admin/supabase', () => ({
   getSupabase: async () => ({ auth: { getSession: async () => ({ data: { session: { access_token: 'token' } } }) } }),
 }))
 
-function stubFetch(page: ReaderRecipe = BROWNIES) {
+function stubFetch(page: ReaderRecipe = BROWNIES, chat: { available: boolean; siteKey: string | null } = { available: false, siteKey: null }) {
   const fetch = vi.fn((url: string) => {
+    if (url === `/recipes/api/recipes/${page.slug}/chat/config`)
+      return Promise.resolve(Response.json({ day_used: 0, day_limit: 15, next_free_in_hours: null, ...chat }))
     // This Recipe is the signed-in Author's; who's signed in isn't asked about here.
     if (url === '/recipes/api/admin/slugs/brownies') return Promise.resolve(Response.json({ editable: true }))
     if (url.startsWith('/recipes/api/admin/')) return Promise.resolve(Response.json({}, { status: 404 }))
@@ -110,13 +113,38 @@ test('the browser hydrates the server’s HTML with no mismatch and no request f
 
   expect(errors).toEqual([])
   // Only the other Expertise Levels load (with the page); the page itself is the server's.
-  expect(fetch.mock.calls.map(([url]) => String(url)).filter((url) => !url.includes('level='))).toEqual([])
+  // ...and, once hydrated, whether Recipe chat is on (spec-reader-chat §3.1).
+  expect(fetch.mock.calls.map(([url]) => String(url)).filter((url) => !url.includes('level='))).toEqual([
+    '/recipes/api/recipes/brownies/chat/config',
+  ])
   // The same page, the header's account slot aside (filled in once the browser has looked).
   const server = document.createElement('div')
   server.innerHTML = before
   expect(comparable(container).innerHTML).toBe(comparable(server).innerHTML)
   await act(async () => {})
   expect(document.title).toBe('Fudgy Brownies · Sift & Serve · Nishant Sinha')
+})
+
+// Recipe chat (spec-reader-chat §3.1, §14.1): nothing of it is in the server's HTML; the edge tab
+// (or the phone's peek bar) appears only after hydration, once chat/config says chat is on.
+test('the server’s HTML has no edge tab, peek bar or chat code, and hydrating adds the tab when chat is on', async () => {
+  const html = renderRecipePage(BROWNIES)
+  expect(html).not.toContain('Ask about the recipe')
+  expect(html).not.toMatch(/chat/i)
+
+  stubFetch(BROWNIES, { available: true, siteKey: 'site-key' })
+  const { errors, container } = await hydrate(BROWNIES)
+  expect(errors).toEqual([])
+  expect(await within(container).findByRole('button', { name: /Ask about the recipe/ })).toBeInTheDocument()
+  expect(within(container).queryByRole('complementary', { name: 'Recipe chat' })).toBeNull()
+})
+
+test('hydrating with chat off adds nothing', async () => {
+  const fetch = stubFetch()
+  const { container } = await hydrate(BROWNIES)
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies/chat/config', expect.anything()))
+  await act(async () => {})
+  expect(within(container).queryByText(/Ask about the recipe/)).toBeNull()
 })
 
 test('after hydrating, Level, scale and grams still ask the API', async () => {
@@ -127,7 +155,11 @@ test('after hydrating, Level, scale and grams still ask the API', async () => {
   fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
 
   await within(container).findByText(/Rewritten from the Hobbyist Method/)
-  expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=expert', expect.anything())
+  // The Expert page was asked for (quietly, with the page); Recipe chat's config call aside.
+  expect(fetch.mock.calls.map(([url]) => url).filter((url) => !url.includes('/chat/'))).toContain(
+    '/recipes/api/recipes/brownies?level=expert',
+  )
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies/chat/config', expect.anything()))
   fireEvent.click(within(container).getByRole('button', { name: /Batch size/ }))
   fireEvent.click(within(container).getByRole('option', { name: /^2 · / }))
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=expert&scale=2', expect.anything())
@@ -208,4 +240,36 @@ test('once the reader moves on, coming back to the Recipe asks the API for it ag
 
   // The embedded page was for the first view only: after an edit and a republish it is stale.
   expect(fetch).toHaveBeenCalledWith('/recipes/api/recipes/brownies', expect.anything())
+})
+
+// Recipe chat's page side (spec-reader-chat §3.10): the server renders the live Original for
+// everyone; a chat's toggle, bars and marks come only after hydration.
+test('the server render has no chat toggle, bars or marks, and a tab’s chat flips only after hydrating', async () => {
+  const html = renderRecipePage(BROWNIES)
+  expect(html).not.toContain('data-chat-mark')
+  expect(html).not.toContain('With my changes')
+  expect(html).not.toContain('You have changes from a chat')
+  expect(html).not.toContain('The Author updated this recipe')
+
+  sessionStorage.setItem(
+    'recipes.chat.brownies',
+    JSON.stringify({ blob: 'signed-blob', messages: [], firstLevel: 'hobbyist', editLevel: 'hobbyist' }),
+  )
+  try {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url.endsWith('/chat/config')) return Promise.resolve(Response.json({ available: false }))
+        if (url.endsWith('/chat/page')) return Promise.resolve(Response.json(CHAT_BROWNIES))
+        return Promise.resolve(Response.json(BROWNIES))
+      }),
+    )
+    const { errors, container } = await hydrate(BROWNIES)
+    expect(errors).toEqual([])
+    expect(await within(container).findByRole('radiogroup', { name: 'Recipe' })).toBeInTheDocument()
+    expect(within(container).getByRole('region', { name: 'Changes from a chat' })).toBeInTheDocument()
+    expect(container.querySelector('[data-chat-mark]')).not.toBeNull()
+  } finally {
+    sessionStorage.clear()
+  }
 })

@@ -699,3 +699,130 @@ class JoinConfig(Reply):
 
 class JoinRequested(Reply):
     requested: Literal[True]
+
+
+# ---------- Recipe chat: the switch and config (chat_api.py, chat_admin.py) ----------
+
+
+class ChatAvailability(Reply):
+    """`GET .../chat/config`, for everyone: whether chat shows on this Recipe, Turnstile's site
+    key when it does, and the caller's calls today. The counts are null for the Admin."""
+
+    available: bool
+    siteKey: str | None
+    day_used: int | None
+    day_limit: int | None
+    next_free_in_hours: int | None
+
+
+class ChatSwitch(Reply):
+    """The Kitchen's Recipe chat switch: on or off, and whether the server has chat's keys."""
+
+    enabled: bool
+    configured: bool
+
+
+# ---------- Recipe chat: the chat page (chat_page.py) ----------
+
+ChatMark = Literal["added", "changed", "removed"]
+
+
+class ChatPart(Part):
+    """A Step's Part on the chat page: `changed` where the word diff against the Original marked
+    it (spec-reader-chat §8), `removed` on a Reference to a line or Equipment item the chat
+    dropped (shown with its Original label, struck through)."""
+
+    changed: bool | SkipJsonSchema[None] = None
+    removed: bool | SkipJsonSchema[None] = None
+
+
+class ChatSubstep(Substep):
+    parts: list[ChatPart]  # type: ignore[assignment]
+
+
+class ChatNeed(Need):
+    chat: ChatMark | None
+
+
+class ChatStep(ReaderStep):
+    parts: list[ChatPart]  # type: ignore[assignment]
+    substeps: list[ChatSubstep]  # type: ignore[assignment]
+    needs: list[ChatNeed]  # type: ignore[assignment]
+
+
+class ChatLineMarks(Reply):
+    """A changed line's fields as Parts, the words the chat wrote `changed`."""
+
+    amount: list[ChatPart]
+    item: list[ChatPart]
+    prep_note: list[ChatPart]
+
+
+class ChatLine(ReaderLine):
+    chat: ChatMark | None
+    # Only on a changed line (an added line is sage whole, a removed one struck through).
+    marks: ChatLineMarks | None
+
+
+class ChatGroup(ReaderGroup):
+    lines: list[ChatLine]  # type: ignore[assignment]
+
+
+class VersionStamp(Reply):
+    number: int
+    published_at: str
+
+
+class ChatRecipe(ReaderRecipe):
+    """`GET .../chat/page`: the Recipe page from the chat's Version, as the Original or with the
+    chat's changes, marked (spec-reader-chat §5.2)."""
+
+    groups: list[ChatGroup]  # type: ignore[assignment]
+    method: list[ChatStep]  # type: ignore[assignment]
+    # Parallel to `equipment`: each tile's mark.
+    equipment_chat: list[ChatMark | None]
+    version: VersionStamp
+    live_version: VersionStamp
+    # The chat's state, so an anonymous tab (no `GET .../chat`) knows whether the toggle shows
+    # and which Levels get the Level rewrite bar (§3.4, §3.7).
+    has_edits: bool
+    level_states: dict[str, Literal["none", "own_edits", "rewritten", "stale"]]
+
+
+# ---------- Recipe chat: the signed-in chat (chat_api.py) ----------
+
+
+class ChatUIMessage(Reply):
+    """One message of a chat as the AI SDK's `UIMessage` (`useChat`'s initial messages): the
+    Reader's text, or the reply's text with the data parts the stream sent."""
+
+    id: str
+    role: Literal["user", "assistant"]
+    parts: list[dict[str, Any]]
+
+
+class ChatCounts(Reply):
+    """The counter's numbers (spec-reader-chat §3.3); all null for the Admin."""
+
+    chat_used: int | None
+    chat_limit: int | None
+    day_used: int | None
+    day_limit: int | None
+    next_free_in_hours: int | None
+
+
+class ChatState(Reply):
+    level: Level
+    has_edits: bool
+    level_states: dict[str, Literal["none", "own_edits", "rewritten", "stale"]]
+    counts: ChatCounts
+
+
+class ChatMessages(Reply):
+    """`GET .../chat`: a signed-in person's open chat on the Recipe, to restore the panel and the
+    page (spec-reader-chat §5.2)."""
+
+    messages: list[ChatUIMessage]
+    version: VersionStamp
+    live_version: VersionStamp
+    state: ChatState

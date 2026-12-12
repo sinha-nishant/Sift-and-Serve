@@ -1,12 +1,20 @@
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { readerCardClass } from '../surfaces'
-import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { hasAuthorSession, SIGNED_OUT_EVENT } from '../account'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { EquipmentIcon } from './equipmentIcons'
 import { InitialRecipe } from './initialRecipe'
 import { ClockIcon } from './ClockIcon'
+import { ChatLauncher } from './chat/ChatLauncher'
+import { useChatPage, type ChatPageState } from './chat/chatPage'
+import { Changed, Removed, Runs, SrMark } from './chat/marks'
+import { chipClass, lineClass, markAttribute, tileBoxClass, tileClass, tileLabelClass } from './chat/markClasses'
+import { PageBars } from './chat/PageBars'
+import { RewriteBar } from './chat/RewriteBar'
+import { rewriteLevel, type RewriteOutcome } from './chat/rewrite'
+import type { ChatSummary, OutsideTurn } from './chat/useRecipeChat'
 import { TimerBar, TimerPill } from './Timers'
 import { getAwake, setAwake, subscribeAwake } from './timerStore'
 import { limitedMessage } from './limited'
@@ -16,10 +24,12 @@ import {
   LEVELS,
   choicesQuery,
   fetchRecipe,
+  type ChatMark,
   type Choices,
   type Level,
-  type Line,
-  type Part,
+  type MarkedLine,
+  type MarkedNeed,
+  type MarkedPart,
   type ReaderRecipe,
   type ScaleChoice,
   type Step,
@@ -131,15 +141,9 @@ function RecipeAt({ slug }: { slug: string }) {
   // After a failed switch the controls show the choices on screen.
   const showing = switchFailed && shown?.kind === 'found' ? choicesOf(shown.recipe) : choices
 
-  const choose = (next: Partial<Choices>) => {
-    const nextKey = choicesQuery({ ...showing, ...next })
-    // Asking again for a choice that failed tries it again.
-    if (pages[nextKey]?.kind === 'failed') {
-      setPages(({ [nextKey]: _failed, ...rest }) => rest)
-    }
-    setChoices({ ...showing, ...next })
-    if (next.level) {
-      const level = next.level
+  // Every recipe address carries its Level.
+  const putLevelInAddress = useCallback(
+    (level: Level) =>
       setSearch(
         (now) => {
           const query = new URLSearchParams(now)
@@ -147,8 +151,38 @@ function RecipeAt({ slug }: { slug: string }) {
           return query
         },
         { replace: true },
-      )
+      ),
+    [setSearch],
+  )
+
+  const choose = (next: Partial<Choices>) => {
+    const nextKey = choicesQuery({ ...showing, ...next })
+    // Asking again for a choice that failed tries it again.
+    if (pages[nextKey]?.kind === 'failed') {
+      setPages(({ [nextKey]: _failed, ...rest }) => rest)
     }
+    setChoices({ ...showing, ...next })
+    if (next.level) putLevelInAddress(next.level)
+  }
+
+  // Recipe chat (spec-reader-chat §3.4, §3.10): after hydration a chat with edits shows its own
+  // page, "With my changes" or its Original, in place of the live one.
+  const flipTo = useCallback(
+    (level: Level) => {
+      setChoices((now) => (now.level === level ? now : { ...now, level }))
+      putLevelInAddress(level)
+    },
+    [putLevelInAddress],
+  )
+  const chat = useChatPage(slug, choices, flipTo)
+  const chatPage = chat.page
+  // After a failed switch the controls show the chat page on screen, as the live page's do.
+  const chatShowing = chat.shownChoices ?? choices
+  const chooseInChat = (next: Partial<Choices>) => {
+    const target = { ...chatShowing, ...next }
+    chat.retry(target)
+    setChoices(target)
+    if (next.level) putLevelInAddress(next.level)
   }
 
   const title = shown?.kind === 'found' ? shown.recipe.title : ''
@@ -164,12 +198,13 @@ function RecipeAt({ slug }: { slug: string }) {
 
   return (
     <RecipeView
-      loaded={shown}
-      choices={showing}
-      busy={wanted === undefined}
-      switchFailed={switchFailed}
-      switchLimited={switchFailed ? wanted.limited : undefined}
-      onChoose={choose}
+      loaded={chatPage ? { kind: 'found', recipe: chatPage } : shown}
+      choices={chat.hasEdits ? chatShowing : showing}
+      busy={chat.hasEdits ? chat.busy : wanted === undefined}
+      switchFailed={chat.hasEdits ? chat.switchFailed : switchFailed}
+      switchLimited={!chat.hasEdits && switchFailed ? wanted.limited : undefined}
+      onChoose={chat.hasEdits ? chooseInChat : choose}
+      chat={chat}
     />
   )
 }
@@ -186,6 +221,8 @@ export type RecipeViewProps = {
   /** The rate limit's message when that is why the switch failed. */
   switchLimited?: string
   onChoose: (next: Partial<Choices>) => void
+  /** Recipe chat's side of the page: the toggle, the marks' view and the bars. */
+  chat?: ChatPageState
 }
 
 /** The Reader's recipe page: title, facts and photo, Equipment, then Ingredients with the scale
@@ -197,6 +234,7 @@ export function RecipeView({
   switchFailed,
   switchLimited,
   onChoose,
+  chat,
 }: RecipeViewProps) {
   if (loaded?.kind === 'missing') return <RecipeNotFound />
   return (
@@ -215,19 +253,27 @@ export function RecipeView({
           switchFailed={switchFailed}
           switchLimited={switchLimited}
           choose={onChoose}
+          chat={chat}
         />
       )}
     </ReaderFrame>
   )
 }
 
+// Whether Recipe chat's panel is docked open beside the page (spec-reader-chat §3.1): the page
+// then narrows by the panel's 360 px and stays usable.
+const ChatDock = createContext<(docked: boolean) => void>(() => {})
+
 // The page's header, its width and its footer.
 function ReaderFrame({ children }: { children: ReactNode }) {
   const { slug } = useParams()
+  const [docked, setDocked] = useState(false)
   return (
-    <div className="flex min-h-screen flex-col bg-page text-ink">
+    <div className={`flex min-h-screen flex-col bg-page text-ink ${docked ? 'pr-[360px]' : ''}`}>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-20 sm:px-6">{children}</main>
+      <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-20 sm:px-6">
+        <ChatDock.Provider value={setDocked}>{children}</ChatDock.Provider>
+      </main>
       <SiteFooter
         link={
           <Link to="/" className={footerLinkClass}>
@@ -270,14 +316,48 @@ type RecipeProps = {
   // The rate limit's message when that is why the switch failed.
   switchLimited?: string
   choose: (next: Partial<Choices>) => void
+  chat?: ChatPageState
 }
 
 // The page's white boxes.
 const card = readerCardClass
 const h2 = 'font-display text-section font-bold'
 
-function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: RecipeProps) {
+function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose, chat }: RecipeProps) {
   const textSize = useTextSize()
+  const setDocked = useContext(ChatDock)
+  // Recipe chat: the bars' "Open the chat", a fresh panel after "Start over on the updated
+  // recipe", the panel's limits for the Level rewrite bar, and a rewrite's counts for the panel.
+  const [openRequest, setOpenRequest] = useState(0)
+  const [resetKey, setResetKey] = useState(0)
+  const [chatSummary, setChatSummary] = useState<ChatSummary>()
+  const [outside, setOutside] = useState<OutsideTurn>()
+  const openChat = () => setOpenRequest((n) => n + 1)
+  const startOverUpdated = () => {
+    if (!chat) return
+    chat
+      .startOver()
+      .then(() => {
+        setResetKey((n) => n + 1)
+        openChat()
+      })
+      .catch(() => {
+        // Nothing cleared: the bar stays, so it can be pressed again.
+      })
+  }
+  // "With my changes" is on screen: the marks show, and the Method's timers are the chat's own.
+  const withChanges = chat?.page !== undefined && chat.pageView === 'changed'
+  const equipmentChat = (recipe as { equipment_chat?: (ChatMark | null)[] }).equipment_chat
+  // The Level rewrite bar (§3.7): at a Level with none of the chat's Step changes, or stale ones.
+  const shownState = withChanges ? chat?.levelState(recipe.level) : undefined
+  const rewriteBar = shownState === 'none' || shownState === 'stale'
+  const rewrite = async (): Promise<RewriteOutcome> => {
+    if (!chat) return { kind: 'failed' }
+    const outcome = await rewriteLevel(recipe.slug, recipe.level, recipe.factor, chat.source?.kind === 'signed-in')
+    if (outcome.kind !== 'limit') setOutside((now) => ({ n: (now?.n ?? 0) + 1, counts: outcome.counts }))
+    if (outcome.kind === 'done') chat.refresh()
+    return outcome
+  }
   return (
     <article aria-busy={busy}>
       <nav aria-label="Breadcrumb" className="pt-6 pb-2 text-small">
@@ -285,6 +365,15 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           ← All Recipes
         </Link>
       </nav>
+
+      {chat && (
+        <PageBars
+          returning={chat.returning}
+          republishedOn={chat.republishedOn}
+          onOpenChat={openChat}
+          onStartOver={startOverUpdated}
+        />
+      )}
 
       <header
         className={`grid items-center gap-8 pt-4 pb-10 lg:gap-12 ${recipe.photo ? 'md:grid-cols-2' : ''}`}
@@ -360,17 +449,24 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             Special Equipment
           </h2>
           <ul aria-label="Special Equipment" className="flex flex-wrap gap-x-5 gap-y-4">
-            {recipe.equipment.map((name, i) => (
-              <li
-                key={i}
-                className="flex w-[92px] flex-col items-center gap-2 text-center text-caption leading-[1.35]"
-              >
-                <span className="flex size-16 items-center justify-center rounded-2xl border border-tile-line bg-tile">
-                  <EquipmentIcon name={name} />
-                </span>
-                {name}
-              </li>
-            ))}
+            {recipe.equipment.map((name, i) => {
+              const mark = equipmentChat?.[i]
+              return (
+                <li
+                  key={i}
+                  {...markAttribute(mark)}
+                  className={`flex w-[92px] flex-col items-center gap-2 text-center text-caption leading-[1.35] ${tileClass(mark)}`}
+                >
+                  <span className={`flex size-16 items-center justify-center rounded-2xl border ${tileBoxClass(mark)}`}>
+                    <EquipmentIcon name={name} />
+                  </span>
+                  <span className={tileLabelClass(mark)}>
+                    <SrMark mark={mark} />
+                    {name}
+                  </span>
+                </li>
+              )
+            })}
           </ul>
         </section>
       )}
@@ -388,6 +484,27 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             factor={choices.factor}
             choose={(factor) => choose({ factor })}
           />
+          {chat?.hasEdits && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-setting text-muted">Recipe</span>
+              <Segmented
+                label="Recipe"
+                small
+                options={[
+                  ['original', 'Original'],
+                  [
+                    'changed',
+                    <span key="changed" className="inline-flex items-center gap-1.5">
+                      With my changes
+                      <span aria-hidden="true" className="size-2 rounded-full bg-sage" />
+                    </span>,
+                  ],
+                ]}
+                value={chat.view}
+                choose={chat.setView}
+              />
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-setting text-muted">Measurements</span>
             <Segmented
@@ -429,7 +546,16 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
             choose={(level) => choose({ level })}
           />
           {recipe.opening_note && <p className={`leading-7 ${LINE_TEXT[textSize]}`}>{recipe.opening_note}</p>}
-          <Method key={choices.level} steps={recipe.method} size={textSize} timerKey={`${recipe.slug}#${recipe.level}`} slug={recipe.slug} title={recipe.title} />
+          {rewriteBar && (
+            <RewriteBar
+              key={`rewrite-${recipe.level}`}
+              level={LEVELS.find(([value]) => value === recipe.level)?.[1] ?? recipe.level}
+              limited={chatSummary?.limited ?? false}
+              busy={chatSummary?.busy ?? false}
+              run={rewrite}
+            />
+          )}
+          <Method key={choices.level} steps={recipe.method} size={textSize} timerKey={`${recipe.slug}${withChanges ? '~chat' : ''}#${recipe.level}`} slug={recipe.slug} title={recipe.title} />
           {recipe.method_sources.length > 0 && (
             <p className="border-t border-line pt-5 text-small text-muted">
               <span className="font-semibold text-ink">Sources</span> for the beginner tips:{' '}
@@ -450,6 +576,19 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           )}
         </section>
       </div>
+      {/* Recipe chat: nothing in the server's HTML; after hydration, only while chat is on. */}
+      <ChatLauncher
+        recipe={recipe}
+        level={recipe.level}
+        factor={recipe.factor}
+        switchScale={(factor) => choose({ factor })}
+        onDockedChange={setDocked}
+        onChatChanged={chat?.refresh}
+        openRequest={openRequest}
+        resetKey={resetKey}
+        onSummary={setChatSummary}
+        outside={outside}
+      />
     </article>
   )
 }
@@ -524,7 +663,7 @@ function Segmented<T extends string | number | boolean>({
   small = false,
 }: {
   label: string
-  options: [T, string][]
+  options: [T, ReactNode][]
   value: T
   choose: (value: T) => void
   small?: boolean
@@ -869,7 +1008,7 @@ const STEP_TEXT: Record<TextSize, string> = {
 }
 
 // Each line with a box the Reader ticks as they measure it; the ticks last until the page changes.
-function Ingredients({ groups, size }: { groups: ReaderRecipe['groups']; size: TextSize }) {
+function Ingredients({ groups, size }: { groups: { name: string; lines: MarkedLine[] }[]; size: TextSize }) {
   const [ticked, setTicked] = useState<Set<string>>(() => new Set())
   const toggle = (key: string) =>
     setTicked((now) => {
@@ -899,13 +1038,22 @@ function Ingredients({ groups, size }: { groups: ReaderRecipe['groups']; size: T
   )
 }
 
-function IngredientLine({ line, ticked, onTick }: { line: Line; ticked: boolean; onTick: () => void }) {
+// A line Recipe chat added is sage whole, a changed one has its changed runs in sage, and a
+// removed one stays in place, struck through (spec-reader-chat §3.5).
+function IngredientLine({ line, ticked, onTick }: { line: MarkedLine; ticked: boolean; onTick: () => void }) {
+  const mark = line.chat
+  const marks = mark === 'changed' ? line.marks : null
   return (
-    <li>
+    <li {...markAttribute(mark)}>
       <label className="flex cursor-pointer items-start gap-3 py-2">
         <input type="checkbox" checked={ticked} onChange={onTick} className="mt-[3px] size-[18px] shrink-0" />
-        <span className={ticked ? 'text-done line-through decoration-1' : ''}>
-          {line.amount && <strong className="font-semibold tabular-nums">{line.amount}</strong>}
+        <span className={ticked ? 'text-done line-through decoration-1' : lineClass(mark)}>
+          <SrMark mark={mark} />
+          {line.amount && (
+            <strong className="font-semibold tabular-nums">
+              {marks ? <Runs parts={marks.amount} bold /> : line.amount}
+            </strong>
+          )}
           {line.looked_up && (
             <a
               href="#sources"
@@ -915,9 +1063,11 @@ function IngredientLine({ line, ticked, onTick }: { line: Line; ticked: boolean;
               *
             </a>
           )}{' '}
-          {line.item}
+          {marks ? <Runs parts={marks.item} /> : line.item}
           {line.brand && <span className="text-faint"> · {line.brand}</span>}
-          {line.prep_note && <span className="text-faint">, {line.prep_note}</span>}
+          {line.prep_note && (
+            <span className="text-faint">, {marks ? <Runs parts={marks.prep_note} /> : line.prep_note}</span>
+          )}
           {line.optional && <span className="text-faint"> (optional)</span>}
           {line.substitution_note && (
             <span className="mt-0.5 block text-fine text-faint">Swap: {line.substitution_note}</span>
@@ -1035,8 +1185,13 @@ function StepRow({
             onClick={(event) => event.stopPropagation()}
             className="flex cursor-default flex-wrap gap-1.5"
           >
-            {step.needs.map((need, i) => (
-              <li key={i} className={`rounded-full border border-tile-line bg-tile px-3 py-0.5 ${LINE_TEXT[size]} sm:text-step-small`}>
+            {step.needs.map((need: MarkedNeed, i) => (
+              <li
+                key={i}
+                {...markAttribute(need.chat)}
+                className={`rounded-full border ${chipClass(need.chat)} px-3 py-0.5 ${LINE_TEXT[size]} sm:text-step-small`}
+              >
+                <SrMark mark={need.chat} />
                 <span className="font-semibold">{need.amount}</span> {need.item}
               </li>
             ))}
@@ -1061,10 +1216,14 @@ function StepRow({
 }
 
 // Temperatures and times stand out in bold; ingredients read as plain text (the chips above the
-// step list them, with amounts). A time that is a wait is a pill that starts its timer.
-function StepText({ parts, step, timers }: { parts: Part[]; step: string; timers: TimerPlace }) {
+// step list them, with amounts). A time that is a wait is a pill that starts its timer. Under
+// "With my changes" a Part the API marked `changed` is sage, and one marked `removed` (a dropped
+// line or Equipment item, by its Original label) is struck through (spec-reader-chat §3.5).
+function StepText({ parts, step, timers }: { parts: MarkedPart[]; step: string; timers: TimerPlace }) {
   return parts.map((part, i) =>
-    part.timer ? (
+    part.removed ? (
+      <Removed key={i}>{part.text}</Removed>
+    ) : part.timer ? (
       <TimerPill
         key={i}
         part={{ ...part, timer: part.timer }}
@@ -1072,11 +1231,14 @@ function StepText({ parts, step, timers }: { parts: Part[]; step: string; timers
         slug={timers.slug}
         title={timers.title}
         step={step}
+        changed={part.changed === true}
       />
     ) : part.kind === 'temperature' || part.kind === 'duration' ? (
       <strong key={i} className="font-semibold">
-        {part.text}
+        {part.changed ? <Changed bold>{part.text}</Changed> : part.text}
       </strong>
+    ) : part.changed ? (
+      <Changed key={i}>{part.text}</Changed>
     ) : (
       <span key={i}>{part.text}</span>
     ),

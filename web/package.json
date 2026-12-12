@@ -15,6 +15,7 @@
     "share-cards": "node scripts/share-cards.mjs"
   },
   "dependencies": {
+    "@ai-sdk/react": "4.0.200",
     "@floating-ui/dom": "^1.8.0",
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
@@ -31,6 +32,7 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/suggestion": "^3.35.2",
+    "ai": "7.1.4",
     "openapi-fetch": "^0.17.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

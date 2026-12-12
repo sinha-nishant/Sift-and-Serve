@@ -1,0 +1,156 @@
+"""Checks on Chat edits, on the brownie (spec-reader-chat §7, §14.1 Checks)."""
+
+from typing import Any
+
+from chat_brownie import LINE, ready_copy, version_content
+from recipes_api.chat_checks import Checked, better, hard_findings, soft_findings
+from recipes_api.chat_edits import Applied, Copy, Refused, apply_turn, original_method, parse_new_refs, parse_ops
+from recipes_api.reader import labels_at
+from recipes_api.scaling import scale_recipe
+
+CONTENT = version_content()
+HOBBYIST = original_method(CONTENT, "hobbyist")
+ORIGINAL_LINES = {line["id"]: line for g in CONTENT["recipe"]["groups"] for line in g["lines"]}
+
+
+def turn(ops: list[dict[str, Any]], new_refs: list[dict[str, Any]] | None = None) -> tuple[Copy, list[dict[str, Any]]]:
+    """A Hobbyist turn applied to a fresh copy: the copy and the ops as dicts."""
+    result = apply_turn(ready_copy(), CONTENT, parse_ops(ops), parse_new_refs(new_refs or []), "hobbyist", 1.0)
+    assert isinstance(result, Applied), result
+    return result.copy, [o.model_dump() for o in parse_ops(ops)]
+
+
+def labels(chat_copy: Copy) -> dict[str, dict[str, Any]]:
+    """What the page renders for each Reference, from the copy, at 1×."""
+    recipe = {**CONTENT["recipe"], "groups": chat_copy["groups"], "equipment": chat_copy["equipment"], "refs": chat_copy["refs"]}
+    return labels_at(recipe, scale_recipe(recipe, 1.0))
+
+
+def soft(ops: list[dict[str, Any]]) -> dict[str, list[str]]:
+    chat_copy, as_dicts = turn(ops)
+    edited = chat_copy["methods"].get("hobbyist", HOBBYIST)
+    return soft_findings("hobbyist", edited, HOBBYIST, labels(chat_copy), as_dicts, ORIGINAL_LINES)
+
+
+def step(place: str, text: str) -> dict[str, Any]:
+    return {"op": "step_text", "place": place, "text": text}
+
+
+BUTTER = {
+    "op": "change_line",
+    "line": LINE["coconut_oil"],
+    "item": "Butter",
+    "prep_note": "",
+    "measures": [{"kind": "weight", "min": 113, "max": 113, "unit": "g"}, {"kind": "volume", "min": 0.5, "max": 0.5, "unit": "cup"}],
+    "liquid": False,
+}
+MIXTURE_FIXED = step("3.3", "Put the saucepan on the stove and heat the water. Set the bowl on top. Stir the {r7} and {r8}.")
+
+
+# ---------- hard ----------
+
+
+def test_blank_text_is_hard() -> None:
+    chat_copy, _ = turn([step("7", "  ")])
+    assert hard_findings("hobbyist", chat_copy["methods"]["hobbyist"], HOBBYIST) == {"blank_text": ["step 7"]}
+
+
+def test_an_undeclared_placeholder_left_after_numbering_is_hard() -> None:
+    chat_copy, _ = turn(
+        [step("11", "Bake {n1}, then rest {n3}.")], new_refs=[{"id": "n1", "kind": "duration", "min": 30, "max": 34, "unit": "min"}]
+    )
+    edited = chat_copy["methods"]["hobbyist"]
+    assert edited[10]["text"] == "Bake {r28}, then rest {n3}."
+    assert hard_findings("hobbyist", edited, HOBBYIST) == {"undeclared_links": ["step 11: n3"]}
+
+
+def test_the_appliers_refusals_are_hard() -> None:
+    result = apply_turn(ready_copy(), CONTENT, parse_ops([{"op": "drop_line", "line": "i99"}]), [], "hobbyist", 1.0)
+    assert isinstance(result, Refused)
+    assert hard_findings("hobbyist", HOBBYIST, HOBBYIST, result.findings) == result.findings
+
+
+def test_clean_step_edits_have_no_hard_findings() -> None:
+    chat_copy, _ = turn([step("5.1", "Whisk the {r17} well so there are no clumps.")])
+    assert hard_findings("hobbyist", chat_copy["methods"]["hobbyist"], HOBBYIST) == {}
+
+
+# ---------- soft ----------
+
+
+def test_a_time_written_as_digits_is_new() -> None:
+    assert soft([step("11", "Bake 30–34 minutes, test for moist crumbs.")]) == {
+        "stray_digits": ["step 11: 30, 34 written as digits; use a placeholder"]
+    }
+    assert soft([step("11", "Bake {r25}, then test for moist crumbs.")]) == {}
+
+
+def test_digits_the_original_had_are_not_new() -> None:
+    chat_copy, as_dicts = turn([step("12", "Cool on a {r26}. Slice into 16 squares.")])
+    original = [dict(s) for s in HOBBYIST]
+    original[11] = {"text": "Cool on a {r26}. Cut 16 squares.", "substeps": []}
+    found = soft_findings("hobbyist", chat_copy["methods"]["hobbyist"], original, labels(chat_copy), as_dicts, ORIGINAL_LINES)
+    assert found == {}
+
+
+def test_a_number_word_is_new_only_if_the_original_lacked_it() -> None:
+    assert soft([step("11", "Bake {r25}, then rest two minutes.")]) == {"number_words": ["step 11: two minutes"]}
+    chat_copy, as_dicts = turn([step("12", "Cool on a {r26} for two minutes, then slice.")])
+    original = [dict(s) for s in HOBBYIST]
+    original[11] = {"text": "Let them sit two minutes on a {r26}.", "substeps": []}
+    found = soft_findings("hobbyist", chat_copy["methods"]["hobbyist"], original, labels(chat_copy), as_dicts, ORIGINAL_LINES)
+    assert found == {}
+
+
+def test_a_placeholder_written_out_as_its_label() -> None:
+    assert soft([BUTTER, MIXTURE_FIXED, step("3.1", "In a separate large heat-proof bowl, combine the {r7} and the butter.")]) == {
+        "placeholder_written_out": ["step 3.1: {r8} written out as “butter”; keep the placeholder"]
+    }
+    assert soft([BUTTER, MIXTURE_FIXED, step("3.1", "In a large heat-proof bowl, combine the {r7} and {r8}.")]) == {}
+
+
+def test_stale_words_after_a_change_line() -> None:
+    assert soft([BUTTER]) == {"stale_words": ["step 3.3: still says “coconut oil”, which this turn changed"]}
+    assert soft([BUTTER, MIXTURE_FIXED]) == {}
+
+
+def test_stale_words_after_a_drop_line_but_not_after_a_new_amount() -> None:
+    assert soft([{"op": "drop_line", "line": LINE["coconut_oil"]}, step("3.1", "Put the {r7} in a large heat-proof bowl.")]) == {
+        "stale_words": ["step 3.3: still says “coconut oil”, which this turn changed"]
+    }
+    same_item = {**BUTTER, "item": "Cold-pressed coconut oil"}
+    assert soft([same_item]) == {}
+
+
+# ---------- which answer ----------
+
+CLEAN = Checked()
+ONE_SOFT = Checked(soft={"stray_digits": ["step 11: 30"]})
+TWO_SOFT = Checked(soft={"stray_digits": ["step 11: 30"], "stale_words": ["step 3.3: coconut oil"]})
+HARD = Checked(hard={"blank_text": ["step 7"]})
+
+
+def test_both_pass_fewer_soft_findings_wins_and_the_first_on_a_tie() -> None:
+    assert better(TWO_SOFT, ONE_SOFT) == "retry"
+    assert better(ONE_SOFT, TWO_SOFT) == "first"
+    assert better(ONE_SOFT, Checked(soft={"number_words": ["step 2: two minutes"]})) == "first"
+
+
+def test_only_one_passes() -> None:
+    assert better(HARD, TWO_SOFT) == "retry"
+    assert better(TWO_SOFT, HARD) == "first"
+
+
+def test_neither_passes() -> None:
+    assert better(HARD, HARD) is None
+    assert better(HARD, None) is None
+
+
+def test_a_clean_first_answer_needs_no_retry() -> None:
+    assert CLEAN.clean and not ONE_SOFT.clean
+    assert better(CLEAN, None) == "first"
+
+
+def test_findings_as_one_dict_by_check_name() -> None:
+    checked = Checked(hard={"blank_text": ["step 7"], "undeclared_links": []}, soft=ONE_SOFT.soft)
+    assert checked.as_dict() == {"blank_text": ["step 7"], "stray_digits": ["step 11: 30"]}

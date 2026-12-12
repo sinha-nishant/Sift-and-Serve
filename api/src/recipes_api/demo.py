@@ -52,7 +52,7 @@ from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, AIBudgetReached, AIClie
 from recipes_api.edits import ReviewError, linked_from, next_ref_number
 from recipes_api.edits import apply_edit as edit_recipe
 from recipes_api.parse_checks import live_checks, review_issues
-from recipes_api.processing import ProcessingFailed, parse_recipe, with_estimates
+from recipes_api.processing import ProcessingFailed, out_of_credits, parse_recipe, with_estimates
 from recipes_api.progress import ProgressBatcher
 from recipes_api.rate_limit import Limit, client_key
 from recipes_api.recipe_model import Lists, Recipe, normalize
@@ -229,6 +229,9 @@ class Demo:
         self._lists: tuple[float, Lists] | None = None
         self._clock = clock
         self.limit = Limit(PER_DAY, DAY_SECONDS)
+        # Called when a stage fails because OpenRouter is out of credits (notify.py's email to
+        # the Admin, wired in main.py).
+        self.on_out_of_credits: Callable[[], None] = lambda: None
         self.edit_limit = Limit(EDITS_PER_MINUTE, 60)
         self._executors: list[ThreadPoolExecutor] = []
         if submit_run is None:
@@ -266,6 +269,14 @@ class Demo:
             and self._processing_ai is not None
             and all(ai is not None for ai in self._level_ai.values())
         )
+
+    def _tell_if_out_of_credits(self, exc: BaseException) -> None:
+        if not out_of_credits(exc):
+            return
+        try:
+            self.on_out_of_credits()
+        except Exception:
+            logger.exception("Out-of-credits hook failed")
 
     def shutdown(self) -> None:
         for pool in self._executors:
@@ -500,6 +511,7 @@ class Demo:
             if not isinstance(exc, (ProcessingFailed, AIError)):
                 logger.exception("Demo Processing failed")
             self._end(run, s, _message(exc))
+            self._tell_if_out_of_credits(exc)
             with run.lock:
                 for level in LEVELS:
                     run.stages[level].state = "skipped"
@@ -529,6 +541,7 @@ class Demo:
             if not isinstance(exc, (RevisionFailed, AIError)):
                 logger.exception("Demo %s failed", level)
             self._end(run, s, _message(exc))
+            self._tell_if_out_of_credits(exc)
             return
         with run.lock:
             run.revisions[level] = self._stored(run, level, outcome.revision)

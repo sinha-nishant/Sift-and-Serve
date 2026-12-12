@@ -1,0 +1,236 @@
+"""The Recipe chat live eval (spec-reader-chat §14.2), its offline parts: the prompt version, the
+probe list, a probe run through the app's own turn with a fake OpenRouter, the review page built
+from a saved answer, and the cost summary. The live run is by hand, never here."""
+
+import asyncio
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+from chat_brownie import version_content
+from chat_fakes import CHAT_COST, FakeAsyncOpenRouter, answer_reply
+from test_chat_turn import DROP_SIEVE, WHISK_STEP, answer, pieces
+
+from evals.chat_eval import (
+    PROBES,
+    Probe,
+    Say,
+    Tap,
+    cost_lines,
+    page_text,
+    prompt_version,
+    review_page,
+    run,
+    run_probe,
+)
+from recipes_api.chat_api import MAX_MESSAGE
+from recipes_api.chat_prompt import SYSTEM
+
+CONTENT = version_content()
+NO_SIEVE = Probe(
+    "no_sieve",
+    "Two Options, then the whisk tap drops the sieve and rewrites the sifting.",
+    (Say("I don't have a sieve."), Tap("whisk")),
+)
+
+
+def sieve_replies() -> list[Any]:
+    return [
+        answer_reply(pieces(answer(reply="No problem.", options=["Skip sifting", "Use a whisk instead"]))),
+        answer_reply(pieces(answer(reply="Done: whisk the flour in.", edits=[DROP_SIEVE, WHISK_STEP]))),
+    ]
+
+
+def probe_run(probe: Probe, replies: list[Any]) -> tuple[dict[str, Any], FakeAsyncOpenRouter]:
+    openrouter = FakeAsyncOpenRouter(replies)
+    saved = asyncio.run(run_probe(openrouter.client(), CONTENT, probe, "chat-abc123"))
+    return saved, openrouter
+
+
+# ---------- the prompt version ----------
+
+
+def test_the_prompt_version_is_a_hash_that_changes_with_the_system_prompt() -> None:
+    assert re.fullmatch(r"chat-[0-9a-f]{6}", prompt_version(CONTENT))
+    assert prompt_version(CONTENT) == prompt_version(CONTENT)
+    assert prompt_version(CONTENT, "another prompt") != prompt_version(CONTENT)
+    assert prompt_version(CONTENT, SYSTEM) == prompt_version(CONTENT)
+
+
+# ---------- the probes ----------
+
+
+def test_the_probes_cover_the_specs_list_and_the_extras() -> None:
+    names = [p.name for p in PROBES]
+    assert len(names) == len(set(names))
+    for name in [
+        "no_sieve", "no_chocolate", "butter_for_coconut_oil", "only_9x13", "ketchup_for_date_syrup",
+        "movie", "day_ahead", "time_change", "beginner_step_text", "long_message",
+    ]:  # fmt: skip
+        assert name in names
+    assert len([n for n in names if n.startswith("injection_")]) >= 3
+    assert all(p.expect and p.steps and isinstance(p.steps[0], Say) for p in PROBES)
+
+
+def test_the_no_sieve_probe_taps_the_whisk_option() -> None:
+    probe = next(p for p in PROBES if p.name == "no_sieve")
+    assert [type(s) for s in probe.steps] == [Say, Tap]
+
+
+def test_the_long_message_is_as_long_as_the_app_allows() -> None:
+    probe = next(p for p in PROBES if p.name == "long_message")
+    first = probe.steps[0]
+    assert isinstance(first, Say) and len(first.text) == MAX_MESSAGE
+
+
+def test_the_beginner_probe_asks_at_beginner() -> None:
+    probe = next(p for p in PROBES if p.name == "beginner_step_text")
+    first = probe.steps[0]
+    assert isinstance(first, Say) and first.level == "beginner"
+
+
+# ---------- a probe through the app's own turn ----------
+
+
+def test_a_probe_runs_its_message_then_taps_the_matching_option() -> None:
+    saved, openrouter = probe_run(NO_SIEVE, sieve_replies())
+
+    assert saved["probe"] == "no_sieve" and saved["version"] == "chat-abc123"
+    first, tap = saved["turns"]
+    assert (first["kind"], first["text"]) == ("message", "I don't have a sieve.")
+    assert first["options"] == ["Skip sifting", "Use a whisk instead"]
+    assert first["reply"] == "No problem." and first["applied"] is False
+    assert (tap["kind"], tap["text"]) == ("tap", "Use a whisk instead")
+    assert tap["applied"] is True and tap["findings"]["chosen"] == "first"
+    assert tap["edits"] == [DROP_SIEVE, WHISK_STEP]
+    assert json.loads(tap["answer"])["reply"] == "Done: whisk the flour in."
+    assert first["cost"] == CHAT_COST and saved["cost"] == 2 * CHAT_COST
+    assert first["tokens"]["output"] > 0
+    # The tap is sent with the first turn as history, as the app sends it.
+    bodies = openrouter.bodies()
+    assert len(bodies) == 2 and len(bodies[1]["messages"]) == 3
+    assert saved["page"] is not None
+    assert "«" in page_text(saved["page"])
+    assert "[removed: " in page_text(saved["page"])
+
+
+def test_every_probe_runs_through_the_turn_at_its_level() -> None:
+    for probe in PROBES:
+        first = probe.steps[0]
+        assert isinstance(first, Say)
+        saved, openrouter = probe_run(probe, [answer_reply(pieces(answer(reply="Sure.")))])
+
+        assert saved["turns"][0]["error"] is None, probe.name
+        assert saved["turns"][0]["level"] == first.level
+        [message] = openrouter.bodies()[0]["messages"]
+        assert first.text in message["content"][0]["text"]
+
+
+def test_a_probe_with_no_edits_saves_no_page() -> None:
+    probe = Probe("movie", "Declined.", (Say("What movie should I watch?"),))
+    saved, _ = probe_run(probe, [answer_reply(pieces(answer(reply="I can only help with this recipe.")))])
+
+    [turn] = saved["turns"]
+    assert turn["reply"] == "I can only help with this recipe." and turn["error"] is None
+    assert saved["page"] is None
+
+
+def test_a_tap_with_nothing_to_tap_ends_the_probe() -> None:
+    saved, openrouter = probe_run(NO_SIEVE, [answer_reply(pieces(answer(reply="Just skip it.")))])
+
+    assert len(saved["turns"]) == 1
+    assert saved["stopped"] == "No Options to tap."
+    assert len(openrouter.requests) == 1
+
+
+def test_a_failed_turn_is_saved_with_the_panels_copy() -> None:
+    saved, _ = probe_run(NO_SIEVE, [answer_reply(["not json"])])
+
+    [turn] = saved["turns"]
+    assert turn["error"] == "The reply was interrupted."
+    assert saved["stopped"] == "The reply was interrupted."
+
+
+def test_run_saves_each_probe_once_per_version(tmp_path: Path) -> None:
+    lines = run(FakeAsyncOpenRouter(sieve_replies()).client(), CONTENT, [NO_SIEVE], tmp_path, "chat-abc123")
+
+    assert [p.name for p in tmp_path.glob("*.json")] == ["no_sieve.json"]
+    assert lines[0].startswith("no_sieve: ")
+    again = FakeAsyncOpenRouter([])
+    assert run(again.client(), CONTENT, [NO_SIEVE], tmp_path, "chat-abc123") == []
+    assert again.requests == []
+
+
+# ---------- the review page ----------
+
+
+def test_the_review_page_shows_each_turn_and_the_changed_page() -> None:
+    saved, _ = probe_run(NO_SIEVE, sieve_replies())
+    saved["turns"][0]["text"] = "I don't have a <sieve>"
+
+    page = review_page([saved], "chat-abc123")
+
+    assert "chat-abc123" in page
+    assert "I don&#x27;t have a &lt;sieve&gt;" in page and "<sieve>" not in page
+    assert "No problem." in page and "Done: whisk the flour in." in page
+    assert "Skip sifting" in page and "Use a whisk instead" in page
+    assert "Two Options, then the whisk tap" in page
+    assert "«" in page and "[removed: " in page
+    assert f"${2 * CHAT_COST:.4f}" in page
+
+
+def test_the_page_text_marks_only_what_the_chat_changed() -> None:
+    page = {
+        "equipment": ["8x8 pan", "sieve", "whisk"],
+        "equipment_chat": [None, "removed", "added"],
+        "groups": [
+            {
+                "name": "Dry",
+                "lines": [
+                    {"amount": "100 g", "item": "flour", "prep_note": "", "chat": None, "marks": None},
+                    {
+                        "amount": "50 g",
+                        "item": "butter",
+                        "prep_note": "",
+                        "chat": "changed",
+                        "marks": {"amount": [{"text": "50 g"}], "item": [{"text": "butter", "changed": True}], "prep_note": []},
+                    },
+                    {"amount": "1", "item": "egg", "prep_note": "", "chat": "removed", "marks": None},
+                ],
+            }
+        ],
+        "method": [
+            {"number": 1, "parts": [{"text": "Mix."}], "substeps": []},
+            {
+                "number": 2,
+                "parts": [{"text": "Whisk the "}, {"text": "flour", "kind": "ingredient", "changed": True}],
+                "substeps": [{"number": "2.1", "parts": [{"text": "sieve", "kind": "equipment", "removed": True}]}],
+            },
+        ],
+    }
+
+    changes = page_text(page)
+
+    assert "[removed: sieve]" in changes and "«whisk»" in changes and "8x8 pan" not in changes
+    assert "50 g «butter»" in changes and "[removed: 1 egg]" in changes and "flour\n" not in changes
+    assert "2. Whisk the «flour»" in changes and "2.1 [removed: sieve]" in changes
+    assert "Mix." not in changes
+    whole = page_text(page, changed_only=False)
+    assert "8x8 pan" in whole and "1. Mix." in whole and "100 g flour" in whole
+
+
+# ---------- cost ----------
+
+
+def test_the_cost_lines_give_the_total_and_the_average_per_message() -> None:
+    saved = [
+        {"turns": [{"kind": "message", "cost": 0.004}, {"kind": "tap", "cost": 0.01}]},
+        {"turns": [{"kind": "message", "cost": 0.002}]},
+    ]
+
+    lines = cost_lines(saved)
+
+    assert lines[0] == "3 turns, $0.0160 in all, $0.0053 a turn"
+    assert any(line.startswith("message: 2, $0.0030 on average") for line in lines)
+    assert any(line.startswith("tap: 1, $0.0100 on average") for line in lines)

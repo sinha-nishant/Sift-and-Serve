@@ -58,7 +58,7 @@ from recipes_api.ai import (
 )
 from recipes_api.db import Database
 from recipes_api.parse_checks import ParsedRecipe, review_issues, shape_errors
-from recipes_api.processing import AINotConfigured
+from recipes_api.processing import AINotConfigured, out_of_credits
 from recipes_api.progress import ProgressBatcher, writing_text
 from recipes_api.recipe_view import reference_labels, render_text
 from recipes_api.revision_checks import check_revision, failure_count, failures
@@ -391,6 +391,9 @@ class Revisions:
         self._submit = submit
         self._clock = clock
         self._heartbeat_seconds = heartbeat_seconds
+        # Called when a stage fails because OpenRouter is out of credits (notify.py's email to
+        # the Admin, wired in main.py).
+        self.on_out_of_credits: Callable[[], None] = lambda: None
 
     def shutdown(self) -> None:
         if self._executor is not None:
@@ -475,13 +478,21 @@ class Revisions:
             self._write(recipe_id, level, run)
         except Superseded:
             logger.info("%s for Recipe %s stopped: the stage was marked failed or retried", LEVEL_NAMES[level], recipe_id)
-        except RevisionFailed as exc:
+        except (RevisionFailed, AIError) as exc:
             self._fail(recipe_id, level, run, exc.message)
-        except AIError as exc:
-            self._fail(recipe_id, level, run, exc.message)
-        except Exception:
+            self._tell_if_out_of_credits(exc)
+        except Exception as exc:
             logger.exception("%s for Recipe %s failed", LEVEL_NAMES[level], recipe_id)
             self._fail(recipe_id, level, run, UNEXPECTED_ERROR)
+            self._tell_if_out_of_credits(exc)
+
+    def _tell_if_out_of_credits(self, exc: BaseException) -> None:
+        if not out_of_credits(exc):
+            return
+        try:
+            self.on_out_of_credits()
+        except Exception:
+            logger.exception("Out-of-credits hook failed")
 
     def _write(self, recipe_id: int, level: str, run: datetime) -> None:
         ai = self._ai[level]

@@ -227,13 +227,33 @@ def retry_after(headers: Mapping[str, str]) -> float | None:
     return None
 
 
-def _error_types(exc: anthropic.APIStatusError) -> set[str]:
+def error_types(exc: anthropic.APIStatusError) -> set[str]:
     """The error's Anthropic `type` and OpenRouter's canonical `error_type`, as sent."""
     body = exc.body
     if isinstance(body, dict) and isinstance(body.get("error"), dict):
         error = body["error"]
         return {v for v in (error.get("type"), error.get("error_type")) if isinstance(v, str)}
     return set()
+
+
+def is_budget_error(exc: anthropic.APIStatusError) -> bool:
+    """Whether a failure means the OpenRouter credits are used up: a 402, or a `billing_error` /
+    `payment_required` (also mid-stream). Shared by `with_retries` and Recipe chat's async path."""
+    return exc.status_code == 402 or bool(error_types(exc) & _BILLING_ERRORS)
+
+
+def is_retryable_stream_error(exc: anthropic.APIStatusError) -> bool:
+    """Whether an error event in the middle of a 200 stream (e.g. `overloaded_error`) is worth
+    another attempt."""
+    return exc.status_code < 400 and bool(error_types(exc) & _RETRYABLE_STREAM_ERRORS)
+
+
+def log_status_error(label: str, exc: anthropic.APIStatusError) -> None:
+    """Logs a failed call: status and error type only, never the request (its headers hold the
+    key)."""
+    logger.warning(
+        "%s: OpenRouter answered %s %s: %.300s", label, exc.status_code, sorted(error_types(exc)), exc.message
+    )
 
 
 def _no_retry_listener(delay: float) -> None:
@@ -275,16 +295,12 @@ def _attempt_once(attempt: Callable[[], T], label: str) -> T:
     try:
         return attempt()
     except anthropic.APIStatusError as exc:
-        kinds = _error_types(exc)
-        # Status and error type only: never the request (its headers hold the key).
-        logger.warning(
-            "%s: OpenRouter answered %s %s: %.300s", label, exc.status_code, sorted(kinds), exc.message
-        )
-        if exc.status_code == 402 or kinds & _BILLING_ERRORS:
+        log_status_error(label, exc)
+        if is_budget_error(exc):
             raise AIBudgetReached() from None
         if exc.status_code == 429 or exc.status_code >= 500:
             raise _Retryable(retry_after(exc.response.headers)) from None
-        if exc.status_code < 400 and kinds & _RETRYABLE_STREAM_ERRORS:
+        if is_retryable_stream_error(exc):
             # An error event in the middle of a 200 stream (e.g. overloaded).
             raise _Retryable() from None
         raise AIError(f"The AI service refused the request ({exc.status_code}).") from None

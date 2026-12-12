@@ -17,7 +17,7 @@ from test_photos import FakeStore
 from test_publish import draft, versions, recipe_row
 from test_revisions import SIZE, with_new_size
 
-from recipes_api.versions import list_versions, restore_version
+from recipes_api.versions import backfill_versions, list_versions, restore_version
 from recipes_api.pending import EditRefused, has_working_copy, start_editing
 from recipes_api.photos import live_photo, set_photo, working_copy_photo
 from recipes_api.processing import Processing
@@ -340,3 +340,42 @@ def test_a_version_this_app_cant_read_is_refused_clearly(conn: Conn, tmp_path: P
         assert response.status_code == 409
         assert response.json()["detail"].startswith("This Version was saved in a shape")
     assert not has_working_copy(conn, recipe_id)
+
+
+# ---------- the backfill (spec-reader-chat §12) ----------
+
+
+def test_the_backfill_saves_version_1_from_live_dated_at_the_first_publish(conn: Conn) -> None:
+    recipe_id = published(conn)
+    conn.execute("delete from recipe_versions where recipe_id = %s", (recipe_id,))
+    first_published_at = recipe_row(conn, recipe_id)[2]
+    author_id = conn.execute("select author_id from recipes where id = %s", (recipe_id,)).fetchone()
+
+    assert backfill_versions(conn) >= 1
+
+    saved = versions(conn, recipe_id)
+    assert [(number, published_at) for number, published_at, _ in saved] == [(1, first_published_at)]
+    assert _canonical(saved[0][2]) == _canonical(snapshot(conn, recipe_id))
+    by = conn.execute("select published_by from recipe_versions where recipe_id = %s", (recipe_id,)).fetchone()
+    assert by == author_id
+
+
+def test_the_backfill_runs_once(conn: Conn) -> None:
+    recipe_id = published(conn)
+    conn.execute("delete from recipe_versions where recipe_id = %s", (recipe_id,))
+    backfill_versions(conn)
+
+    assert backfill_versions(conn) == 0
+    assert len(versions(conn, recipe_id)) == 1
+
+
+def test_the_backfill_leaves_recipes_with_a_version_and_drafts_alone(conn: Conn) -> None:
+    with_one = published(conn)
+    change_and_publish(conn, with_one, "Fudgier brownies")
+    before = versions(conn, with_one)
+    a_draft = draft(conn)
+
+    backfill_versions(conn)
+
+    assert versions(conn, with_one) == before
+    assert versions(conn, a_draft) == []
