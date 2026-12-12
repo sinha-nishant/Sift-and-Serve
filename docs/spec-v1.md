@@ -134,7 +134,7 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
    - Beginner and Expert are two independent calls, **in parallel**.
    - Input: the Hobbyist method with placeholders, plus what each placeholder renders as. Output: `method: [{text, substeps[]}]`.
    - Rules: keep every placeholder, no digits, no new ingredients, Equipment or amounts (explain, clarify, split, merge or cut only).
-   - **Beginner** writes for someone who bakes about once a year and has never made this item. It explains techniques and why, adds doneness cues where Hobbyist's are missing or vague (things to see, feel or time: it assumes no food thermometer), and warns about common beginner mistakes (overmixing, frosting before cooling, overwhipping, softening butter, a splitting ganache). It may add new duration and size References, never ingredient, amount, Equipment or temperature ones; the check allows those two kinds at Beginner only, and Compare versions highlights each new one for the Author. It is given research on common mistakes for the item, and cites the pages it used. The research call uses OpenRouter's `openrouter:web_search` server tool (`engine: "parallel"`, its default mode), which replaced the deprecated web plugin (`plugins: [{id: "web"}]`, #78). Opus rejects a forced `tool_choice`, so the tool is offered with `tool_choice` auto, and the research prompt tells Opus to search before it answers and to take every point from the results: without that line Opus answered from memory with invented URLs (#73), with it it searched once in each of three real runs (brownie twice, nankhatai; 10–11 notes, every URL among the results, $0.086–0.100 each, 2026-12-07). A research answer with no search results, or one whose turn didn't end (`stop_reason` other than `end_turn`), is not used (Beginner is written without notes), and a note whose page isn't among the search results is dropped. Its prompt (v2, tuned from the Author's review) also:
+   - **Beginner** writes for someone who bakes about once a year and has never made this item. It explains techniques and why, adds doneness cues where Hobbyist's are missing or vague (things to see, feel or time: it assumes no food thermometer), and warns about common beginner mistakes (overmixing, frosting before cooling, overwhipping, softening butter, a splitting ganache). It may add new duration and size References, never ingredient, amount, Equipment or temperature ones; the check allows those two kinds at Beginner only, and Compare Levels highlights each new one for the Author. It is given research on common mistakes for the item, and cites the pages it used. The research call uses OpenRouter's `openrouter:web_search` server tool (`engine: "parallel"`, its default mode), which replaced the deprecated web plugin (`plugins: [{id: "web"}]`, #78). Opus rejects a forced `tool_choice`, so the tool is offered with `tool_choice` auto, and the research prompt tells Opus to search before it answers and to take every point from the results: without that line Opus answered from memory with invented URLs (#73), with it it searched once in each of three real runs (brownie twice, nankhatai; 10–11 notes, every URL among the results, $0.086–0.100 each, 2026-12-07). A research answer with no search results, or one whose turn didn't end (`stop_reason` other than `end_turn`), is not used (Beginner is written without notes), and a note whose page isn't among the search results is dropped. Its prompt (v2, tuned from the Author's review) also:
      - keeps every instruction, warning and target the Author wrote, unchanged ("cool to room temperature or lukewarm" never becomes "cool completely");
      - names and explains every technique the first time it appears (double boiler, blooming, folding…), in everyday words rather than baking science ("overmixing makes it tough", not "gluten"), and never defines the obvious;
      - keeps simple steps on one line, using substeps only for several actions or a cue;
@@ -185,13 +185,13 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
 
 **Route:** `/recipes/admin/new` (`/recipes/kitchen/new`, §17), titled "Add a Recipe". The Edit button on a recipe page opens the same wizard for that Recipe.
 
-**Wizard steps (the Publishing flow):** Paste → Review → Compare versions → Scales → Photo & publish (prototype variant C). The AI *processes*; the Author *reviews*. Screen text follows that: the button is "Process my recipe", never "read" or "review" for the AI.
+**Wizard steps (the Publishing flow):** Paste → Review → Compare Levels → Scales → Photo & publish (prototype variant C). The AI *processes*; the Author *reviews*. Screen text follows that: the button is "Process my recipe", never "read" or "review" for the AI.
 
 - **Phase 1** ("Process my recipe"): Processing, then the weight lookups. The Author then reviews the result.
 - **Phase 2** (from "Review"):
   - Beginner and Expert are written in parallel, with checks. A failing check is retried once with its errors fed back, then shown to the Author.
   - ½× and 2× are computed.
-  - The Author compares the versions, sets the scales, adds the photo and publishes.
+  - The Author compares the Revisions, sets the scales, adds the photo and publishes.
 
 **Running and progress:**
 - A publish runs as **one background task in FastAPI**, so it keeps going when the tab closes.
@@ -281,7 +281,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
   - Hobbyist Step changes make Beginner and Expert stale. "Publish changes" **rewrites stale Revisions automatically**, with checks.
   - If a rewrite still fails its checks after the retry, **nothing goes live**: the Recipe shows "Needs attention", and Readers keep the previous live Recipe until the Author rewrites again and publishes.
 - **Scales:** recomputed after every edit. Overrides are kept, and flagged on the Scales step when the base value they override changed.
-- **Unpublish:** sets `state` to `unpublished`. Everything is kept, and one click republishes what was last live, saving no Version; the Recipe keeps its `first_published_at` place in "newest first". If it has pending changes, Republish says "This Recipe has pending changes" and asks whether to publish them or the last live version. **No delete in the app.**
+- **Unpublish:** sets `state` to `unpublished`. Everything is kept, and one click republishes what was last live, saving no Version; the Recipe keeps its `first_published_at` place in "newest first". If it has pending changes, Republish says "This Recipe has pending changes" and asks whether to publish them or what was last live. **No delete in the app.**
 - **Archive:** from draft or unpublished (a published Recipe is unpublished first). Archived Recipes are hidden from the Admin recipe list behind an "Archived" filter, and kept whole. Nothing about an archived Recipe can be changed (the API answers 409 "This Recipe is archived. Unarchive it first.") until it is unarchived.
 - **Unarchive:** always returns the Recipe to draft, keeping its slug, Versions, photos and `first_published_at`. Making it live again means Review and Publish.
 - **Versions:**
@@ -317,7 +317,7 @@ Scaling is arithmetic at publish, never AI. Revisions use references, so all thr
     - **Sources** under the list: each looked-up gram value has a small marker, and the line names and links each source ("Weights for whole milk: USDA FoodData Central"). Values the Author wrote get none.
   - **Method:**
     - At Beginner, no thermometer notice (dropped 2026-12-09: its steps already give cues to see, feel or time in place of a temperature), and a **Sources** line under the Method listing the pages Beginner's tips drew on.
-    - The Expertise Level control, with an "AI" badge on the Beginner and Expert buttons and, at those levels, a tinted callout: "AI-written. Rewritten from the Hobbyist version. Amounts, times and temperatures are unchanged."
+    - The Expertise Level control, with an "AI" badge on the Beginner and Expert buttons and, at those levels, a tinted callout: "AI-written. Rewritten from the Hobbyist Method. Amounts, times and temperatures are unchanged."
     - Step cards "N of M", with sub-steps N.1 and N.2.
     - Each card has "You'll need" chips at full ingredient-list detail:
       - An ingredient appears once, on the first step that names it.
@@ -380,7 +380,7 @@ FastAPI serves `index.html` for recipe paths with these filled in:
 - **Title:** for example "Pão de Queijo · Sift & Serve · Nishant Sinha".
 - **Description:** the headnote, or the first line when there's no headnote.
 - **Open Graph and Twitter tags:** the 1600 px photo when the Recipe has one; otherwise no image tag (no fixed site image for now, deferred).
-- **schema.org `Recipe` JSON-LD**, from the Hobbyist version.
+- **schema.org `Recipe` JSON-LD**, from the Hobbyist Method.
 - **Canonical URL:** `https://www.sinhanishant.com/recipes/<slug>`.
 
 **Server rendering** (decided 2026-12-07, #82): a published Recipe's page arrives with the recipe itself in it, rendered from the same React components the browser runs, not an empty shell. Chosen over a Python template or HTML saved at Publish: one layout, the standard pattern.

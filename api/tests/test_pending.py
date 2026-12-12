@@ -368,7 +368,7 @@ def test_a_rewrite_that_still_fails_its_checks_puts_nothing_live(conn: Conn, tmp
     assert shown["recipe"]["pending_changes"] is True
     assert shown["publish_changes"]["state"] == NEEDS_ATTENTION
     [reason] = shown["publish_changes"]["reasons"]
-    assert reason.startswith("The Expert version fails its checks (")
+    assert reason.startswith("The Expert Revision fails its checks (")
     assert reader(client, slug) == before
     assert [m[0] for m in versions(conn, recipe_id)] == [1]
 

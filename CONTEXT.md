@@ -92,7 +92,7 @@ The Reader-selected setting that controls how a Recipe's steps are worded. Same 
 _Avoid_: "difficulty", "difficulty selector", "skill level", "hobby/pro".
 
 **Revision**
-The Beginner or Expert rewording of a Recipe's Method, produced by AI from the Hobbyist version when the Recipe is published, and stored with it. Only the Method changes; a Revision may split, merge, or re-nest Steps (e.g. add Sub-steps for Beginner, flatten them for Expert) but must keep every reference intact. Everything else is shared. A Revision is rewritten only when the Hobbyist Steps change; edits to ingredients and their amounts reach it through References, so its text stays the same.
+The Beginner or Expert rewording of a Recipe's Method, produced by AI from the Hobbyist Method when the Recipe is published, and stored with it. Only the Method changes; a Revision may split, merge, or re-nest Steps (e.g. add Sub-steps for Beginner, flatten them for Expert) but must keep every reference intact. Everything else is shared. A Revision is rewritten only when the Hobbyist Steps change; edits to ingredients and their amounts reach it through References, so its text stays the same.
 
 **Revision note**
 The Author's saved instruction for one Revision level (e.g. "don't tell them to sift the flour"). Kept across later edits and sent with every rewrite of that level, so the Author never has to repeat it. The Author shapes a Revision only through Revision notes, never by typing its text.
@@ -109,7 +109,7 @@ How many Processing runs an Author may start each month. Every run counts, inclu
 The Author's check of a draft Recipe or of pending changes: the processed Recipe, the Revisions and the scales, before a Publish. Only the Author reviews; the AI processes.
 
 **Publish**
-Make a draft Recipe, or a Recipe's pending changes, live for Readers. The first Publish moves a Recipe from draft to published; later ones replace what Readers see. A Publish that changes the Recipe saves a Version. Nothing goes live unless every Revision matches the Hobbyist version and passes its checks.
+Make a draft Recipe, or a Recipe's pending changes, live for Readers. The first Publish moves a Recipe from draft to published; later ones replace what Readers see. A Publish that changes the Recipe saves a Version. Nothing goes live unless every Revision matches the Hobbyist Method and passes its checks.
 
 **Publishing flow**
 The Author's step-by-step path in the Kitchen from pasted text to a Publish: Processing, reviewing the result, comparing the Revisions, setting the scales, adding a photo.
@@ -129,20 +129,20 @@ A saved copy of a Recipe exactly as it was at one Publish that changed it, kept 
 _Avoid_: "milestone" (its old name), "snapshot", "backup". Not a Revision: a Version is the whole Recipe at one Publish, a Revision is one Level's rewording within it.
 
 **Unpublish**
-Hide a published Recipe from Readers while keeping it, its Versions and its photos. Republishing it brings back what was last live and saves no Version; it keeps its original place in "newest first". If it has pending changes, the Author chooses whether to republish with them or the last live version. Recipes are never deleted. When the Admin Unpublishes another Author's Recipe it is locked: its Author can't republish it until the Admin releases it.
+Hide a published Recipe from Readers while keeping it, its Versions and its photos. Republishing it brings back what was last live and saves no Version; it keeps its original place in "newest first". If it has pending changes, the Author chooses whether to republish with them or with what was last live. Recipes are never deleted. When the Admin Unpublishes another Author's Recipe it is locked: its Author can't republish it until the Admin releases it.
 
 **Archive**
 Put a draft or unpublished Recipe away: hidden from Readers and, by default, from the Kitchen's recipe list, but kept whole. A published Recipe must be unpublished first. Unarchiving always returns it to draft, never straight to published.
 _Avoid_: "delete", "trash".
 
 **Scaling**
-Reader-selected ½× or 2× version of a Recipe (no other factors). Scaled versions are computed at publish by arithmetic, never AI, and stored. Amounts, yield, and Equipment change; temperatures and durations don't (unless the Author overrides them for that scale).
+Reader-selected ½× or 2× of a Recipe (no other factors). Scaled Recipes are computed at publish by arithmetic, never AI, and stored. Amounts, yield, and Equipment change; temperatures and durations don't (unless the Author overrides them for that scale).
 
 **Standard pan**
 One of a fixed set of pan sizes Scaling may pick from: 9×7 (a Base pan only: Scaling never picks it for another pan), 8×8, 9×9, 9×13, 13×18 half sheet (a cookie sheet or baking sheet is a half sheet) (rectangular family); 8" and 9" round (round family); 9×5 loaf (loaf family). A scaled Recipe never changes pan family. A pan is known by its shape and size, never its material: a 9×7 glass baking dish is the 9×7 rectangular pan. A pan the Author adds to the Equipment list is a family of its own, with one size.
 
 **Untested-scale warning**
-Notice shown to Readers on a scaled version whose pan changed, saying the Recipe wasn't tested at that scale. Suppressed when the Author has overridden that scale.
+Notice shown to Readers on a scaled Recipe whose pan changed, saying the Recipe wasn't tested at that scale. Suppressed when the Author has overridden that scale.
 
 **Thermometer warning**
 Dropped (2026-12-09). Beginner's steps give cues to see, feel or time in place of a temperature, so no notice says the Recipe needs a food thermometer.
@@ -151,4 +151,4 @@ Dropped (2026-12-09). Beginner's steps give cues to see, feel or time in place o
 The list of citations a Reader sees for values or tips the Author didn't write: looked-up weights, and the pages Beginner tips drew on.
 
 **AI-generated disclaimer**
-Notice shown beside the Expertise Level control when Beginner or Expert is selected, stating the text was AI-generated from the Hobbyist version.
+Notice shown beside the Expertise Level control when Beginner or Expert is selected, stating the text was AI-generated from the Hobbyist Method.

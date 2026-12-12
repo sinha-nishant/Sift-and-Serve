@@ -278,12 +278,12 @@ test('an unpublished Recipe with pending changes says why its Republish put noth
   served = {
     ...draft,
     recipe: { ...draft.recipe, id: 7, state: 'unpublished', slug_editable: false, pending_changes: true },
-    publish_changes: { state: 'needs_attention', levels: [], reasons: ['The Expert version fails its checks'] },
+    publish_changes: { state: 'needs_attention', levels: [], reasons: ['The Expert Revision fails its checks'] },
   }
   openAt('/recipes/kitchen/recipes/7')
 
   const unpublished = within(await screen.findByRole('region', { name: 'Unpublished' }))
-  expect(unpublished.getByRole('alert')).toHaveTextContent('The Expert version fails its checks')
+  expect(unpublished.getByRole('alert')).toHaveTextContent('The Expert Revision fails its checks')
   expect(unpublished.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Pending changes' })).toBeInTheDocument()
 })

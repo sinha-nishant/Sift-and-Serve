@@ -5,7 +5,7 @@ web app.
   ("Pão de Queijo · Sift & Serve · Nishant Sinha"), the description (the headnote, or the first
   Step when there's none), Open Graph and Twitter tags (the 1600 px photo when there is one,
   otherwise no image tag: the fixed site image is deferred, #54), schema.org `Recipe` JSON-LD
-  from the Hobbyist version at 1×, and the canonical URL.
+  from the Hobbyist Method at 1×, and the canonical URL.
 - `reader_page` and `with_rendered_page` (#82): the page's body from the renderer (renderer.py)
   in `#root`, and the Reader API's page it was rendered from as JSON for the web app to hydrate.
 - `not_found_html`: the friendly 404 for an unknown or unpublished slug, with a link to
@@ -113,7 +113,7 @@ def recipe_times(total_minutes: float | None) -> dict[str, str]:
 
 
 def json_ld(recipe: dict[str, Any], photo: str | None) -> dict[str, Any]:
-    """schema.org `Recipe` from the Hobbyist version at 1×."""
+    """schema.org `Recipe` from the Hobbyist Method at 1×."""
     data: dict[str, Any] = {
         "@context": "https://schema.org",
         "@type": "Recipe",

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
-import { RevisionSteps } from '../admin/CompareVersions'
+import { RevisionSteps } from '../admin/CompareLevels'
 import { estimateText, type Edit } from '../admin/drafts'
 import { ReviewView, type ReviewDraft } from '../admin/Review'
 import { Turnstile, type TurnstileHandle } from '../admin/Turnstile'
@@ -408,7 +408,7 @@ function RunView({
   )
 }
 
-// The Beginner and Expert versions, and "Rewrite with my edits", which writes both again from
+// The Beginner and Expert Revisions, and "Rewrite with my edits", which writes both again from
 // the edited recipe: its own Turnstile check, one of the day's runs, and only once no Must fix
 // remains (the Author's rule).
 function Levels({
@@ -454,7 +454,7 @@ function Levels({
   return (
     <section id="section-revisions" aria-label="Rewritten steps" className="scroll-mt-6 space-y-4">
       <h2 className="font-display text-title">The steps, rewritten</h2>
-      {stale && <p className="text-body">You changed the steps after these versions were written.</p>}
+      {stale && <p className="text-body">You changed the steps after these Revisions were written.</p>}
       <div className="grid gap-8 md:grid-cols-2">
         <Level title="For a beginner" name="Beginner" stage={run.stages.beginner} run={run} level="beginner" />
         <Level title="For an expert" name="Expert" stage={run.stages.expert} run={run} level="expert" />
@@ -462,7 +462,7 @@ function Levels({
       {!busy && (
         <div className="space-y-3 rounded border border-ink/20 p-4">
           <p className="text-body">
-            Edited the recipe? Have both versions written again from it. A rewrite counts as one of
+            Edited the recipe? Have both Revisions written again from it. A rewrite counts as one of
             today’s demo runs.
           </p>
           {blocked ? (

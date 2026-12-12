@@ -170,7 +170,7 @@ test('Publish changes rewrites stale Revisions first, then the changes go live',
   fireEvent.click(await (await found('Publish changes')).findByRole('button', { name: 'Publish changes' }))
 
   expect(await (await found('Publish changes')).findByRole('status')).toHaveTextContent(
-    'Rewriting the Beginner and Expert versions first; the changes go live when they pass their checks.',
+    'Rewriting the Beginner and Expert Revisions first; the changes go live when they pass their checks.',
   )
   expect(section('Publish changes').getByRole('button', { name: 'Publishing…' })).toBeDisabled()
 
@@ -190,7 +190,7 @@ test('a rewrite that still fails leaves nothing live and says Needs attention', 
     publish_changes: {
       state: 'needs_attention',
       levels: ['expert'],
-      reasons: ['The Expert version fails its checks: step 2 lost its warning'],
+      reasons: ['The Expert Revision fails its checks: step 2 lost its warning'],
     },
   }
   openAt('/recipes/kitchen/recipes/7')
@@ -198,7 +198,7 @@ test('a rewrite that still fails leaves nothing live and says Needs attention', 
   const alert = await (await found('Publish changes')).findByRole('alert')
   expect(alert).toHaveTextContent('Needs attention: nothing went live.')
   expect(within(alert).getByRole('listitem')).toHaveTextContent(
-    'The Expert version fails its checks: step 2 lost its warning',
+    'The Expert Revision fails its checks: step 2 lost its warning',
   )
   expect(section('Publish changes').getByRole('button', { name: 'Publish changes' })).toBeEnabled()
 })

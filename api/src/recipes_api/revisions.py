@@ -106,8 +106,8 @@ logger = logging.getLogger("uvicorn.error")
 BEGINNER = "beginner"
 EXPERT = "expert"
 LEVEL_NAMES = {BEGINNER: "Beginner", EXPERT: "Expert"}
-UNEXPECTED_ERROR = "Something went wrong while writing this version."
-UNUSABLE_RESULT = "The AI's answer couldn't be used as a version of your steps."
+UNEXPECTED_ERROR = "Something went wrong while writing this Revision."
+UNUSABLE_RESULT = "The AI's answer couldn't be used as a Revision of your steps."
 RESEARCHING = "Looking up common beginner mistakes for this recipe…"
 # The research call isn't streamed: while it runs, the stage's last-progress time is moved on
 # this often, so it never looks stuck (60 s without an update).

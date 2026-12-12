@@ -148,8 +148,8 @@ def test_revisions_not_written_refuse_the_publish(conn: Conn) -> None:
     with pytest.raises(PublishRefused) as refused:
         publish(conn, recipe_id)
     assert refused.value.reasons == [
-        "The Beginner version hasn't been written",
-        "The Expert version hasn't been written",
+        "The Beginner Revision hasn't been written",
+        "The Expert Revision hasn't been written",
     ]
 
 
@@ -162,7 +162,7 @@ def test_a_revision_failing_its_checks_refuses_the_publish(conn: Conn) -> None:
     with pytest.raises(PublishRefused) as refused:
         publish(conn, recipe_id)
     [reason] = refused.value.reasons
-    assert reason.startswith("The Expert version fails its checks (")
+    assert reason.startswith("The Expert Revision fails its checks (")
 
 
 def test_a_stale_or_running_revision_refuses_the_publish(conn: Conn) -> None:
@@ -176,8 +176,8 @@ def test_a_stale_or_running_revision_refuses_the_publish(conn: Conn) -> None:
     with pytest.raises(PublishRefused) as refused:
         publish(conn, recipe_id)
     assert refused.value.reasons == [
-        "The Beginner version was written before your latest step edits",
-        "The Expert version is still being written",
+        "The Beginner Revision was written before your latest step edits",
+        "The Expert Revision is still being written",
     ]
 
 

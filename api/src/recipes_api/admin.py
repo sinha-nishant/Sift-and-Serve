@@ -252,7 +252,7 @@ def write_revisions(recipe_id: int, request: Request) -> JSONResponse:
                 return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
         if not revisions.start(recipe_id):
             return JSONResponse(
-                {"detail": "The Beginner and Expert versions are already being written."}, 409, headers=NO_STORE
+                {"detail": "The Beginner and Expert Revisions are already being written."}, 409, headers=NO_STORE
             )
     except NotReady:
         return JSONResponse(
@@ -287,7 +287,7 @@ def rewrite_revision(recipe_id: int, level: str, body: RewriteRequest, request: 
     while a Must fix remains, as writing both is. Answers 202 at once; the page checks
     `GET /recipes/<id>` every 5 s."""
     if level not in (BEGINNER, EXPERT):
-        return JSONResponse({"detail": "No such version."}, 404, headers=NO_STORE)
+        return JSONResponse({"detail": "No such Revision."}, 404, headers=NO_STORE)
     revisions: Revisions = request.app.state.revisions
     try:
         with request.app.state.database.connection() as conn:
@@ -295,7 +295,7 @@ def rewrite_revision(recipe_id: int, level: str, body: RewriteRequest, request: 
                 return JSONResponse({"detail": "No such recipe."}, 404, headers=NO_STORE)
         if not revisions.rewrite(recipe_id, level, body.instruction):
             return JSONResponse(
-                {"detail": f"The {LEVEL_NAMES[level]} version is already being written."}, 409, headers=NO_STORE
+                {"detail": f"The {LEVEL_NAMES[level]} Revision is already being written."}, 409, headers=NO_STORE
             )
     except NotReady:
         return JSONResponse(

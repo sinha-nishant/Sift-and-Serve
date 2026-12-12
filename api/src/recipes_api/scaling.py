@@ -1,4 +1,4 @@
-"""Scaling (spec §5): the ½×, 1× and 2× versions of a Recipe, by arithmetic only, never AI.
+"""Scaling (spec §5): a Recipe at ½×, 1× and 2×, by arithmetic only, never AI.
 
 A pure module over a *parsed Recipe* (the shape of `parse_checks.ParsedRecipe`, as
 `working_copy.load_parsed` reads it back). `scale_recipe` is the one entry point the database

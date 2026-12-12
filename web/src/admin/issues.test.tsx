@@ -337,7 +337,7 @@ test('a refused Publish lists what still blocks it', async () => {
     Response.json(
       {
         detail: 'Fix these before publishing.',
-        reasons: ["The Beginner version hasn't been written", 'The Expert version is still being written'],
+        reasons: ["The Beginner Revision hasn't been written", 'The Expert Revision is still being written'],
       },
       { status: 409 },
     )
@@ -348,8 +348,8 @@ test('a refused Publish lists what still blocks it', async () => {
   const alert = await section('Publish').findByRole('alert')
   expect(alert).toHaveTextContent('Fix these before publishing.')
   expect(within(alert).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-    "The Beginner version hasn't been written",
-    'The Expert version is still being written',
+    "The Beginner Revision hasn't been written",
+    'The Expert Revision is still being written',
   ])
   expect(section('Publish').getByRole('button', { name: 'Publish' })).toBeEnabled()
   // The refusal is the only word on Publish: not beside "Nothing blocks Publish."

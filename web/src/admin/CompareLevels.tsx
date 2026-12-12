@@ -15,7 +15,7 @@ import { inputClass } from '../surfaces'
 
 type Method = Revision['method']
 
-// Compare versions (spec §6, Phase 2): from Review, the Author has Beginner and Expert written
+// Compare Levels (spec §6, Phase 2): from Review, the Author has Beginner and Expert written
 // in parallel, then sees them beside Hobbyist. Every Reference Beginner added (a duration or a
 // size it needed for a cue) is highlighted, so the Author checks each one. The stages' own rows
 // (progress, Retry Beginner / Retry Expert) sit above this, on the draft page.
@@ -23,7 +23,7 @@ type Method = Revision['method']
 // The Author never types a Revision's text: "Rewrite" asks that level's model again, with an
 // optional instruction that is saved as a Revision note for the level. Its notes are listed under
 // it, to edit or remove, and every later rewrite of the level sends them all.
-export function CompareVersions({
+export function CompareLevels({
   draft,
   writing,
   error,
@@ -46,20 +46,20 @@ export function CompareVersions({
   const started = Boolean(draft.beginner || draft.expert)
   const blocked = copy.issues.must_fix.length > 0
   const stale = Object.values(revisions).some((revision) => revision?.stale)
-  const label = started ? 'Write both versions again' : 'Write Beginner and Expert versions'
+  const label = started ? 'Write both Revisions again' : 'Write Beginner and Expert Revisions'
 
   return (
-    <section id="section-revisions" aria-label="Compare versions" className={`space-y-4 ${panelClass}`}>
-      <h2 className="font-semibold">Compare versions</h2>
+    <section id="section-revisions" aria-label="Compare Levels" className={`space-y-4 ${panelClass}`}>
+      <h2 className="font-semibold">Compare Levels</h2>
       {!started && (
         <p className="text-sm text-muted">
-          When your steps look right, the AI writes a Beginner version (more explanation, cues
+          When your steps look right, the AI writes a Beginner Revision (more explanation, cues
           and warnings) and an Expert one (short and direct) from them, at the same time.
         </p>
       )}
       {stale && (
         <p className="text-sm text-ink">
-          You changed your steps after these versions were written.
+          You changed your steps after these Revisions were written.
         </p>
       )}
       {!busy && (
@@ -138,14 +138,14 @@ function Column({
   onChangeNote: (noteId: number, text: string | null) => Promise<void>
 }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-4" data-testid={`version-${level}`}>
+    <div className="rounded-2xl border border-line bg-card p-4" data-testid={`revision-${level}`}>
       <h3 className="mb-2 font-semibold">{title}</h3>
       <RevisionSteps title={title} revision={revision} references={references} />
       <Notes title={title} notes={notes} onChange={onChangeNote} />
       {revision && !busy && (
         <RewriteForm level={level} title={title} blocked={blocked} onRewrite={onRewrite} />
       )}
-      {busy && <p className="mt-3 text-sm text-muted">Writing the {title} version…</p>}
+      {busy && <p className="mt-3 text-sm text-muted">Writing the {title} Revision…</p>}
     </div>
   )
 }

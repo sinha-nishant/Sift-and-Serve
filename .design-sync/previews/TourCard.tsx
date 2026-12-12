@@ -27,7 +27,7 @@ export const MiddleStep = () => (
 export const LastStep = () => (
   <TourCard
     title="Expert keeps it short"
-    text="Expert is the short version for confident bakers. Switch any time; the link to the page keeps the Level you picked."
+    text="Expert is the short Method for confident bakers. Switch any time; the link to the page keeps the Level you picked."
     index={5}
     size={6}
   >

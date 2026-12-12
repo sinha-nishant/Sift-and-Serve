@@ -126,7 +126,7 @@ test('after hydrating, Level, scale and grams still ask the API', async () => {
 
   fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
 
-  await within(container).findByText(/Rewritten from the Hobbyist version/)
+  await within(container).findByText(/Rewritten from the Hobbyist Method/)
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?level=expert', expect.anything())
   fireEvent.click(within(container).getByRole('button', { name: /Batch size/ }))
   fireEvent.click(within(container).getByRole('option', { name: /^2 · / }))

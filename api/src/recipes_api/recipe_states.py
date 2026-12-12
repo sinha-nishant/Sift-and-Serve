@@ -7,7 +7,7 @@ Recipe state; CONTEXT.md "Recipe"):
   included.
 - Republish: unpublished → published, bringing back what was last live, with no Version and
   the same `first_published_at`. If the Recipe has pending changes, the Author chooses: the
-  last live version (the changes stay pending), or the changes, which go through "Publish
+  what was last live (the changes stay pending), or the changes, which go through "Publish
   changes" (pending.py) and save a Version if they changed the Recipe.
 - Archive: draft or unpublished → archived (a published Recipe is unpublished first). Kept
   whole.

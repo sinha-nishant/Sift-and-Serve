@@ -279,7 +279,7 @@ def test_double_shows_the_stored_scaled_amounts_yield_and_pan_with_the_untested_
     assert view["equipment"][0] == "9×13 rectangular pan"
     assert amounts(view)["Granulated sugar"] == "300 g (1½ cups)"
     assert view["untested_warning"] == (
-        "Not tested at double size. This version uses a 9×13 rectangular pan instead of the original."
+        "Not tested at double size. At this scale it uses a 9×13 rectangular pan instead of the original."
         " Watch the bake and check doneness early."
     )
     assert at(brownie())["untested_warning"] == ""

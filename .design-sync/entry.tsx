@@ -105,7 +105,7 @@ export { ProcessingAllowanceView } from '../web/src/admin/ProcessingAllowance'
 export { PendingChanges } from '../web/src/admin/PendingChanges'
 export { ScalesStep } from '../web/src/admin/ScalesStep'
 export { ReviewView, PublishStep, PublishedStep } from '../web/src/admin/Review'
-export { CompareVersions, RevisionSteps } from '../web/src/admin/CompareVersions'
+export { CompareLevels, RevisionSteps } from '../web/src/admin/CompareLevels'
 export { default as RefField } from '../web/src/admin/RefField'
 export { AdminFrame, ErrorText, CodeField } from '../web/src/admin/ui'
 

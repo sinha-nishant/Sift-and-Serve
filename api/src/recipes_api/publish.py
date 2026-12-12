@@ -4,7 +4,7 @@ see ("Publish changes"), as do an unpublished one's when the Author republishes 
 
 `publish` refuses while anything blocks it (`blockers`): a Must fix item, or a Revision that
 isn't written, is still being written, fails its checks or was written before the latest
-Hobbyist edits ("Nothing goes live unless every Revision matches the Hobbyist version and passes
+Hobbyist edits ("Nothing goes live unless every Revision matches the Hobbyist Method and passes
 its checks"). Otherwise, in the caller's transaction:
 
 1. A proposed Category and proposed Equipment items join their lists, and the scales are
@@ -89,19 +89,19 @@ def revision_problems(
         state = stage_states.get(level)
         revision = revisions.get(level)
         if state in ("waiting", "running"):
-            problems[level] = (BEING_WRITTEN, f"The {name} version is still being written")
+            problems[level] = (BEING_WRITTEN, f"The {name} Revision is still being written")
         elif revision is None:
-            problems[level] = (NOT_WRITTEN, f"The {name} version hasn't been written")
+            problems[level] = (NOT_WRITTEN, f"The {name} Revision hasn't been written")
         elif state == "failed":
-            problems[level] = (LAST_RUN_FAILED, f"The {name} version needs a rewrite: its last run failed")
+            problems[level] = (LAST_RUN_FAILED, f"The {name} Revision needs a rewrite: its last run failed")
         elif revision.hobbyist_hash != current:
-            problems[level] = (STALE, f"The {name} version was written before your latest step edits")
+            problems[level] = (STALE, f"The {name} Revision was written before your latest step edits")
         else:
             new = {r["id"]: r["kind"] for r in revision.new_refs}
             failing = failures(check_revision(level, revision.method, recipe["method"], new))
             if failing:
                 checks = ", ".join(n.replace("_", " ") for n in failing)
-                problems[level] = (FAILS_CHECKS, f"The {name} version fails its checks ({checks})")
+                problems[level] = (FAILS_CHECKS, f"The {name} Revision fails its checks ({checks})")
     return problems
 
 

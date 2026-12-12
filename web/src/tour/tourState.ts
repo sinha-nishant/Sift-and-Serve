@@ -56,7 +56,7 @@ export const TOUR_STEPS: TourStep[] = [
     level: 'expert',
     target: '[aria-label="Expertise level"]',
     title: 'Expert keeps it short',
-    text: 'Expert is the short version for confident bakers. Switch any time; the link to the page keeps the Level you picked.',
+    text: 'Expert is the short Method for confident bakers. Switch any time; the link to the page keeps the Level you picked.',
   },
 ]
 

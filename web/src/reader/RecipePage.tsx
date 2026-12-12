@@ -350,7 +350,7 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose }: 
           role="alert"
           className="mb-6 rounded-2xl border border-warn-line bg-warn-soft px-4 py-3 text-small text-warn"
         >
-          {switchLimited ?? 'That version couldn’t be loaded. Try again in a moment.'}
+          {switchLimited ?? 'That Level couldn’t be loaded. Try again in a moment.'}
         </p>
       )}
 
@@ -556,7 +556,7 @@ function Segmented<T extends string | number | boolean>({
   )
 }
 
-const DISCLAIMER = 'Rewritten from the Hobbyist version. Amounts, times and temperatures are unchanged.'
+const DISCLAIMER = 'Rewritten from the Hobbyist Method. Amounts, times and temperatures are unchanged.'
 
 // Beginner and Expert are AI rewrites: each says so on its button and above its steps.
 function SparkleIcon() {
@@ -584,7 +584,7 @@ function LevelControl({
 }: {
   level: Level
   levels: Level[]
-  // Beginner or Expert while its version is on its way: a spinner on its button and a status line.
+  // Beginner or Expert while its Method is on its way: a spinner on its button and a status line.
   loading?: Level
   choose: (level: Level) => void
 }) {
@@ -644,7 +644,7 @@ function LevelControl({
       </div>
       {loading && (
         <p role="status" className="text-small text-muted">
-          Loading the {LEVELS.find(([value]) => value === loading)?.[1]} version…
+          Loading the {LEVELS.find(([value]) => value === loading)?.[1]} Method…
         </p>
       )}
       {level !== 'hobbyist' && (

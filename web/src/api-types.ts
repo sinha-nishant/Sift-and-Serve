@@ -292,7 +292,7 @@ export interface paths {
          * Republish Recipe
          * @description Republish (spec §7): what was last live comes back in one click, saving no Version and
          *     keeping its place in "newest first". With pending changes, the Author first chooses ("This
-         *     Recipe has pending changes"): the last live version, or the changes, which are published as
+         *     Recipe has pending changes"): what was last live, or the changes, which are published as
          *     "Publish changes" does (stale Revisions rewritten first, in the background: then 202).
          */
         post: operations["republish_recipe_recipes_api_admin_recipes__recipe_id__republish_post"];

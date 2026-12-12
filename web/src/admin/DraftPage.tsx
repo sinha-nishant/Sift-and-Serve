@@ -30,7 +30,7 @@ import {
   type StageClock,
   estimateText,
 } from './drafts'
-import { CompareVersions } from './CompareVersions'
+import { CompareLevels } from './CompareLevels'
 import { PendingChanges } from './PendingChanges'
 import { PhotoStep } from './PhotoStep'
 import { PublishDialog, type PublishShown } from './PublishDialog'
@@ -427,7 +427,7 @@ export type DraftStepsViewProps = {
   photo: (editable: boolean) => ReactNode
 }
 
-/** A draft Recipe: Processing's progress, then Review, Compare versions, Scales, the photo and
+/** A draft Recipe: Processing's progress, then Review, Compare Levels, Scales, the photo and
  * Publish, as its state allows. */
 export function DraftStepsView({
   id,
@@ -547,7 +547,7 @@ export function DraftStepsView({
                   title={title}
                   about={about}
                   placeholder="Starting…"
-                  retryLabel={`Retry ${label.replace(' version', '')}`}
+                  retryLabel={`Retry ${label.replace(' Revision', '')}`}
                   retrying={retrying === level}
                   blocked={draft.working_copy!.issues.must_fix.length > 0}
                   onRetry={() => onRetry(level)}
@@ -556,7 +556,7 @@ export function DraftStepsView({
           )}
         {draft.working_copy && (
           <div id="step-compare" className="scroll-mt-6">
-            <CompareVersions
+            <CompareLevels
               draft={draft}
               writing={writing}
               error={writeError}
@@ -635,7 +635,7 @@ function stageRail(stage: ProcessingStage | null | undefined): RailState {
         : 'todo'
 }
 
-// Both versions written is done; either one running or failed shows that.
+// Both Revisions written is done; either one running or failed shows that.
 function revisionsRail(draft: Draft): RailState {
   const stages = [draft.beginner, draft.expert].filter((stage) => stage)
   const states = stages.map(stageRail)
@@ -666,7 +666,7 @@ function ProgressRail({ draft, publishable }: { draft: Draft; publishable: boole
       mustFix ? 'fix' : 'done',
       Boolean(draft.working_copy),
     ],
-    ['step-compare', 'Compare versions', revisionsRail(draft), Boolean(draft.working_copy)],
+    ['step-compare', 'Compare Levels', revisionsRail(draft), Boolean(draft.working_copy)],
     ['step-scales', 'Scales', 'done', Boolean(draft.scales)],
     // The photo loads in its own section, so the rail can't say whether there is one.
     ['step-photo', 'Photo', 'optional', photoShown],
@@ -730,7 +730,7 @@ export function UnpublishedStep({
       </p>
       {status?.state === 'rewriting' && (
         <p role="status" className="text-muted">
-          Publishing the changes: rewriting the stale versions first.
+          Publishing the changes: rewriting the stale Revisions first.
         </p>
       )}
       {status?.state === 'needs_attention' && (
@@ -776,14 +776,14 @@ type StageName = 'processing' | 'weight_lookups' | 'beginner' | 'expert'
 const REVISION_STAGES = [
   {
     level: 'beginner',
-    label: 'Beginner version',
-    title: 'Writing the Beginner version',
+    label: 'Beginner Revision',
+    title: 'Writing the Beginner Revision',
     about: 'Plainer words, techniques explained, doneness cues and common mistakes, from a web search.',
   },
   {
     level: 'expert',
-    label: 'Expert version',
-    title: 'Writing the Expert version',
+    label: 'Expert Revision',
+    title: 'Writing the Expert Revision',
     about: 'Short and direct, keeping every warning, cue and target you wrote.',
   },
 ] as const

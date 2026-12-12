@@ -39,7 +39,7 @@
     "ReviewView": "groups/admin.md",
     "PublishStep": "groups/admin.md",
     "PublishedStep": "groups/admin.md",
-    "CompareVersions": "groups/admin.md",
+    "CompareLevels": "groups/admin.md",
     "RevisionSteps": "groups/admin.md",
     "RefField": "groups/admin.md",
     "AdminFrame": "groups/basics.md",
@@ -113,7 +113,7 @@
     "ReviewView": {
       "cardMode": "column"
     },
-    "CompareVersions": {
+    "CompareLevels": {
       "cardMode": "column"
     },
     "RecipeListView": {

@@ -368,7 +368,7 @@ def test_a_check_failing_after_the_retry_is_a_check_item(conn: Conn, recipe_id: 
     assert shown["expert"]["state"] == "done"
     assert shown["revisions"]["expert"]["checks"] == ["Missing links: square pan, parchment paper"]
     assert {
-        "text": "Expert version: Missing links: square pan, parchment paper",
+        "text": "Expert Revision: Missing links: square pan, parchment paper",
         "target": {"field": "revisions"},
         "actions": [],
         "name": "",
@@ -450,8 +450,8 @@ def test_editing_a_hobbyist_step_makes_the_revisions_stale(conn: Conn, recipe_id
     assert shown["revisions"]["beginner"]["stale"] is True
     assert shown["revisions"]["expert"]["stale"] is True
     assert [i["text"] for i in shown["working_copy"]["issues"]["fyi"]] == [
-        "The Beginner version was written before your latest step edits",
-        "The Expert version was written before your latest step edits",
+        "The Beginner Revision was written before your latest step edits",
+        "The Expert Revision was written before your latest step edits",
     ]
 
 

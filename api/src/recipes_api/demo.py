@@ -110,7 +110,7 @@ NO_SLUG = "A demo recipe has no slug: it is never published."
 TOO_MANY_EDITS = "That's a lot of edits at once. Wait a minute, then try again."
 EDIT_TOO_LONG = "That edit is too long for the demo."
 RECIPE_TOO_LONG = "That makes the recipe too long for the demo."
-STILL_WRITING = "The Beginner and Expert versions are still being written."
+STILL_WRITING = "The Beginner and Expert Revisions are still being written."
 FIX_MUST_FIX = "Fix the items marked “Must fix” first."
 NO_LISTS: Lists = {"categories": [], "equipment": []}
 
