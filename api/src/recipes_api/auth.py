@@ -176,21 +176,18 @@ def _unauthorized(detail: str) -> HTTPException:
     return HTTPException(401, detail, headers={"WWW-Authenticate": "Bearer"})
 
 
-def require_author(
-    request: Request,
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
-) -> Author:
-    """FastAPI dependency for every Kitchen API route: an Author (the Admin with TOTP)."""
+def _signed_in(request: Request, token: str) -> Author:
+    """The Author a bearer token belongs to, with `require_author`'s answers: 401 for a bad or
+    expired token; 403 for no Author row, a removed Author, or the Admin before TOTP; 503 when
+    the check can't run."""
     auth: AdminAuth = request.app.state.auth
     if auth.verifier is None:
-        logger.error("Admin API refused: set %s", SUPABASE_URL)
+        logger.error("Sign-in check refused: set %s", SUPABASE_URL)
         raise HTTPException(503, "Sign-in isn't configured on the server.")
-    if credentials is None:
-        raise _unauthorized("Sign in first.")
     try:
-        claims = auth.verifier.verify(credentials.credentials)
+        claims = auth.verifier.verify(token)
     except AuthUnavailable:
-        logger.warning("Admin API refused: couldn't fetch the Supabase JWKS")
+        logger.warning("Sign-in check refused: couldn't fetch the Supabase JWKS")
         raise HTTPException(503, "Can't check sign-ins right now. Try again shortly.") from None
     except InvalidToken:
         raise _unauthorized("Your sign-in has expired or isn't valid. Sign in again.") from None
@@ -198,7 +195,7 @@ def require_author(
     try:
         row = authors.find(claims["sub"])
     except psycopg.Error as exc:
-        logger.warning("Admin API refused: authors unreadable: %s", type(exc).__name__)
+        logger.warning("Sign-in check refused: authors unreadable: %s", type(exc).__name__)
         raise HTTPException(503, "Can't reach the database. Try again shortly.") from None
     if row is None or row.removed:
         raise HTTPException(403, NOT_AN_AUTHOR)
@@ -213,6 +210,34 @@ def require_author(
     )
 
 
+def require_author(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> Author:
+    """FastAPI dependency for every Kitchen API route: an Author (the Admin with TOTP)."""
+    auth: AdminAuth = request.app.state.auth
+    if auth.verifier is None:
+        logger.error("Admin API refused: set %s", SUPABASE_URL)
+        raise HTTPException(503, "Sign-in isn't configured on the server.")
+    if credentials is None:
+        raise _unauthorized("Sign in first.")
+    return _signed_in(request, credentials.credentials)
+
+
+def optional_author(
+    request: Request,
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> Author | None:
+    """For routes anyone may call (Recipe chat, spec-reader-chat §5.1): None without an
+    `Authorization` header, checked first so anonymous callers work even where sign-in isn't
+    configured. With one, exactly `require_author`'s checks and answers: a bad, expired or
+    refused token is a 401 or 403, never silently anonymous. A header that isn't a Bearer one
+    counts as none (`HTTPBearer` reads it so)."""
+    if credentials is None:
+        return None
+    return _signed_in(request, credentials.credentials)
+
+
 def require_admin(author: Annotated[Author, Depends(require_author)]) -> Author:
     """For the Admin's own routes (Invitations, Waitlist requests, Authors, Category renames)."""
     if not author.is_admin:
@@ -222,3 +247,4 @@ def require_admin(author: Annotated[Author, Depends(require_author)]) -> Author:
 
 AuthorDep = Annotated[Author, Depends(require_author)]
 AdminDep = Annotated[Author, Depends(require_admin)]
+OptionalAuthorDep = Annotated[Author | None, Depends(optional_author)]

@@ -34,9 +34,12 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
-from recipes_api import replies
+from recipes_api import chat_calls, replies
 from recipes_api.notify import Announcements, Notifier, ResendNotifier
 from recipes_api.waitlist import Waitlist, waitlist_api
+from recipes_api.chat_admin import chat_admin
+from recipes_api.chat_api import chat_api
+from recipes_api.chat_settings import ChatConfig
 from recipes_api.authors_admin import authors_admin
 from recipes_api.invitations import Inviter, SupabaseInviter
 from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
@@ -69,6 +72,7 @@ from recipes_api.share import (
 )
 from recipes_api.site import mount_site, site_dist_from_env
 from recipes_api.weight_lookups import OpenRouterSearch
+from recipes_api.versions import backfill_versions
 from recipes_api.recipe_model import Lists
 from recipes_api.working_copy import lists
 
@@ -140,6 +144,28 @@ def published_recipe(
     return JSONResponse(page, headers={"Cache-Control": NO_STORE})
 
 
+def chat_startup(database: Database) -> None:
+    """At startup (spec-reader-chat §4, §12): `chat_calls` rows of an earlier process become
+    interrupted and uncounted, anonymous ones older than 30 days go, and every published Recipe
+    gets a Version (`versions.backfill_versions`), all in one transaction. A database that doesn't
+    answer (or anything else that fails here) is logged by class name, not fatal, as
+    `Processing.interrupt_unfinished` does."""
+    try:
+        with database.connection(timeout=5.0) as conn:
+            interrupted = chat_calls.interrupt_running(conn)
+            deleted = chat_calls.delete_old_anonymous(conn)
+            backfilled = backfill_versions(conn)
+    except Exception as exc:  # never stops the app starting
+        logger.warning("Couldn't run Recipe chat's startup sweeps: %s", type(exc).__name__)
+        return
+    logger.info(
+        "Recipe chat startup: %d call(s) interrupted, %d old anonymous call(s) deleted, %d Version(s) backfilled",
+        interrupted,
+        deleted,
+        backfilled,
+    )
+
+
 def _lists(database: Database) -> Lists:
     """The Category and Equipment lists, for the demo: a read, nothing written."""
     with database.connection() as conn:
@@ -192,6 +218,7 @@ def create_app(
     inviter: Inviter | None = None,
     waitlist: Waitlist | None = None,
     notifier: Notifier | None = None,
+    chat_config: ChatConfig | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -224,6 +251,8 @@ def create_app(
         notifier = ResendNotifier.from_env(os.environ)
     if demo is None:
         demo = Demo.from_env(os.environ, lambda: _lists(database))
+    if chat_config is None:
+        chat_config = ChatConfig.from_env(os.environ)
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:
@@ -235,6 +264,7 @@ def create_app(
         database.open()
         # No stage of an earlier process is still running (spec §6, On startup).
         processing.interrupt_unfinished()
+        chat_startup(database)
         try:
             yield
         finally:
@@ -256,6 +286,7 @@ def create_app(
     app.state.publish_changes = publish_changes
     app.state.limits = limits
     app.state.demo = demo
+    app.state.chat_config = chat_config
     # Spec §12: the Reader API is limited per IP (rate_limit.py); Publishing in its route.
     app.add_middleware(ReaderLimit, limit=limits.reader)
     app.state.photo_store = photo_store
@@ -265,15 +296,21 @@ def create_app(
     announcements = Announcements(database, notifier)
     app.state.announcements = announcements
     publish_changes.on_published = announcements.published
+    # Any 402 from OpenRouter emails the Admin, at most once a day (spec-reader-chat §10.4).
+    processing.on_out_of_credits = announcements.out_of_credits
+    revisions.on_out_of_credits = announcements.out_of_credits
+    demo.on_out_of_credits = announcements.out_of_credits
 
     # Before `admin`, whose catch-all answers unknown admin paths.
     app.include_router(photo_admin, prefix="/recipes/api/admin")
     app.include_router(authors_admin, prefix="/recipes/api/admin")
     app.include_router(recipe_list_admin, prefix="/recipes/api/admin")
+    app.include_router(chat_admin, prefix="/recipes/api/admin")
     app.include_router(admin, prefix="/recipes/api/admin")
     app.include_router(home, prefix="/recipes/api")
     app.include_router(demo_api, prefix="/recipes/api")
     app.include_router(waitlist_api, prefix="/recipes/api")
+    app.include_router(chat_api, prefix="/recipes/api")
     app.include_router(api, prefix="/recipes/api")
     app.include_router(acme_challenge_router(acme_webroot))
 

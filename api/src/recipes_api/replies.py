@@ -699,3 +699,24 @@ class JoinConfig(Reply):
 
 class JoinRequested(Reply):
     requested: Literal[True]
+
+
+# ---------- Recipe chat: the switch and config (chat_api.py, chat_admin.py) ----------
+
+
+class ChatAvailability(Reply):
+    """`GET .../chat/config`, for everyone: whether chat shows on this Recipe, Turnstile's site
+    key when it does, and the caller's calls today. The counts are null for the Admin."""
+
+    available: bool
+    siteKey: str | None
+    day_used: int | None
+    day_limit: int | None
+    next_free_in_hours: int | None
+
+
+class ChatSwitch(Reply):
+    """The Kitchen's Recipe chat switch: on or off, and whether the server has chat's keys."""
+
+    enabled: bool
+    configured: bool

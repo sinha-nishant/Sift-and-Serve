@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { ChatSwitch } from './ChatSwitch'
 import { ProcessingAllowance } from './ProcessingAllowance'
 import { RecipeList } from './RecipeList'
 import { StorageUsed } from './StorageUsed'
@@ -27,6 +28,7 @@ export function AdminPage() {
       recipeList={supabase && <RecipeList supabase={supabase} isAdmin={author.kind === 'signed-in' && author.isAdmin} />}
       allowance={supabase && <ProcessingAllowance supabase={supabase} />}
       storage={supabase && author.kind === 'signed-in' && author.isAdmin && <StorageUsed supabase={supabase} />}
+      chat={supabase && author.kind === 'signed-in' && author.isAdmin && <ChatSwitch supabase={supabase} />}
       onSignOut={() => void signOut()}
     />
   )
@@ -40,13 +42,15 @@ export type AdminViewProps = {
   allowance?: ReactNode
   /** Storage used (StorageUsed, or StorageUsedView). */
   storage?: ReactNode
+  /** The Admin's Recipe chat switch (ChatSwitch, or ChatSwitchView). */
+  chat?: ReactNode
   onSignOut: () => void
 }
 
 /** The Kitchen home: who is signed in, the Admin's Categories and Authors, every Recipe, Storage
- * used. Add a Recipe and Sign out are in the header; a refused sign-in, whose header can't show
+ * used, the Admin's Recipe chat switch. Add a Recipe and Sign out are in the header; a refused sign-in, whose header can't show
  * them, gets its own Sign out. */
-export function AdminView({ author, recipeList, allowance, storage, onSignOut }: AdminViewProps) {
+export function AdminView({ author, recipeList, allowance, storage, chat, onSignOut }: AdminViewProps) {
   const signOutButton = (
     <button className={buttonClass} onClick={onSignOut}>
       Sign out
@@ -73,6 +77,7 @@ export function AdminView({ author, recipeList, allowance, storage, onSignOut }:
           {allowance}
           {recipeList}
           {storage}
+          {chat}
         </>
       )}
       {author.kind === 'refused' && (

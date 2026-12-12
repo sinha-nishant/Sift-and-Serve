@@ -1,0 +1,20 @@
+data: {"type":"start","messageId":"msg-1","messageMetadata":{"chat_used":3,"chat_limit":10,"day_used":5,"day_limit":15,"next_free_in_hours":null}}
+
+: ping
+
+data: {"type":"text-start","id":"reply"}
+
+data: {"type":"text-delta","id":"reply","delta":"You can skip "}
+
+data: {"type":"text-delta","id":"reply","delta":"the sieve: whisk the "}
+
+data: {"type":"text-delta","id":"reply","delta":"cocoa into the flour."}
+
+data: {"type":"text-end","id":"reply"}
+
+data: {"type":"data-options","data":{"options":["Skip the sieve","Use a whisk instead"]}}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

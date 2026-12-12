@@ -1,0 +1,8 @@
+data: {"type":"start","messageId":"msg-3","messageMetadata":{"chat_used":3,"chat_limit":10,"day_used":5,"day_limit":15,"next_free_in_hours":null}}
+
+data: {"type":"data-chat-edits","data":{"lines":{"changed":1,"added":0,"removed":0},"equipment":{"added":1,"removed":1},"levels":["beginner"]}}
+
+data: {"type":"finish"}
+
+data: [DONE]
+

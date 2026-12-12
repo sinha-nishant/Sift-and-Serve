@@ -23,7 +23,7 @@ from fakes import (
 from fastapi.testclient import TestClient
 from test_admin_recipes import app_client
 
-from recipes_api.ai import BEGINNER_MODEL, AIBudgetReached, AIUnavailable
+from recipes_api.ai import BEGINNER_MODEL, AIBudgetReached, AIError, AIUnavailable
 from recipes_api.processing import Processing
 from recipes_api.progress import ProgressBatcher
 from recipes_api.revision_prompt import (
@@ -474,3 +474,20 @@ def test_the_revisions_wait_for_processing(conn: Conn, client_for: Any) -> None:
 
     assert response.status_code == 409
     assert draft(client, recipe_id)["beginner"] is None
+
+
+# ---------- out of credits: the Admin's email (spec-reader-chat §10.4) ----------
+
+
+@pytest.mark.parametrize(("error", "calls"), [(AIBudgetReached(), 1), (AIUnavailable(), 0)], ids=["402", "other"])
+def test_a_revision_out_of_credits_calls_the_hook_once(
+    conn: Conn, recipe_id: int, client_for: Any, error: AIError, calls: int
+) -> None:
+    told: list[None] = []
+    r = revisions(conn, FakeAI([Answer(error=error)]), FakeAI([expert()]))
+    r.on_out_of_credits = lambda: told.append(None)
+
+    client_for(r).post(f"/recipes/api/admin/recipes/{recipe_id}/revisions")
+
+    assert revision_states(conn, recipe_id) == {"beginner": "failed", "expert": "done"}
+    assert len(told) == calls

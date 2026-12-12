@@ -12,9 +12,10 @@ import jwt
 import psycopg
 import pytest
 from cryptography.hazmat.primitives.asymmetric import ec
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from recipes_api.auth import AdminAuth, AuthorRow, TokenVerifier
+from recipes_api.auth import AdminAuth, AuthorRow, OptionalAuthorDep, TokenVerifier
 from recipes_api.db import Database
 from recipes_api.main import create_app
 
@@ -337,3 +338,83 @@ def test_auth_config_is_503_when_not_configured(tmp_path: Path) -> None:
     client = TestClient(create_app(web_dist=tmp_path, database=NO_DATABASE, auth=auth))
 
     assert client.get("/recipes/api/auth-config").status_code == 503
+
+
+# `optional_author` (spec-reader-chat §5.1): anonymous without a header, else as strict as
+# `require_author`. A small app of its own, so no chat route is needed.
+
+
+def optional_client(verifier: TokenVerifier | None, authors: FakeAuthors | None = None) -> TestClient:
+    small = FastAPI()
+    small.state.auth = AdminAuth(verifier=verifier)
+    small.state.authors = authors or FakeAuthors()
+
+    @small.get("/who", include_in_schema=False)
+    def who(author: OptionalAuthorDep) -> dict[str, Any]:
+        if author is None:
+            return {"anonymous": True}
+        return {"user_id": author.user_id, "is_admin": author.is_admin}
+
+    return TestClient(small)
+
+
+def who(client: TestClient, token: str | None) -> Any:
+    headers = {"Authorization": f"Bearer {token}"} if token is not None else {}
+    return client.get("/who", headers=headers)
+
+
+def test_optional_no_header_is_anonymous_even_with_sign_in_unconfigured() -> None:
+    response = who(optional_client(None), None)
+
+    assert response.status_code == 200
+    assert response.json() == {"anonymous": True}
+
+
+def test_optional_a_header_with_sign_in_unconfigured_is_503() -> None:
+    assert who(optional_client(None), es256(claims())).status_code == 503
+
+
+@pytest.mark.parametrize("make_token", BAD_TOKENS.values(), ids=BAD_TOKENS.keys())
+def test_optional_a_bad_token_is_401_never_anonymous(verifier: TokenVerifier, make_token: Callable[[], str]) -> None:
+    response = who(optional_client(verifier), make_token())
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+def test_optional_someone_who_isnt_an_author_is_403(verifier: TokenVerifier) -> None:
+    response = who(optional_client(verifier), es256(claims(sub=SOMEONE_ELSE)))
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "This account isn't an Author on this site."
+
+
+def test_optional_a_removed_author_is_403(verifier: TokenVerifier) -> None:
+    assert who(optional_client(verifier), es256(claims(sub=REMOVED))).status_code == 403
+
+
+def test_optional_the_admin_at_aal1_is_403(verifier: TokenVerifier) -> None:
+    response = who(optional_client(verifier), es256(claims(aal="aal1")))
+
+    assert response.status_code == 403
+    assert "two-factor" in response.json()["detail"]
+
+
+def test_optional_an_unreachable_jwks_is_503() -> None:
+    verifier = TokenVerifier(
+        SUPABASE_URL, jwks_client=UnreachableJwksClient(f"{ISSUER}/.well-known/jwks.json")
+    )
+
+    assert who(optional_client(verifier), es256(claims())).status_code == 503
+
+
+def test_optional_an_unreadable_authors_table_is_503(verifier: TokenVerifier) -> None:
+    assert who(optional_client(verifier, FakeAuthors(fail=True)), es256(claims())).status_code == 503
+
+
+def test_optional_a_valid_token_gives_the_author(verifier: TokenVerifier) -> None:
+    assert who(optional_client(verifier), es256(claims(sub=COOK, aal="aal1"))).json() == {
+        "user_id": COOK,
+        "is_admin": False,
+    }
+    assert who(optional_client(verifier), es256(claims())).json() == {"user_id": AUTHOR, "is_admin": True}

@@ -14,10 +14,12 @@ IMAGE=recipes:current
 log() { logger -t recipes-restart -- "$*"; echo "restart: $*"; }
 
 # Spec §6 "Restarts wait" and §14 deploy step 3: wait up to about 3 min for running Publishing
-# stages before stopping the container. The one check is `python -m recipes_api.stage_check`
-# (running stages that aren't stuck, and just-queued ones), run in a one-off container from the
-# image about to start, locked down like migrate.sh's. If it can't answer, the restart goes
-# ahead: a stage it cuts off is marked interrupted when the app starts, and offers Retry.
+# stages and Recipe chat calls before stopping the container. The one check is
+# `python -m recipes_api.stage_check` (running stages and chat calls that aren't stuck, and
+# just-queued stages), run in a one-off container from the image about to start, locked down like
+# migrate.sh's. If it can't answer, the restart goes ahead: a stage it cuts off is marked
+# interrupted when the app starts, and offers Retry; a chat call it cuts off is marked
+# interrupted and uncounted (spec-reader-chat §10.5).
 WAIT_SECONDS=${WAIT_SECONDS:-180}
 CHECK_EVERY=10
 

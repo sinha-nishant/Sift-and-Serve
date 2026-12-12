@@ -302,6 +302,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recipes/api/admin/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Switch */
+        get: operations["chat_switch_recipes_api_admin_chat_get"];
+        /** Set Chat Switch */
+        put: operations["set_chat_switch_recipes_api_admin_chat_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recipes/api/admin/me": {
         parameters: {
             query?: never;
@@ -880,6 +898,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recipes/api/recipes/{slug}/chat/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Chat Config */
+        get: operations["chat_config_recipes_api_recipes__slug__chat_config_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/recipes/api/auth-config": {
         parameters: {
             query?: never;
@@ -1022,6 +1057,38 @@ export interface components {
         CategoryName: {
             /** Name */
             name: string;
+        };
+        /**
+         * ChatAvailability
+         * @description `GET .../chat/config`, for everyone: whether chat shows on this Recipe, Turnstile's site
+         *     key when it does, and the caller's calls today. The counts are null for the Admin.
+         */
+        ChatAvailability: {
+            /** Available */
+            available: boolean;
+            /** Sitekey */
+            siteKey: string | null;
+            /** Day Used */
+            day_used: number | null;
+            /** Day Limit */
+            day_limit: number | null;
+            /** Next Free In Hours */
+            next_free_in_hours: number | null;
+        };
+        /**
+         * ChatSwitch
+         * @description The Kitchen's Recipe chat switch: on or off, and whether the server has chat's keys.
+         */
+        ChatSwitch: {
+            /** Enabled */
+            enabled: boolean;
+            /** Configured */
+            configured: boolean;
+        };
+        /** ChatSwitchChange */
+        ChatSwitchChange: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** ChosenPan */
         ChosenPan: {
@@ -2561,6 +2628,68 @@ export interface operations {
             };
         };
     };
+    chat_switch_recipes_api_admin_chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSwitch"];
+                };
+            };
+            /** @description Refused */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    set_chat_switch_recipes_api_admin_chat_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatSwitchChange"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSwitch"];
+                };
+            };
+            /** @description Refused */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     me_recipes_api_admin_me_get: {
         parameters: {
             query?: never;
@@ -3495,6 +3624,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JoinRequested"];
+                };
+            };
+            /** @description Refused */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    chat_config_recipes_api_recipes__slug__chat_config_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatAvailability"];
                 };
             };
             /** @description Refused */

@@ -1,7 +1,14 @@
-"""Emails to the Admin (spec §17): whenever another Author Publishes or republishes, the Admin
-gets the Recipe's title, Byline and link, through Resend's API with `RESEND_API_KEY` and
-`NOTIFY_FROM`. Both are optional: without them the server logs instead. The email is sent in
-the background after the Publish is saved; a failure is logged and never blocks it.
+"""Emails to the Admin, through Resend's API with `RESEND_API_KEY` and `NOTIFY_FROM`. Both are
+optional: without them the server logs instead. Each email is sent in the background; a failure
+is logged and never blocks what caused it. The Admin's address is read from `auth.users`, never
+configured.
+
+- **Published** (spec §17): whenever another Author Publishes or republishes, the Recipe's title,
+  Byline and link, after the Publish is saved.
+- **Out of OpenRouter credits** (spec-reader-chat §10.4): when OpenRouter answers 402 anywhere
+  (Processing, the Revisions, the Demo, Recipe chat), at most one a day. The day is claimed in
+  the `ai_credit_alerts` row with a conditional write (`claim_daily_send`), not in memory: every
+  push to main restarts the process, and two processes must not both send.
 """
 
 import logging
@@ -11,6 +18,7 @@ from typing import Any, Protocol
 
 import httpx2
 
+from recipes_api.ai import CREDITS_URL
 from recipes_api.share import SITE
 
 logger = logging.getLogger("uvicorn.error")
@@ -60,6 +68,14 @@ class ResendNotifier:
             raise RuntimeError(f"Resend refused the email: HTTP {response.status_code}")
 
 
+def admin_address(conn: Any) -> str | None:
+    """The Admin's email address, from Supabase Auth's users; None if there is none."""
+    row = conn.execute(
+        "select u.email from authors a join auth.users u on u.id = a.user_id where a.is_admin"
+    ).fetchone()
+    return row[0] if row is not None and row[0] else None
+
+
 def announcement(conn: Any, recipe_id: int, by: str | None = None) -> tuple[str, str, str] | None:
     """(the Admin's address, subject, text) for a Publish of `recipe_id` by `by` (None: its
     Author); None when its Author or the publisher is the Admin, or the Recipe isn't live."""
@@ -73,23 +89,48 @@ def announcement(conn: Any, recipe_id: int, by: str | None = None) -> tuple[str,
     title, slug, byline, by_the_admin, state = row
     if by_the_admin or state != "published":
         return None
-    admin = conn.execute(
-        "select u.email from authors a join auth.users u on u.id = a.user_id where a.is_admin"
-    ).fetchone()
+    admin = admin_address(conn)
     if by is not None and conn.execute(
         "select 1 from authors where user_id = %s and is_admin", (by,)
     ).fetchone():
         return None
-    if admin is None or not admin[0]:
+    if admin is None:
         logger.warning("Email not sent: the Admin has no email address")
         return None
     subject = f"Published: {title}"
     text = f"{byline} published “{title}”.\n\n{SITE}/recipes/{slug}\n"
-    return admin[0], subject, text
+    return admin, subject, text
+
+
+OUT_OF_CREDITS_SUBJECT = "Out of OpenRouter credits"
+OUT_OF_CREDITS_TEXT = (
+    "OpenRouter answered that the AI credits are used up.\n\n"
+    "Processing, the Beginner and Expert Revisions, the Demo and Recipe chat stop until credits"
+    f" are added:\n\n{CREDITS_URL}\n\n"
+    "This email is sent at most once a day.\n"
+)
+CREDIT_EMAIL_HOURS = 24
+
+
+def claim_daily_send(conn: Any) -> bool:
+    """True when this call may send today's out-of-credits email: the last one went more than a
+    day ago (or never), and it now says this one did. A conditional write, so of two processes
+    only one gets True; one that finds the row locked by another's claim skips it rather than
+    waiting."""
+    row = conn.execute(
+        "update ai_credit_alerts set last_sent_at = now()"
+        " where id in (select id from ai_credit_alerts"
+        "   where last_sent_at is null or last_sent_at < now() - make_interval(hours => %s)"
+        "   for update skip locked)"
+        " returning 1",
+        (CREDIT_EMAIL_HOURS,),
+    ).fetchone()
+    return row is not None
 
 
 class Announcements:
-    """Tells the Admin about other Authors' Publishes, in the background."""
+    """Tells the Admin about other Authors' Publishes and about running out of OpenRouter
+    credits, in the background."""
 
     def __init__(
         self, database: Any, notifier: Notifier, submit: Callable[[Callable[[], None]], Any] | None = None
@@ -113,6 +154,32 @@ class Announcements:
             self._submit(lambda: self._tell(recipe_id, by))
         except Exception:
             logger.exception("Email about Recipe %s not queued", recipe_id)
+
+    def out_of_credits(self) -> None:
+        """OpenRouter answered 402. Emails the Admin in the background, at most once a day across
+        every process. Never raises."""
+        if not self._notifier.configured:
+            logger.info("Email not sent (set RESEND_API_KEY and NOTIFY_FROM): out of OpenRouter credits")
+            return
+        try:
+            self._submit(self._tell_out_of_credits)
+        except Exception:
+            logger.exception("Out-of-credits email not queued")
+
+    def _tell_out_of_credits(self) -> None:
+        try:
+            with self._database.connection() as conn:
+                if not claim_daily_send(conn):
+                    logger.info("Out-of-credits email already sent today")
+                    return
+                to = admin_address(conn)
+            if to is None:
+                logger.warning("Out-of-credits email not sent: the Admin has no email address")
+                return
+            self._notifier.send(to, OUT_OF_CREDITS_SUBJECT, OUT_OF_CREDITS_TEXT)
+            logger.info("Out-of-credits email sent to the Admin")
+        except Exception as exc:
+            logger.warning("Out-of-credits email not sent: %s", type(exc).__name__)
 
     def _tell(self, recipe_id: int, by: str | None) -> None:
         try:
