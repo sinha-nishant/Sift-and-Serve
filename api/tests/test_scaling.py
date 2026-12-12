@@ -14,6 +14,8 @@ from recipes_api.scaling import (
     Overridable,
     Overrides,
     Pan,
+    bake_refs,
+    oven_refs,
     opening_note,
     pan_at_scale,
     scale_recipe,
@@ -595,6 +597,52 @@ def test_an_oven_temperature_override_replaces_the_oven_references_only() -> Non
     assert double.references["r1"] == {"": Amount(325, None, "F", "F", convection=300)}
     assert double.references["r2"] == {"": Amount(95, 115, "F", "F")}
     assert scale_recipe(oven_recipe(), 2).oven_temperature == 350
+
+
+def test_the_chat_arguments_default_to_todays_scale() -> None:
+    overrides = Overrides(bake_time=(32, 36), oven_temperature=325)
+    r = oven_recipe()
+    for factor in (0.5, 1, 2):
+        today = scale_recipe(r, factor, overrides)
+        found = scale_recipe(
+            r,
+            factor,
+            overrides,
+            bake_ids=bake_refs(r),
+            oven_ids=oven_refs(r, "temperature"),
+            as_written=set(),
+            original=today.overridable,
+        )
+        assert found == today
+
+
+def test_references_as_written_skip_the_overrides() -> None:
+    overrides = Overrides(bake_time=(32, 36), oven_temperature=325)
+    double = scale_recipe(oven_recipe(), 2, overrides, as_written={"r1", "r3"})
+    assert double.references["r1"] == {"": Amount(350, None, "F", "F", convection=325)}
+    assert double.references["r3"] == {"": Amount(27, 30, "min", "min")}
+
+
+def test_the_bake_and_oven_references_can_come_from_elsewhere() -> None:
+    # The Method no longer says "Bake" or "oven", but the References given still take the
+    # overrides, against the Original values given (the chat changed r1 to 375).
+    r = recipe(refs=[*OVEN_REFS], method=["Heat to {r1}.", "Warm the cream to {r2}.", "Leave {r3}, cool {r4}."])
+    r["refs"][0] = ref("r1", "temperature", 375, unit="F", convection=350)
+    r["refs"].append(ref("r5", "temperature", 300, unit="F"))
+    original = scale_recipe(oven_recipe(), 2).overridable
+    double = scale_recipe(
+        r,
+        2,
+        Overrides(bake_time=(32, 36), oven_temperature=325),
+        bake_ids=["r3"],
+        oven_ids=["r1", "r5"],
+        as_written={"r1"},
+        original=original,
+    )
+    assert double.references["r3"] == {"": Amount(32, 36, "min", "min")}
+    assert double.references["r1"] == {"": Amount(375, None, "F", "F", convection=350)}
+    # 325 is 25 below the Original's 350, so the lowered oven goes 25 down too.
+    assert double.references["r5"] == {"": Amount(275, None, "F", "F")}
 
 
 def test_a_pan_override_makes_an_unavailable_scale_available() -> None:

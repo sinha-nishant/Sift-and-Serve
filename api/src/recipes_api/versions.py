@@ -80,7 +80,7 @@ def _overridable(value: dict[str, Any]) -> Overridable:
     return Overridable(value["pan"], _pair(value["bake_time"]), value["oven_temperature"])
 
 
-def _scale(value: dict[str, Any]) -> Scale:
+def scale_from_json(value: dict[str, Any]) -> Scale:
     """A stored scale back from the Version's JSON (`publish._plain`)."""
 
     def amounts(by_id: dict[str, dict[str, Any]]) -> dict[str, dict[str, Amount]]:
@@ -105,7 +105,7 @@ def _scale(value: dict[str, Any]) -> Scale:
     )
 
 
-def _overrides(value: dict[str, Any]) -> Overrides:
+def overrides_from_json(value: dict[str, Any]) -> Overrides:
     return Overrides(
         pan=_pan(value["pan"]),
         bake_time=_pair(value["bake_time"]),
@@ -147,7 +147,7 @@ def version_view(conn: Conn, recipe_id: int, number: int, store: PhotoStore) -> 
         "content": copy,
         "revisions": revisions,
         "scales": [
-            scale_view(recipe, _scale(scale), _overrides(overrides[key]) if key in overrides else None)
+            scale_view(recipe, scale_from_json(scale), overrides_from_json(overrides[key]) if key in overrides else None)
             for key, scale in scales
         ],
         "photo": photo_urls(store, content.get("photo")),

@@ -720,3 +720,66 @@ class ChatSwitch(Reply):
 
     enabled: bool
     configured: bool
+
+
+# ---------- Recipe chat: the chat page (chat_page.py) ----------
+
+ChatMark = Literal["added", "changed", "removed"]
+
+
+class ChatPart(Part):
+    """A Step's Part on the chat page: `changed` where the word diff against the Original marked
+    it (spec-reader-chat §8), `removed` on a Reference to a line or Equipment item the chat
+    dropped (shown with its Original label, struck through)."""
+
+    changed: bool | SkipJsonSchema[None] = None
+    removed: bool | SkipJsonSchema[None] = None
+
+
+class ChatSubstep(Substep):
+    parts: list[ChatPart]  # type: ignore[assignment]
+
+
+class ChatNeed(Need):
+    chat: ChatMark | None
+
+
+class ChatStep(ReaderStep):
+    parts: list[ChatPart]  # type: ignore[assignment]
+    substeps: list[ChatSubstep]  # type: ignore[assignment]
+    needs: list[ChatNeed]  # type: ignore[assignment]
+
+
+class ChatLineMarks(Reply):
+    """A changed line's fields as Parts, the words the chat wrote `changed`."""
+
+    amount: list[ChatPart]
+    item: list[ChatPart]
+    prep_note: list[ChatPart]
+
+
+class ChatLine(ReaderLine):
+    chat: ChatMark | None
+    # Only on a changed line (an added line is sage whole, a removed one struck through).
+    marks: ChatLineMarks | None
+
+
+class ChatGroup(ReaderGroup):
+    lines: list[ChatLine]  # type: ignore[assignment]
+
+
+class VersionStamp(Reply):
+    number: int
+    published_at: str
+
+
+class ChatRecipe(ReaderRecipe):
+    """`GET .../chat/page`: the Recipe page from the chat's Version, as the Original or with the
+    chat's changes, marked (spec-reader-chat §5.2)."""
+
+    groups: list[ChatGroup]  # type: ignore[assignment]
+    method: list[ChatStep]  # type: ignore[assignment]
+    # Parallel to `equipment`: each tile's mark.
+    equipment_chat: list[ChatMark | None]
+    version: VersionStamp
+    live_version: VersionStamp
