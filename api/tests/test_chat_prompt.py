@@ -85,12 +85,13 @@ def test_turn_schema_properties_in_streaming_order() -> None:
 
 def test_the_original_block_lists_the_levels_technique_spans() -> None:
     block = original_block(with_spans(CONTENT), IDS, "hobbyist", 1.0)
-    assert "Techniques (the places that carry out each one, and the tools it relies on, each with its job):" in block
+    assert "Techniques (the whole Steps that carry out each one, and the tools it relies on, each with its job):" in block
+    # Stored by Sub-step, listed by whole Step.
     assert (
-        "t1: melt chocolate over a water bath; places 3, 3.1, 3.2, 3.3, 3.4, 3.5; relies on: heat-proof bowl (sits over the"
+        "t1: melt chocolate over a water bath; Steps 3; relies on: heat-proof bowl (sits over the"
         " simmering water), saucepan (holds the simmering water), stove (heats the water)"
     ) in block
-    assert "t2: sift the flour; places 5.1; relies on: sieve (sifts the flour into the bowl)" in block
+    assert "t2: sift the flour; Steps 5; relies on: sieve (sifts the flour into the bowl)" in block
     assert block.index("Techniques") < block.index("Placeholders:")
 
 
@@ -164,7 +165,7 @@ def test_retry_and_rewrite_schemas() -> None:
     rewrite = rewrite_schema(IDS)
     assert list(rewrite["properties"]) == ["edits", "new_refs"]
     ops = [o["properties"]["op"]["const"] for o in rewrite["properties"]["edits"]["items"]["anyOf"]]
-    assert ops == ["step_text", "change_time"]
+    assert ops == ["step_text", "step", "change_time"]
 
 
 def test_schemas_are_the_same_for_the_whole_chat() -> None:
@@ -221,8 +222,10 @@ def test_block_shows_an_authors_pan_override() -> None:
 
 def test_system_prompt_has_the_keep_op_and_asks_for_the_tools_new_jobs() -> None:
     assert "- keep: a place you read that stays right for the change, as it is." in SYSTEM
-    assert "give each of its Sub-steps a step_text or a keep" in SYSTEM
-    # No whole-Step rule: only an affected Technique's places are asked for.
+    assert "give each of its Steps a step or a keep of the whole Step" in SYSTEM
+    # A Technique's Steps change whole: the step op, never step_text inside them.
+    assert "- step: a whole Step rewritten as one unit" in SYSTEM and "never by step_text" in SYSTEM
+    assert "outside every Technique" in SYSTEM
     assert "When you edit a Step" not in SYSTEM and "even when its words stay the same" not in SYSTEM
     assert "job each tool does" in SYSTEM and "write what the new way needs from that tool" in SYSTEM
 

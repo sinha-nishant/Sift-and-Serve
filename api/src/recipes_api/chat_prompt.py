@@ -38,7 +38,7 @@ from recipes_api.chat_edits import (
     op_schemas,
     original_method,
     place_text,
-    places_of,
+    step_places,
 )
 from recipes_api.reader import labels_at
 from recipes_api.recipe_view import SCALE_LABELS, duration_text, inches_text, scale_view, size_text, temperature_text
@@ -170,9 +170,10 @@ The ops, by the ids in the recipe:
 - add_line: a new line in a group, under the next new line id. Give it a new placeholder in ref ("n1", "n2", ...) that Step text may use as {n1}. An item of a quarter cup or more needs its weight in grams too.
 - add_equipment: a new Equipment item under the next new Equipment id, with a new placeholder in ref the same way.
 - restore_line / restore_equipment: undo an earlier change or drop, back to the recipe's own line or item.
-- step_text: the new full text of one Step or Sub-step at the Reader's Level. The place is "5" for Step 5's own text and "5.1" for its first Sub-step, numbered as in the recipe below. Keep every {rN} that still applies; a placeholder renders as the words in the table, so never write those words out. A brand-new time, temperature or size is written as {nN} and declared in new_refs (a duration in min, a temperature in F, a size in inch).
+- step_text: the new full text of one Step or Sub-step at the Reader's Level, outside every Technique. The place is "5" for Step 5's own text and "5.1" for its first Sub-step, numbered as in the recipe below. Keep every {rN} that still applies; a placeholder renders as the words in the table, so never write those words out. A brand-new time, temperature or size is written as {nN} and declared in new_refs (a duration in min, a temperature in F, a size in inch).
+- step: a whole Step rewritten as one unit: place is the Step ("5"), text its own text, substeps its whole new list of Sub-steps in order (none, fewer, more or reordered), as the cook will do them; a Sub-step that stays is written out as it is. The Steps of a Technique change only this way, never by step_text. Placeholders as for step_text.
 - change_time: a new value for a time or temperature placeholder. Every Step, Level and Scale that uses it follows, so don't write the new value in Step text.
-- keep: a place you read that stays right for the change, as it is. When a Technique is affected, give each of its Sub-steps a step_text or a keep (a Step's own text when it has no Sub-steps).
+- keep: a place you read that stays right for the change, as it is. When a Technique is affected, give each of its Steps a step or a keep of the whole Step ("5"); a step_text or keep on a place inside a Technique's Step is refused.
 - One op per line, item or place in a turn. Measures are at the Reader's Scale: weight in g, volume in cup, tbsp or tsp, count with unit "" or "large"; min equals max unless it's a range.
 
 The recipe below is the Original. Each Reader message comes with "Recipe now", the changes made so far in this chat. Build on them: an edit replaces an earlier edit to the same line, item or Step."""
@@ -264,13 +265,14 @@ def _tool_text(tool: Mapping[str, Any]) -> str:
 
 def techniques_text(spans: Sequence[Mapping[str, Any]]) -> str:
     """The Level's Technique spans, one a line, each tool with its job: "t1: melt chocolate over
-    a water bath; places 3, 3.1, 3.2; relies on: saucepan (holds the simmering water), heat-proof
-    bowl (sits over simmering water), stove (heats the water)". Only the model reads the jobs."""
+    a water bath; Steps 3; relies on: saucepan (holds the simmering water), heat-proof bowl (sits
+    over simmering water), stove (heats the water)". Places are whole Steps. Only the model reads
+    the jobs."""
     out = []
     for span in spans:
         raw = span.get("relies_on") or []
         tools = ", ".join(_tool_text(t) for t in raw if isinstance(t, Mapping) and t.get("tool")) or "nothing listed"
-        out.append(f"{span['id']}: {span['name']}; places {', '.join(span['places'])}; relies on: {tools}")
+        out.append(f"{span['id']}: {span['name']}; Steps {', '.join(span['places'])}; relies on: {tools}")
     return "\n".join(out)
 
 
@@ -315,7 +317,7 @@ def original_block(
     if spans is None:
         spans = spans_at(content, level)
     if spans:
-        out += ["", "Techniques (the places that carry out each one, and the tools it relies on, each with its job):", techniques_text(spans)]
+        out += ["", "Techniques (the whole Steps that carry out each one, and the tools it relies on, each with its job):", techniques_text(spans)]
     out += ["", "Placeholders:", table_text(_labels(recipe, content, level, factor))]
     return "\n".join(out)
 
@@ -376,17 +378,28 @@ def _shared_changes(original: Content, chat_copy: Copy, factor: float) -> list[s
     return out
 
 
+def whole_step_text(step: Mapping[str, Any], n: int) -> str:
+    """A whole Step as one text: its own text, then each Sub-step on its own line ("  3.1: ...")."""
+    subs = [f"\n  {n}.{k}: {text}" for k, text in enumerate(step["substeps"], 1)]
+    return f"{step['text']}{''.join(subs) or ' (no Sub-steps)'}"
+
+
 def _step_changes(original: Content, chat_copy: Copy, level: str) -> list[tuple[str, str, str]]:
-    """The places the chat rewrote at `level`: (place, Original text, text now)."""
+    """The places the chat rewrote at `level`: (place, Original text, text now). A Step whose
+    Sub-steps the chat dropped or added (a `step` op) is one entry, whole (`whole_step_text`)."""
     edited = chat_copy["methods"].get(level)
     if edited is None:
         return []
     before = original_method(original, level)
-    return [
-        (place, place_text(before, place), place_text(edited, place))
-        for place in places_of(before)
-        if place_text(before, place) != place_text(edited, place)
-    ]
+    out = []
+    for n, (was, now) in enumerate(zip(before, edited), 1):
+        if len(was["substeps"]) != len(now["substeps"]):
+            out.append((f"{n} (whole)", whole_step_text(was, n), whole_step_text(now, n)))
+            continue
+        for place in step_places(before, str(n)):
+            if place_text(before, place) != place_text(edited, place):
+                out.append((place, place_text(before, place), place_text(edited, place)))
+    return out
 
 
 def recipe_now(original: Content, chat_copy: Copy, level: str, factor: float) -> str:
@@ -493,7 +506,7 @@ REWRITE_SYSTEM = """You rewrite one Level of a recipe's Method so that it follow
 
 You get the target Level's own Original Method, with {rN} placeholders and the table of what each renders as; the chat's changes to Ingredient lines, Equipment and times, which every Level shares; and how the chat changed the Steps at the source Level, as an example of what followed from them.
 
-Answer with step_text ops for the target Level only, in that Level's own voice and detail, and change_time only if the source Level's Steps needed a time the target Level still lacks. Change only the words the chat's changes make wrong or incomplete, and leave everything else exactly as written. Keep every placeholder that still applies, and never write a placeholder's words out. A line changed in place is already renamed everywhere through its placeholder. A placeholder the chat added ({rN} of an added line, Equipment item, time, temperature or size) may be used; a dropped line's or item's must go. A brand-new time, temperature or size is written as {nN} and declared in new_refs (a duration in min, a temperature in F, a size in inch)."""
+Answer with step_text ops (one Step's or Sub-step's text) or step ops (a whole Step: its text and its whole Sub-step list, so Sub-steps may be dropped, added or reordered) for the target Level only, in that Level's own voice and detail, and change_time only if the source Level's Steps needed a time the target Level still lacks. Change only the words the chat's changes make wrong or incomplete, and leave everything else exactly as written. Keep every placeholder that still applies, and never write a placeholder's words out. A line changed in place is already renamed everywhere through its placeholder. A placeholder the chat added ({rN} of an added line, Equipment item, time, temperature or size) may be used; a dropped line's or item's must go. A brand-new time, temperature or size is written as {nN} and declared in new_refs (a duration in min, a temperature in F, a size in inch)."""
 
 
 def rewrite_input(content: Content, chat_copy: Copy, target: str, source: str, factor: float) -> str:

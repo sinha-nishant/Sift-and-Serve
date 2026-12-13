@@ -138,6 +138,11 @@ SPANS: list[dict[str, Any]] = [
 ]
 
 
+# SPANS as the chat reads them (`techniques.spans_at`): places are whole Steps. SPANS are stored
+# as labelled before by Sub-step, so every chat test reads them through the normalization.
+WHOLE_SPANS: list[dict[str, Any]] = [{**SPANS[0], "places": ["3"]}, {**SPANS[1], "places": ["5"]}]
+
+
 def with_spans(content: dict[str, Any], spans: list[dict[str, Any]] | None = None, level: str = "hobbyist") -> dict[str, Any]:
     """The Version with Technique spans stored for `level`'s Method (the brownie's by default)."""
     from recipes_api.techniques import level_method, method_hash

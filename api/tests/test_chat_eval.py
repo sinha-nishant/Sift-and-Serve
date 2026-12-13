@@ -13,6 +13,8 @@ from chat_fakes import CHAT_COST, FakeAsyncOpenRouter, answer_reply
 from test_chat_turn import DROP_SIEVE, WHISK_STEP, answer, pieces
 
 from evals.chat_eval import (
+    COMPARED,
+    check_run,
     retried,
     unit_outside_slot,
     PROBES,
@@ -272,3 +274,35 @@ def test_a_retry_that_was_asked_counts_though_it_failed() -> None:
     assert not retried({"calls": 2, "findings": {"retry": None, "numbers": {"first": review, "retry": None}}})
     assert retried({"calls": 2, "findings": {"retry": None}})
     assert unit_outside_slot({"calls": 2, "findings": {"numbers": {"first": review, "retry": None}}}) == 1
+
+
+# ---------- the swap checks, by whole Step ----------
+
+
+def _parts(text: str, changed: bool) -> list[dict[str, Any]]:
+    return [{"text": text, "changed": True} if changed else {"text": text}]
+
+
+def test_the_swap_checks_read_each_technique_step_whole_whatever_its_sub_steps() -> None:
+    assert COMPARED["no_saucepan_microwave"].places == ("3",) and COMPARED["no_sieve"].places == ("5",)
+    step3 = {
+        "number": 3,
+        "parts": _parts("Make the chocolate mixture in the microwave.", True),
+        "substeps": [
+            {"number": "3.1", "parts": _parts("Microwave the bowl in short bursts.", True)},
+            {"number": "3.2", "parts": _parts("Take it off the stove when melted.", False)},
+        ],
+    }
+    step4 = {"number": 4, "parts": _parts("Whisk in the eggs.", False), "substeps": []}
+    page = {"method": [step3, step4], "equipment": [], "equipment_chat": []}
+    saved = {"page": page, "turns": []}
+    found = check_run(saved, CONTENT, COMPARED["no_saucepan_microwave"], "microwave")
+
+    # The stove left in a Sub-step is the Step's, and clashes with the microwave in its other texts.
+    assert found["leftover"] == {"3": ["stove"]}
+    assert found["contradictions"] == ["3 still says stove while 3 say microwave"]
+    assert found["technique_text"] == {
+        "3": "Make the chocolate mixture in the microwave.", "3.1": "Microwave the bowl in short bursts.",
+        "3.2": "Take it off the stove when melted.",
+    }  # fmt: skip
+    assert found["changed"] == ["3", "3.1"] and found["elsewhere"] == {}

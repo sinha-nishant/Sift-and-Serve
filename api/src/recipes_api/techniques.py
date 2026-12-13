@@ -1,5 +1,6 @@
-"""Technique spans (spec-reader-chat §4, §7.2; CONTEXT.md "Technique span"): groups of places in a
-Method (a Step's own text "3", a Sub-step "3.1") that together carry out one technique, each with
+"""Technique spans (spec-reader-chat §4, §7.2; CONTEXT.md "Technique span"): groups of whole Steps
+of a Method ("3": the Step's own text and all its Sub-steps) that together carry out one technique,
+each with
 a free-text name, how it is done, and every tool or appliance it relies on, the ones the recipe
 never lists as Equipment included (a saucepan, a heat-proof bowl, the stove), each with its job in
 this technique ("heat-proof bowl": "sits over simmering water"). The same tool may have another
@@ -8,11 +9,16 @@ job in another technique. Only the chat's model reads the jobs, never the Reader
 Recipe chat reads them so that a change to how a technique is done reaches every place of it
 (`chat_checks`' coverage and stale-words checks), not only the places the model thought of.
 
+- **Whole Steps** (`whole_steps`): a span's places are Steps ("3"), never Sub-steps, so the
+  chat rewrites a technique's Step as one unit (`chat_edits`' `step` op) and may drop, add or
+  reorder its Sub-steps. Code makes them so wherever spans come in: the pass's answer
+  (`valid_spans`) and spans stored or labelled before (`spans_at`, `whole_step_spans`): any
+  "3.x" is "3", deduped, in document order. So older labels need no new pass.
 - **The pass** (`label_techniques`): one structured-output call on a Method, with a short prompt
-  and a few examples, no fixed list of techniques. `places` is an enum of the Method's own
-  places. Code then checks the answer (`valid_spans`): unknown places dropped, places and tools
-  deduped (a tool by name), spans in document order, ids `t1`, `t2`... It never raises: a failed
-  call answers no spans and says why (`Labelled.problem`).
+  and a few examples, no fixed list of techniques. `places` is an enum of the Method's Steps.
+  Code then checks the answer (`valid_spans`): places made whole Steps, unknown ones dropped,
+  places and tools deduped (a tool by name), spans in document order, ids `t1`, `t2`... It never
+  raises: a failed call answers no spans and says why (`Labelled.problem`).
 - **Model and effort** are parameters, with one constant each to change (`TECHNIQUE_MODEL`, Sonnet;
   `TECHNIQUE_EFFORT`, low). The model is the client's: `technique_client(env, model)`. The call
   asks for at most TECHNIQUE_MAX_TOKENS (an answer is about 500-900 tokens), so OpenRouter
@@ -72,20 +78,20 @@ Span = dict[str, Any]
 
 SYSTEM = """You read the Method of a recipe and mark its techniques, so that someone who has to do a technique another way (because they lack a tool) can find every place that must change.
 
-A technique is one job done one way: "melt chocolate over a water bath", "whip cream with a hand mixer", "sift the dry ingredients", "proof the dough in a warm oven". Mark each technique that relies on a tool, vessel or appliance, or that runs over more than one place. Places are "3" for Step 3's own text and "3.1" for its first Sub-step.
+A technique is one job done one way: "melt chocolate over a water bath", "whip cream with a hand mixer", "sift the dry ingredients", "proof the dough in a warm oven". Mark each technique that relies on a tool, vessel or appliance, or that runs over more than one Step. Places are whole Steps: "3" is Step 3 with all its Sub-steps (3.1, 3.2...), so a technique in any of a Step's Sub-steps takes the whole Step.
 
 For each technique:
 - name: a few words saying what is done and how.
 - how: one short sentence on how this Method does it.
-- places: every place that carries it out, including a Step's own text when it introduces the technique, and the places that set up, watch or finish it. Leave out places that only use its result.
+- places: every Step that carries it out, including the Steps that set up, watch or finish it. Leave out Steps that only use its result.
 - relies_on: every tool, vessel and appliance it needs, including ones the recipe never lists as Equipment (a pot, a heat-proof bowl, the stove, the oven). For each, tool: its plain name; job: a few words on what it does in this technique ("sits over simmering water", "holds the dry ingredients"). The same tool may do a different job in another technique.
 
 Examples, from other recipes:
-- "4: Make the custard. 4.1: Whisk the yolks and sugar in a heat-proof bowl. 4.2: Set the bowl over a pot of barely simmering water. 4.3: Stir until it coats a spoon, then lift it off the heat." One technique: "cook custard over a water bath", places 4, 4.1, 4.2, 4.3, relies_on pot (holds the simmering water), heat-proof bowl (sits over the simmering water), stove (heats the water), whisk (mixes the yolks and sugar).
+- "4: Make the custard. 4.1: Whisk the yolks and sugar in a heat-proof bowl. 4.2: Set the bowl over a pot of barely simmering water. 4.3: Stir until it coats a spoon, then lift it off the heat." One technique: "cook custard over a water bath", places 4, relies_on pot (holds the simmering water), heat-proof bowl (sits over the simmering water), stove (heats the water), whisk (mixes the yolks and sugar).
 - "2: Beat the butter and sugar with a stand mixer until pale, about 4 minutes." One technique: "cream butter and sugar with a stand mixer", places 2, relies_on stand mixer (beats the butter and sugar).
 - "6: Toast the walnuts in a dry skillet over medium heat, then chop them. 7: Fold them into the batter." One technique: "toast nuts in a skillet", places 6, relies_on skillet (holds the nuts over the heat), stove (heats the skillet), knife (chops the toasted nuts). Step 7 only uses the nuts.
 
-A place may belong to two techniques. Give no technique for a place that needs nothing but the ingredients and a bowl or spoon to stir."""
+A Step may belong to two techniques. Give no technique for a Step that needs nothing but the ingredients and a bowl or spoon to stir."""
 
 
 # ---------- the Method as the model reads it ----------
@@ -102,6 +108,36 @@ def method_hash(method: Method) -> str:
 
 def _labels(recipe: Mapping[str, Any], added_refs: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, str]]:
     return reference_labels({**recipe, "refs": [*recipe["refs"], *added_refs]})
+
+
+def step_of(place: str) -> str:
+    """The Step a place is in: "3" for "3", "3.2" or "3.2.1"."""
+    return str(place).strip().partition(".")[0]
+
+
+def whole_steps(places: Iterable[Any]) -> list[str]:
+    """Places as whole Steps: each "3.x" is "3", deduped, in the order first given."""
+    return list(dict.fromkeys(step_of(p) for p in places if isinstance(p, str) and step_of(p)))
+
+
+def step_places(method: Method) -> list[str]:
+    """A Method's Steps, as span places: "1", "2"..."""
+    return [str(n) for n in range(1, len(method) + 1)]
+
+
+def whole_step_spans(spans: Iterable[Mapping[str, Any]], method: Method | None = None) -> list[Span]:
+    """Stored spans with whole-Step places (`whole_steps`), in document order; with `method`,
+    Steps it doesn't have dropped, and a span left with none dropped. Ids, names and tools stay
+    as they were (a chat's answers name spans by id)."""
+    known = set(step_places(method)) if method is not None else None
+    out = []
+    for span in spans:
+        places = sorted(whole_steps(span.get("places") or []), key=lambda p: int(p) if p.isdigit() else 0)
+        if known is not None:
+            places = [p for p in places if p in known]
+        if places:
+            out.append({**span, "places": places})
+    return out
 
 
 def method_lines(method: Method, labels: Mapping[str, Mapping[str, str]]) -> list[str]:
@@ -133,7 +169,7 @@ def schema(method: Method) -> dict[str, Any]:
         {
             "name": text,
             "how": text,
-            "places": {"type": "array", "items": {"type": "string", "enum": places_of(method)}},
+            "places": {"type": "array", "items": {"type": "string", "enum": step_places(method)}},
             "relies_on": {"type": "array", "items": obj({"tool": text, "job": text})},
         }
     )
@@ -170,12 +206,13 @@ def tool_names(span: Mapping[str, Any]) -> list[str]:
 
 
 def valid_spans(raw: Any, method: Method) -> list[Span]:
-    """The model's techniques as spans, checked in code: places that aren't the Method's are
-    dropped and the rest deduped and put in document order; tools deduped by name (any case) and
+    """The model's techniques as spans, checked in code: places made whole Steps ("3.1" is
+    "3", `whole_steps`), Steps that aren't the Method's dropped and the rest deduped and put in
+    document order; tools deduped by name (any case) and
     blanks dropped; a span with no name or no place left is dropped, and one with the same places
     as an earlier one joins it (its tools added). Spans are in document order (by first place,
     then last), at most MAX_SPANS, with ids t1, t2..."""
-    order = {place: i for i, place in enumerate(places_of(method))}
+    order = {place: i for i, place in enumerate(step_places(method))}
     items = raw.get("techniques") if isinstance(raw, Mapping) else None
     spans: list[Span] = []
     by_places: dict[tuple[str, ...], Span] = {}
@@ -185,7 +222,7 @@ def valid_spans(raw: Any, method: Method) -> list[Span]:
         name = _clean(item.get("name"))
         raw_places = item.get("places")
         places = sorted(
-            {p for p in raw_places if isinstance(p, str) and p in order} if isinstance(raw_places, list) else set(),
+            {p for p in whole_steps(raw_places) if p in order} if isinstance(raw_places, list) else set(),
             key=order.__getitem__,
         )
         if not name or not places:
@@ -303,13 +340,15 @@ def _added_refs(content: Mapping[str, Any], level: str) -> list[Mapping[str, Any
 
 
 def spans_at(content: Mapping[str, Any], level: str) -> list[Span]:
-    """The Version's spans at `level`, or [] when it has none for that Level's Method (never
-    labelled, the pass failed, or labelled from another Method)."""
+    """The Version's spans at `level`, their places whole Steps (`whole_step_spans`: spans
+    labelled before by Sub-step read the same), or [] when it has none for that Level's Method
+    (never labelled, the pass failed, or labelled from another Method)."""
+    method = level_method(content, level)
     stored = (content.get("techniques") or {}).get(level)
-    if not isinstance(stored, Mapping) or stored.get("method_hash") != method_hash(level_method(content, level)):
+    if not isinstance(stored, Mapping) or stored.get("method_hash") != method_hash(method):
         return []
     spans = stored.get("spans")
-    return [dict(s) for s in spans if isinstance(s, Mapping)] if isinstance(spans, list) else []
+    return whole_step_spans([s for s in spans if isinstance(s, Mapping)], method) if isinstance(spans, list) else []
 
 
 def missing_levels(content: Mapping[str, Any]) -> list[str]:

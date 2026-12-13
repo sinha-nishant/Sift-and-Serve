@@ -5,7 +5,11 @@ that rewrites a target Level's Steps to follow the changes a chat made at anothe
   edits wrote Steps.
 - **The call** (`rewrite_prompt`): `chat_prompt.REWRITE_SYSTEM` and `rewrite_input` (the target
   Level's Original Method with its placeholder table, the shared changes, the source Level's
-  Steps before and after), answered with `rewrite_schema` (Step ops only).
+  Steps before and after, a Step whose Sub-steps changed in number shown whole), answered with
+  `rewrite_schema` (Step ops only: `step_text`, the whole-Step `step`, `change_time`). The
+  target's own Method may differ from the source's (Beginner and Expert write their own), so a
+  `step` there rewrites the target's Step by its own numbering; the rewrite reads no Technique
+  spans, so `step_text` works on every place of the target.
 - **The checks** (`try_rewrite`): the ops run through the applier on the copy with the target's
   Method back at its Original (a stale rewrite is redone from scratch), then the hard checks
   (`chat_checks.hard_findings`) and the Revision checks adapted to the chat (`expected_refs`):
@@ -39,6 +43,7 @@ from recipes_api.chat_ai import BUSY, AIRateLimited, ChatResult, collect
 from recipes_api.chat_checks import Checked, Findings, hard_findings
 from recipes_api.chat_edits import (
     STEP_OPS,
+    TEXT_OPS,
     Applied,
     ChatIds,
     Content,
@@ -86,7 +91,7 @@ def _turn_step_edits(turn: Mapping[str, Any]) -> bool:
         return False
     chosen = (turn.get("findings") or {}).get("chosen")
     edits = turn.get("retry_edits") if chosen == "retry" else turn.get("edits")
-    return any(isinstance(o, Mapping) and o.get("op") == "step_text" for o in edits or [])
+    return any(isinstance(o, Mapping) and o.get("op") in TEXT_OPS for o in edits or [])
 
 
 def source_level(turns: Sequence[Mapping[str, Any]], level_states: Mapping[str, str]) -> str | None:
@@ -175,7 +180,7 @@ def try_rewrite(
     except ValidationError as exc:
         return Tried(Checked(hard={"shape": [f"the edits aren't in the ops' shape: {exc.error_count()} problem(s)"]}), [], None)
     original = original_method(state.content, target)
-    not_steps = [f"{o.op} isn't a step op; send step_text or change_time only" for o in ops if o.op not in STEP_OPS]
+    not_steps = [f"{o.op} isn't a step op; send step_text, step or change_time only" for o in ops if o.op not in STEP_OPS]
     if not_steps:
         return Tried(Checked(hard={"not_step_op": not_steps}), ops, None)
     result = apply_turn(_from_original(state.copy, target), state.content, ops, new_refs, target, factor)

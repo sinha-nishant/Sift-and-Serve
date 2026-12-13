@@ -11,7 +11,9 @@ before the first byte is a JSON 503 or 429. Then `turn_parts` runs the rest, in 
 3. The whole answer, checked for shape. `data-options` (labels through the id filter) and
    `data-switch-scale` (only for a Scale the Version offers, other than the Reader's).
 4. Edits: applied on the copy (`chat_edits.apply_turn`) and checked (`chat_checks`), with the
-   Technique spans the answer named as affected (`techniques`) and those whose places it changed.
+   Technique spans the answer named as affected (`techniques`) and those whose Steps it changed.
+   A span's Steps change only whole (`step` op, or `keep` at the Step): the applier refuses a
+   `step_text` or `keep` on any other place of theirs.
    New numbers left plain in Step text go to the number review (`chat_numbers`, §7.6), an
    uncounted `chat_calls` row with `parent`: code makes each time, temperature or size it judges
    a placeholder, and the checks run again; an ingredient's amount it finds becomes a finding.
@@ -52,7 +54,18 @@ from recipes_api import chat_blob, chat_limits
 from recipes_api import chat_stream as ui
 from recipes_api.ai import AIBudgetReached, AIError
 from recipes_api.chat_ai import BUSY, MAX_TOKENS, AIRateLimited, ChatAI, ChatEvent, ChatResult, ChatStream, TextDelta, collect
-from recipes_api.chat_checks import INGREDIENT_AMOUNTS, AsText, Checked, Techniques, better, hard_findings, soft_findings
+from recipes_api.chat_checks import (
+    INGREDIENT_AMOUNTS,
+    AsText,
+    Checked,
+    Techniques,
+    baselines,
+    better,
+    hard_findings,
+    soft_findings,
+    span_steps,
+    whole_steps,
+)
 from recipes_api.chat_edits import (
     NEW_REF_KINDS,
     Applied,
@@ -67,7 +80,9 @@ from recipes_api.chat_edits import (
     parse_new_refs,
     parse_ops,
     place_text,
+    places_of,
     shown_copy,
+    step_places,
     written_ops,
 )
 from recipes_api.chat_limits import Caller, Counts
@@ -98,7 +113,6 @@ from recipes_api.chat_prompt import (
 )
 from recipes_api.db import Database
 from recipes_api.reader import labels_at
-from recipes_api.revision_checks import texts
 from recipes_api.techniques import spans_at
 
 logger = logging.getLogger("uvicorn.error")
@@ -441,7 +455,9 @@ def try_edits(
     except ValidationError as exc:
         return Tried(Checked(hard={"shape": [f"the edits aren't in the ops' shape: {exc.error_count()} problem(s)"]}), [], None)
     before = shown_copy(state.copy, state.level_states)
-    result = apply_turn(before, state.content, ops, new_refs, level, factor)
+    spans = chat_spans(state, level)
+    steps = {step for span in spans for step in span_steps(span)}
+    result = apply_turn(before, state.content, ops, new_refs, level, factor, steps)
     original = original_method(state.content, level)
     if not isinstance(result, Applied):
         return Tried(Checked(hard=hard_findings(level, original, original, result.findings)), ops, None)
@@ -450,7 +466,7 @@ def try_edits(
     out = set(result.copy["dropped"]["equipment"])
     dropped = [str(item["name"]) for item in result.copy["equipment"] if item["id"] in out]
     in_use = [str(item["name"]) for item in result.copy["equipment"] if item["id"] not in out]
-    techniques = Techniques(chat_spans(state, level), affected, dropped, in_use, result.places)
+    techniques = Techniques(spans, affected, dropped, in_use, result.places)
     soft = soft_findings(
         level,
         edited,
@@ -472,13 +488,15 @@ def _scale_value(factor: float) -> float | int:
     return int(factor) if factor == int(factor) else factor
 
 
-def warned_substeps(content: Content, level: str, places: Sequence[str]) -> int:
-    """How many rewritten Sub-steps held a temperature or a warning (§7.3, logged for review)."""
+def warned_substeps(content: Content, level: str, places: Sequence[str], whole: Sequence[str] = ()) -> int:
+    """How many rewritten Sub-steps held a temperature or a warning (§7.3, logged for review):
+    of a Step rewritten whole (`whole`), every Sub-step its Original had."""
     method = original_method(content, level)
     temperatures = {r["id"] for r in content["recipe"]["refs"] if r["kind"] == "temperature"}
     found = 0
-    for place in places:
-        if "." not in place:
+    known = set(places_of(method))
+    for place in [p for step in places for p in (step_places(method, step) if step in whole else [step])]:
+        if "." not in place or place not in known:  # a Sub-step the Original doesn't have
             continue
         text = place_text(method, place)
         refs = set(re.findall(r"\{(r\d+)\}", text))
@@ -615,7 +633,9 @@ async def _numbers(turn: Turn, raw_edits: Sequence[Any], raw_new_refs: Sequence[
     if tried.applied is None or not tried.checked.numbers:
         return Answered(tried, edits)
     before_copy = shown_copy(state.copy, state.level_states)
-    before = dict(texts(before_copy["methods"].get(ask.level, original_method(state.content, ask.level))))
+    original = original_method(state.content, ask.level)
+    edited = tried.applied.copy["methods"].get(ask.level, original)
+    before = baselines(edited, before_copy["methods"].get(ask.level, original), whole_steps(edits))
     numbers = flagged(edits, before, tried.checked.soft)
     if not numbers:
         return Answered(tried, edits)
@@ -826,7 +846,7 @@ async def _after_reply(
             after.append(ui.data("chat-edits", edits_summary(written, ask.level)))
             if picked.checked.soft_count:
                 logger.info("Chat call %s: %d soft finding(s) applied anyway", turn.call_id, picked.checked.soft_count)
-            warned = warned_substeps(state.content, ask.level, picked.applied.places)
+            warned = warned_substeps(state.content, ask.level, picked.applied.places, picked.applied.whole)
             if warned:
                 logger.info("Chat call %s: rewrote %d Sub-step(s) with a temperature or warning", turn.call_id, warned)
         else:

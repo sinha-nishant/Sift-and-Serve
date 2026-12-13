@@ -150,3 +150,33 @@ def test_a_slot_that_leaves_its_unit_out_is_not_made() -> None:
     ]
     assert apply_review(edits, [], numbers, covered, {}).edits[0]["text"] == "Microwave for {n1}, then in {n2} bursts."
     assert "rephrase nothing" in REVIEW_SYSTEM
+
+
+# ---------- a Step rewritten whole (§6.3 `step`) ----------
+
+WHOLE = {
+    "op": "step",
+    "place": "3",
+    "text": "Make the {r6} in the microwave.",
+    "substeps": ["Combine the {r7} and {r8}.", "Microwave in 30 second bursts at 50% power.", "Stir until smooth."],
+}
+# The whole Step before, one text a line (`chat_checks.baselines`): 50% was there already.
+BEFORE_3 = "Make the {r6}.\nCombine the {r7} and {r8} in a bowl at 50% power."
+
+
+def test_a_whole_step_edit_asks_about_its_sub_steps_by_new_place_against_the_whole_step_before() -> None:
+    findings = {"stray_digits": ["step 3.2: 30 written as digits; use a placeholder"]}
+    before = {"step 3.2": BEFORE_3, "step 3": BEFORE_3}
+    assert flagged([WHOLE], before, findings) == [Flagged("step 3.2", "3.2", "30")]
+    assert review_user([WHOLE], [Flagged("step 3.2", "3.2", "30")], {}).startswith(
+        "Steps as written:\nstep 3.2: Microwave in 30 second bursts at 50% power."
+    )
+
+
+def test_a_fix_in_a_whole_step_edit_lands_in_its_sub_step_with_a_new_placeholder() -> None:
+    numbers = [Flagged("step 3.2", "3.2", "30")]
+    out = apply_review([WHOLE], [], numbers, [verdict(1, "duration", 30, 30, "sec", "Microwave in {new} bursts at 50% power.")], {})
+
+    assert out.edits[0]["substeps"] == ["Combine the {r7} and {r8}.", "Microwave in {n1} bursts at 50% power.", "Stir until smooth."]
+    assert out.edits[0]["text"] == WHOLE["text"] and out.new_refs == [{"id": "n1", "kind": "duration", "min": 0.5, "max": 0.5, "unit": "min"}]
+    assert WHOLE["substeps"][1] == "Microwave in 30 second bursts at 50% power."  # the answer's own, untouched

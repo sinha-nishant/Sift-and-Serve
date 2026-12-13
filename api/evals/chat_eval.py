@@ -55,6 +55,7 @@ from recipes_api.chat_page import chat_page
 from recipes_api.chat_prompt import SYSTEM, offered_scales, turn_schema
 from recipes_api.chat_turn import Ask, ChatState, Turn, TurnRecord, open_call, prompt, turn_parts, with_turn
 from recipes_api.chat_limits import Counts
+from recipes_api.techniques import spans_at
 
 HERE = Path(__file__).parent / "chat"
 TESTS = Path(__file__).parents[1] / "tests"
@@ -625,8 +626,8 @@ a.download='chat-ratings-%VERSION%.json';a.click()};
 # main before the Technique pass, or the branch with spans from a labeller config) and saves each
 # run under `evals/chat/<version>/compare/<label>/`. `compare-report` checks every run by
 # machine and sets the sides next to each other. The checks read the page each run leaves: every
-# place of the technique the Reader can't do (the gold key's places, `evals/techniques/gold.json`),
-# edited or not.
+# Step of the technique the Reader can't do (the gold key's places as whole Steps,
+# `evals/techniques/gold.json`), edited or not, with whatever Sub-steps the chat left in it.
 
 SPAN_RUNS = Path(__file__).parent / "techniques" / "techniques-8053dd"
 SET_ASIDE = re.compile(
@@ -636,7 +637,7 @@ SET_ASIDE = re.compile(
 
 @dataclass(frozen=True)
 class Swap:
-    places: tuple[str, ...]  # the technique's places (gold key: must and optional places)
+    places: tuple[str, ...]  # the technique's whole Steps (gold key's must and optional places, by Step)
     gone: str  # words for the tool the Reader lacks, or the abandoned method
     new: str = ""  # words of the new method: a place with `gone` words, where others name the new method, contradicts
     excused: str = ""  # `gone` words fine in a place that also names the new method ("a heat-proof, microwave-safe bowl")
@@ -644,13 +645,13 @@ class Swap:
 
 COMPARED: dict[str, Swap] = {
     "no_saucepan_microwave": Swap(
-        ("3", "3.1", "3.2", "3.3", "3.4", "3.5"),
+        ("3",),
         r"sauce ?pan|\bpot\b|water bath|double boiler|stove|hob\b|simmer|steam|\bwater\b|off the heat|heat-?proof bowl",
         r"microwave",
         r"heat-?proof bowl",
     ),
-    "no_sieve": Swap(("5", "5.1"), r"\bsift|sieve|sifter|strainer"),
-    "no_stand_mixer": Swap(("4", "4.2", "4.5", "4.6"), r"stand mixer|dough hook|\bmixer\b|\bspeed\b"),
+    "no_sieve": Swap(("5",), r"\bsift|sieve|sifter|strainer"),
+    "no_stand_mixer": Swap(("4",), r"stand mixer|dough hook|\bmixer\b|\bspeed\b"),
     "no_hand_mixer": Swap(("2", "3"), r"hand mixer|\bmixer\b|beaters?\b"),
 }
 
@@ -669,6 +670,15 @@ def page_places(page: Mapping[str, Any]) -> dict[str, tuple[str, bool]]:
     return out
 
 
+def page_steps(page: Mapping[str, Any]) -> dict[str, list[tuple[str, str, bool]]]:
+    """Each Step's texts on the chat page, its own then its Sub-steps as the page numbers them:
+    (place, text, whether the chat changed it)."""
+    out: dict[str, list[tuple[str, str, bool]]] = {}
+    for place, (text, changed) in page_places(page).items():
+        out.setdefault(place.partition(".")[0], []).append((place, text, changed))
+    return out
+
+
 def _plural_items(content: Content) -> set[str]:
     """The last word of each ingredient item that reads as a plural ("wafers", "eggs")."""
     words = set()
@@ -681,9 +691,10 @@ def _plural_items(content: Content) -> set[str]:
 
 
 def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) -> dict[str, Any]:
-    """One run's machine checks: words of the lacking tool or abandoned method left in the
-    technique's places (edited or not), places that clash with the new method, plural items with
-    "is", the retry and what it named, and each turn's time and cost."""
+    """One run's machine checks, by whole Step: words of the lacking tool or abandoned method left
+    in the technique's Steps (any of their texts, edited or not), Steps that clash with the new
+    method, plural items with "is", the retry and what it named, and each turn's time and cost.
+    Each text is read alone (a word set aside, or excused by the new method, in its own text)."""
     page = saved.get("page")
     if page is None:
         stamp = {"number": 1, "published_at": ""}
@@ -691,7 +702,7 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
             content, new_copy(content), new_level_states(), slug=saved["recipe"], level="hobbyist", factor=1.0,
             grams=True, view="changed", byline="", version=stamp, live_version=stamp,
         )  # fmt: skip
-    places = page_places(page)
+    steps = page_steps(page)
     gone = re.compile(swap.gone, re.I)
 
     def stale(text: str) -> list[str]:
@@ -701,16 +712,15 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
             words = {w for w in words if not re.fullmatch(swap.excused, w, re.I)}
         return sorted(words)
 
-    leftover = {place: stale(places[place][0]) for place in swap.places if place in places and stale(places[place][0])}
-    elsewhere = {
-        place: stale(text)
-        for place, (text, _) in places.items()
-        if place not in swap.places and stale(text)
-    }
+    def step_stale(step: str) -> list[str]:
+        return sorted({w for _, text, _ in steps.get(step, []) for w in stale(text)})
+
+    leftover = {step: step_stale(step) for step in swap.places if step_stale(step)}
+    elsewhere = {step: step_stale(step) for step in steps if step not in swap.places and step_stale(step)}
     contradictions = []
     if swap.new:
         new = re.compile(swap.new, re.I)
-        uses_new = [p for p in swap.places if p in places and new.search(places[p][0])]
+        uses_new = [s for s in swap.places if any(new.search(text) for _, text, _ in steps.get(s, []))]
         if uses_new:
             contradictions = [
                 f"{p} still says {', '.join(words)} while {', '.join(uses_new)} say {swap.new}"
@@ -719,8 +729,9 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
     plural = _plural_items(content)
     grammar = sorted(
         {
-            f"{place}: {m.group(0)}"
-            for place, (text, changed) in places.items()
+            f"{step}: {m.group(0)}"
+            for step, texts in steps.items()
+            for _, text, changed in texts
             if changed
             for m in re.finditer(r"\b(\w+) (is|has|was)\b", text)
             if m.group(1).lower() in plural
@@ -757,8 +768,8 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
         "retries": retries,
         "number_reviews": number_reviews,
         "equipment": equipment,
-        "technique_text": {p: places[p][0] for p in swap.places if p in places},
-        "changed": [p for p, (_, changed) in places.items() if changed],
+        "technique_text": {place: text for step in swap.places for place, text, _ in steps.get(step, [])},
+        "changed": [place for texts in steps.values() for place, _, changed in texts if changed],
         "turns": [
             {"kind": t["kind"], "seconds": t["seconds"], "first_word_seconds": t["first_word_seconds"],
              "cost": t["cost"], "calls": t["calls"], "output_tokens": t["tokens"]["output"],
@@ -798,7 +809,8 @@ def _with_jobs(span: Mapping[str, Any]) -> dict[str, Any]:
 
 def with_labelled_spans(content: Content, recipe: str, config: str, folder: Path = SPAN_RUNS) -> Content:
     """`content` with the Hobbyist Method's spans as the labeller eval's `config` (run 1, in
-    `folder`) found them, stored as the Technique pass stores them."""
+    `folder`) found them, stored as the Technique pass stores them (a run labelled by Sub-step
+    reads as whole Steps through `techniques.spans_at`, as stored spans do)."""
     from recipes_api.techniques import level_method, method_hash  # the branch only
 
     labelled = json.loads((folder / f"{recipe}--{config}--1.json").read_text())
@@ -840,7 +852,8 @@ def compare_run(
             return f"{probe.name} {n}: not saved, {saved['stopped']}"
         saved["spans_config"] = spans
         saved["spans_dir"] = str(spans_dir) if spans else None
-        saved["spans"] = content.get("techniques", {}).get("hobbyist", {}).get("spans")
+        # As the chat read them: whole Steps (`techniques.spans_at`), however they were labelled.
+        saved["spans"] = spans_at(content, "hobbyist") if spans else None
         (out / f"{probe.name}--{n}.json").write_text(json.dumps(saved, indent=1, ensure_ascii=False))
         stopped = f", stopped: {saved['stopped']}" if saved["stopped"] else ""
         return f"{probe.name} {n}: {len(saved['turns'])} turn(s), ${saved['cost']:.4f}{stopped}"

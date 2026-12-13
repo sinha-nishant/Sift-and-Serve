@@ -8,7 +8,10 @@ Scale).
   after the turn's new References are numbered. Any hard finding refuses the turn's edits.
 - **Soft** (`soft_findings`): feed the one retry, and are applied anyway if the retry does no
   better. "New" means in the edited text of a place but not in its text before the turn (the
-  Original's, unless an earlier turn edited it):
+  Original's, unless an earlier turn edited it). In a Step a `step` op rewrote whole, a place's
+  text before is the whole Step's texts before (`baselines`): its Sub-steps may have moved, so a
+  sentence or number that was anywhere in the Step isn't new, and a text the Step had word for
+  word isn't checked at all:
   - new `stray_digits` and `number_words` (`check_revision` reports every one, with no
     baseline; the chat keeps only the new). These never cause the retry: the number review
     (`chat_numbers`, §7.6) makes each amount of time, temperature or size a placeholder, and a
@@ -21,12 +24,12 @@ Scale).
     and in each affected Technique span (`Techniques.affected_spans`), a tool it relies on (its `tool`;
     "pot or saucepan" is each alone) that is gone (the chat dropped its Equipment item, and no
     item in use names it) still written in one of the span's places;
-  - `coverage`: every Sub-step of an affected Technique span needs a `step_text` or a `keep`
-    (a `step_text` that writes it out unchanged counts too). A Step's own text ("5") needs one
-    only when the span has none of that Step's Sub-steps. A span is affected when the answer
-    names it, or when one of its places really changes in this turn (`Applied.places`); a turn
-    that names none and changes none of a span's places (or a Version without spans) requires
-    nothing. "3.1 wasn't addressed: edit it, or keep it if it stays right for the change".
+  - `coverage`: every Step of an affected Technique span (its places are whole Steps) needs a
+    `step` op or a `keep` at the Step (a `step` that writes it out unchanged counts too). A span
+    is affected when the answer names it, or when one of its Steps really changes in this turn
+    (`Applied.places`, by Step); a turn that names none and changes none of a span's Steps (or a
+    Version without spans) requires nothing. "Step 3 wasn't addressed: rewrite it whole with a
+    step op, or keep it if it stays right for the change".
 - Not used: `missing_links`, `invented_links`, `long_sentences`, `banned_words`,
   `microwave_outside_tip`.
 
@@ -53,8 +56,8 @@ HARD = ("blank_text", "undeclared_links")
 NUMBER_CHECKS = ("stray_digits", "number_words")
 # The number review's own finding: a number it judged an ingredient's amount (§7.6), for the retry.
 INGREDIENT_AMOUNTS = "ingredient_amounts"
-# Ops that address a place (`coverage`).
-ADDRESS_OPS = ("step_text", "keep")
+# Ops that address a Technique span's Step (`coverage`): whole, or kept.
+ADDRESS_OPS = ("step", "keep")
 DIGITS = re.compile(r"[\d½⅓⅔¼¾⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]+(?:[.,/]\d+)?")
 # A number in digits with the rest of its range, as the number review is asked about it: "20-30".
 NUMBER_PHRASE = re.compile(rf"{DIGITS.pattern}(?:\s*(?:-|–|to|or)\s*{DIGITS.pattern})?")
@@ -66,6 +69,39 @@ _REFERENCE = re.compile(r"\{(r\d+)\}")
 def _places(method: Method) -> dict[str, str]:
     """Each text by place ("step 3", "step 3.2"), as `check_revision` names them."""
     return dict(texts([dict(step) for step in method]))
+
+
+def _step(where_or_place: str) -> str:
+    """The Step of "step 3.2" or "3.2": "3"."""
+    return where_or_place.removeprefix("step ").partition(".")[0]
+
+
+def whole_steps(ops: Sequence[Mapping[str, Any]]) -> set[str]:
+    """The Steps the turn's `step` ops rewrote whole ("3")."""
+    return {str(o.get("place")) for o in ops if o.get("op") == "step"}
+
+
+def baselines(edited: Method, original: Method, whole: Collection[str] = ()) -> dict[str, str]:
+    """Each place of `edited` ("step 3.2") with its text before the turn: the same place's in
+    `original`, or "" for a place it didn't have; in a Step of `whole`, all of that Step's
+    texts in `original`, one a line, so moved Sub-steps and their numbers aren't new."""
+    before = _places(original)
+    steps: dict[str, list[str]] = {}
+    for where, text in before.items():
+        steps.setdefault(_step(where), []).append(text)
+    return {
+        where: "\n".join(steps.get(_step(where), [])) if _step(where) in whole else before.get(where, "")
+        for where in _places(edited)
+    }
+
+
+def _unchanged(where: str, text: str, original: Method, whole: Collection[str]) -> bool:
+    """Whether a place's text is as it was: its own text before, or in a Step rewritten whole,
+    any text that Step had."""
+    before = _places(original)
+    if _step(where) in whole:
+        return any(text == was for w, was in before.items() if _step(w) == _step(where))
+    return text == before.get(where, "")
 
 
 def _plain(text: str) -> str:
@@ -126,8 +162,10 @@ def new_numbers(edited: str, original: str, as_text: Collection[str] = ()) -> li
     return [phrase for _, phrase in sorted(found)]
 
 
-def _written_out(where: str, edited: str, original: str, labels: Labels) -> list[str]:
-    gone = set(_REFERENCE.findall(original)) - set(_REFERENCE.findall(edited))
+def _written_out(where: str, edited: str, original: str, labels: Labels, still: str = "") -> list[str]:
+    """A `{rN}` of `original` gone from `edited` (and from `still`, the rest of a Step rewritten
+    whole) while its label is written in `edited`."""
+    gone = set(_REFERENCE.findall(original)) - set(_REFERENCE.findall(edited)) - set(_REFERENCE.findall(still))
     found = []
     for ref in sorted(gone, key=lambda r: int(r[1:])):
         label = str(labels.get(ref, {}).get("label", "")).strip()
@@ -185,17 +223,18 @@ class Techniques:
 
     def affected_spans(self) -> list[Mapping[str, Any]]:
         """Each affected span in span order, once: one the answer named (ids that aren't a span
-        are ignored), or one with a place the turn changed."""
+        are ignored), or one with a Step the turn changed (any place in it)."""
         named = {str(i) for i in self.affected}
-        changed = {str(p) for p in self.changed}
-        return [
-            span
-            for span in self.spans
-            if span.get("id") in named or changed & {str(p) for p in span.get("places") or []}
-        ]
+        changed = {_step(str(p)) for p in self.changed}
+        return [span for span in self.spans if span.get("id") in named or changed & set(span_steps(span))]
 
     def gone(self, tool: str) -> bool:
         return _mentioned(tool, self.dropped) and not _mentioned(tool, self.in_use)
+
+
+def span_steps(span: Mapping[str, Any]) -> list[str]:
+    """A span's places as whole Steps ("3"; a "3.1" stored before is its Step), in order."""
+    return list(dict.fromkeys(_step(str(p)) for p in span.get("places") or []))
 
 
 def _tool_pattern(tool: str) -> re.Pattern[str] | None:
@@ -225,13 +264,15 @@ def _tool_names(span: Mapping[str, Any]) -> list[str]:
 
 def _span_stale_words(edited: Method, techniques: Techniques) -> list[str]:
     found = []
+    places = _places(edited)
     for span in techniques.affected_spans():
         tools = [t for tool in _tool_names(span) for t in _alternatives(tool)]
         gone = [t for t in tools if techniques.gone(t)]
-        for place in span.get("places") or []:
-            text = _places(edited).get(f"step {place}")
-            if text is None:
+        steps = set(span_steps(span))
+        for where, text in places.items():
+            if _step(where) not in steps:
                 continue
+            place = where.removeprefix("step ")
             for tool in gone:
                 pattern = _tool_pattern(tool)
                 if pattern is not None and pattern.search(_plain(text)):
@@ -248,27 +289,24 @@ def _document_order(method: Method) -> dict[str, int]:
 
 
 def _must_rewrite(places: set[str]) -> set[str]:
-    """Of a group of places, the ones a turn must address, Step by Step: a Step's Sub-steps in
-    the group, or its lead when the group has none of its Sub-steps (a lead only introduces
-    what its Sub-steps do)."""
-    by_step: dict[str, set[str]] = {}
-    for place in places:
-        by_step.setdefault(place.partition(".")[0], set()).add(place)
-    return {p for group in by_step.values() for p in ({q for q in group if "." in q} or group)}
+    """Of a group of places, the ones a turn must address: their whole Steps ("3.2" is "3")."""
+    return {_step(p) for p in places}
 
 
 def coverage_findings(method: Method, ops: Sequence[Mapping[str, Any]], techniques: Techniques) -> list[str]:
-    """The places the turn had to address and didn't (§7.2): the places of each affected span,
-    Step by Step (`_must_rewrite`: its Sub-steps there, or a Step's own text when the span has
-    none of them). A place is addressed by a `step_text` (even one that leaves its words as they
-    were) or a `keep`. Steps the turn edits outside the affected spans require nothing more."""
+    """The Steps the turn had to address and didn't (§7.2): each Step of each affected span. A
+    Step is addressed by a `step` op (even one that leaves it as it was) or a `keep` at the
+    Step. Steps the turn edits outside the affected spans require nothing more."""
     order = _document_order(method)
     addressed = {str(o.get("place")) for o in ops if o.get("op") in ADDRESS_OPS}
     required: set[str] = set()
     for span in techniques.affected_spans():
-        required |= _must_rewrite({str(p) for p in span.get("places") or [] if str(p) in order})
+        required |= _must_rewrite({p for p in span_steps(span) if p in order})
     missing = sorted((p for p in required - addressed if p in order), key=order.__getitem__)
-    return [f"{place} wasn't addressed: edit it, or keep it if it stays right for the change" for place in missing]
+    return [
+        f"Step {step} wasn't addressed: rewrite it whole with a step op, or keep it if it stays right for the change"
+        for step in missing
+    ]
 
 
 def soft_findings(
@@ -284,21 +322,23 @@ def soft_findings(
     """The new problems the turn's Step edits brought in, by check name (empty lists dropped).
     `edited` is the Level's whole Method after the turn, `original` the same Method before it
     (the Original's when the Level had no Step edits), so only the places this turn wrote are
-    checked; `original_lines` the copy's lines by id before the turn, so a renamed line's old
+    checked (in a Step a `step` op rewrote, against the whole Step before: `baselines`); `original_lines` the copy's lines by id before the turn, so a renamed line's old
     item is the name this turn replaced (a line added in the chat too). With `techniques`, the
     coverage check and the spans' stale tools too. `as_text`: numbers the number review judged
     words, by place, never found again."""
     del level  # Every check here reads the same at each Level.
-    after, before = _places(edited), _places(original)
+    whole = whole_steps(ops)
+    after, before = _places(edited), baselines(edited, original, whole)
     found: Findings = {"stray_digits": [], "number_words": [], "placeholder_written_out": []}
     for where, text in after.items():
-        was = before.get(where, "")
-        if text == was:
+        was = before[where]
+        if _unchanged(where, text, original, whole):
             continue
         words = (as_text or {}).get(where, ())
+        still = "\n".join(t for w, t in after.items() if _step(w) == _step(where) and w != where) if _step(where) in whole else ""
         found["stray_digits"] += _new_digits(where, text, was, words)
         found["number_words"] += _new_number_words(where, text, was, words)
-        found["placeholder_written_out"] += _written_out(where, text, was, labels)
+        found["placeholder_written_out"] += _written_out(where, text, was, labels, still)
     found["stale_words"] = _stale_words(edited, ops, original_lines)
     if techniques is not None:
         found["stale_words"] += _span_stale_words(edited, techniques)

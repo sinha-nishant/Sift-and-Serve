@@ -428,3 +428,78 @@ def test_pan_yield_and_warning_at_two_times_are_the_stored_scales() -> None:
     for key in ("pan", "makes", "untested_warning", "opening_note"):
         assert changed[key] == original[key]
     assert changed["untested_warning"] and changed["equipment"][0] == original["equipment"][0] == "9×13 rectangular pan"
+
+
+# ---------- a Step rewritten whole (§6.3 `step`) ----------
+
+STEP3 = CONTENT["recipe"]["method"][2]
+
+
+def whole3(substeps: list[str], text: str | None = None) -> dict[str, Any]:
+    return {"op": "step", "place": "3", "text": STEP3["text"] if text is None else text, "substeps": substeps}
+
+
+def test_a_reordered_step_marks_only_its_new_words_and_numbers_its_sub_steps_anew() -> None:
+    subs = STEP3["substeps"]
+    # 3.5 moved first, 3.4 dropped, a new Sub-step at the end.
+    found = page(applied([whole3([subs[4], subs[0], subs[1], subs[2], "Stir until smooth."])]))
+    step = found["method"][2]
+    assert [s["number"] for s in step["substeps"]] == ["3.1", "3.2", "3.3", "3.4", "3.5"]
+    # A Sub-step that only moved has no marks, though another was at its place before.
+    for at in ("3.1", "3.2", "3.3", "3.4"):
+        assert changed_text(place(found, at)) == [], at
+    # The moved one keeps its timer-free temperature and its thermometer chip; the new one is marked whole.
+    assert place(found, "3.5") == [{"text": "Stir until smooth.", "changed": True}]
+    assert not any(p.get("changed") for p in step["parts"])
+
+
+def test_a_sub_step_edited_and_moved_is_diffed_against_the_one_it_came_from() -> None:
+    subs = STEP3["substeps"]
+    edited = subs[3].replace("take the bowl off the heat", "take the bowl out of the microwave")
+    found = page(applied([whole3([edited, subs[0]])]))
+    # Old 3.4 is now 3.1: only the new words are marked, not the whole Sub-step.
+    assert changed_text(place(found, "3.1")) == ["out of", "microwave"]
+    # The moved {r10} renders in its new place, unmarked.
+    assert {"text": "1–2 minutes", "kind": "duration"} in place(found, "3.1")
+    assert changed_text(place(found, "3.2")) == []
+
+
+def test_a_placeholder_moved_to_another_sub_step_renders_there() -> None:
+    subs = STEP3["substeps"]
+    moved = whole3([subs[0], "Heat the water and set the bowl on top, then add the {r9} of water.", *subs[2:]])
+    found = page(applied([moved]))
+    parts = place(found, "3.2")
+    assert {"text": "1–2 cups", "kind": "fixed_amount"} in parts
+    assert text_of(parts) == "Heat the water and set the bowl on top, then add the 1–2 cups of water."
+
+
+def test_a_whole_step_edit_round_trips_through_storage_and_the_signed_blob() -> None:
+    subs = STEP3["substeps"]
+    new_refs = [{"id": "n1", "kind": "duration", "min": 0.5, "max": 0.5, "unit": "min"}]
+    first = applied([whole3([subs[0], "Microwave in {n1} bursts, stirring after each.", subs[4]], "Make the {r6} in the microwave.")], new_refs=new_refs)
+    stored = json.loads(json.dumps(first))
+    payload = {"chat_key": "k", "version_id": 1, "copy": stored, "turns": [], "level_states": new_level_states(), "issued_at": ""}
+    blob = chat_blob.verify(chat_blob.sign(payload, "test-key"), "test-key")["copy"]
+    for kept in (stored, blob):
+        assert kept == first
+        found = page(kept)
+        assert [s["number"] for s in found["method"][2]["substeps"]] == ["3.1", "3.2", "3.3"]
+        assert {"text": "30 seconds", "kind": "duration", "timer": {"min": 0.5, "max": 0.5}, "changed": True} in place(found, "3.2")
+        # The original view still has the whole Original Step.
+        assert len(page(kept, view="original")["method"][2]["substeps"]) == 5
+    # A later turn builds on the new shape: 3.3 is the old 3.5 now.
+    later = applied([{"op": "step_text", "place": "3.3", "text": "Watch for pooling oil."}], blob)
+    assert later["methods"]["hobbyist"][2]["substeps"] == [subs[0], "Microwave in {r28} bursts, stirring after each.", "Watch for pooling oil."]
+
+
+def test_a_level_rewrite_after_a_whole_step_edit_writes_its_own_shape() -> None:
+    subs = STEP3["substeps"]
+    first = applied([whole3([subs[0], "Microwave it, stirring often.", subs[4]])])
+    beginner_step3 = CONTENT["revisions"]["beginner"]["method"][2]
+    rewrite = [{"op": "step", "place": "3", "text": beginner_step3["text"], "substeps": ["Put the {r7} and {r8} in a bowl.", "Microwave it, stirring often."]}]
+    rewritten = applied(rewrite, first, level="beginner")
+    assert rewritten["methods"]["beginner"][2]["substeps"] == ["Put the {r7} and {r8} in a bowl.", "Microwave it, stirring often."]
+    found = page(rewritten, level="beginner", states={**new_level_states(), "hobbyist": "own_edits", "beginner": "rewritten"})
+    assert [s["number"] for s in found["method"][2]["substeps"]] == ["3.1", "3.2"]
+    # Hobbyist keeps its own shape.
+    assert len(page(rewritten)["method"][2]["substeps"]) == 3

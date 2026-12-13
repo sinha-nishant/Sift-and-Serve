@@ -10,13 +10,12 @@ from typing import Any
 
 import psycopg
 import pytest
-from chat_brownie import SPANS, version_content, with_spans
+from chat_brownie import SPANS, WHOLE_SPANS, version_content, with_spans
 from fakes import Answer, FakeAI, OneConnectionDatabase, parsed
 from test_pending import published, revisions_with
 from test_publish import versions
 
 from recipes_api.ai import AIError
-from recipes_api.chat_edits import places_of
 from recipes_api.pending import PublishChanges, start_editing
 from recipes_api.publish import _canonical, publish
 from recipes_api.review import apply_edit
@@ -36,9 +35,12 @@ from recipes_api.techniques import (
     missing_levels,
     schema,
     spans_at,
+    step_places,
     user_message,
     valid_spans,
     versions_to_backfill,
+    whole_step_spans,
+    whole_steps,
 )
 
 Conn = psycopg.Connection[Any]
@@ -82,11 +84,11 @@ def test_the_model_reads_the_equipment_and_the_method_with_places_in_plain_words
     assert "{r" not in text
 
 
-def test_the_schema_is_strict_with_places_an_enum_of_the_methods_own() -> None:
+def test_the_schema_is_strict_with_places_an_enum_of_the_methods_whole_steps() -> None:
     found = schema(METHOD)
     span = found["properties"]["techniques"]["items"]
     assert span["required"] == ["name", "how", "places", "relies_on"] and span["additionalProperties"] is False
-    assert span["properties"]["places"]["items"]["enum"] == places_of(METHOD)
+    assert span["properties"]["places"]["items"]["enum"] == step_places(METHOD) == [str(n) for n in range(1, 13)]
     tools = span["properties"]["relies_on"]["items"]
     assert tools["required"] == ["tool", "job"] and tools["additionalProperties"] is False
     assert found["additionalProperties"] is False
@@ -100,15 +102,31 @@ def test_the_prompt_asks_for_each_tools_job_in_the_technique() -> None:
     assert "job" in SYSTEM and "(holds the simmering water)" in SYSTEM
 
 
+def test_the_prompt_asks_for_whole_steps_never_sub_steps() -> None:
+    assert "Places are whole Steps" in SYSTEM and "takes the whole Step" in SYSTEM
+    assert "places 4, relies_on" in SYSTEM and "4.1, 4.2" not in SYSTEM
+
+
 # ---------- the checks on its answer ----------
 
 
 def test_spans_are_checked_and_put_in_document_order_with_ids() -> None:
-    raw = {"techniques": [SIFT, {**WATER_BATH, "places": [*WATER_BATH["places"], "3.9", "40", "3.1", 7]}]}
+    raw = {"techniques": [SIFT, {**WATER_BATH, "places": [*WATER_BATH["places"], "3.9", "40", "3.1", 7, "2.1"]}]}
     assert valid_spans(raw, METHOD) == [
-        {"id": "t1", **WATER_BATH, "places": ["3", "3.1", "3.2", "3.3", "3.4", "3.5"]},
-        {"id": "t2", **SIFT},
+        {"id": "t1", **WATER_BATH, "places": ["2", "3"]},
+        {"id": "t2", **SIFT, "places": ["5"]},
     ]
+
+
+def test_places_become_whole_steps_deduped_in_order() -> None:
+    assert whole_steps(["3.3", "3.1", "3", "5.1", "3.2", 7, "", "12"]) == ["3", "5", "12"]
+
+
+def test_stored_spans_labelled_by_sub_step_read_as_whole_steps() -> None:
+    assert whole_step_spans(SPANS) == WHOLE_SPANS
+    assert whole_step_spans([{**SIFT, "places": ["5.1", "13.1"]}, {**SIFT, "places": ["99"]}], METHOD) == [{**SIFT, "places": ["5"]}]
+    # The ids, names and tools stay: a chat's earlier answers name spans by id.
+    assert [s["id"] for s in whole_step_spans(SPANS)] == ["t1", "t2"]
 
 
 def test_tools_are_deduped_by_name_any_case_and_blank_ones_dropped() -> None:
@@ -124,14 +142,16 @@ def test_a_tool_may_do_a_different_job_in_another_technique() -> None:
 
 
 def test_a_span_with_no_known_place_or_no_name_is_dropped() -> None:
-    raw = {"techniques": [{**SIFT, "places": ["5.4", "99"]}, {**SIFT, "name": "  "}, "junk", {"name": "x"}]}
+    raw = {"techniques": [{**SIFT, "places": ["40.1", "99"]}, {**SIFT, "name": "  "}, "junk", {"name": "x"}]}
     assert valid_spans(raw, METHOD) == []
     assert valid_spans("not an object", METHOD) == [] and valid_spans({"techniques": 3}, METHOD) == []
 
 
 def test_two_spans_with_the_same_places_become_one_with_both_tools() -> None:
-    raw = {"techniques": [SIFT, {**SIFT, "name": "dust in flour", "relies_on": [tool("sifter", "dusts it"), tool("SIEVE", "other")]}]}
-    assert valid_spans(raw, METHOD) == [{"id": "t1", **SIFT, "relies_on": [tool("sieve", "sifts the flour"), tool("sifter", "dusts it")]}]
+    raw = {"techniques": [SIFT, {**SIFT, "places": ["5"], "name": "dust in flour", "relies_on": [tool("sifter", "dusts it"), tool("SIEVE", "other")]}]}
+    assert valid_spans(raw, METHOD) == [
+        {"id": "t1", **SIFT, "places": ["5"], "relies_on": [tool("sieve", "sifts the flour"), tool("sifter", "dusts it")]}
+    ]
 
 
 # ---------- the pass ----------
@@ -178,7 +198,7 @@ def test_another_method_can_be_labelled_with_its_own_added_references() -> None:
     content = version_content()
     ai = FakeAI([answer_of({**SIFT, "places": ["5.2"]})])
     labelled = label_techniques(ai, content["recipe"], method=level_method(content, "beginner"), added_refs=content["revisions"]["beginner"]["new_refs"])
-    assert labelled.spans[0]["places"] == ["5.2"]
+    assert labelled.spans[0]["places"] == ["5"]
     assert "{r27}" not in ai.calls[0].user and "\n5.2: " in ai.calls[0].user
 
 
@@ -187,7 +207,7 @@ def test_another_method_can_be_labelled_with_its_own_added_references() -> None:
 
 def test_spans_are_read_only_for_the_method_they_were_labelled_from() -> None:
     content = with_spans(version_content())
-    assert spans_at(content, "hobbyist") == SPANS
+    assert spans_at(content, "hobbyist") == WHOLE_SPANS
     assert spans_at(content, "beginner") == [] and spans_at(version_content(), "hobbyist") == []
     edited = copy.deepcopy(content)
     edited["recipe"]["method"][2]["substeps"][0] = "Combine them."

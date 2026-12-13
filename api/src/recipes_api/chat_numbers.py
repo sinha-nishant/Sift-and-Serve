@@ -2,7 +2,10 @@
 plain (`chat_checks`' `stray_digits` and `number_words`) go to the same judgement as Processing's
 review (`number_refs`), instead of the retry.
 
-- `flagged`: per place the answer's `step_text` wrote, the new numbers as written ("20-30").
+- `flagged`: per place the answer's `step_text` or `step` wrote (a `step` op's text as "3", its
+  Sub-steps as "3.1", "3.2"... in its own order), the new numbers as written ("20-30"), against
+  each place's text before the turn (`chat_checks.baselines`: in a Step rewritten whole, the
+  whole Step before, so a number that only moved isn't asked about).
 - `review_system`, `review_user`, `review_schema`: the call. Only those places, their numbers, and
   the time, temperature and size References the page has, so one with the same value is reused.
 - `apply_review`: code makes each fix. A number judged an amount of time, temperature or size
@@ -81,9 +84,40 @@ class Flagged:
 _ORDINALS = {2: "the second", 3: "the third", 4: "the fourth"}
 
 
-def _step_texts(edits: Sequence[Mapping[str, Any]]) -> dict[str, int]:
-    """Each place's `step_text` op, by its index in the edits (the last, if there are two)."""
-    return {str(o.get("place")): i for i, o in enumerate(edits) if o.get("op") == "step_text"}
+# Where a place's text is in the edits: the op's index, and the Sub-step's index in a `step`
+# op's `substeps` (None for the op's `text`).
+Slot = tuple[int, int | None]
+
+
+def _step_texts(edits: Sequence[Mapping[str, Any]]) -> dict[str, Slot]:
+    """Each place an op writes, where its text is in the edits (the last op, if there are two):
+    a `step_text`'s place, a `step` op's Step ("3", its text) and its Sub-steps ("3.1"...)."""
+    out: dict[str, Slot] = {}
+    for i, o in enumerate(edits):
+        if o.get("op") == "step_text":
+            out[str(o.get("place"))] = (i, None)
+        elif o.get("op") == "step":
+            step = str(o.get("place"))
+            out[step] = (i, None)
+            subs = o.get("substeps")
+            for k in range(len(subs) if isinstance(subs, list) else 0):
+                out[f"{step}.{k + 1}"] = (i, k)
+    return out
+
+
+def _text_at(edits: Sequence[Mapping[str, Any]], slot: Slot) -> str:
+    i, k = slot
+    return str(edits[i].get("text", "")) if k is None else str(edits[i]["substeps"][k])
+
+
+def _set_text(edits: list[dict[str, Any]], slot: Slot, text: str) -> None:
+    i, k = slot
+    if k is None:
+        edits[i]["text"] = text
+    else:
+        subs = list(edits[i]["substeps"])
+        subs[k] = text
+        edits[i]["substeps"] = subs
 
 
 def flagged(
@@ -93,15 +127,15 @@ def flagged(
     as_text: Mapping[str, Sequence[str]] | None = None,
 ) -> list[Flagged]:
     """The numbers to ask about: in each place that has a number finding, the numbers its
-    `step_text` brought in (`chat_checks.new_numbers`), against `before` (each place's text
-    before the turn, by "step 3.2")."""
+    `step_text` or `step` op brought in (`chat_checks.new_numbers`), against `before` (each
+    place's text before the turn, by "step 3.2": `chat_checks.baselines`)."""
     places = {item.partition(":")[0] for name in ("stray_digits", "number_words") for item in findings.get(name, [])}
     out = []
-    for place, i in _step_texts(edits).items():
+    for place, slot in _step_texts(edits).items():
         where = f"step {place}"
         if where not in places:
             continue
-        text = str(edits[i].get("text", ""))
+        text = _text_at(edits, slot)
         seen: dict[str, int] = {}
         for w in new_numbers(text, before.get(where, ""), (as_text or {}).get(where, ())):
             seen[w] = seen.get(w, 0) + 1
@@ -129,7 +163,7 @@ def review_schema(existing: Sequence[str]) -> dict[str, Any]:
 def review_user(edits: Sequence[Mapping[str, Any]], numbers: Sequence[Flagged], existing: Mapping[str, str]) -> str:
     texts = _step_texts(edits)
     places = list(dict.fromkeys(f.place for f in numbers))
-    steps = "\n".join(f"step {p}: {edits[texts[p]]['text']}" for p in places)
+    steps = "\n".join(f"step {p}: {_text_at(edits, texts[p])}" for p in places)
     listed = "\n".join(f"{n}. {f.label()}" for n, f in enumerate(numbers, 1))
     refs = "\n".join(f"{{{ref}}} = {words}" for ref, words in existing.items()) or "(none)"
     return f"Steps as written:\n{steps}\n\nNumbers left plain (n. where: “words”):\n{listed}\n\nReferences that may be reused:\n{refs}"
@@ -153,7 +187,8 @@ class Reviewed:
 def _new_ids(edits: Sequence[Mapping[str, Any]], new_refs: Sequence[Mapping[str, Any]]) -> int:
     """The next `{nN}` number no op, text or declaration of the answer uses."""
     used = [str(r.get("id", "")) for r in new_refs] + [str(o.get("ref", "")) for o in edits]
-    used += [f"n{n}" for o in edits for n in NEW_PLACEHOLDER.findall(str(o.get("text", "")))]
+    written = [str(o.get("text", "")) for o in edits] + [str(x) for o in edits if isinstance(o.get("substeps"), list) for x in o["substeps"]]
+    used += [f"n{n}" for text in written for n in NEW_PLACEHOLDER.findall(text)]
     return 1 + max((int(u[1:]) for u in used if u[:1] == "n" and u[1:].isdigit()), default=0)
 
 
@@ -181,7 +216,7 @@ def apply_review(
     the listed References' values, `as_text` the words an earlier review judged words."""
     out = Reviewed([dict(o) for o in edits], [dict(r) for r in new_refs], {k: list(v) for k, v in (as_text or {}).items()})
     texts = _step_texts(out.edits)
-    written = {place: str(out.edits[i]["text"]) for place, i in texts.items()}
+    written = {place: _text_at(out.edits, slot) for place, slot in texts.items()}
     fills: dict[str, list[tuple[Span, str]]] = {}
     next_n = _new_ids(out.edits, out.new_refs)
     done: set[int] = set()
@@ -225,7 +260,7 @@ def apply_review(
         fills.setdefault(number.place, []).append((span, placeholder))
         out.placed.append(f"{label} → {placeholder}")
     for place, spans in fills.items():
-        out.edits[texts[place]]["text"] = fill_all(written[place], spans)
+        _set_text(out.edits, texts[place], fill_all(written[place], spans))
     out.kept += [f"{f.label()}: not answered" for i, f in enumerate(numbers, 1) if i not in done]
     return out
 

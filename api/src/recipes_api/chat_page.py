@@ -13,7 +13,11 @@ fill in `photo` URLs, `version` and `live_version`.
   copy's Method; any other shows its Original Method. Every Level renders with the copy's
   References, so a swapped line or a chat-added time reaches it.
 - **Marks** (§8): each Step and Sub-step is diffed, word by word, against the Original's (that
-  Level's own at a rewritten Level), a Reference as one atom by kind and label. Lines, chips and
+  Level's own at a rewritten Level), a Reference as one atom by kind and label. Within a Step,
+  each text is diffed against the Original Step's text it matches (`_match`: the one it is word
+  for word, else the same place, else the closest), so after a whole-Step rewrite (`step` op)
+  a Sub-step that moved or stayed isn't marked, and one with no close match (a brand-new
+  Sub-step) is all changed. The numbers (3.1, 3.2...) are the copy's own, in order. Lines, chips and
   Equipment tiles take their state from the copy's flags; a changed line's words are diffed too.
   A Reference to a dropped line or item keeps its Original label, `removed`.
 """
@@ -49,6 +53,12 @@ Labels = dict[str, dict[str, Any]]
 # Words, runs of space, and each other character alone (as the prototype's `tokens`).
 TOKEN = re.compile(r"\w+|\s+|[^\w\s]")
 WORD = re.compile(r"\w")
+# How close (`SequenceMatcher.ratio` of words) an Original text at another place of the Step
+# must be for a text to be diffed against it; below it, a text with no Original at its own place
+# is all new.
+MIN_MATCH = 0.5
+# How much closer another place's Original text must be than the same place's to be chosen.
+MATCH_MARGIN = 0.2
 # The Levels in the control's order.
 CONTROL_ORDER = ("beginner", "hobbyist", "expert")
 
@@ -216,6 +226,32 @@ def marked(before: Sequence[Atom], after: Sequence[Atom]) -> list[Part]:
     return out
 
 
+def _words(atoms: Sequence[Atom]) -> list[tuple[str, ...]]:
+    return [a[0] for a in atoms if _is_word(a)]
+
+
+def _match(after: Sequence[Atom], befores: Sequence[Sequence[Atom]], same: int | None) -> Sequence[Atom]:
+    """The Original text of the Step that `after` (the text at index `same` of the Step's texts,
+    its own text first) is diffed against: one it is word for word (the same place first);
+    else the closest, if it is at MIN_MATCH or more and closer than the same place's by
+    MATCH_MARGIN; else the same place's; a place the Original Step lacks, none (all of it
+    changed)."""
+    keys = [a[0] for a in after]
+    exact = [i for i, b in enumerate(befores) if [a[0] for a in b] == keys]
+    if exact:
+        return befores[same if same in exact else exact[0]]
+    words = _words(after)
+
+    def ratio(i: int) -> float:
+        return SequenceMatcher(None, _words(befores[i]), words, autojunk=False).ratio()
+
+    scores = {i: ratio(i) for i in range(len(befores))}
+    best = max(scores, key=lambda i: (scores[i], i == same), default=None)
+    if best is not None and scores[best] >= MIN_MATCH and (same is None or scores[best] >= scores[same] + MATCH_MARGIN):
+        return befores[best]
+    return befores[same] if same is not None else []
+
+
 def marked_text(before: str, after: str) -> list[Part]:
     """A line's field as Parts, the words the chat wrote `changed`."""
     return marked(_text_atoms(before), _text_atoms(after))
@@ -369,16 +405,19 @@ def _changed_page(
     removed_labels, removed = _removed_labels(version, chat_copy, stored, grams)
     labels = {**labels_at(recipe, scale, grams, added_refs), **removed_labels}
 
-    def diffed(before: str, after: str) -> list[Part]:
-        return marked(_step_atoms(before, before_labels, set()), _step_atoms(after, labels, removed))
+    def diffed_step(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[list[Part]]:
+        """A Step's texts (its own, then each Sub-step's) marked against the Original Step's."""
+        befores = [_step_atoms(t, before_labels, set()) for t in [before["text"], *before["substeps"]]]
+        afters = [_step_atoms(t, labels, removed) for t in [after["text"], *after["substeps"]]]
+        return [marked(_match(a, befores, i if i < len(befores) else None), a) for i, a in enumerate(afters)]
 
     states = {line["id"]: _line_state(chat_copy, line["id"]) for g in chat_copy["groups"] for line in g["lines"]}
     chip_lines = _need_line_ids(recipe, method)
     for n, (step, before, out) in enumerate(zip(method, before_method, page["method"])):
-        out["parts"] = diffed(before["text"], step["text"])
-        for j, (sub, sub_out) in enumerate(zip(step["substeps"], out["substeps"])):
-            was = before["substeps"][j] if j < len(before["substeps"]) else ""
-            sub_out["parts"] = diffed(was, sub)
+        lead, *subs = diffed_step(before, step)
+        out["parts"] = lead
+        for sub_parts, sub_out in zip(subs, out["substeps"]):
+            sub_out["parts"] = sub_parts
         assert len(out["needs"]) == len(chip_lines[n])
         for chip, line_id in zip(out["needs"], chip_lines[n]):
             chip["chat"] = states.get(line_id)

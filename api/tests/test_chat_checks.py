@@ -161,87 +161,83 @@ def with_techniques(
     return soft_findings("hobbyist", edited, HOBBYIST, labels(chat_copy), as_dicts, ORIGINAL_LINES, techniques)
 
 
-def unwritten(*places: str) -> list[str]:
-    return [f"{p} wasn't addressed: edit it, or keep it if it stays right for the change" for p in places]
+def unwritten(*steps: str) -> list[str]:
+    return [f"Step {s} wasn't addressed: rewrite it whole with a step op, or keep it if it stays right for the change" for s in steps]
 
 
 def keep(*places: str) -> list[dict[str, Any]]:
     return [{"op": "keep", "place": p} for p in places]
 
 
-def test_every_substep_of_an_affected_span_must_be_addressed_but_not_its_steps_own_text() -> None:
-    ops = [step(p, t) for p, t in MICROWAVE.items()]
-    assert with_techniques(ops, WATER_BATH)["coverage"] == unwritten("3.1", "3.4", "3.5")
-    # A keep addresses a place.
-    assert "coverage" not in with_techniques([*ops, *keep("3.1", "3.4", "3.5")], WATER_BATH)
-    # So does one written out word for word: the page shows no change there.
-    assert "coverage" not in with_techniques([*ops, *same("3.1", "3.4", "3.5")], WATER_BATH)
-    assert "coverage" not in with_techniques([*ops, *keep("3.1"), *same("3.4", "3.5")], WATER_BATH)
+def whole(n: str, text: str | None = None, substeps: list[str] | None = None) -> dict[str, Any]:
+    """A `step` op on Step n: the Original's text and Sub-steps unless given."""
+    was = HOBBYIST[int(n) - 1]
+    return {"op": "step", "place": n, "text": was["text"] if text is None else text, "substeps": list(was["substeps"]) if substeps is None else substeps}
 
 
-def test_a_span_of_step_leads_only_needs_its_leads_rewritten() -> None:
-    preheat = [{"id": "t3", "name": "preheat the oven", "how": "", "places": ["7"], "relies_on": [{"tool": "oven", "job": "heats"}]}]
-    assert with_techniques([step("3.2", MICROWAVE["3.2"])], ["t3"], spans=preheat)["coverage"] == unwritten("7")
-    assert "coverage" not in with_techniques([step("7", "Preheat the oven to {r19}.")], ["t3"], spans=preheat)
-    assert "coverage" not in with_techniques([step("3.2", MICROWAVE["3.2"]), *keep("7")], ["t3"], spans=preheat)
+STEP3 = HOBBYIST[2]["substeps"]
+# Step 3 rewritten for a microwave: 3.1 stays, 3.2 and 3.3 rewritten, 3.4 dropped, 3.5 stays.
+MICROWAVED = whole("3", substeps=[STEP3[0], MICROWAVE["3.2"], MICROWAVE["3.3"], STEP3[4]])
 
 
-def test_a_span_over_several_steps_takes_each_step_alone() -> None:
-    # Step 2 has no Sub-steps; Step 3's own text leads its Sub-steps.
-    mixed = [{"id": "t3", "name": "heat water and melt", "how": "", "places": ["2", "3", "3.2", "3.3"], "relies_on": [{"tool": "stove", "job": "heats the water"}]}]
-    # Step 3's other Sub-steps are not in the span: the edited Step asks nothing more of them.
-    ops = [step(p, t) for p, t in MICROWAVE.items()]
-    assert with_techniques(ops, ["t3"], spans=mixed)["coverage"] == unwritten("2")
-    assert "coverage" not in with_techniques([*ops, step("2", "Heat up the water in the microwave.")], ["t3"], spans=mixed)
-    assert "coverage" not in with_techniques([*ops, *keep("2")], ["t3"], spans=mixed)
+def test_every_step_of_an_affected_span_must_be_rewritten_whole_or_kept() -> None:
+    two = [{**SPANS[0], "places": ["3", "5"]}]
+    assert with_techniques([MICROWAVED], WATER_BATH, spans=two)["coverage"] == unwritten("5")
+    # A keep of the whole Step addresses it.
+    assert "coverage" not in with_techniques([MICROWAVED, *keep("5")], WATER_BATH, spans=two)
+    # So does a step op that writes it out as it was: the page shows no change there.
+    assert "coverage" not in with_techniques([MICROWAVED, whole("5")], WATER_BATH, spans=two)
+    # A step_text inside the Step does not (the applier refuses it in a chat with spans).
+    assert with_techniques([step("3.2", MICROWAVE["3.2"])], WATER_BATH)["coverage"] == unwritten("3")
 
 
-def test_an_edited_step_asks_nothing_of_its_other_places() -> None:
+def test_spans_labelled_by_sub_step_are_read_by_their_steps() -> None:
+    # SPANS[1] is stored as "5.1": its Step is 5.
+    assert with_techniques(keep("3"), ["t2"])["coverage"] == unwritten("5")
+    assert "coverage" not in with_techniques(keep("5"), ["t2"])
+
+
+def test_an_edited_step_asks_nothing_of_steps_outside_the_affected_spans() -> None:
     # Without spans, or with none named, nothing is required.
     chat_copy, as_dicts = turn([MIXTURE_FIXED])
     assert coverage_findings(chat_copy["methods"]["hobbyist"], as_dicts, Techniques()) == []
     assert coverage_findings(HOBBYIST, [step("5", "Add the dry ingredients.")], Techniques()) == []
     assert "coverage" not in with_techniques([MIXTURE_FIXED], [])
-    # A span named: only its places, not the rest of the edited Step.
+    # A span named: only its Steps, not the rest of the Method.
     preheat = [{"id": "t3", "name": "preheat the oven", "how": "", "places": ["7"], "relies_on": [{"tool": "oven", "job": "heats"}]}]
-    assert with_techniques([MIXTURE_FIXED], ["t3"], spans=preheat)["coverage"] == unwritten("7")
+    assert with_techniques([MICROWAVED], ["t3"], spans=preheat)["coverage"] == unwritten("7")
+    assert "coverage" not in with_techniques([whole("7", "Preheat the oven to {r19}.")], ["t3"], spans=preheat)
 
 
-def test_a_span_whose_place_the_turn_changes_is_affected_though_unnamed() -> None:
-    # Fix H: 3.2 really changes, so the water bath is affected: its other Sub-steps need a
-    # step_text or a keep, and its gone tools are looked for, as if it were named.
-    ops = [step("3.2", MICROWAVE["3.2"])]
-    assert with_techniques(ops, [], changed=("3.2",))["coverage"] == unwritten("3.1", "3.3", "3.4", "3.5")
-    assert "coverage" not in with_techniques([*ops, *keep("3.1", "3.3", "3.4", "3.5")], [], changed=("3.2",))
-    stale = [step("3.2", "Set the bowl over the saucepan and microwave it."), *keep("3.1", "3.3", "3.4", "3.5")]
-    assert with_techniques(stale, [], dropped=("saucepan",), changed=("3.2",))["stale_words"] == [
-        "step 3.2: still says “saucepan”, which this change no longer uses",
-        "step 3.3: still says “saucepan”, which this change no longer uses",
-    ]
-    # A place written out word for word or kept is no change: the span asks nothing.
-    assert with_techniques(keep("3.2"), []) == {}
+def test_a_span_whose_step_the_turn_changes_is_affected_though_unnamed() -> None:
+    # Fix H: Step 3 really changes, so the water bath is affected, as if it were named.
+    assert Techniques(SPANS, [], changed=("3",)).affected_spans() == [SPANS[0]]
     assert Techniques(SPANS, [], changed=("3.2",)).affected_spans() == [SPANS[0]]
     assert Techniques(SPANS, ["t2"], changed=("7",)).affected_spans() == [SPANS[1]]
+    sift = with_techniques([whole("5", substeps=["Whisk the {r17} in."])], [], changed=("5",), spans=[{**SPANS[1], "places": ["5", "6"]}])
+    assert sift["coverage"] == unwritten("6")
+    # A Step kept is no change: the span asks nothing.
+    assert with_techniques(keep("3"), []) == {}
 
 
-def test_a_span_nobody_named_adds_no_places_and_unknown_ids_are_ignored() -> None:
+def test_a_span_nobody_named_adds_no_steps_and_unknown_ids_are_ignored() -> None:
     assert with_techniques([step("7", "Preheat the oven to {r19}.")], []) == {}
     assert with_techniques([step("7", "Preheat the oven to {r19}.")], ["t9"]) == {}
 
 
-def test_tools_of_dropped_equipment_must_leave_the_spans_places() -> None:
-    # 3.2 and 3.3 rewritten for a microwave; 3.4 and 3.5 written out as they were: they still say "stove".
-    ops = [*(step(p, t) for p, t in MICROWAVE.items()), *same("3.1", "3.4", "3.5")]
-    assert with_techniques(ops, WATER_BATH, dropped=("small saucepan", "stove")) == {
-        "stale_words": [
-            "step 3.4: still says “stove”, which this change no longer uses",
-            "step 3.5: still says “stove”, which this change no longer uses",
-        ]
-    }
+def test_tools_of_dropped_equipment_must_leave_every_text_of_the_spans_steps() -> None:
+    # 3.2 and 3.3 rewritten for a microwave; 3.1 and the old 3.5 (now 3.4) stay: one still says "stove".
+    found = with_techniques([MICROWAVED], WATER_BATH, dropped=("small saucepan", "stove"))
+    assert found == {"stale_words": ["step 3.4: still says “stove”, which this change no longer uses"]}
+    # Kept whole, the Step's every Sub-step is read.
+    assert with_techniques(keep("3"), WATER_BATH, dropped=("saucepan",))["stale_words"] == [
+        "step 3.2: still says “saucepan”, which this change no longer uses",
+        "step 3.3: still says “saucepan”, which this change no longer uses",
+    ]
 
 
 def test_a_tool_is_gone_only_when_dropped_equipment_names_it_and_no_item_in_use_does() -> None:
-    left = [step("3.3", "Put the saucepan of water on the stove; set the bowl on top and stir."), *same("3.1", "3.2", "3.4", "3.5")]
+    left = [whole("3", substeps=[*STEP3[:2], "Put the saucepan of water on the stove; set the bowl on top and stir.", *STEP3[3:]])]
     assert with_techniques(left, WATER_BATH, dropped=("saucepan",)) == {
         "stale_words": [
             "step 3.2: still says “saucepan”, which this change no longer uses",
@@ -256,19 +252,30 @@ def test_a_tool_is_gone_only_when_dropped_equipment_names_it_and_no_item_in_use_
 
 
 def test_tool_words_match_any_case_hyphen_and_plural_but_not_inside_other_words() -> None:
-    ops = [step("5.1", "Whisk the {r17} with a fork; no Sieves needed.")]
+    ops = [whole("5", substeps=["Whisk the {r17} with a fork; no Sieves needed."])]
     assert with_techniques(ops, ["t2"], dropped=("sieve",))["stale_words"] == [
         "step 5.1: still says “sieve”, which this change no longer uses"
     ]
     span = [{**SPANS[0], "relies_on": [{"tool": "pan", "job": "holds water"}]}]
-    found = with_techniques([step("3.3", "Put the saucepan on the stove."), *same("3.1", "3.2", "3.4", "3.5")], WATER_BATH, ("pan",), spans=span)
+    found = with_techniques([whole("3", substeps=[*STEP3[:2], "Put the saucepan on the stove.", *STEP3[3:]])], WATER_BATH, ("pan",), spans=span)
     assert found == {}
 
 
 def test_a_tool_named_with_alternatives_is_each_alone() -> None:
     span = [{**SPANS[1], "relies_on": [{"tool": "sieve or sifter", "job": "sifts"}, {"tool": "fine-mesh strainer/sieve", "job": "x"}]}]
-    found = with_techniques([step("5.1", "Whisk the {r17}; no sifter needed, no strainer.")], ["t2"], ("sifter", "fine-mesh strainer"), spans=span)
+    ops = [whole("5", substeps=["Whisk the {r17}; no sifter needed, no strainer."])]
+    found = with_techniques(ops, ["t2"], ("sifter", "fine-mesh strainer"), spans=span)
     assert found["stale_words"] == ["step 5.1: still says “sifter”, which this change no longer uses"]
+
+
+def test_a_reordered_step_finds_no_new_numbers_in_its_moved_sub_steps() -> None:
+    # 3.5 moved first: its text is the Step's before, so nothing in it is new.
+    moved = whole("3", substeps=[STEP3[4], *STEP3[:4]])
+    assert soft([moved]) == {}
+    # A Sub-step dropped and the rest reordered: still nothing new.
+    assert soft([whole("3", substeps=[STEP3[2], STEP3[0], STEP3[1]])]) == {}
+    # A new number in a new Sub-step is.
+    assert "stray_digits" in soft([whole("3", substeps=[*STEP3, "Stir for 2 minutes."])])
 
 
 # ---------- which answer ----------

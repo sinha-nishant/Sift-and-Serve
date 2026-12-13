@@ -36,6 +36,7 @@ def apply(
     level: str = "hobbyist",
     factor: float = 1.0,
     new_refs: list[dict[str, Any]] | None = None,
+    technique_steps: tuple[str, ...] = (),
 ) -> Applied | Refused:
     return apply_turn(
         ready_copy() if chat_copy is None else chat_copy,
@@ -44,6 +45,7 @@ def apply(
         parse_new_refs(new_refs or []),
         level,
         factor,
+        technique_steps,
     )
 
 
@@ -126,10 +128,15 @@ def test_op_schemas_are_strict_with_ids_as_enums() -> None:
         "add_equipment",
         "restore_equipment",
         "step_text",
+        "step",
         "change_time",
         "keep",
     }
     assert schemas["step_text"]["properties"]["place"]["enum"] == ChatIds.for_version(CONTENT).places
+    whole = schemas["step"]
+    assert whole["required"] == ["op", "place", "text", "substeps"] and whole["additionalProperties"] is False
+    assert whole["properties"]["place"]["enum"] == ChatIds.for_version(CONTENT).steps == [str(n) for n in range(1, 13)]
+    assert whole["properties"]["substeps"] == {"type": "array", "items": {"type": "string"}}
     assert schemas["keep"]["properties"] == {"op": {"type": "string", "const": "keep"}, "place": schemas["step_text"]["properties"]["place"]}
     add = schemas["add_line"]
     assert add["additionalProperties"] is False
@@ -556,3 +563,82 @@ def test_a_place_written_out_word_for_word_is_no_step_edit() -> None:
     assert isinstance(applied, Applied)
     assert applied.places == ["3.5"]
     assert next_level_states(states, "hobbyist", written_ops(changed, applied)) == {**states, "hobbyist": "own_edits", "beginner": "stale"}
+
+
+# ---------- whole Steps (§6.3) ----------
+
+STEP3 = CONTENT["recipe"]["method"][2]
+MICROWAVE = {
+    "op": "step",
+    "place": "3",
+    "text": "Make the {r6} in the microwave.",
+    "substeps": [
+        "In a large microwave-safe bowl, combine the {r7} and {r8}.",
+        "Microwave in short bursts of {n1}, stirring after each, until the {r7} has melted.",
+        STEP3["substeps"][4],
+    ],
+}
+BURST = {"id": "n1", "kind": "duration", "min": 0.5, "max": 0.5, "unit": "min"}
+
+
+def test_a_step_op_rewrites_the_whole_step_dropping_sub_steps() -> None:
+    result = apply([MICROWAVE], new_refs=[BURST], technique_steps=("3",))
+    assert isinstance(result, Applied)
+    step = result.copy["methods"]["hobbyist"][2]
+    assert step["text"] == MICROWAVE["text"] and len(step["substeps"]) == 3
+    # The new {n1} in the new Sub-step is numbered like any other.
+    assert result.numbered == {"n1": "r28"} and "{r28}" in step["substeps"][1]
+    assert result.places == ["3"] and result.whole == ["3"]
+    # Only Step 3 changed: the other Steps are the Original's.
+    assert result.copy["methods"]["hobbyist"][3] == CONTENT["recipe"]["method"][3]
+
+
+def test_a_step_op_may_add_and_reorder_sub_steps_or_leave_none() -> None:
+    subs = STEP3["substeps"]
+    reordered = applied([{"op": "step", "place": "3", "text": STEP3["text"], "substeps": [subs[1], subs[0], *subs[2:], "Stir well."]}])
+    assert reordered["methods"]["hobbyist"][2]["substeps"] == [subs[1], subs[0], *subs[2:], "Stir well."]
+    bare = applied([{"op": "step", "place": "3", "text": "Melt the {r7} and {r8} together.", "substeps": []}])
+    assert bare["methods"]["hobbyist"][2] == {**STEP3, "text": "Melt the {r7} and {r8} together.", "substeps": []}
+
+
+def test_a_step_op_written_out_word_for_word_changes_nothing_but_addresses_the_step() -> None:
+    parsed = parse_ops([{"op": "step", "place": "3", "text": STEP3["text"], "substeps": list(STEP3["substeps"])}])
+    result = apply_turn(ready_copy(), CONTENT, parsed, [], "hobbyist", 1.0, ("3",))
+    assert isinstance(result, Applied) and result.places == [] and result.copy["methods"] == {}
+    assert written_ops(parsed, result) == []
+
+
+def test_a_step_op_is_a_step_edit_for_level_states_and_the_summary() -> None:
+    parsed = parse_ops([MICROWAVE])
+    result = apply_turn(ready_copy(), CONTENT, parsed, parse_new_refs([BURST]), "hobbyist", 1.0, ("3",))
+    assert isinstance(result, Applied)
+    assert [o.op for o in written_ops(parsed, result)] == ["step"]
+    assert next_level_states(NONE, "hobbyist", parsed)["hobbyist"] == "own_edits"
+    assert edits_summary(parsed, "hobbyist")["levels"] == ["hobbyist"]
+
+
+def test_inside_a_technique_step_step_text_and_sub_step_keeps_are_refused() -> None:
+    found = refused([{"op": "step_text", "place": "3.2", "text": "Add water to a pot."}], technique_steps=("3", "5"))
+    assert "technique_step" in found and "rewrite Step 3 with a step op" in found["technique_step"][0]
+    assert "technique_step" in refused([{"op": "step_text", "place": "3", "text": "Melt it."}], technique_steps=("3",))
+    assert "technique_step" in refused([{"op": "keep", "place": "5.1"}], technique_steps=("5",))
+    # The Step itself may be kept whole, and Steps outside techniques take step_text as before.
+    ok = applied([{"op": "keep", "place": "5"}, {"op": "step_text", "place": "7", "text": "Heat the oven to {r19}."}], technique_steps=("5",))
+    assert ok["methods"]["hobbyist"][6]["text"] == "Heat the oven to {r19}."
+    # Without spans, step_text still works anywhere.
+    assert applied([{"op": "step_text", "place": "3.2", "text": "Add water to a pot."}])["methods"]["hobbyist"][2]["substeps"][1] == "Add water to a pot."
+
+
+def test_a_step_op_takes_a_whole_step_once() -> None:
+    assert "unknown_id" in refused([{**MICROWAVE, "place": "3.1"}], new_refs=[BURST])
+    assert "two_ops_on_one" in refused([MICROWAVE, {"op": "step_text", "place": "3.1", "text": "Melt it."}], new_refs=[BURST])
+    assert "two_ops_on_one" in refused([{"op": "keep", "place": "3.2"}, MICROWAVE], new_refs=[BURST])
+    assert "unknown_placeholder" in refused([{**MICROWAVE, "substeps": ["Melt the {r99}."]}])
+
+
+def test_after_a_whole_step_edit_its_new_sub_steps_are_the_places() -> None:
+    first = applied([MICROWAVE], new_refs=[BURST])
+    # Step 3 has 3 Sub-steps now: 3.3 is the old 3.5, and 3.4 is gone.
+    assert "place_not_at_level" in refused([{"op": "step_text", "place": "3.4", "text": "x"}], first)
+    again = applied([{"op": "step_text", "place": "3.3", "text": "Stir until glossy."}], first)
+    assert again["methods"]["hobbyist"][2]["substeps"][2] == "Stir until glossy."

@@ -657,51 +657,73 @@ def test_stale_words_are_the_name_this_turn_replaced_not_the_originals() -> None
 
 SPANNED = with_spans(CONTENT)
 NO_SAUCEPAN = Ask("message", "I don't have a saucepan.", "hobbyist", 1.0)
-MICROWAVE = [
-    {"op": "step_text", "place": "3.2", "text": "Microwave the bowl in short bursts, stirring between each."},
-    {"op": "step_text", "place": "3.3", "text": "Stir the {r7} and {r8} until smooth."},
-]
-# The water bath's other Sub-steps, written out word for word (the coverage check, §7.2).
-SAME = same("3.1", "3.4", "3.5")
-KEEPS = [{"op": "keep", "place": p} for p in ("3.1", "3.4", "3.5")]
+STEP3 = CONTENT["recipe"]["method"][2]
+STEP5 = CONTENT["recipe"]["method"][4]
+# The water bath rewritten whole for a microwave: 3.4 dropped, 3.5 moved up (§6.3 `step`).
+MICROWAVE = {
+    "op": "step",
+    "place": "3",
+    "text": STEP3["text"],
+    "substeps": [
+        STEP3["substeps"][0],
+        "Microwave the bowl in short bursts, stirring between each.",
+        "Stir the {r7} and {r8} until smooth.",
+        STEP3["substeps"][4],
+    ],
+}
+KEEP3 = {"op": "keep", "place": "3"}
 
 
 def spanned(turns: list[dict[str, Any]] | None = None) -> ChatState:
     return ChatState(11, SPANNED, ready_copy(), new_level_states(), turns or [])
 
 
-def test_a_level_with_spans_lists_them_and_asks_which_the_change_affects() -> None:
+def test_a_level_with_spans_lists_them_by_whole_step_and_asks_which_the_change_affects() -> None:
     result = run([answer_reply(pieces(answer(techniques=[])))], NO_SAUCEPAN, spanned())
 
     body = result.openrouter.bodies()[0]
     schema = body["output_config"]["format"]["schema"]
     assert list(schema["properties"])[:3] == ["could_mean", "reply", "techniques"]
     assert schema["properties"]["techniques"]["items"]["enum"] == ["t1", "t2"]
-    assert "t1: melt chocolate over a water bath; places 3, 3.1, 3.2, 3.3, 3.4, 3.5" in json.dumps(body["system"])
+    assert "t1: melt chocolate over a water bath; Steps 3; relies on" in json.dumps(body["system"])
+    assert "t2: sift the flour; Steps 5; relies on" in json.dumps(body["system"])
 
 
-def test_a_place_of_an_affected_span_left_out_gets_the_retry_naming_it() -> None:
-    first = answer(reply="Use the microwave.", techniques=["t1"], edits=MICROWAVE)
-    result = run([answer_reply(pieces(first)), answer_reply([retry_answer([*MICROWAVE, *SAME])])], NO_SAUCEPAN, spanned())
+def test_a_step_of_an_affected_span_left_out_gets_the_retry_naming_it() -> None:
+    sift = {"op": "step", "place": "5", "text": STEP5["text"], "substeps": ["Whisk in the {r17}."]}
+    first = answer(reply="Use the microwave, and whisk.", techniques=["t1", "t2"], edits=[MICROWAVE])
+    result = run([answer_reply(pieces(first)), answer_reply([retry_answer([MICROWAVE, sift])])], NO_SAUCEPAN, spanned())
 
     retry_text = result.openrouter.bodies()[1]["messages"][-1]["content"][-1]["text"]
-    assert "- coverage: 3.1 wasn't addressed: edit it, or keep it if it stays right for the change" in retry_text
-    assert "- coverage: 3.5 wasn't addressed: edit it, or keep it if it stays right for the change" in retry_text
-    assert "- coverage: 3 wasn't" not in retry_text
+    assert "- coverage: Step 5 wasn't addressed: rewrite it whole with a step op, or keep it if it stays right for the change" in retry_text
+    assert "Step 3 wasn't" not in retry_text
     record, chat_copy, _ = result.keeper.kept[-1]
     assert record.findings["first"]["coverage"] and record.findings["chosen"] == "retry"
     assert record.applied and chat_copy is not None
-    assert chat_copy["methods"]["hobbyist"][2]["substeps"][1] == MICROWAVE[0]["text"]
+    assert chat_copy["methods"]["hobbyist"][2]["substeps"] == MICROWAVE["substeps"]
+    assert chat_copy["methods"]["hobbyist"][4]["substeps"] == ["Whisk in the {r17}."]
 
 
-def test_keeps_for_the_spans_other_places_need_no_retry() -> None:
-    first = answer(reply="Use the microwave.", techniques=["t1"], edits=[*MICROWAVE, *KEEPS])
+def test_a_step_text_inside_a_technique_step_is_refused_and_retried_as_a_whole_step() -> None:
+    parts = [{"op": "step_text", "place": "3.2", "text": "Microwave the bowl in short bursts, stirring between each."}]
+    first = answer(reply="Use the microwave.", techniques=["t1"], edits=parts)
+    result = run([answer_reply(pieces(first)), answer_reply([retry_answer([MICROWAVE])])], NO_SAUCEPAN, spanned())
+
+    retry_text = result.openrouter.bodies()[1]["messages"][-1]["content"][-1]["text"]
+    assert "- technique_step: step_text 3.2: Step 3 is part of a technique, so it changes only whole" in retry_text
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert record.findings["chosen"] == "retry" and record.applied and chat_copy is not None
+    assert len(chat_copy["methods"]["hobbyist"][2]["substeps"]) == 4
+
+
+def test_a_whole_step_rewrite_needs_no_retry_and_reads_as_its_steps_edit() -> None:
+    first = answer(reply="Use the microwave.", techniques=["t1"], edits=[MICROWAVE])
     result = run([answer_reply(pieces(first))], NO_SAUCEPAN, spanned())
 
     record, chat_copy, level_states = result.keeper.kept[-1]
     assert "coverage" not in json.dumps(record.findings) and len(result.openrouter.bodies()) == 1
     assert record.applied and chat_copy is not None and level_states is not None
-    assert chat_copy["methods"]["hobbyist"][2]["substeps"][0] == SPANNED["recipe"]["method"][2]["substeps"][0]
+    assert chat_copy["methods"]["hobbyist"][2]["substeps"] == MICROWAVE["substeps"]
     assert level_states["hobbyist"] == "own_edits"
 
 
@@ -715,20 +737,22 @@ def test_an_edited_step_outside_every_span_needs_no_retry() -> None:
     assert record.applied and record.findings["retried"] is False
 
 
-def test_a_changed_place_makes_its_span_affected_though_the_answer_named_none() -> None:
-    # Fix H: 3.3 really changes, so the water bath's other Sub-steps are asked for.
-    first = answer(reply="Use the microwave.", techniques=[], edits=MICROWAVE[1:])
-    result = run([answer_reply(pieces(first)), answer_reply([retry_answer([*MICROWAVE, *KEEPS])])], NO_SAUCEPAN, spanned())
+def test_a_changed_step_makes_its_span_affected_though_the_answer_named_none() -> None:
+    # Fix H: Step 3 really changes, so the water bath is affected; the span over 3 and 5 asks for 5.
+    spans = [{**SPANS[0], "places": ["3", "5"]}]
+    chat = ChatState(11, with_spans(CONTENT, spans), ready_copy(), new_level_states(), [])
+    first = answer(reply="Use the microwave.", techniques=[], edits=[MICROWAVE])
+    result = run([answer_reply(pieces(first)), answer_reply([retry_answer([MICROWAVE, {"op": "keep", "place": "5"}])])], NO_SAUCEPAN, chat)
 
     record, _, _ = result.keeper.kept[-1]
     assert record.findings["first"]["coverage"] == [
-        f"{p} wasn't addressed: edit it, or keep it if it stays right for the change" for p in ("3.1", "3.2", "3.4", "3.5")
+        "Step 5 wasn't addressed: rewrite it whole with a step op, or keep it if it stays right for the change"
     ]
     assert record.findings["chosen"] == "retry" and record.findings["retry"] == {}
 
 
 def test_an_answer_of_keeps_only_changes_nothing() -> None:
-    keeps = [{"op": "keep", "place": p} for p in ("3", "3.1", "3.2", "3.3", "3.4", "3.5")]
+    keeps = [KEEP3, {"op": "keep", "place": "5"}]
     result = run([answer_reply(pieces(answer(reply="Your saucepan steps are fine.", techniques=[], edits=keeps)))], NO_SAUCEPAN, spanned())
 
     assert "data-chat-edits" not in result.types and "data-edits-failed" not in result.types
@@ -738,7 +762,7 @@ def test_an_answer_of_keeps_only_changes_nothing() -> None:
 
 def test_keeps_and_steps_written_out_word_for_word_change_nothing() -> None:
     # Fix I: no op changed anything, so no edits landed and the Level stays as it was.
-    edits = [*KEEPS[:1], *same("3.2", "3.3"), *KEEPS[1:]]
+    edits = [{"op": "step", "place": "3", "text": STEP3["text"], "substeps": list(STEP3["substeps"])}, {"op": "keep", "place": "5"}]
     result = run([answer_reply(pieces(answer(reply="Your steps are fine.", techniques=["t1"], edits=edits)))], NO_SAUCEPAN, spanned())
 
     assert "data-chat-edits" not in result.types and "data-edits-failed" not in result.types
@@ -750,7 +774,7 @@ NO_SIEVE = Ask("message", "I don't have a sieve.", "hobbyist", 1.0)
 
 
 def test_a_dropped_tool_left_in_the_span_is_a_soft_finding_applied_anyway_after_the_retry() -> None:
-    stale = {"op": "step_text", "place": "5.1", "text": "Skip the sieve and stir in the {r17}."}
+    stale = {"op": "step", "place": "5", "text": STEP5["text"], "substeps": ["Skip the sieve and stir in the {r17}."]}
     first = answer(reply="Stir it in.", techniques=["t2"], edits=[DROP_SIEVE, stale])
     result = run([answer_reply(pieces(first)), answer_reply([retry_answer([DROP_SIEVE, stale])])], NO_SIEVE, spanned())
 
@@ -763,14 +787,14 @@ def test_a_dropped_tool_left_in_the_span_is_a_soft_finding_applied_anyway_after_
 def test_a_tool_the_reader_names_as_the_replacement_is_not_gone() -> None:
     # t2 relies on the bowl too; the Reader taps "...in a bowl instead", and the bowl stays.
     chat = ChatState(11, with_spans(CONTENT, [{**SPANS[1], "relies_on": [{"tool": "sieve or sifter", "job": "sifts the flour"}, {"tool": "bowl", "job": "holds the flour"}]}]), ready_copy(), new_level_states(), [])
-    whisk = {"op": "step_text", "place": "5.1", "text": "Whisk the {r17} in the bowl rather than adding it all at once."}
+    whisk = {"op": "step", "place": "5", "text": STEP5["text"], "substeps": ["Whisk the {r17} in the bowl rather than adding it all at once."]}
     first = answer(reply="Whisk it in.", techniques=["t2"], edits=[DROP_SIEVE, whisk])
     result = run([answer_reply(pieces(first))], Ask("message", "Whisk the flour in a bowl instead", "hobbyist", 1.0), chat)
 
     record, chat_copy, _ = result.keeper.kept[-1]
     assert "stale_words" not in json.dumps(record.findings)
     assert record.findings["chosen"] == "first" and len(result.openrouter.bodies()) == 1
-    assert chat_copy is not None and chat_copy["methods"]["hobbyist"][4]["substeps"][0] == whisk["text"]
+    assert chat_copy is not None and chat_copy["methods"]["hobbyist"][4]["substeps"] == whisk["substeps"]
 
 
 def test_a_chat_keeps_the_spans_it_began_with() -> None:
@@ -779,7 +803,7 @@ def test_a_chat_keeps_the_spans_it_began_with() -> None:
     before = turn("message", "Hi", note=None)
     begun_without = ChatState(11, SPANNED, ready_copy(), new_level_states(), [before])
     later = prompt(begun_without, NO_SAUCEPAN)
-    assert "techniques" not in later.schema["properties"] and "Techniques (the places" not in json.dumps(later.system)
+    assert "techniques" not in later.schema["properties"] and "Techniques (the" not in json.dumps(later.system)
     assert later.system == prompt(state([before]), NO_SAUCEPAN).system
 
     with_field = {**before, "answer": answer(techniques=[])}
@@ -789,8 +813,9 @@ def test_a_chat_keeps_the_spans_it_began_with() -> None:
     assert "techniques" in prompt(spanned(), NO_SAUCEPAN).schema["properties"]
 
 
-def test_a_tap_on_the_sieve_needs_no_retry_for_step_fives_own_text() -> None:
-    first = answer(reply="Whisk it in.", techniques=["t2"], edits=[DROP_SIEVE, WHISK_STEP])
+def test_a_tap_on_the_sieve_rewrites_step_five_whole_with_no_retry() -> None:
+    whisk = {"op": "step", "place": "5", "text": STEP5["text"], "substeps": [WHISK_STEP["text"]]}
+    first = answer(reply="Whisk it in.", techniques=["t2"], edits=[DROP_SIEVE, whisk])
     result = run([answer_reply(pieces(first))], NO_SIEVE, spanned())
 
     record, chat_copy, _ = result.keeper.kept[-1]
@@ -860,3 +885,28 @@ def test_the_history_resends_each_turn_as_it_was_with_a_failed_turns_note() -> N
     past = history([turn("message", "No sieve", ["Skip it"]), turn("tap", "Skip it", note=FAILED_NOTE), {**turn("rewrite", ""), "kind": "rewrite"}])
 
     assert [(p.user.kind, p.user.text, p.note) for p in past] == [("message", "No sieve", None), ("tap", "Skip it", FAILED_NOTE)]
+
+
+def test_the_number_review_fixes_a_new_sub_step_of_a_whole_step_edit_and_moved_numbers_are_not_new() -> None:
+    # 3.4's {r10} and 3.5's {r11}, {r12} move with their Sub-steps; only the new "20-30" is asked about.
+    bursts = "Microwave on medium power in 20-30 second bursts, stirring well after each one."
+    edit = {**MICROWAVE, "substeps": [STEP3["substeps"][4], bursts, STEP3["substeps"][0], STEP3["substeps"][3]]}
+    fixed = "Microwave on medium power in {new} bursts, stirring well after each one."
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Microwave it.", techniques=["t1"], edits=[edit]))),
+            answer_reply([judged(amount(1, "duration", 20, 30, "sec", fixed))]),
+        ],
+        NO_SAUCEPAN,
+        spanned(),
+    )
+
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert record.findings["numbers"]["first"]["placed"] == ["step 3.2: “20-30” → {n1}"]
+    assert record.findings["first"] == {} and record.findings["retry"] is None
+    assert chat_copy is not None
+    assert chat_copy["methods"]["hobbyist"][2]["substeps"] == [
+        STEP3["substeps"][4], "Microwave on medium power in {r28} bursts, stirring well after each one.", STEP3["substeps"][0], STEP3["substeps"][3],
+    ]  # fmt: skip
+    review_text = result.openrouter.bodies()[1]["messages"][-1]["content"][-1]["text"]
+    assert "1. step 3.2: “20-30”" in review_text and "2." not in review_text.split("Numbers left plain")[1].split("References")[0]

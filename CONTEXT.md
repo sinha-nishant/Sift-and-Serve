@@ -75,8 +75,8 @@ The single ordered list of Steps for a Recipe. Steps may act on any Ingredient g
 One instruction in the Method. A Step may have one level of Sub-steps; no deeper nesting. Tips and notes live inside Steps.
 
 **Technique span**
-The places in one Level's Method (a Step's own text, its Sub-steps) that together carry out one technique, with a name ("melt chocolate over a water bath"), how it is done, and every tool it relies on with its job there (a saucepan "holds the simmering water"), including ones the Recipe never lists as Equipment (a saucepan, the stove). AI labels them on each Version after it is Published; Recipe chat reads them so a change to how a technique is done reaches every place of it. Never shown to Authors or Readers.
-_Avoid_: "technique group", "block". Not a Step: one span can run across Steps, and one Step can hold several.
+The whole Steps in one Level's Method (each with all its Sub-steps) that together carry out one technique, with a name ("melt chocolate over a water bath"), how it is done, and every tool it relies on with its job there (a saucepan "holds the simmering water"), including ones the Recipe never lists as Equipment (a saucepan, the stove). AI labels them on each Version after it is Published; Recipe chat reads them so a change to how a technique is done reaches every Step of it, each rewritten whole. Never shown to Authors or Readers.
+_Avoid_: "technique group", "block". Not a Step: one span can run across Steps, and one Step can belong to several.
 
 **Step timer**
 A countdown a Reader starts by tapping a duration in a Step. Only waits get one: an offset ("1–2 minutes earlier"), a storage time or repeat ("keeps for 3 days", "every 10 minutes") or a time over 24 hours stays plain text. A range counts to its low end, then rings with the option to run on to the high end.

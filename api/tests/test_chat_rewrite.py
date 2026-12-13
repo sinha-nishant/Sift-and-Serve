@@ -180,7 +180,7 @@ def test_the_rewrite_call_sends_the_rewrite_system_and_input_with_step_ops_only(
     text = p.messages[0]["content"][0]["text"]  # type: ignore[index]
     assert "Target: the Beginner Level" in text and "How the chat changed the Steps at the Hobbyist Level" in text
     ops = p.schema["properties"]["edits"]["items"]["anyOf"]
-    assert {o["properties"]["op"]["const"] for o in ops} == {"step_text", "change_time"}
+    assert {o["properties"]["op"]["const"] for o in ops} == {"step_text", "step", "change_time"}
 
 
 # ---------- the stream ----------
@@ -279,3 +279,32 @@ def test_a_stale_level_is_rewritten_again_from_its_original() -> None:
     assert method[0]["text"] == again[0]["text"] and method[4]["substeps"][0] == GOOD[0]["text"]
     # A rewrite that leaves Step 5.1 as the Original fails: it still names the sieve.
     assert not try_rewrite(stale, "beginner", "hobbyist", 1.0, again, []).checked.passed
+
+
+# ---------- after a Step rewritten whole (§6.3 `step`) ----------
+
+WHOLE_FIVE: list[dict[str, Any]] = [
+    {"op": "drop_equipment", "equipment": SIEVE},
+    {"op": "add_equipment", "equipment": WHISK, "name": "whisk", "ref": "n1"},
+    {"op": "step", "place": "5", "text": "In a separate bowl, mix together the {r15}.", "substeps": ["Use a {n1} to mix in the {r17}.", "Scrape the bowl."]},
+]
+
+
+def test_the_rewrite_input_shows_a_whole_step_edit_as_the_whole_step() -> None:
+    text = rewrite_prompt(chatted(ops=WHOLE_FIVE), "beginner", 1.0).messages[0]["content"][0]["text"]  # type: ignore[index]
+    assert "5 (whole)" in text and "Scrape the bowl." in text
+
+
+def test_a_level_rewrite_after_a_whole_step_edit_may_rewrite_the_step_whole_or_by_place() -> None:
+    chat = chatted(ops=WHOLE_FIVE)
+    # Dropping Beginner's own wait ({r27}, its 5.2) fails cleanly, as any rewrite that loses it.
+    lost = [{"op": "step", "place": "5", "text": "Get a bowl.", "substeps": [f"Use a {{{WHISK_REF}}} to stir in the {{r17}}.", "Scrape the bowl."]}]
+    assert try_rewrite(chat, "beginner", "hobbyist", 1.0, lost, []).checked.hard == {"missing_links": ["{r27} must stay in the steps"]}
+    subs = [f"Use a {{{WHISK_REF}}} to stir in the {{r17}}.", "Scrape the bowl.", "Whisk the {r15} for {r27} so it is even."]
+    whole = [{"op": "step", "place": "5", "text": "Get a bowl.", "substeps": subs}]
+    tried = try_rewrite(chat, "beginner", "hobbyist", 1.0, whole, [])
+    assert tried.checked.passed and tried.applied is not None, tried.checked.as_dict()
+    assert tried.applied.copy["methods"]["beginner"][4]["substeps"] == whole[0]["substeps"]
+    # step_text needs no Technique rule here: the rewrite works on any place of the target.
+    by_place = [{"op": "step_text", "place": "5.1", "text": f"Use a {{{WHISK_REF}}} to stir in the {{r17}}."}]
+    assert try_rewrite(chat, "beginner", "hobbyist", 1.0, by_place, []).checked.passed

@@ -26,7 +26,9 @@ can change, as JSON:
 - `changed_times`: the Reference ids `change_time` touched, so the Author's per-Scale overrides
   skip them (§9.1).
 - `methods`: level → the Method (`[{text, substeps}]`) of each Level that has Step edits or a
-  rewrite, copied whole from that Level's Original on its first edit.
+  rewrite, copied whole from that Level's Original on its first edit. A Step the `step` op
+  rewrote may have more, fewer or other Sub-steps than its Original (never more or fewer Steps):
+  everything that reads the copy goes by the copy's own Sub-steps.
 - `added`: `{lines: [ids], equipment: [ids]}`, spare ids in the order they were added.
 - `changed`: `{lines: [ids]}`, Original lines a `change_line` rewrote (a `restore_line` takes
   one off again).
@@ -38,7 +40,13 @@ An added item that is later dropped is in both `added` and `dropped`.
 **Ids** (`ChatIds`) are fixed for the whole chat, so the schema's enums (and the compiled
 grammar) stay the same: the Version's own line, group and Equipment ids (row ids, not 1..n),
 5 spare line ids and 3 spare Equipment ids numbered after the largest, the duration and
-temperature References, and the Step places (`"5"`, `"5.1"`) of every Level.
+temperature References, the Step places (`"5"`, `"5.1"`) and the Steps (`"5"`) of every Level.
+
+**Whole Steps** (§6.3): a Step of a Technique span (`techniques.whole_steps`; the spans the turn
+reads, `technique_steps`) is rewritten only whole, by the `step` op (its text and its whole
+Sub-step list, so Sub-steps may be dropped, added or reordered) or kept whole (`keep` at "5"). A
+`step_text` or a `keep` on any of its places but the Step is refused (`technique_step`). Outside
+spans, and in a chat without spans, `step_text` stays, and `step` works on any Step too.
 
 **The applier** (`apply_turn`) runs one turn's ops on a deep copy and numbers the turn's new
 References. It refuses (`Refused`, findings by name, each item a sentence for the retry's
@@ -48,7 +56,7 @@ Steps (blank text, undeclared `{nN}`, the soft checks) are `chat_checks.py`'s.
 
 import copy
 import re
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Literal
 
@@ -72,7 +80,9 @@ NEW_REF_KINDS = ("duration", "temperature", "size")
 NEW_REF_UNITS = ("min", "F", "inch")
 MEASURE_UNITS = {"weight": ("g",), "volume": ("tsp", "tbsp", "cup"), "count": ("", "large")}
 # The ops a Level rewrite may use (§6.2).
-STEP_OPS = ("step_text", "change_time")
+STEP_OPS = ("step_text", "step", "change_time")
+# The ops that write Step text.
+TEXT_OPS = ("step_text", "step")
 
 Copy = dict[str, Any]
 Content = Mapping[str, Any]
@@ -158,6 +168,16 @@ class StepText(_Op):
     text: str
 
 
+class StepWhole(_Op):
+    """A whole Step rewritten as one unit (§6.3): its own text and its whole Sub-step list, which
+    may drop, add or reorder Sub-steps (none at all, too). `place` is a Step ("3")."""
+
+    op: Literal["step"]
+    place: str
+    text: str
+    substeps: list[str]
+
+
 class ChangeTime(_Op):
     op: Literal["change_time"]
     ref: str
@@ -182,6 +202,7 @@ Op = Annotated[
     | AddEquipment
     | RestoreEquipment
     | StepText
+    | StepWhole
     | ChangeTime
     | Keep,
     Field(discriminator="op"),
@@ -195,6 +216,7 @@ OP_MODELS: tuple[type[_Op], ...] = (
     AddEquipment,
     RestoreEquipment,
     StepText,
+    StepWhole,
     ChangeTime,
     Keep,
 )
@@ -264,6 +286,7 @@ class ChatIds:
     spare_equipment: list[str]
     times: list[str]
     places: list[str]
+    steps: list[str] = field(default_factory=list)
 
     @classmethod
     def for_version(cls, content: Content) -> "ChatIds":
@@ -273,8 +296,11 @@ class ChatIds:
         top_line = max((_number(x) for x in lines), default=0)
         top_item = max((_number(x) for x in equipment), default=0)
         places: set[str] = set()
+        steps = 0
         for level in LEVELS:
-            places.update(places_of(original_method(content, level)))
+            method = original_method(content, level)
+            places.update(places_of(method))
+            steps = max(steps, len(method))
         return cls(
             lines=lines,
             groups=[g["id"] for g in recipe["groups"]],
@@ -283,6 +309,7 @@ class ChatIds:
             spare_equipment=[f"e{top_item + n}" for n in range(1, SPARE_EQUIPMENT + 1)],
             times=[r["id"] for r in recipe["refs"] if r["kind"] in TIME_KINDS],
             places=_sorted_places(places),
+            steps=[str(n) for n in range(1, steps + 1)],
         )
 
 
@@ -350,6 +377,7 @@ def op_schemas(ids: ChatIds) -> dict[str, dict[str, Any]]:
         "add_equipment": op("add_equipment", equipment=_enum(ids.spare_equipment), name=text, ref=text),
         "restore_equipment": op("restore_equipment", equipment=equipment),
         "step_text": op("step_text", place=_enum(ids.places), text=text),
+        "step": op("step", place=_enum(ids.steps), text=text, substeps={"type": "array", "items": text}),
         "change_time": op("change_time", ref=_enum(ids.times), min=number, max=number),
         "keep": op("keep", place=_enum(ids.places)),
     }
@@ -408,7 +436,7 @@ def next_level_states(
     if rewrite_target is not None:
         after[rewrite_target] = "rewritten"
         return after
-    step_edits = any(o.op == "step_text" for o in ops)
+    step_edits = any(o.op in TEXT_OPS for o in ops)
     drops = any(o.op in ("drop_line", "drop_equipment") for o in ops)
     if step_edits or drops:
         for name, state in after.items():
@@ -425,12 +453,14 @@ def next_level_states(
 @dataclass
 class Applied:
     """A turn that applied: the new copy, the places its Step edits really changed at the turn's
-    Level (not a `keep`, nor a `step_text` written out word for word), and the new References it
-    numbered (`{nN}` → `rK`)."""
+    Level (not a `keep`, nor a `step_text` or `step` written out word for word; a `step` op's
+    Step as "3"), the Steps among them a `step` op rewrote whole (`whole`), and the new
+    References it numbered (`{nN}` → `rK`)."""
 
     copy: Copy
     places: list[str] = field(default_factory=list)
     numbered: dict[str, str] = field(default_factory=dict)
+    whole: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -457,9 +487,14 @@ class _Turn:
     ids: ChatIds
     level: str
     factor: float
+    technique_steps: frozenset[str] = frozenset()
     touched: set[str] = field(default_factory=set)
     places: list[str] = field(default_factory=list)
+    whole: list[str] = field(default_factory=list)
     declared: dict[str, dict[str, Any]] = field(default_factory=dict)
+    # Steps a `step` op addressed, and Steps one of whose places another op addressed.
+    whole_steps: set[str] = field(default_factory=set)
+    part_steps: set[str] = field(default_factory=set)
 
     @property
     def base_pan(self) -> str:
@@ -467,6 +502,11 @@ class _Turn:
 
     def original_line(self, line_id: str) -> dict[str, Any] | None:
         return next((x for x in _lines(self.content["recipe"]["groups"]) if x["id"] == line_id), None)
+
+    def method(self) -> Method:
+        """The turn's Level's Method as the copy has it now (its Original before any edit)."""
+        found: Method = self.copy["methods"].get(self.level) or original_method(self.content, self.level)
+        return found
 
     def line(self, line_id: str) -> dict[str, Any]:
         return next(x for x in _lines(self.copy["groups"]) if x["id"] == line_id)
@@ -654,41 +694,79 @@ def _add_equipment(turn: _Turn, o: AddEquipment) -> None:
     turn.copy["added"]["equipment"].append(o.equipment)
 
 
-def _known_place(turn: _Turn, op: str, place: str) -> None:
-    """A place at the turn's Level, touched once."""
-    if place not in turn.ids.places:
+def _known_place(turn: _Turn, op: str, place: str, *, whole: bool = False) -> None:
+    """A place at the turn's Level (as the copy has it: a Step rewritten whole has its own
+    Sub-steps), touched once. A place inside a Technique span's Step is addressed only whole:
+    `whole` (a `step` op, or a `keep` at the Step)."""
+    if place not in turn.ids.places and place not in turn.ids.steps:
         raise _Refusal("unknown_id", f"{op} {place}: there is no such step.")
-    level_places = places_of(original_method(turn.content, turn.level))
-    if place not in level_places:
+    if place not in places_of(turn.method()):
         raise _Refusal("place_not_at_level", f"{op} {place}: there is no step {place} at this level.")
+    step = place.partition(".")[0]
+    if step in turn.technique_steps and not whole:
+        raise _Refusal(
+            "technique_step",
+            f"{op} {place}: Step {step} is part of a technique, so it changes only whole: rewrite Step {step} with a"
+            f' step op (its text and all its Sub-steps), or keep "{step}" if it stays right for the change.',
+        )
+    if whole:
+        if step in turn.part_steps or step in turn.whole_steps:
+            raise _Refusal("two_ops_on_one", f"Step {step} has more than one op this turn; send one.")
+        turn.whole_steps.add(step)
+    else:
+        if step in turn.whole_steps:
+            raise _Refusal("two_ops_on_one", f"Step {step} has more than one op this turn; send one.")
+        turn.part_steps.add(step)
     turn.touch(f"place {place}", f"Step {place}")
 
 
 def _keep(turn: _Turn, o: Keep) -> None:
-    """A place that stays as it is (it addresses the place for coverage, §7.2): no Step edit."""
-    _known_place(turn, o.op, o.place)
+    """A place that stays as it is (it addresses the place for coverage, §7.2): no Step edit.
+    A keep at a Step ("3") keeps the whole Step."""
+    _known_place(turn, o.op, o.place, whole="." not in o.place and o.place in turn.technique_steps)
+
+
+def _unknown_placeholders(turn: _Turn, op: str, place: str, texts: Iterable[str]) -> None:
+    known = {r["id"] for r in turn.copy["refs"]}
+    if turn.level != "hobbyist":
+        known |= set(revision_ref_ids(turn.content, turn.level))
+    unknown = list(dict.fromkeys(f"r{n}" for text in texts for n in PLACEHOLDER.findall(text) if f"r{n}" not in known))
+    if unknown:
+        raise _Refusal("unknown_placeholder", f"{op} {place}: {', '.join('{' + r + '}' for r in unknown)} isn't in the recipe.")
+
+
+def _edit_method(turn: _Turn) -> Method:
+    """The turn's Level's Method in the copy, copied from its Original on its first edit."""
+    methods = turn.copy["methods"]
+    if turn.level not in methods:
+        methods[turn.level] = copy.deepcopy(original_method(turn.content, turn.level))
+    edited: Method = methods[turn.level]
+    return edited
+
+
+def _step(turn: _Turn, o: StepWhole) -> None:
+    """A whole Step rewritten: its text and its whole Sub-step list (§6.3)."""
+    if "." in o.place:
+        raise _Refusal("unknown_id", f"{o.op} {o.place}: a step op takes a whole Step (\"{o.place.partition('.')[0]}\"), not a Sub-step.")
+    _known_place(turn, o.op, o.place, whole=True)
+    _unknown_placeholders(turn, o.op, o.place, [o.text, *o.substeps])
+    n = int(o.place) - 1
+    now = turn.method()[n]
+    if o.text == now["text"] and list(o.substeps) == list(now["substeps"]):
+        # Written out word for word (it addresses the Step for coverage, §7.2): no Step edit.
+        return
+    _edit_method(turn)[n] = {**now, "text": o.text, "substeps": list(o.substeps)}
+    turn.places.append(o.place)
+    turn.whole.append(o.place)
 
 
 def _step_text(turn: _Turn, o: StepText) -> None:
     _known_place(turn, o.op, o.place)
-    known = {r["id"] for r in turn.copy["refs"]}
-    if turn.level != "hobbyist":
-        known |= set(revision_ref_ids(turn.content, turn.level))
-    unknown = [f"r{n}" for n in PLACEHOLDER.findall(o.text) if f"r{n}" not in known]
-    if unknown:
-        raise _Refusal("unknown_placeholder", f"{o.op} {o.place}: {', '.join('{' + r + '}' for r in unknown)} isn't in the recipe.")
-    methods = turn.copy["methods"]
-    if o.text == place_text(methods.get(turn.level) or original_method(turn.content, turn.level), o.place):
+    _unknown_placeholders(turn, o.op, o.place, [o.text])
+    if o.text == place_text(turn.method(), o.place):
         # Written out word for word (it addresses the place for coverage, §7.2): no Step edit.
         return
-    if turn.level not in methods:
-        methods[turn.level] = copy.deepcopy(original_method(turn.content, turn.level))
-    step_n, _, sub_n = o.place.partition(".")
-    step = methods[turn.level][int(step_n) - 1]
-    if sub_n:
-        step["substeps"][int(sub_n) - 1] = o.text
-    else:
-        step["text"] = o.text
+    _set_place_text(_edit_method(turn), o.place, o.text)
     turn.places.append(o.place)
 
 
@@ -716,6 +794,7 @@ OPERATIONS: dict[str, Callable[[_Turn, Any], None]] = {
     "add_equipment": _add_equipment,
     "restore_equipment": _restore_equipment,
     "step_text": _step_text,
+    "step": _step,
     "change_time": _change_time,
     "keep": _keep,
 }
@@ -736,7 +815,8 @@ def _number_new_refs(turn: _Turn, new_refs: Sequence[NewRef]) -> dict[str, str]:
         ):
             turn.declared[ref.id] = value
     method = turn.copy["methods"].get(turn.level, [])
-    written = [place_text(method, p) for p in turn.places]
+    written_places = changed_places(method, turn.places, turn.whole)
+    written = [place_text(method, p) for p in written_places]
     used = {n for text in written for n in NEW_PLACEHOLDER.findall(text)}
     taken = [*(r["id"] for r in turn.copy["refs"]), *revision_ref_ids(turn.content)]
     next_number = max((_number(x) for x in taken), default=0) + 1
@@ -763,9 +843,29 @@ def _number_new_refs(turn: _Turn, new_refs: Sequence[NewRef]) -> dict[str, str]:
     def renumber(text: str) -> str:
         return NEW_PLACEHOLDER.sub(lambda m: f"{{{mapping[m[1]]}}}" if m[1] in mapping else m[0], text)
 
-    for place in turn.places:
+    for place in written_places:
         _set_place_text(method, place, renumber(place_text(method, place)))
     return mapping
+
+
+def step_places(method: Method, step: str) -> list[str]:
+    """A Step's places in a Method: "3", then "3.1", "3.2"... as it has them."""
+    return [step, *(f"{step}.{k}" for k in range(1, len(method[int(step) - 1]["substeps"]) + 1))]
+
+
+def changed_places(method: Method, places: Sequence[str], whole: Collection[str] = ()) -> list[str]:
+    """The places a turn's Step edits wrote: each of `places`, a Step in `whole` as all of its
+    places (its text and every Sub-step it has now)."""
+    out: list[str] = []
+    for place in places:
+        out += step_places(method, place) if place in whole else [place]
+    return list(dict.fromkeys(out))
+
+
+def step_texts(method: Method, step: str) -> list[str]:
+    """A Step's texts: its own, then each Sub-step's."""
+    found = method[int(step) - 1]
+    return [str(found["text"]), *(str(x) for x in found["substeps"])]
 
 
 def place_text(method: Method, place: str) -> str:
@@ -791,13 +891,17 @@ def apply_turn(
     new_refs: Sequence[NewRef],
     level: str,
     factor: float,
+    technique_steps: Collection[str] = (),
 ) -> Applied | Refused:
     """One turn's ops made on a copy of `chat_copy`, all or nothing. Each op stops at its first
     problem, but every op is tried, so the findings list them all. `factor` is the Scale the
-    Reader is at: the model's measures are divided by it."""
+    Reader is at: the model's measures are divided by it. `technique_steps`: the Steps of the
+    Technique spans the turn reads ("3"), which change only whole (`step` or `keep` at "3")."""
     if level not in LEVELS or factor not in FACTORS:
         raise ValueError(f"no Level {level!r} or Scale {factor!r}")
-    turn = _Turn(copy.deepcopy(chat_copy), original, ChatIds.for_version(original), level, factor)
+    turn = _Turn(
+        copy.deepcopy(chat_copy), original, ChatIds.for_version(original), level, factor, frozenset(map(str, technique_steps))
+    )
     findings: Findings = {}
     for o in ops:
         try:
@@ -807,14 +911,16 @@ def apply_turn(
     if findings:
         return Refused(findings)
     numbered = _number_new_refs(turn, new_refs)
-    return Applied(turn.copy, turn.places, numbered)
+    return Applied(turn.copy, turn.places, numbered, turn.whole)
 
 
 def written_ops(ops: Sequence[Op], applied: Applied) -> list[Op]:
-    """The ops of an applied turn less its `keep`s and its `step_text`s that wrote a place out
-    word for word: the ops that changed the copy, for the Level states and `data-chat-edits`.
-    None at all: the turn changed nothing (§7.4)."""
-    return [o for o in ops if not isinstance(o, Keep) and (not isinstance(o, StepText) or o.place in applied.places)]
+    """The ops of an applied turn less its `keep`s and its `step_text`s and `step`s that wrote a
+    place out word for word: the ops that changed the copy, for the Level states and
+    `data-chat-edits`. None at all: the turn changed nothing (§7.4)."""
+    return [
+        o for o in ops if not isinstance(o, Keep) and (not isinstance(o, (StepText, StepWhole)) or o.place in applied.places)
+    ]
 
 
 def edits_summary(ops: Sequence[Op], level: str) -> dict[str, Any]:
@@ -831,5 +937,5 @@ def edits_summary(ops: Sequence[Op], level: str) -> dict[str, Any]:
             "added": count["add_equipment"] + count["restore_equipment"],
             "removed": count["drop_equipment"],
         },
-        "levels": [level] if count["step_text"] else [],
+        "levels": [level] if count["step_text"] or count["step"] else [],
     }
