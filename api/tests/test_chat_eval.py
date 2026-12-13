@@ -357,3 +357,51 @@ def test_the_swap_checks_find_a_saucepan_the_text_still_uses(text: str) -> None:
     page = {"method": [step3], "equipment": [], "equipment_chat": []}
     found = check_run({"page": page, "turns": []}, CONTENT, COMPARED["no_saucepan_microwave"], "microwave")["leftover"]
     assert "saucepan" in found.get("3", []) or "pot" in found.get("3", [])
+
+
+def _leftover(swap: str, text: str) -> dict[str, list[str]]:
+    number = COMPARED[swap].places[0]
+    step = {"number": int(number), "parts": _parts(text, True), "substeps": []}
+    page = {"method": [step], "equipment": [], "equipment_chat": []}
+    found: dict[str, list[str]] = check_run({"page": page, "turns": []}, CONTENT, COMPARED[swap], "x")["leftover"]
+    return found
+
+
+@pytest.mark.parametrize(
+    ("swap", "text"),
+    [
+        ("no_hand_mixer", "Whisk until smooth, a few minutes longer than with a mixer."),
+        ("no_hand_mixer", "This takes longer than using a mixer."),
+        ("no_sieve", "There's no need to sift."),
+        ("no_saucepan_microwave", "Microwave it instead of using a double boiler."),
+        ("no_saucepan_microwave", "Microwave it rather than using a water bath."),
+        ("no_stand_mixer", "Knead by hand instead of with the mixer."),
+        ("no_stand_mixer", "Knead by hand rather than in the stand mixer."),
+        ("no_sieve", "Whisk, rather than pushing it through a sieve."),
+        ("no_sieve", "Without your trusty fine-mesh sieve, whisk the flour."),
+        ("no_sieve", "Whisk until smooth, the way a sieve would."),
+        ("no_sieve", "The whisk is doing the sieve's job."),
+        ("no_sieve", "Whisk well, since you're not sifting."),
+        ("no_sieve", "Whisk longer to make up for not sifting."),
+        ("no_sieve", "This replaces the sieve."),
+        ("no_saucepan_microwave", "This stands in for the double boiler."),
+    ],
+)
+def test_the_swap_checks_skip_a_tool_compared_or_replaced(swap: str, text: str) -> None:
+    assert _leftover(swap, text) == {}
+
+
+@pytest.mark.parametrize(
+    ("swap", "text", "word"),
+    [
+        ("no_saucepan_microwave", "Use a heatproof bowl slightly wider than the saucepan so it sits on top.", "saucepan"),
+        ("no_saucepan_microwave", "Add no more water than the pot can hold.", "pot"),
+        ("no_saucepan_microwave", "Like the saucepan, the bowl must be dry.", "saucepan"),
+        ("no_saucepan_microwave", "Pour off the water so there is no water and the saucepan is dry.", "saucepan"),
+        ("no_sieve", "You won't need the sieve until Step 5.", "sieve"),
+        ("no_sieve", "Don't use the sieve yet.", "sieve"),
+        ("no_sieve", "Don't use the sieve for the sugar.", "sieve"),
+    ],
+)
+def test_the_swap_checks_find_a_tool_compared_with_or_put_off(swap: str, text: str, word: str) -> None:
+    assert word in _leftover(swap, text).get(COMPARED[swap].places[0], [])

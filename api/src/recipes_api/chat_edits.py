@@ -186,8 +186,9 @@ class StepWhole(_Op):
 
 # A number or bullet a line copied from the page's layout: "Step 3:", "3.", "3.1:", "3.1)", "- ",
 # "* ". A number needs its mark and a space ("3. Stir"), so "2 eggs" or "1.5 cups" stays; "Step N"
-# needs its mark or the line's end, so "Step 2 minutes later stir" stays.
-LINE_NUMBER = re.compile(r"^\s*(?:step\s+\d+(?:\.\d+)*\s*(?:[:.)\-–]\s*|$)|\d+(?:\.\d+)*\s*[:.)]\s+|\d+(?:\.\d+)*[:)](?!\d)|[-*•]\s+)", re.I)
+# needs its mark then a space or the line's end, or the line's end alone, so "Step 2 minutes later
+# stir", "Step 1.5 cups flour" and "Step 2-3 minutes later stir" stay.
+LINE_NUMBER = re.compile(r"^\s*(?:step\s+\d+(?:\.\d+)*\s*(?:[:.)\-–](?:\s+|$)|$)|\d+(?:\.\d+)*\s*[:.)]\s+|\d+(?:\.\d+)*[:)](?!\d)|[-*•]\s+)", re.I)
 
 
 def _unnumbered(line: str) -> str:

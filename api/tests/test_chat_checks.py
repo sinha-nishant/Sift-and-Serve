@@ -300,7 +300,7 @@ def test_a_tool_still_used_is_stale_though_another_mention_sets_it_aside() -> No
     assert "stale_words" in with_techniques([whole("5", substeps=["Do not press the {r17} through the sieve."])], ["t2"], ("sieve",))
 
 
-TOOLS = re.compile(r"sauce ?pan|\bpot\b|\bwater\b|sieve|sifter|\bsift", re.I)
+TOOLS = re.compile(r"sauce ?pan|\bpot\b|\bwater\b|sieve|sifter|\bsift|\bmixer|double boiler|thermometer", re.I)
 
 USED = [
     "Let it melt without stirring over the saucepan of simmering water.",
@@ -313,6 +313,14 @@ USED = [
     "Make sure there are no lumps in the sieve.",
     "Simmer until it looks like syrup in the saucepan.",
     "Stir the batter, then the sieve would do the rest.",
+    # A bare "than" or "like" compares nothing away; "and" chains no tools; a use put off is a use.
+    "Use a heatproof bowl slightly wider than the saucepan so it sits on top.",
+    "Add no more water than the pot can hold.",
+    "Like the saucepan, the bowl must be dry.",
+    "Pour off the water so there is no water and the saucepan is dry.",
+    "You won't need the sieve until Step 5.",
+    "Don't use the sieve yet.",
+    "Don't use the sieve for the sugar.",
 ]
 ASIDE = [
     "Whisk the {r17} without a sieve.",
@@ -329,6 +337,24 @@ ASIDE = [
     "This breaks up clumps, so you don't need to sift.",
     "Place the bowl in the microwave. You don't need a pot or any water for this.",
     "You won't need a pot of water this way.",
+    "Whisk until smooth, a few minutes longer than with a mixer.",
+    "This takes longer than using a mixer.",
+    "There's no need to sift.",
+    "Microwave it instead of using a double boiler.",
+    "Microwave it rather than using a water bath.",
+    "Knead by hand instead of with the mixer.",
+    "Knead by hand rather than in the stand mixer.",
+    "Whisk, rather than pushing it through a sieve.",
+    "Without your trusty fine-mesh sieve, whisk the flour.",
+    "Whisk until smooth, the way a sieve would.",
+    "The whisk is doing the sieve's job.",
+    "Not having a thermometer, judge by eye.",
+    "Whisk well, since you're not sifting.",
+    "Whisk longer to make up for not sifting.",
+    "This replaces the sieve.",
+    "This stands in for the double boiler.",
+    "Skip the saucepan and water bath. Microwave it instead.",
+    "Microwave it instead of melting it over a pot of water.",
 ]
 
 

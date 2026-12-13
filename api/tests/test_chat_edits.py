@@ -621,6 +621,11 @@ def test_a_step_op_drops_numbers_and_bullets_copied_in_front_of_its_lines() -> N
     assert whole_step({"op": "step", "place": "3", "text": words}) == {
         "op": "step", "place": "3", "text": "Step 3 and 4 merge here.", "substeps": ["Step 2 minutes later stir.", "Rest it."],
     }  # fmt: skip
+    # Its mark needs a space or the line's end after it: a decimal or a range is the text's own.
+    marks = "Step 1.5 cups flour.\nStep 2-3 minutes later stir.\nStep 3:\nStep 3: Stir.\nStep 4\nStep 5 - Rest it."
+    assert whole_step({"op": "step", "place": "3", "text": marks}) == {
+        "op": "step", "place": "3", "text": "Step 1.5 cups flour.", "substeps": ["Step 2-3 minutes later stir.", "Stir.", "Rest it."],
+    }  # fmt: skip
 
 
 def test_a_step_op_may_add_and_reorder_sub_steps_or_leave_none() -> None:

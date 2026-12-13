@@ -287,62 +287,101 @@ def _tool_names(span: Mapping[str, Any]) -> list[str]:
 # A clause's ends: a sentence's or clause's punctuation (not a decimal point), a dash between
 # spaces, "but".
 _CLAUSE_END = re.compile(r"[.;:!?](?=\s|$)|[,()\n]|\s[—–-]\s|\bbut\b", re.I)
+# A determiner or possessive, before which a tool's phrase may also take any one adjective
+# ("your trusty fine-mesh sieve").
+_DETERMINER = r"(?:a|an|the|your|my|our|their|its|any|one|some|this|that|another)"
 # The words a tool's own noun phrase may have before it: determiners, possessives and the
-# adjectives tools take ("a fine-mesh sieve", "your stand mixer"). Nothing else: "without
-# stirring over the saucepan" doesn't set the saucepan aside.
+# adjectives tools take ("a fine-mesh sieve", "your stand mixer"), and any one adjective after a
+# determiner. Nothing else: "without stirring over the saucepan" doesn't set the saucepan aside.
 _TOOL_WORDS = (
     r"(?:a|an|the|your|my|any|one|some|this|that|another|separate|proper|real|dedicated|regular|"
     r"fine|fine-mesh|mesh|wire|metal|large|small|big|medium|deep|heavy|heavy-bottomed|"
     r"heat-?proof|electric|stand|hand|hot|warm|simmering|boiling)"
 )
-# The tool's phrase may follow another set aside with it: "no pot or water", "no pot of water".
-_TOOL_PHRASE = rf"(?:{_TOOL_WORDS}\s+){{0,3}}(?:[\w-]+\s+(?:or|and|nor|of)\s+(?:{_TOOL_WORDS}\s+){{0,3}}){{0,2}}"
+_NOUN_WORDS = rf"(?:{_DETERMINER}\s+(?:[a-z][\w-]*\s+)?)?(?:{_TOOL_WORDS}\s+){{0,3}}"
+# The tool's phrase may follow another set aside with it: "no pot or water", "no pot of water",
+# "skip the saucepan and water bath"; after "and" only with no determiner of its own: "no water
+# and the saucepan is dry" uses the saucepan.
+_TOOL_PHRASE = (
+    rf"{_NOUN_WORDS}(?:[\w-]+\s+(?:(?:or|nor|of)\s+{_NOUN_WORDS}|and\s+(?!{_DETERMINER}\b)(?:{_TOOL_WORDS}\s+){{0,3}})){{0,2}}"
+)
+# How a replaced or compared way is done, between the marker and the tool's phrase ("rather than
+# using a water bath", "instead of with the mixer", "rather than pushing it through a sieve",
+# "instead of melting it over a pot of water").
+_CONNECTOR = (
+    r"(?:using|use|with|by|in|into|on|over|through|"
+    r"\w+ing\s+(?:it|them|this|that|everything)\s+(?:through|into|in|over|on))"
+)
 # Right before the tool's phrase (its own determiners and adjectives between at most): the tool
-# is absent ("without", "no", "no need for", "don't have", "not using", "missing") or replaced
-# ("instead of", "rather than", "in place of", "skip"), or compared ("than a sieve", "just like
-# sifting"). "rather than", "instead of" and "like" take a way of doing it straight too
-# ("rather than sifting"): it's the matched word itself. A bare "not" doesn't count: "don't let
-# the bowl touch the water" is still the old way's instruction; only having, needing or using
-# is negated.
+# is absent ("without", "no", "no need for", "no need to", "skip", "missing") or replaced
+# ("instead of", "rather than", "in place of", "replaces", "stands in for"), a replacement
+# taking one connector too ("instead of using a double boiler"). A bare "than" compares only
+# with a connector ("longer than with a mixer"): "wider than the saucepan" uses the saucepan.
 _ASIDE_BEFORE = re.compile(
-    r"(?:\b(?:without|instead\s+of|rather\s+than|in\s+place\s+of|skip|skipping|lack|lacking|missing|"
-    r"no|no\s+need\s+(?:for|of)|than|like)|"
-    r"(?:\bnot\b|n['’]t\b)\s+(?:\w+\s+)?(?:have|has|had|need|needs|needed|own|use|using|require|requires|required)"
-    r"(?:\s+to(?:\s+(?:use|have))?)?)"
+    r"(?:\b(?:without|instead\s+of|rather\s+than|in\s+place\s+of|in\s+lieu\s+of|replaces?|replaced|replacing|"
+    r"stands?\s+in\s+for|standing\s+in\s+for|stood\s+in\s+for)(?:\s+" + _CONNECTOR + r")?|"
+    r"\b(?:skip|skipping|lack|lacking|missing|no|no\s+need\s+(?:for|of|to(?:\s+(?:use|have))?))|"
+    r"\bthan\s+" + _CONNECTOR + r")"
     rf"\s+{_TOOL_PHRASE}$",
     re.I,
 )
+# Having, needing or using negated ("don't have a sieve", "not having a thermometer", "you won't
+# need a pot"). A bare "not" doesn't count: "don't let the bowl touch the water" is still the old
+# way's instruction. Nor one put off till later: "you won't need the sieve until Step 5", "don't
+# use the sieve yet" or "for the sugar" (`_LATER`).
+_NEGATED_BEFORE = re.compile(
+    r"(?:\bnot\b|n['’]t\b)\s+(?:\w+\s+)?(?:have|has|had|having|need|needs|needed|own|use|using|require|requires|required)"
+    rf"(?:\s+to(?:\s+(?:use|have))?)?\s+{_TOOL_PHRASE}$",
+    re.I,
+)
+_LATER = re.compile(r"^\s*(?:until|till|yet|later|for\s+the|in\s+step)\b", re.I)
+# A way of doing it (a word in "-ing") right after "like", "than" or "not": "just like sifting",
+# "longer than sifting", "since you're not sifting". "like the saucepan" compares nothing away.
+_DOING_BEFORE = re.compile(r"\b(?:like|than|not|n['’]t)\s+$", re.I)
 # Right after the tool's phrase: that it isn't needed ("the sieve isn't needed").
 _ASIDE_AFTER = re.compile(
     r"^\s*(?:(?:is|are)?\s*(?:not|n['’]t)\s+(?:needed|necessary|required)|(?:is\s+|are\s+)?(?:unnecessary|optional))\b",
     re.I,
 )
 # What it "would do", only as a comparison: the job or work it would do ("the job a sifter
-# would do", "what a sieve would do", "as a sieve would"). "then the sieve would do the rest"
-# uses it.
+# would do", "what a sieve would do", "as a sieve would", "the way a sieve would", "like a sieve
+# would"). "then the sieve would do the rest" uses it.
 _WOULD_AFTER = re.compile(r"^\s*(?:would|could)\b", re.I)
-_WOULD_BEFORE = re.compile(rf"\b(?:job|work|what|as)\s+(?:{_TOOL_WORDS}\s+){{0,3}}$", re.I)
+_WOULD_BEFORE = re.compile(rf"\b(?:job|work|what|as|way|like)\s+{_NOUN_WORDS}$", re.I)
+# Its job done by something else: "doing the sieve's job".
+_JOB_AFTER = re.compile(r"^['’]s\s+(?:job|work|role)\b", re.I)
+_JOB_BEFORE = re.compile(rf"\b(?:do|does|did|doing|done)\s+{_NOUN_WORDS}$", re.I)
 
 
 def set_aside(text: str, start: int, end: int) -> bool:
     """Whether the words at `text[start:end]` (a tool, or a way of doing it) are set aside, not
     used, read on the tool's own phrase in its clause: right before it (its determiners and
-    adjectives between at most, or another tool set aside with it: "no pot or water") a word says it's absent, replaced or compared ("without a
-    sieve", "don't have a fine-mesh sieve", "no sieve", "instead of sifting", "just like
-    sifting"), or right after it, that it isn't needed ("the sieve isn't needed"), or what it
-    would do in a comparison ("the job a sifter would do"). A placeholder reads as a word
-    (`{r10}` in "no longer than {r10} over the pot" is no tool phrase). The app's stale tools
-    (`_span_stale_words`) and the eval's leftovers (`evals/chat_eval.check_run`) both read it."""
+    adjectives between at most, or another tool set aside with it: "no pot or water") a word
+    says it's absent, replaced or compared ("without a sieve", "no need to sift", "instead of
+    using a double boiler", "longer than with a mixer", "this replaces the sieve"), or having,
+    needing or using it is negated ("don't have a fine-mesh sieve", "not having a thermometer")
+    and not just put off ("don't use the sieve yet"); a way of doing it right after "like",
+    "than" or "not" ("just like sifting", "since you're not sifting"); or right after it, that
+    it isn't needed ("the sieve isn't needed"), what it would do in a comparison ("the job a
+    sifter would do", "the way a sieve would") or its job done ("doing the sieve's job"). A
+    placeholder reads as a word (`{r10}` in "no longer than {r10} over the pot" is no tool
+    phrase). The app's stale tools (`_span_stale_words`) and the eval's leftovers
+    (`evals/chat_eval.check_run`) both read it."""
     text = ANY_PLACEHOLDER.sub(lambda m: "X" * len(m.group(0)), text)  # same length: start and end hold
     before = text[:start]
     cut = max((m.end() for m in _CLAUSE_END.finditer(before)), default=0)
+    word = re.match(r"\w*", text[start:])
+    doing = bool(word and word.group(0).lower().endswith("ing"))
     after = re.sub(r"^\w+", "", text[end:])  # the rest of a word matched in part ("sift" of "sifter")
     stop = _CLAUSE_END.search(after)
     clause, rest = before[cut:], after[: stop.start() if stop else len(after)]
     return bool(
         _ASIDE_BEFORE.search(clause)
+        or (_NEGATED_BEFORE.search(clause) and not _LATER.search(rest))
+        or (doing and _DOING_BEFORE.search(clause))
         or _ASIDE_AFTER.search(rest)
         or (_WOULD_AFTER.search(rest) and _WOULD_BEFORE.search(clause))
+        or (_JOB_AFTER.search(rest) and _JOB_BEFORE.search(clause))
     )
 
 
