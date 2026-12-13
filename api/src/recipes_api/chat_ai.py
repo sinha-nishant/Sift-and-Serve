@@ -11,7 +11,8 @@ connection, and OpenRouter stops the Anthropic call and its billing. Never `ai.w
 sync `time.sleep` loop) and never a sync client in a thread.
 
 The call: `ai.EXPERT_MODEL` pinned to Anthropic (`ai.PROVIDER`), adaptive thinking with its text
-omitted (nothing to show the Reader), effort low, a strict `output_config.format` schema, no
+omitted (nothing to show the Reader), effort `CHAT_EFFORT` (the CHAT_EFFORT env var, low unless set,
+chat's own so trying another effort leaves `ai.EFFORT` and processing alone), a strict `output_config.format` schema, no
 `temperature`, `max_tokens` 8,000 (the only per-call bound; a `max_tokens` stop is an error).
 
 Retries: `ai.RETRY_DELAYS` (about 2 s, then 8 s, or OpenRouter's `retry-after`, capped at 30 s)
@@ -35,11 +36,12 @@ The key (OPENROUTER_KEY) is only ever given to the SDK, never logged.
 import asyncio
 import logging
 import math
+import os
 import time
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import TracebackType
-from typing import Any, Protocol
+from typing import Any, Protocol, cast, get_args
 
 import anthropic
 from anthropic.types import MessageParam, TextBlockParam
@@ -50,6 +52,19 @@ from recipes_api.ai import AIBudgetReached, AIError, AIUnavailable
 logger = logging.getLogger("uvicorn.error")
 
 CHAT_MODEL = ai.EXPERT_MODEL
+CHAT_EFFORT_ENV = "CHAT_EFFORT"
+
+
+def chat_effort(env: Mapping[str, str]) -> ai.Effort:
+    """Every chat call's effort (turns, retries, number reviews, rewrites): `CHAT_EFFORT` in `env`,
+    low when unset."""
+    value = env.get(CHAT_EFFORT_ENV) or "low"
+    if value in get_args(ai.Effort):
+        return cast(ai.Effort, value)
+    raise ValueError(f"{CHAT_EFFORT_ENV} must be one of {', '.join(get_args(ai.Effort))}, not {value!r}")
+
+
+CHAT_EFFORT = chat_effort(os.environ)
 MAX_TOKENS = 8_000
 # How long a 402 is remembered (spec §10.4).
 BUDGET_MEMORY = 5 * 60.0
@@ -174,8 +189,10 @@ class OpenRouterChatAI:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         clock: Callable[[], float] = time.monotonic,
         retry_delays: tuple[float, ...] = ai.RETRY_DELAYS,
+        effort: ai.Effort = CHAT_EFFORT,
     ) -> None:
         self.model = model
+        self.effort = effort
         self._client = openrouter_async_sdk(api_key, ai.READ_TIMEOUT, http_client)
         self._sleep = sleep
         self._clock = clock
@@ -247,7 +264,7 @@ class OpenRouterChatAI:
                 system=list(system_blocks),
                 messages=list(messages),
                 thinking={"type": "adaptive", "display": "omitted"},
-                output_config={"effort": ai.EFFORT, "format": {"type": "json_schema", "schema": schema}},
+                output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": schema}},
                 extra_body={"provider": ai.PROVIDER},
             ) as stream:
                 async for event in stream:

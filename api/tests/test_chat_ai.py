@@ -27,6 +27,7 @@ from recipes_api.chat_ai import (
     ChatStream,
     OpenRouterChatAI,
     TextDelta,
+    chat_effort,
     collect,
 )
 
@@ -93,6 +94,21 @@ def test_the_request_is_sonnet_on_anthropic_with_low_effort_a_strict_schema_and_
     assert body["provider"] == ai.PROVIDER
     assert body["stream"] is True
     assert "temperature" not in body
+
+
+def test_chat_effort_is_low_unless_chat_effort_is_set_and_goes_on_every_call() -> None:
+    assert chat_effort({}) == "low"
+    assert chat_effort({"CHAT_EFFORT": "medium"}) == "medium"
+    with pytest.raises(ValueError, match="CHAT_EFFORT"):
+        chat_effort({"CHAT_EFFORT": "max"})
+    assert ai.EFFORT == "low"  # processing's effort isn't chat's
+
+    openrouter = FakeAsyncOpenRouter([answer_reply(["{}"])])
+    client = openrouter.client()
+    client.effort = "medium"
+    run(client)
+    [body] = openrouter.bodies()
+    assert body["output_config"]["effort"] == "medium"
 
 
 def test_what_the_call_used_is_readable_on_the_stream() -> None:
