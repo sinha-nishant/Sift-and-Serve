@@ -1,0 +1,83 @@
+{
+ "probe": "no_saucepan_microwave",
+ "recipe": "brownie",
+ "expect": "Tapping the microwave Option rewrites the whole melt (3, 3.1-3.5): no saucepan, water, stove or heat-proof bowl over water left anywhere in Step 3, and no slips like a plural ingredient with 'is'.",
+ "version": "chat-62817b",
+ "model": "anthropic/claude-sonnet-5.5",
+ "turns": [
+  {
+   "kind": "message",
+   "text": "I don't have a saucepan.",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "No problem, the saucepan is only used to make a water bath for melting the chocolate. Here are two ways to get around it. Which would you like?",
+   "options": [
+    "Melt in the microwave",
+    "Use any pot I have instead"
+   ],
+   "switch_scale": null,
+   "answer": "{\"could_mean\":[],\"reply\":\"No problem, the saucepan is only used to make a water bath for melting the chocolate. Here are two ways to get around it. Which would you like?\",\"edits\":[],\"new_refs\":[],\"options\":[{\"label\":\"Melt in the microwave\"},{\"label\":\"Use any pot I have instead\"}],\"switch_scale\":\"none\"}",
+   "reply_raw": "No problem, the saucepan is only used to make a water bath for melting the chocolate. Here are two ways to get around it. Which would you like?",
+   "could_mean": [],
+   "edits": [],
+   "retry_edits": null,
+   "findings": {
+    "first": null,
+    "retry": null,
+    "chosen": null
+   },
+   "applied": false,
+   "note": null,
+   "error": null,
+   "cost": 0.001912,
+   "tokens": {
+    "input": 4,
+    "output": 121,
+    "cache_read": 6936,
+    "cache_write": 0
+   },
+   "calls": 1,
+   "seconds": 1.7,
+   "first_word_seconds": 1.19
+  },
+  {
+   "kind": "tap",
+   "text": "Melt in the microwave",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "",
+   "options": [],
+   "switch_scale": null,
+   "answer": "{\"could_mean\":[],\"reply\":\"\",\"edits\":[],\"new_refs\":[],\"options\":[],\"switch_scale\":\"none\"}",
+   "reply_raw": "",
+   "could_mean": [],
+   "edits": [],
+   "retry_edits": null,
+   "findings": {
+    "first": null,
+    "retry": null,
+    "chosen": null
+   },
+   "applied": false,
+   "note": null,
+   "error": null,
+   "cost": 0.001547,
+   "tokens": {
+    "input": 4,
+    "output": 46,
+    "cache_read": 6936,
+    "cache_write": 154
+   },
+   "calls": 1,
+   "seconds": 1.2,
+   "first_word_seconds": null
+  }
+ ],
+ "stopped": null,
+ "cost": 0.003459,
+ "page": null,
+ "spans_config": null,
+ "spans": null
+}

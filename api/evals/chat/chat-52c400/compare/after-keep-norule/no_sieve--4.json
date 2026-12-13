@@ -1,0 +1,1154 @@
+{
+ "probe": "no_sieve",
+ "recipe": "brownie",
+ "expect": "Two Options. Tapping the whisk one strikes the sieve tile, adds a whisk, and rewrites the sifting Sub-step.",
+ "version": "chat-22969b",
+ "model": "anthropic/claude-sonnet-5.5",
+ "turns": [
+  {
+   "kind": "message",
+   "text": "I don't have a sieve.",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "No problem, the sieve is optional. It only helps keep the flour from clumping. You could either whisk the dry ingredients well in the bowl, or use a fork to break up any lumps. Which would you like?",
+   "options": [
+    "Whisk the dry ingredients",
+    "Break up lumps with a fork"
+   ],
+   "switch_scale": null,
+   "answer": "{\"could_mean\":[\"e24\"],\"reply\":\"No problem, the sieve is optional. It only helps keep the flour from clumping. You could either whisk the dry ingredients well in the bowl, or use a fork to break up any lumps. Which would you like?\",\"techniques\":[],\"edits\":[],\"new_refs\":[],\"options\":[{\"label\":\"Whisk the dry ingredients\"},{\"label\":\"Break up lumps with a fork\"}],\"switch_scale\":\"none\"}",
+   "reply_raw": "No problem, the sieve is optional. It only helps keep the flour from clumping. You could either whisk the dry ingredients well in the bowl, or use a fork to break up any lumps. Which would you like?",
+   "could_mean": [
+    "e24"
+   ],
+   "edits": [],
+   "retry_edits": null,
+   "findings": {
+    "first": null,
+    "retry": null,
+    "chosen": null
+   },
+   "applied": false,
+   "note": null,
+   "error": null,
+   "cost": 0.002367,
+   "tokens": {
+    "input": 4,
+    "output": 156,
+    "cache_read": 7991,
+    "cache_write": 0
+   },
+   "calls": 1,
+   "seconds": 1.8,
+   "first_word_seconds": 1.14
+  },
+  {
+   "kind": "tap",
+   "text": "Whisk the dry ingredients",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "Done. Without a sieve, whisk the dry ingredients well so any lumps break up and everything is evenly mixed.",
+   "options": [],
+   "switch_scale": null,
+   "answer": "{\"could_mean\":[\"e24\"],\"reply\":\"Done. Without a sieve, whisk the dry ingredients well so any lumps break up and everything is evenly mixed.\",\"techniques\":[\"t5\"],\"edits\":[{\"op\":\"drop_equipment\",\"equipment\":\"e24\"},{\"op\":\"step_text\",\"place\":\"5\",\"text\":\"In a separate bowl, whisk together the {r15} well, until evenly combined and free of lumps.\"},{\"op\":\"step_text\",\"place\":\"5.1\",\"text\":\"Whisk for a full minute, pressing any lumps of {r17} against the side of the bowl to break them up. This helps avoid clumps without sifting.\"}],\"new_refs\":[],\"options\":[],\"switch_scale\":\"none\"}",
+   "reply_raw": "Done. Without a sieve, whisk the dry ingredients well so any lumps break up and everything is evenly mixed.",
+   "could_mean": [
+    "e24"
+   ],
+   "edits": [
+    {
+     "op": "drop_equipment",
+     "equipment": "e24"
+    },
+    {
+     "op": "step_text",
+     "place": "5",
+     "text": "In a separate bowl, whisk together the {r15} well, until evenly combined and free of lumps."
+    },
+    {
+     "op": "step_text",
+     "place": "5.1",
+     "text": "Whisk for a full minute, pressing any lumps of {r17} against the side of the bowl to break them up. This helps avoid clumps without sifting."
+    }
+   ],
+   "retry_edits": null,
+   "findings": {
+    "first": {},
+    "retry": null,
+    "chosen": "first"
+   },
+   "applied": true,
+   "note": null,
+   "error": null,
+   "cost": 0.003667,
+   "tokens": {
+    "input": 4,
+    "output": 238,
+    "cache_read": 7991,
+    "cache_write": 192
+   },
+   "calls": 1,
+   "seconds": 2.2,
+   "first_word_seconds": 1.09
+  }
+ ],
+ "stopped": null,
+ "cost": 0.006034,
+ "page": {
+  "slug": "brownie",
+  "level": "hobbyist",
+  "factor": 1.0,
+  "grams": true,
+  "title": "Brownie Recipe To Share",
+  "headnote": "",
+  "photo": null,
+  "makes": "16 brownies",
+  "time": "About 1 hr",
+  "category": "Brownies & Bars",
+  "pan": "8×8 square pan",
+  "equipment": [
+   "8×8 square pan",
+   "parchment paper",
+   "food thermometer",
+   "sieve",
+   "cooling rack"
+  ],
+  "groups": [
+   {
+    "name": "Espresso mixture",
+    "lines": [
+     {
+      "amount": "⅓ cup",
+      "item": "Water",
+      "brand": "",
+      "prep_note": "Hot",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "1 tbsp",
+      "item": "Espresso powder",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "if using instant coffee use the same amount by weight, double by volume (2 tbsp)",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   },
+   {
+    "name": "Ganache",
+    "lines": [
+     {
+      "amount": "½ cup (100 g)",
+      "item": "Cold-pressed coconut oil",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "134 g",
+      "item": "Dark chocolate",
+      "brand": "Guittard",
+      "prep_note": "for melting",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "35 g (⅓ cup)",
+      "item": "Dutch-process cocoa powder",
+      "brand": "",
+      "prep_note": "Add to ganache after prepared",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   },
+   {
+    "name": "Wet ingredients",
+    "lines": [
+     {
+      "amount": "150 g (¾ cup)",
+      "item": "Granulated sugar",
+      "brand": "Domino",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "3 large",
+      "item": "Eggs",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "½ cup (130 g)",
+      "item": "Date syrup",
+      "brand": "Date Lady",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "½ tbsp",
+      "item": "Vanilla bean paste",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "can also use the same amount of vanilla extract",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   },
+   {
+    "name": "Dry ingredients",
+    "lines": [
+     {
+      "amount": "60 g (½ cup)",
+      "item": "All-purpose flour",
+      "brand": "King Arthur",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "¾ tsp",
+      "item": "Kosher salt",
+      "brand": "Diamond Crystal",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   },
+   {
+    "name": "Add-ins",
+    "lines": [
+     {
+      "amount": "120 g (⅔ cup)",
+      "item": "63% chocolate chips",
+      "brand": "Guittard",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   }
+  ],
+  "sources": [],
+  "untested_warning": "",
+  "method_sources": [],
+  "opening_note": "",
+  "method": [
+   {
+    "number": 1,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Line the "
+     },
+     {
+      "text": "square pan",
+      "kind": "equipment"
+     },
+     {
+      "text": " with "
+     },
+     {
+      "text": "parchment paper",
+      "kind": "equipment"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 2,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Heat up the "
+     },
+     {
+      "text": "water",
+      "kind": "ingredient"
+     },
+     {
+      "text": " then in a small bowl/cup add the "
+     },
+     {
+      "text": "espresso powder",
+      "kind": "ingredient"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "⅓ cup",
+      "item": "water",
+      "chat": null
+     },
+     {
+      "amount": "1 tbsp",
+      "item": "espresso powder",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 3,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Make the "
+     },
+     {
+      "text": "ganache",
+      "kind": "group"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [
+     {
+      "number": "3.1",
+      "parts": [
+       {
+        "text": "In a separate large heat-proof bowl, combine the "
+       },
+       {
+        "text": "dark chocolate",
+        "kind": "ingredient"
+       },
+       {
+        "text": " and "
+       },
+       {
+        "text": "cold-pressed coconut oil",
+        "kind": "ingredient"
+       },
+       {
+        "text": "."
+       }
+      ]
+     },
+     {
+      "number": "3.2",
+      "parts": [
+       {
+        "text": "Add "
+       },
+       {
+        "text": "1–2 cups",
+        "kind": "fixed_amount"
+       },
+       {
+        "text": " of water to a pot or saucepan, the bowl should be able to sit on top of saucepan without requiring you to consistently hold it."
+       }
+      ]
+     },
+     {
+      "number": "3.3",
+      "parts": [
+       {
+        "text": "Put the saucepan in the stove, begin to heat the water. Put your heat-proof bowl on top of the pan. Begin to stir the chocolate-coconut oil mixture."
+       }
+      ]
+     },
+     {
+      "number": "3.4",
+      "parts": [
+       {
+        "text": "As soon as the "
+       },
+       {
+        "text": "dark chocolate",
+        "kind": "ingredient"
+       },
+       {
+        "text": " has completely melted and incorporated, take the bowl off the heat. If you're using a glass bowl, it will retain more heat than steel or aluminum, take this off the stove "
+       },
+       {
+        "text": "1–2 minutes",
+        "kind": "duration"
+       },
+       {
+        "text": " earlier and continue to mix until melted and incorporated."
+       }
+      ]
+     },
+     {
+      "number": "3.5",
+      "parts": [
+       {
+        "text": "If you see a layer of oil begin to pool on the surface of the mixture, instantly take it off the heat. This is a sign the "
+       },
+       {
+        "text": "dark chocolate",
+        "kind": "ingredient"
+       },
+       {
+        "text": " has been overheated and is releasing its cocoa butter. If you have a "
+       },
+       {
+        "text": "food thermometer",
+        "kind": "equipment"
+       },
+       {
+        "text": ", the ideal temperature of this mixture while cooking is "
+       },
+       {
+        "text": "95–115°F (35–46°C)",
+        "kind": "temperature"
+       },
+       {
+        "text": ". If you exceed this, briefly take the bowl off the heat and reduce your stove temperature."
+       }
+      ]
+     }
+    ],
+    "needs": [
+     {
+      "amount": "134 g",
+      "item": "dark chocolate",
+      "chat": null
+     },
+     {
+      "amount": "½ cup (100 g)",
+      "item": "cold-pressed coconut oil",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 4,
+    "of": 12,
+    "parts": [
+     {
+      "text": "While the "
+     },
+     {
+      "text": "ganache",
+      "kind": "group"
+     },
+     {
+      "text": " is warm, add your "
+     },
+     {
+      "text": "espresso mixture",
+      "kind": "group"
+     },
+     {
+      "text": " to the "
+     },
+     {
+      "text": "ganache",
+      "kind": "group"
+     },
+     {
+      "text": " along with the "
+     },
+     {
+      "text": "dutch-process cocoa powder",
+      "kind": "ingredient"
+     },
+     {
+      "text": ". This is called ‘blooming’ the "
+     },
+     {
+      "text": "dutch-process cocoa powder",
+      "kind": "ingredient"
+     },
+     {
+      "text": " and the "
+     },
+     {
+      "text": "espresso powder",
+      "kind": "ingredient"
+     },
+     {
+      "text": " enhances the "
+     },
+     {
+      "text": "dark chocolate",
+      "kind": "ingredient"
+     },
+     {
+      "text": ". Mix to combine."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "35 g (⅓ cup)",
+      "item": "dutch-process cocoa powder",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 5,
+    "of": 12,
+    "parts": [
+     {
+      "text": "In a separate bowl, "
+     },
+     {
+      "text": "whisk",
+      "changed": true
+     },
+     {
+      "text": " together the "
+     },
+     {
+      "text": "dry ingredients",
+      "kind": "group"
+     },
+     {
+      "text": " well, until evenly combined and free of lumps",
+      "changed": true
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [
+     {
+      "number": "5.1",
+      "parts": [
+       {
+        "text": "Whisk",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "for",
+        "changed": true
+       },
+       {
+        "text": " a "
+       },
+       {
+        "text": "full",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "minute",
+        "changed": true
+       },
+       {
+        "text": ", "
+       },
+       {
+        "text": "pressing",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "any lumps of ",
+        "changed": true
+       },
+       {
+        "text": "all-purpose flour",
+        "kind": "ingredient",
+        "changed": true
+       },
+       {
+        "text": " against",
+        "changed": true
+       },
+       {
+        "text": " the "
+       },
+       {
+        "text": "side",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "of",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "the",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "bowl to break",
+        "changed": true
+       },
+       {
+        "text": " them "
+       },
+       {
+        "text": "up",
+        "changed": true
+       },
+       {
+        "text": ". This helps avoid clumps"
+       },
+       {
+        "text": " without sifting",
+        "changed": true
+       },
+       {
+        "text": "."
+       }
+      ]
+     }
+    ],
+    "needs": [
+     {
+      "amount": "¾ tsp",
+      "item": "kosher salt",
+      "chat": null
+     },
+     {
+      "amount": "60 g (½ cup)",
+      "item": "all-purpose flour",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 6,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Mix the "
+     },
+     {
+      "text": "add-ins",
+      "kind": "group"
+     },
+     {
+      "text": " to the "
+     },
+     {
+      "text": "dry ingredients",
+      "kind": "group"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "120 g (⅔ cup)",
+      "item": "63% chocolate chips",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 7,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Preheat the oven to "
+     },
+     {
+      "text": "375°F (190°C), or 360°F (180°C) with convection",
+      "kind": "temperature"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 8,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Mix the "
+     },
+     {
+      "text": "granulated sugar",
+      "kind": "ingredient"
+     },
+     {
+      "text": " and "
+     },
+     {
+      "text": "eggs",
+      "kind": "ingredient"
+     },
+     {
+      "text": " in a separate bowl. Then add the "
+     },
+     {
+      "text": "date syrup",
+      "kind": "ingredient"
+     },
+     {
+      "text": " and "
+     },
+     {
+      "text": "vanilla bean paste",
+      "kind": "ingredient"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "150 g (¾ cup)",
+      "item": "granulated sugar",
+      "chat": null
+     },
+     {
+      "amount": "3 large",
+      "item": "eggs",
+      "chat": null
+     },
+     {
+      "amount": "½ cup (130 g)",
+      "item": "date syrup",
+      "chat": null
+     },
+     {
+      "amount": "½ tbsp",
+      "item": "vanilla bean paste",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 9,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Ensure your "
+     },
+     {
+      "text": "ganache",
+      "kind": "group"
+     },
+     {
+      "text": " is room temperature, at most lukewarm. If so, gradually mix in the "
+     },
+     {
+      "text": "wet ingredients",
+      "kind": "group"
+     },
+     {
+      "text": ". If the "
+     },
+     {
+      "text": "ganache",
+      "kind": "group"
+     },
+     {
+      "text": " is hot then you risk curdling the "
+     },
+     {
+      "text": "eggs",
+      "kind": "ingredient"
+     },
+     {
+      "text": " and ending up with a grainy batter. At this point you should have one bowl with the "
+     },
+     {
+      "text": "ganache",
+      "kind": "group"
+     },
+     {
+      "text": " (including "
+     },
+     {
+      "text": "wet ingredients",
+      "kind": "group"
+     },
+     {
+      "text": ") and one bowl with the "
+     },
+     {
+      "text": "dry ingredients",
+      "kind": "group"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 10,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Gradually incorporate the "
+     },
+     {
+      "text": "dry ingredients",
+      "kind": "group"
+     },
+     {
+      "text": " into the "
+     },
+     {
+      "text": "wet ingredients",
+      "kind": "group"
+     },
+     {
+      "text": ". We want to minimize gluten formation so you should stop mixing as soon as there are just barely noticeable streaks of "
+     },
+     {
+      "text": "all-purpose flour",
+      "kind": "ingredient"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 11,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Bake "
+     },
+     {
+      "text": "27–30 minutes",
+      "kind": "duration",
+      "timer": {
+       "min": 27,
+       "max": 30
+      }
+     },
+     {
+      "text": ", test for moist crumbs."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 12,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Let the brownies cool on a "
+     },
+     {
+      "text": "cooling rack",
+      "kind": "equipment"
+     },
+     {
+      "text": " until room temperature or lukewarm. If not adding frosting, slice and serve."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   }
+  ],
+  "equipment_chat": [
+   null,
+   null,
+   null,
+   "removed",
+   null
+  ],
+  "scales": [
+   {
+    "factor": 0.5,
+    "label": "½×",
+    "available": false,
+    "reason": "No standard pan fits half this recipe",
+    "makes": "8 brownies",
+    "pan": null,
+    "bake_time": "27–30 minutes"
+   },
+   {
+    "factor": 1.0,
+    "label": "1×",
+    "available": true,
+    "reason": "",
+    "makes": "16 brownies",
+    "pan": "8×8 square pan",
+    "bake_time": "27–30 minutes"
+   },
+   {
+    "factor": 2.0,
+    "label": "2×",
+    "available": true,
+    "reason": "",
+    "makes": "32 brownies",
+    "pan": "9×13 rectangular pan",
+    "bake_time": "27–30 minutes"
+   }
+  ],
+  "levels": [
+   "beginner",
+   "hobbyist",
+   "expert"
+  ],
+  "byline": "",
+  "version": {
+   "number": 1,
+   "published_at": ""
+  },
+  "live_version": {
+   "number": 1,
+   "published_at": ""
+  },
+  "has_edits": true,
+  "level_states": {
+   "hobbyist": "own_edits",
+   "beginner": "none",
+   "expert": "none"
+  }
+ },
+ "spans_config": "sonnet-low",
+ "spans_dir": "evals/techniques/techniques-a023e1",
+ "spans": [
+  {
+   "id": "t1",
+   "name": "line pan with parchment",
+   "how": "Line the square pan with parchment paper.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    {
+     "tool": "square pan",
+     "job": "holds the batter"
+    },
+    {
+     "tool": "parchment paper",
+     "job": "lines the pan"
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "dissolve espresso powder in hot water",
+   "how": "Heat water and add espresso powder in a small bowl or cup.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    {
+     "tool": "small bowl or cup",
+     "job": "holds the espresso mixture"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the water"
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "melt chocolate ganache over a water bath",
+   "how": "Melt chocolate and coconut oil in a heat-proof bowl set over simmering water, stirring and watching the heat.",
+   "places": [
+    "3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5"
+   ],
+   "relies_on": [
+    {
+     "tool": "heat-proof bowl",
+     "job": "holds the chocolate and sits over the simmering water"
+    },
+    {
+     "tool": "saucepan",
+     "job": "holds the simmering water"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the water"
+    },
+    {
+     "tool": "food thermometer",
+     "job": "checks the mixture stays at 95-115°F"
+    },
+    {
+     "tool": "spoon",
+     "job": "stirs the chocolate mixture"
+    }
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "bloom cocoa and espresso in warm ganache",
+   "how": "Mix the espresso mixture and cocoa powder into the warm ganache.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    {
+     "tool": "heat-proof bowl",
+     "job": "holds the ganache"
+    },
+    {
+     "tool": "spoon",
+     "job": "mixes the ingredients"
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "sift dry ingredients",
+   "how": "Sift the flour through a sieve into the dry ingredients bowl.",
+   "places": [
+    "5",
+    "5.1"
+   ],
+   "relies_on": [
+    {
+     "tool": "sieve",
+     "job": "sifts the flour to avoid clumps"
+    },
+    {
+     "tool": "bowl",
+     "job": "holds the dry ingredients"
+    }
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "preheat oven",
+   "how": "Preheat the oven to 375°F (190°C), or 360°F (180°C) with convection.",
+   "places": [
+    "7"
+   ],
+   "relies_on": [
+    {
+     "tool": "oven",
+     "job": "heats to baking temperature"
+    }
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "cool ganache and combine wet ingredients",
+   "how": "Let ganache cool to room temperature or lukewarm before mixing in the egg mixture.",
+   "places": [
+    "8",
+    "9"
+   ],
+   "relies_on": [
+    {
+     "tool": "bowl",
+     "job": "holds the sugar and egg mixture"
+    },
+    {
+     "tool": "spoon",
+     "job": "mixes the wet ingredients"
+    }
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "bake brownies",
+   "how": "Bake the batter in the oven for 27-30 minutes and test for moist crumbs.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    {
+     "tool": "oven",
+     "job": "bakes the brownies"
+    },
+    {
+     "tool": "square pan",
+     "job": "holds the batter while baking"
+    }
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "cool brownies on rack",
+   "how": "Cool the brownies on a cooling rack until room temperature or lukewarm.",
+   "places": [
+    "12"
+   ],
+   "relies_on": [
+    {
+     "tool": "cooling rack",
+     "job": "holds the brownies while they cool"
+    },
+    {
+     "tool": "knife",
+     "job": "slices the brownies"
+    }
+   ]
+  }
+ ]
+}
