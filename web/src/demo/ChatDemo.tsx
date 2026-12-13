@@ -36,30 +36,16 @@ const STEP_5 = 'In a separate bowl, mix together the dry ingredients.'
 const ORIGINAL_5_1 =
   'If you have a sieve or sifter, sift in the all-purpose flour rather than adding them directly. This helps avoid clumps.'
 const CHANGED_5_1: ChatPart[] = [
-  { text: 'Use', changed: true },
-  { text: ' ' },
-  { text: 'the', changed: true },
-  { text: ' ' },
-  { text: 'whisk', changed: true },
-  { text: ' ' },
-  { text: 'to', changed: true },
-  { text: ' ' },
-  { text: 'whisk', changed: true },
-  { text: ' the all-purpose flour ' },
-  { text: 'so', changed: true },
-  { text: ' ' },
-  { text: 'there', changed: true },
-  { text: ' ' },
-  { text: 'are', changed: true },
-  { text: ' ' },
-  { text: 'no', changed: true },
-  { text: ' clumps.' },
+  { text: 'Whisk', changed: true },
+  { text: ' in the all-purpose flour rather than adding ' },
+  { text: 'it', changed: true },
+  { text: ' directly. This helps avoid clumps.' },
 ]
 
 export const DESCRIPTION =
   "A drawing of Recipe chat on the brownie recipe. A Reader opens “Ask about the recipe” and writes “I don't have a sieve. Can I use a whisk?”. " +
   `The reply appears word by word: “${REPLY}” ` +
-  'Then the recipe changes: the sieve is struck through, a whisk is added in sage green, step 5.1 now says to use the whisk, ' +
+  'Then the recipe changes: the sieve is struck through, a whisk is added in sage green, step 5.1 now says to whisk in the flour, ' +
   'with the changed words in sage, and the Recipe toggle is on “With my changes”.'
 
 function prefersLessMotion(): boolean {

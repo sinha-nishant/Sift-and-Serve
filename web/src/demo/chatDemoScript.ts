@@ -3,7 +3,7 @@
 //
 // It is what chat really does with this message (the prompt's rule: a Reader who names a workable
 // alternative gets the change at once). Its edits are those of the brownie fixture's test
-// (`api/tests/test_chat_edits.py`: drop the sieve, add a whisk, Step 5.1's new text), and the
+// (`api/tests/test_chat_edits.py`: drop the sieve, add a whisk), with Step 5.1 reworded more briefly; the
 // drawing's Parts and marks are what `chat_page` answers for them at Hobbyist.
 
 export const MESSAGE = "I don't have a sieve. Can I use a whisk?"

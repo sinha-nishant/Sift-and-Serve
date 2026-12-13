@@ -93,7 +93,7 @@ test('the edits land: the sage line, the sieve struck, a whisk on sage, 5.1 rewo
   shown('changed-5.1')
   hidden('original-5.1')
   const sage = [...part('changed-5.1').querySelectorAll('ins')].map((ins) => ins.textContent?.replace(/changed: | end of change/g, ''))
-  expect(sage).toEqual(['Use', 'the', 'whisk', 'to', 'whisk', 'so', 'there', 'are', 'no'])
+  expect(sage).toEqual(['Whisk', 'it'])
 })
 
 test('after a pause on the changed recipe it starts again', () => {
