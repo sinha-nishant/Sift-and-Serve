@@ -1,6 +1,7 @@
 -- What each AI call used (docs/spec-v1.md §4, What AI calls use): one row per OpenRouter call
--- that got an answer, from every caller (Processing's stages, the weight lookups, the Beginner
--- and Expert Revisions and Beginner's research, the Demo, Recipe chat). Written in the
+-- that got an answer or failed after it started, from every caller (Processing's stages, the
+-- weight lookups, the Beginner and Expert Revisions and Beginner's research, the Demo, the
+-- technique pass, Recipe chat). Written in the
 -- background by the API (`ai_usage.py`), best effort, so the `max_tokens` limits can be sized
 -- from real output counts.
 --
@@ -28,7 +29,8 @@ create table public.ai_calls (
   output_tokens integer,
   cache_read_tokens integer,
   cache_write_tokens integer,
-  -- 'end_turn', or 'max_tokens' for an answer cut off at the limit.
+  -- 'end_turn'; 'max_tokens' for an answer cut off at the limit; 'error' for a stream that failed
+  -- after it started (its output count is then partial).
   stop_reason text,
   -- OpenRouter's usage.cost (USD), when it sent one.
   cost numeric,

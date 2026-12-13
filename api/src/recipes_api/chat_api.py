@@ -377,7 +377,7 @@ async def prepare_turn(
 
     try:
         p = rewrite_prompt(state, ask.target, ask.factor) if ask.kind == "rewrite" and ask.target else prompt(state, ask)
-        kind = "chat.rewrite" if ask.kind == "rewrite" else "chat"
+        kind = "chat.rewrite" if ask.kind == "rewrite" and ask.target else "chat"
         with ai_usage.scope(kind=kind, recipe_id=prepared.recipe_id, version_id=state.version_id):
             opened = await open_call(ai, p)
     except (AIBudgetReached, AIRateLimited) as exc:

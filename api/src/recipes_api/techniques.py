@@ -593,8 +593,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         found = backfill(database, ai, dry_run=args.dry_run)
     finally:
-        recorder.flush()
-        ai_usage.uninstall()
+        ai_usage.uninstall()  # writes what is queued, for at most 2 s
         database.close()
     listed = ", ".join(map(str, found)) or "none"
     print(f"{'Would label' if args.dry_run else 'Labelled'} {len(found)} Version(s): {listed}")

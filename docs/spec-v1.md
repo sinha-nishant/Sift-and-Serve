@@ -171,6 +171,7 @@ select kind, model, max_tokens,
        round(sum(cost), 4) as cost_usd
 from ai_calls
 where at > now() - interval '30 days'
+  and stop_reason is distinct from 'error'  -- a failed stream's output count is partial
 group by kind, model, max_tokens
 order by kind, model;
 ```
