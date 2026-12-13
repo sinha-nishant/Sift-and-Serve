@@ -61,7 +61,7 @@ export function clearAnonymous(slug: string): void {
   }
 }
 
-/** Whether this tab holds a chat on the Recipe (the edge tab's dot, the peek bar's last reply). */
+/** Whether this tab holds a chat on the Recipe (the corner button's dot, the peek bar's last reply). */
 export function hasAnonymousChat(slug: string): boolean {
   return (loadAnonymous(slug)?.messages.length ?? 0) > 0
 }

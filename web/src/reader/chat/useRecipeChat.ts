@@ -18,7 +18,7 @@ export type ChatLimit = { kind: 'chat' } | { kind: 'day'; hours: number | null }
 /** A reply that ended badly: refused before its stream (JSON), or cut during it. */
 export type ChatProblem = { kind: 'refused'; refusal: ChatRefusal } | { kind: 'interrupted'; text: string }
 
-/** For the launcher and the page: the edge tab's dot, the peek bar's last reply, and, for the
+/** For the launcher and the page: the corner button's dot, the peek bar's last reply, and, for the
  * Level rewrite bar, whether a limit is reached (or the chat ended) and whether a reply streams. */
 export type ChatSummary = { hasChat: boolean; lastReply: string; limited: boolean; busy: boolean }
 
@@ -38,7 +38,7 @@ export type RecipeChatOptions = {
   refused?: string
   /** After every reply, restore and Start over: the page re-fetches `chat/page` (slice 13). */
   onChatChanged?: () => void
-  /** The edge tab's dot and the peek bar's last reply. */
+  /** The corner button's dot and the peek bar's last reply. */
   onSummary?: (summary: ChatSummary) => void
   /** A typed message refused before its stream goes back into the message box. */
   onRestoreDraft?: (text: string) => void

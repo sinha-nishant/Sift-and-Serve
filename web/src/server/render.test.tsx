@@ -125,9 +125,9 @@ test('the browser hydrates the server’s HTML with no mismatch and no request f
   expect(document.title).toBe('Fudgy Brownies · Sift & Serve · Nishant Sinha')
 })
 
-// Recipe chat (spec-reader-chat §3.1, §14.1): nothing of it is in the server's HTML; the edge tab
-// (or the phone's peek bar) appears only after hydration, once chat/config says chat is on.
-test('the server’s HTML has no edge tab, peek bar or chat code, and hydrating adds the tab when chat is on', async () => {
+// Recipe chat (spec-reader-chat §3.1, §14.1): nothing of it is in the server's HTML; the corner
+// button (or the phone's peek bar) appears only after hydration, once chat/config says chat is on.
+test('the server’s HTML has no corner button, peek bar or chat code, and hydrating adds the button when chat is on', async () => {
   const html = renderRecipePage(BROWNIES)
   expect(html).not.toContain('Ask about the recipe')
   expect(html).not.toMatch(/chat/i)

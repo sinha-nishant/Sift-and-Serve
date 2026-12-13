@@ -658,27 +658,36 @@ describe('layouts', () => {
     return render(<RouterProvider router={router} />)
   }
 
-  it('above 1180 px the panel docks and the page narrows', async () => {
-    stub({ width: 1200 })
+  it('from 1024 px a corner button opens a floating card, and the page keeps its width', async () => {
+    stub({ width: 1470 })
     const { container } = renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: /Ask about the recipe/ }))
+    const button = await screen.findByRole('button', { name: /Ask about the recipe/ })
+    expect(button).toHaveClass('right-6', 'rounded-full')
+    expect(button).toHaveStyle({ bottom: '24px' })
+    expect(screen.queryByTestId('peek-spacer')).toBeNull()
+
+    fireEvent.click(button)
     const panel = await screen.findByRole('complementary', { name: 'Recipe chat' })
-    expect(panel).toHaveAttribute('data-layout', 'docked')
-    expect(panel).toHaveClass('w-[360px]')
-    expect(container.firstElementChild).toHaveClass('pr-[360px]')
+    expect(panel).toHaveAttribute('data-layout', 'corner')
+    expect(panel).toHaveClass('right-6', 'w-[304px]', 'rounded-[20px]', 'motion-safe:animate-chat-rise')
+    expect(panel).toHaveStyle({ bottom: '24px' })
+    expect(panel).not.toHaveAttribute('aria-modal')
+    // The button hides while the card is open; the page is not narrowed or made inert.
+    expect(screen.queryByRole('button', { name: /Ask about the recipe/ })).toBeNull()
+    expect(container.firstElementChild?.className).not.toMatch(/pr-\[/)
+    expect(container.querySelector('[inert]')).toBeNull()
 
     fireEvent.click(within(panel).getByRole('button', { name: 'Close chat' }))
     expect(screen.queryByRole('complementary', { name: 'Recipe chat' })).toBeNull()
-    expect(container.firstElementChild).not.toHaveClass('pr-[360px]')
+    expect(screen.getByRole('button', { name: /Ask about the recipe/ })).toBeInTheDocument()
   })
 
-  it('from 1024 to 1180 px it overlays the page, which keeps its width', async () => {
-    stub({ width: 1100 })
-    const { container } = renderPage()
-    fireEvent.click(await screen.findByRole('button', { name: /Ask about the recipe/ }))
-    const panel = await screen.findByRole('complementary', { name: 'Recipe chat' })
-    expect(panel).toHaveAttribute('data-layout', 'overlay')
-    expect(container.firstElementChild).not.toHaveClass('pr-[360px]')
+  it('at exactly 1024 px it is still the corner button, not the peek bar', async () => {
+    stub({ width: 1024 })
+    renderPage()
+    const button = await screen.findByRole('button', { name: /Ask about the recipe/ })
+    expect(button).toHaveClass('right-6')
+    expect(button).not.toHaveClass('inset-x-0')
   })
 
   it('under 1024 px a peek bar opens a sheet that is not modal', async () => {
@@ -697,7 +706,6 @@ describe('layouts', () => {
     const jump = screen.getByRole('link', { name: 'Jump to method' })
     jump.focus()
     expect(document.activeElement).toBe(jump)
-    expect(container.firstElementChild).not.toHaveClass('pr-[360px]')
 
     // "Show me" closes the sheet.
     const panel = sheet

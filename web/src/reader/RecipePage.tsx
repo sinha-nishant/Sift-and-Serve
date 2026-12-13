@@ -1,6 +1,6 @@
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { readerCardClass } from '../surfaces'
-import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { hasAuthorSession, SIGNED_OUT_EVENT } from '../account'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
@@ -260,19 +260,14 @@ export function RecipeView({
   )
 }
 
-// Whether Recipe chat's panel is docked open beside the page (spec-reader-chat §3.1): the page
-// then narrows by the panel's 360 px and stays usable.
-const ChatDock = createContext<(docked: boolean) => void>(() => {})
-
 // The page's header, its width and its footer.
 function ReaderFrame({ children }: { children: ReactNode }) {
   const { slug } = useParams()
-  const [docked, setDocked] = useState(false)
   return (
-    <div className={`flex min-h-screen flex-col bg-page text-ink ${docked ? 'pr-[360px]' : ''}`}>
+    <div className="flex min-h-screen flex-col bg-page text-ink">
       <SiteHeader />
       <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 pb-20 sm:px-6">
-        <ChatDock.Provider value={setDocked}>{children}</ChatDock.Provider>
+        {children}
       </main>
       <SiteFooter
         link={
@@ -325,7 +320,6 @@ const h2 = 'font-display text-section font-bold'
 
 function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose, chat }: RecipeProps) {
   const textSize = useTextSize()
-  const setDocked = useContext(ChatDock)
   // Recipe chat: the bars' "Open the chat", a fresh panel after "Start over on the updated
   // recipe", the panel's limits for the Level rewrite bar, and a rewrite's counts for the panel.
   const [openRequest, setOpenRequest] = useState(0)
@@ -582,7 +576,6 @@ function Recipe({ recipe, choices, busy, switchFailed, switchLimited, choose, ch
         level={recipe.level}
         factor={recipe.factor}
         switchScale={(factor) => choose({ factor })}
-        onDockedChange={setDocked}
         onChatChanged={chat?.refresh}
         openRequest={openRequest}
         resetKey={resetKey}

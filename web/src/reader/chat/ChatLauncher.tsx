@@ -5,12 +5,12 @@ import { hasAnonymousChat, loadAnonymous } from './anonymousChat'
 import { fetchConfig, type ChatConfig } from './chatApi'
 import { ChatGlyph } from './ChatGlyph'
 import * as copy from './copy'
-import { useChatLayout, useTimerBarHeight } from './layout'
+import { CORNER_GAP, useChatLayout, useTimerBarHeight } from './layout'
 import { lastReply } from './messages'
 import type { ChatSummary, OutsideTurn } from './useRecipeChat'
 
-// What opens Recipe chat (spec-reader-chat §3.1): the edge tab on a laptop, the peek bar on a
-// phone. Small and not lazy: it asks `GET .../chat/config` after hydration and shows nothing
+// What opens Recipe chat (spec-reader-chat §3.1): the corner button on a laptop, the peek bar on
+// a phone. Small and not lazy: it asks `GET .../chat/config` after hydration and shows nothing
 // until the answer says chat is on (so the server's HTML never has it). The panel, with `ai` and
 // `@ai-sdk/react`, loads only once the Reader opens chat, or right away for a signed-in session or
 // a chat kept in this tab, so it can restore it.
@@ -23,8 +23,6 @@ export type ChatLauncherProps = {
   factor: Factor
   /** "Switch to 2×": the page's Scale control moves. */
   switchScale: (factor: Factor) => void
-  /** Whether the panel is docked open beside the page (the page then gets `pr-[360px]`). */
-  onDockedChange?: (docked: boolean) => void
   /** After every reply, restore and Start over (slice 13 re-fetches `chat/page`). */
   onChatChanged?: () => void
   /** Each new number opens the panel: the page bars' "Open the chat". */
@@ -44,7 +42,6 @@ export function ChatLauncher({
   level,
   factor,
   switchScale,
-  onDockedChange,
   onChatChanged,
   openRequest = 0,
   resetKey = 0,
@@ -98,19 +95,13 @@ export function ChatLauncher({
   // The page bars' "Open the chat".
   useEffect(() => {
     if (openRequest === 0) return
-    // A request from outside the launcher, as a click on the edge tab would be.
+    // A request from outside the launcher, as a click on the corner button would be.
     // eslint-disable-next-line react/set-state-in-effect
     setPanelWanted(true)
     setOpen(true)
   }, [openRequest])
 
   const shown = answer !== undefined && (answer.kind === 'refused' || answer.config.available)
-  const docked = shown && open && layout === 'docked'
-  useEffect(() => {
-    onDockedChange?.(docked)
-  }, [docked, onDockedChange])
-  useEffect(() => () => onDockedChange?.(false), [onDockedChange])
-
   const close = useCallback(() => {
     setOpen(false)
     // Back to what opened it, once it is drawn again.
@@ -127,15 +118,17 @@ export function ChatLauncher({
 
   return (
     <>
-      {!open && layout !== 'sheet' && (
+      {!open && layout === 'corner' && (
+        // 24 px from the corner, or 24 px above the Step timer bar while timers run.
         <button
           ref={opener}
           type="button"
           onClick={openPanel}
-          className="fixed top-1/3 right-0 z-30 flex cursor-pointer flex-col items-center gap-2 rounded-l-2xl border border-r-0 border-line-strong bg-card px-2.5 py-4 text-[15px] font-semibold text-accent shadow-lg hover:bg-accent-soft"
+          style={{ bottom: bottom + CORNER_GAP }}
+          className="fixed right-6 z-30 inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border border-line-strong bg-card pr-5 pl-4 text-[15px] font-semibold whitespace-nowrap text-accent shadow-lg hover:bg-accent-soft"
         >
           <ChatGlyph />
-          <span className="[writing-mode:vertical-rl]">{copy.TITLE}</span>
+          {copy.TITLE}
           {summary.hasChat && <span role="img" aria-label={copy.HAS_CHAT} className="size-2 rounded-full bg-sage" />}
         </button>
       )}

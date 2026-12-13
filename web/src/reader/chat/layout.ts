@@ -1,32 +1,33 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
-// Where the chat panel goes (spec-reader-chat §3.1): docked on the right above 1180 px (the page
-// narrows beside it), overlaying the page from 1024 to 1180 px, and a peek bar with a bottom sheet
-// under 1024 px. Read from `matchMedia`; the server and browsers without it get the phone layout.
+// Where the chat panel goes (spec-reader-chat §3.1; the canvas's ChatLaptopCorner board): from
+// 1024 px up a button in the bottom-right corner opens a floating card above the page, which keeps
+// its full width; under 1024 px a peek bar opens a bottom sheet. Read from `matchMedia`; the server
+// and browsers without it get the phone layout.
 
-export type ChatLayout = 'docked' | 'overlay' | 'sheet'
+export type ChatLayout = 'corner' | 'sheet'
 
-export const DOCKED_QUERY = '(min-width: 1181px)'
-export const OVERLAY_QUERY = '(min-width: 1024px)'
+export const CORNER_QUERY = '(min-width: 1024px)'
 
-function queries(): MediaQueryList[] {
-  if (typeof globalThis.matchMedia !== 'function') return []
-  return [globalThis.matchMedia(DOCKED_QUERY), globalThis.matchMedia(OVERLAY_QUERY)]
+/** The corner button and the card sit this far (px) from the window's right and bottom edges, or
+ * above the Step timer bar while timers run. */
+export const CORNER_GAP = 24
+
+function query(): MediaQueryList | undefined {
+  if (typeof globalThis.matchMedia !== 'function') return undefined
+  return globalThis.matchMedia(CORNER_QUERY)
 }
 
 function layoutNow(): ChatLayout {
-  const [docked, overlay] = queries()
-  if (docked?.matches) return 'docked'
-  if (overlay?.matches) return 'overlay'
-  return 'sheet'
+  return query()?.matches ? 'corner' : 'sheet'
 }
 
 function subscribe(changed: () => void): () => void {
-  const lists = queries()
-  for (const list of lists) list.addEventListener?.('change', changed)
+  const list = query()
+  list?.addEventListener?.('change', changed)
   window.addEventListener('resize', changed)
   return () => {
-    for (const list of lists) list.removeEventListener?.('change', changed)
+    list?.removeEventListener?.('change', changed)
     window.removeEventListener('resize', changed)
   }
 }

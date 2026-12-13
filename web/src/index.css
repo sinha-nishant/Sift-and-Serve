@@ -247,6 +247,14 @@
   --radius-chip: var(--r-chip);
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Plus Jakarta Sans Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  /* Recipe chat's laptop card rising out of its corner button (spec-reader-chat §3.1). */
+  --animate-chat-rise: chat-rise 200ms ease-out;
+  @keyframes chat-rise {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
 }
 
 @layer base {

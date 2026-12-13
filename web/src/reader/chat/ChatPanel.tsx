@@ -4,7 +4,7 @@ import type { Factor, Level, ReaderRecipe, ScaleChoice } from '../recipe'
 import type { ChatConfig } from './chatApi'
 import { chipsFor } from './chips'
 import * as copy from './copy'
-import type { ChatLayout } from './layout'
+import { CORNER_GAP, type ChatLayout } from './layout'
 import { ChatGlyph } from './ChatGlyph'
 import { dataOf, isTap, tappedOption, textOf, type ChatMessage } from './messages'
 import { useRecipeChat, type ChatLimit, type ChatProblem, type ChatSummary, type OutsideTurn } from './useRecipeChat'
@@ -144,11 +144,15 @@ export function ChatPanel({
   const thinking =
     chat.busy && (last?.role !== 'assistant' || (lastText === undefined && !hasOutcome(last)))
 
+  // On a laptop a floating card in the corner (the ChatLaptopCorner board): 304 px wide, up to
+  // 600 px tall and never taller than the window less 48 px and the Step timer bar. It rises out of
+  // the corner button; with reduced motion it just appears.
   const frame = sheet
     ? 'inset-x-0 h-[85dvh] rounded-t-[20px] border border-b-0 border-line-strong shadow-[0_-6px_18px_rgba(29,36,64,0.14)]'
-    : `top-0 right-0 w-[360px] border-l border-line-strong ${
-        layout === 'overlay' ? 'shadow-2xl' : 'shadow-[-6px_0_18px_rgba(29,36,64,0.06)]'
-      }`
+    : 'right-6 w-[304px] origin-bottom-right overflow-hidden rounded-[20px] border border-line-strong shadow-2xl motion-safe:animate-chat-rise'
+  const place = sheet
+    ? { bottom, maxHeight: `calc(100dvh - ${bottom}px - 24px)` }
+    : { bottom: bottom + CORNER_GAP, height: `min(600px, calc(100dvh - ${bottom + 2 * CORNER_GAP}px))` }
 
   return (
     <aside
@@ -156,7 +160,7 @@ export function ChatPanel({
       hidden={!open}
       data-layout={layout}
       className={`fixed z-40 flex-col bg-card text-ink ${frame} ${open ? 'flex' : 'hidden'}`}
-      style={sheet ? { bottom, maxHeight: `calc(100dvh - ${bottom}px - 24px)` } : { bottom }}
+      style={place}
       onKeyDown={(event) => {
         if (event.key !== 'Escape') return
         if (confirming) cancelStartOver()
