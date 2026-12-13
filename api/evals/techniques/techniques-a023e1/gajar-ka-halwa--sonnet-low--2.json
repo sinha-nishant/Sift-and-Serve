@@ -1,0 +1,81 @@
+{
+ "recipe": "gajar-ka-halwa",
+ "config": "sonnet-low",
+ "repeat": 2,
+ "version": "techniques-a023e1",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "grate carrots on a box grater",
+   "how": "Peel the carrots and grate them on the larger side of the grater.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    {
+     "tool": "grater",
+     "job": "shreds the carrots on its large side"
+    },
+    {
+     "tool": "peeler",
+     "job": "peels the carrots"
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "toast nuts in a pan with ghee",
+   "how": "Roast cashews and almonds in ghee in a pan on medium heat until light golden and aromatic.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    {
+     "tool": "pan",
+     "job": "holds the nuts and ghee over the heat"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the pan on medium"
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "simmer carrots in milk in a heavy pot",
+   "how": "Melt ghee in a deep heavy pot, boil the milk, add carrots and simmer down to a thick consistency, then add sugar and flavorings on low heat.",
+   "places": [
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "10"
+   ],
+   "relies_on": [
+    {
+     "tool": "deep heavy-bottomed pot",
+     "job": "holds the ghee, milk and carrots without scorching"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the pot at medium, simmer and low"
+    },
+    {
+     "tool": "spoon",
+     "job": "stirs the milk and combines the halwa"
+    }
+   ]
+  }
+ ],
+ "seconds": 3.3,
+ "input_tokens": 480,
+ "output_tokens": 436,
+ "cache_read_tokens": 1320,
+ "cost": 0.005452,
+ "stop_reason": "end_turn"
+}

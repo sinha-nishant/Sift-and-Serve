@@ -1,0 +1,195 @@
+{
+ "recipe": "brownie",
+ "config": "sonnet-low",
+ "repeat": 1,
+ "version": "techniques-a023e1",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "line pan with parchment",
+   "how": "Line the square pan with parchment paper.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    {
+     "tool": "square pan",
+     "job": "holds the batter"
+    },
+    {
+     "tool": "parchment paper",
+     "job": "lines the pan"
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "dissolve espresso powder in hot water",
+   "how": "Heat water and add espresso powder in a small bowl or cup.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    {
+     "tool": "small bowl or cup",
+     "job": "holds the espresso mixture"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the water"
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "melt chocolate ganache over a water bath",
+   "how": "Melt chocolate and coconut oil in a heat-proof bowl set over simmering water, stirring and watching the heat.",
+   "places": [
+    "3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5"
+   ],
+   "relies_on": [
+    {
+     "tool": "heat-proof bowl",
+     "job": "holds the chocolate and sits over the simmering water"
+    },
+    {
+     "tool": "saucepan",
+     "job": "holds the simmering water"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the water"
+    },
+    {
+     "tool": "food thermometer",
+     "job": "checks the mixture stays at 95-115°F"
+    },
+    {
+     "tool": "spoon",
+     "job": "stirs the chocolate mixture"
+    }
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "bloom cocoa and espresso in warm ganache",
+   "how": "Mix the espresso mixture and cocoa powder into the warm ganache.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    {
+     "tool": "heat-proof bowl",
+     "job": "holds the ganache"
+    },
+    {
+     "tool": "spoon",
+     "job": "mixes the ingredients"
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "sift dry ingredients",
+   "how": "Sift the flour through a sieve into the dry ingredients bowl.",
+   "places": [
+    "5",
+    "5.1"
+   ],
+   "relies_on": [
+    {
+     "tool": "sieve",
+     "job": "sifts the flour to avoid clumps"
+    },
+    {
+     "tool": "bowl",
+     "job": "holds the dry ingredients"
+    }
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "preheat oven",
+   "how": "Preheat the oven to 375°F (190°C), or 360°F (180°C) with convection.",
+   "places": [
+    "7"
+   ],
+   "relies_on": [
+    {
+     "tool": "oven",
+     "job": "heats to baking temperature"
+    }
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "cool ganache and combine wet ingredients",
+   "how": "Let ganache cool to room temperature or lukewarm before mixing in the egg mixture.",
+   "places": [
+    "8",
+    "9"
+   ],
+   "relies_on": [
+    {
+     "tool": "bowl",
+     "job": "holds the sugar and egg mixture"
+    },
+    {
+     "tool": "spoon",
+     "job": "mixes the wet ingredients"
+    }
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "bake brownies",
+   "how": "Bake the batter in the oven for 27-30 minutes and test for moist crumbs.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    {
+     "tool": "oven",
+     "job": "bakes the brownies"
+    },
+    {
+     "tool": "square pan",
+     "job": "holds the batter while baking"
+    }
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "cool brownies on rack",
+   "how": "Cool the brownies on a cooling rack until room temperature or lukewarm.",
+   "places": [
+    "12"
+   ],
+   "relies_on": [
+    {
+     "tool": "cooling rack",
+     "job": "holds the brownies while they cool"
+    },
+    {
+     "tool": "knife",
+     "job": "slices the brownies"
+    }
+   ]
+  }
+ ],
+ "seconds": 6.7,
+ "input_tokens": 1016,
+ "output_tokens": 1080,
+ "cache_read_tokens": 1372,
+ "cost": 0.0129692,
+ "stop_reason": "end_turn"
+}

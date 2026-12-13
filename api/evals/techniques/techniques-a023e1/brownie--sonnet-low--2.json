@@ -1,0 +1,141 @@
+{
+ "recipe": "brownie",
+ "config": "sonnet-low",
+ "repeat": 2,
+ "version": "techniques-a023e1",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "line pan with parchment",
+   "how": "The square pan is lined with parchment paper before baking.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    {
+     "tool": "square pan",
+     "job": "holds the batter"
+    },
+    {
+     "tool": "parchment paper",
+     "job": "lines the pan"
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "dissolve espresso powder in hot water",
+   "how": "Water is heated and poured over espresso powder in a small bowl or cup.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    {
+     "tool": "small bowl or cup",
+     "job": "holds the espresso mixture"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the water"
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "melt chocolate over a water bath",
+   "how": "Chocolate and coconut oil in a heat-proof bowl are stirred over a pot of heated water until melted, taking it off the heat before it overheats.",
+   "places": [
+    "3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5"
+   ],
+   "relies_on": [
+    {
+     "tool": "heat-proof bowl",
+     "job": "holds the chocolate and sits over the simmering water"
+    },
+    {
+     "tool": "saucepan",
+     "job": "holds the water that heats the bowl"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the water"
+    },
+    {
+     "tool": "food thermometer",
+     "job": "checks the mixture stays at 95-115°F"
+    }
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "sift flour into dry ingredients",
+   "how": "The flour is sifted through a sieve into the dry mix to avoid clumps.",
+   "places": [
+    "5",
+    "5.1"
+   ],
+   "relies_on": [
+    {
+     "tool": "sieve",
+     "job": "sifts the flour"
+    },
+    {
+     "tool": "bowl",
+     "job": "holds the dry ingredients"
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "preheat and bake in oven",
+   "how": "The oven is preheated, then the brownies are baked and tested for moist crumbs.",
+   "places": [
+    "7",
+    "11"
+   ],
+   "relies_on": [
+    {
+     "tool": "oven",
+     "job": "preheats and bakes the brownies"
+    },
+    {
+     "tool": "square pan",
+     "job": "holds the batter while baking"
+    }
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "cool brownies on a rack",
+   "how": "The baked brownies cool on a cooling rack before slicing.",
+   "places": [
+    "12"
+   ],
+   "relies_on": [
+    {
+     "tool": "cooling rack",
+     "job": "holds the brownies while they cool"
+    },
+    {
+     "tool": "knife",
+     "job": "slices the brownies"
+    }
+   ]
+  }
+ ],
+ "seconds": 5.2,
+ "input_tokens": 1016,
+ "output_tokens": 752,
+ "cache_read_tokens": 1372,
+ "cost": 0.0096892,
+ "stop_reason": "end_turn"
+}

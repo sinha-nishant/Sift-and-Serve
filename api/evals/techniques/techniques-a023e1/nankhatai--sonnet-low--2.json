@@ -1,0 +1,153 @@
+{
+ "recipe": "nankhatai",
+ "config": "sonnet-low",
+ "repeat": 2,
+ "version": "techniques-a023e1",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "powder pistachios in food processor",
+   "how": "Pulse reserved pistachios with cardamom and salt in the food processor until powdered.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    {
+     "tool": "food processor",
+     "job": "pulses the pistachios, cardamom and salt into powder"
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "whip ghee and sugar with hand mixer",
+   "how": "Whisk ghee with the hand mixer until airy, then keep mixing in powdered sugar until lump-free.",
+   "places": [
+    "2",
+    "3"
+   ],
+   "relies_on": [
+    {
+     "tool": "hand mixer",
+     "job": "whisks the ghee and mixes in the sugar"
+    },
+    {
+     "tool": "bowl",
+     "job": "holds the ghee and sugar"
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "sift dry ingredients",
+   "how": "Sift flour and almond flour into a separate bowl, then combine with baking powder and the pistachio mix.",
+   "places": [
+    "4",
+    "5"
+   ],
+   "relies_on": [
+    {
+     "tool": "sieve",
+     "job": "sifts the flours"
+    },
+    {
+     "tool": "bowl",
+     "job": "holds the dry ingredients"
+    }
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "chop pistachios by knife",
+   "how": "Finely chop the remaining pistachios and set them aside.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    {
+     "tool": "knife",
+     "job": "chops the pistachios finely"
+    },
+    {
+     "tool": "cutting board",
+     "job": "surface for chopping"
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "preheat and bake in oven",
+   "how": "Preheat the oven to 160°C, then bake the cookies on a sheet pan until lightly golden.",
+   "places": [
+    "7",
+    "12"
+   ],
+   "relies_on": [
+    {
+     "tool": "oven",
+     "job": "preheats and bakes the cookies"
+    },
+    {
+     "tool": "half sheet pan",
+     "job": "holds the cookies while baking"
+    }
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "chill dough airtight in refrigerator",
+   "how": "Refrigerate the dough for 10 minutes in an airtight container.",
+   "places": [
+    "9"
+   ],
+   "relies_on": [
+    {
+     "tool": "refrigerator",
+     "job": "chills the dough"
+    },
+    {
+     "tool": "airtight container",
+     "job": "keeps the dough covered"
+    }
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "portion dough by weight",
+   "how": "Divide the dough into 30 g balls.",
+   "places": [
+    "10"
+   ],
+   "relies_on": [
+    {
+     "tool": "kitchen scale",
+     "job": "weighs each 30 g portion"
+    }
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "score and top cookies",
+   "how": "Score a plus sign on each ball and press chopped pistachios on top.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    {
+     "tool": "knife",
+     "job": "scores the cuts into the dough balls"
+    }
+   ]
+  }
+ ],
+ "seconds": 5.3,
+ "input_tokens": 467,
+ "output_tokens": 842,
+ "cache_read_tokens": 1330,
+ "cost": 0.009487,
+ "stop_reason": "end_turn"
+}

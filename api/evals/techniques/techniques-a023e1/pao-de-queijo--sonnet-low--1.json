@@ -1,0 +1,126 @@
+{
+ "recipe": "pao-de-queijo",
+ "config": "sonnet-low",
+ "repeat": 1,
+ "version": "techniques-a023e1",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "preheat and bake in oven",
+   "how": "The oven is preheated to 400°F, then the lined sheet of dough balls is baked until puffed and golden.",
+   "places": [
+    "1",
+    "7"
+   ],
+   "relies_on": [
+    {
+     "tool": "oven",
+     "job": "preheats and bakes the dough balls"
+    },
+    {
+     "tool": "half sheet pan",
+     "job": "holds the dough balls while baking"
+    },
+    {
+     "tool": "parchment paper",
+     "job": "lines the pan so the balls do not stick"
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "grate cheeses",
+   "how": "Fresh mozzarella and parmesan are grated to the required amounts.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    {
+     "tool": "grater",
+     "job": "grates the mozzarella and parmesan"
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "scald milk mixture on stove",
+   "how": "Garlic, olive oil and milk are brought to a boil in a pan, then poured over the tapioca mix and stirred in.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    {
+     "tool": "pan",
+     "job": "holds the garlic, oil and milk as they boil"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the pan to a boil"
+    },
+    {
+     "tool": "large bowl",
+     "job": "holds the tapioca flour mixture that the hot milk is poured into"
+    },
+    {
+     "tool": "spoon",
+     "job": "stirs the hot liquid into the tapioca flour"
+    }
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "whisk eggs and work into dough",
+   "how": "Eggs are whisked, most is stirred into the dough, and the rest is saved for brushing.",
+   "places": [
+    "5",
+    "6"
+   ],
+   "relies_on": [
+    {
+     "tool": "whisk",
+     "job": "beats the eggs"
+    },
+    {
+     "tool": "bowl",
+     "job": "holds the eggs and the dough"
+    },
+    {
+     "tool": "pastry brush",
+     "job": "brushes the remaining egg over the dough balls"
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "shape dough balls onto lined pan",
+   "how": "The sticky dough is shaped or scooped into balls and placed on the parchment-lined pan.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    {
+     "tool": "half sheet pan",
+     "job": "holds the shaped balls"
+    },
+    {
+     "tool": "parchment paper",
+     "job": "lines the pan"
+    },
+    {
+     "tool": "1 tbsp scoop",
+     "job": "portions the dough into balls"
+    }
+   ]
+  }
+ ],
+ "seconds": 7.1,
+ "input_tokens": 403,
+ "output_tokens": 740,
+ "cache_read_tokens": 0,
+ "cost": 0.011481,
+ "stop_reason": "end_turn"
+}

@@ -1,0 +1,241 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "config": "sonnet-low",
+ "repeat": 2,
+ "version": "techniques-a023e1",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a sheet pan in the oven",
+   "how": "Spread the pecans on a half sheet pan and toast them in the oven for 10 minutes.",
+   "places": [
+    "1",
+    "2"
+   ],
+   "relies_on": [
+    {
+     "tool": "half sheet pan",
+     "job": "holds the pecans while toasting"
+    },
+    {
+     "tool": "oven",
+     "job": "heats and toasts the pecans"
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "cook tangzhong in a saucepan",
+   "how": "Whisk milk, water and flour in a saucepan over heat until it thickens to a paste.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    {
+     "tool": "medium saucepan",
+     "job": "holds the tangzhong as it cooks"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the saucepan"
+    },
+    {
+     "tool": "whisk",
+     "job": "mixes the tangzhong until thick"
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "knead dough with a stand mixer",
+   "how": "Combine the ingredients in the stand mixer bowl and mix with the dough hook, adding butter gradually.",
+   "places": [
+    "4",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    {
+     "tool": "stand mixer",
+     "job": "mixes and kneads the dough with the dough hook"
+    },
+    {
+     "tool": "whisk",
+     "job": "combines the dry ingredients in the bowl"
+    }
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "proof dough in a covered greased bowl",
+   "how": "Set the dough ball in a greased bowl, cover it, and let it rise for 1½ hours.",
+   "places": [
+    "4",
+    "4.7",
+    "4.8"
+   ],
+   "relies_on": [
+    {
+     "tool": "bowl",
+     "job": "holds the dough while it rises"
+    },
+    {
+     "tool": "plastic wrap or damp towel",
+     "job": "covers the dough"
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "cook glaze in a pot on the stove",
+   "how": "Melt butter, brown sugar and honey in a small pot over medium heat, stirring constantly.",
+   "places": [
+    "5",
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    {
+     "tool": "small pot",
+     "job": "holds the glaze as it cooks"
+    },
+    {
+     "tool": "stove",
+     "job": "heats the pot"
+    },
+    {
+     "tool": "spoon",
+     "job": "stirs the glaze to prevent splitting"
+    }
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "roll dough out with a rolling pin",
+   "how": "Flatten and roll the dough on a floured surface into a thin rectangle.",
+   "places": [
+    "6",
+    "6.1",
+    "6.3"
+   ],
+   "relies_on": [
+    {
+     "tool": "rolling pin",
+     "job": "rolls the dough into a rectangle"
+    },
+    {
+     "tool": "work surface",
+     "job": "holds the dough while rolling"
+    }
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "brush dough with butter",
+   "how": "Brush warm butter over the rolled dough rectangle.",
+   "places": [
+    "6.4",
+    "6.5"
+   ],
+   "relies_on": [
+    {
+     "tool": "pastry brush",
+     "job": "spreads the butter over the dough"
+    }
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "cut dough log with a serrated knife",
+   "how": "Saw the rolled log into 2-inch rolls with a serrated knife.",
+   "places": [
+    "8",
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    {
+     "tool": "serrated knife",
+     "job": "trims and cuts the log into rolls"
+    }
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "assemble rolls in a square pan and proof",
+   "how": "Layer glaze and pecans in the square pan, arrange the rolls, cover and let them rise.",
+   "places": [
+    "8",
+    "8.3",
+    "8.4",
+    "8.5",
+    "8.6"
+   ],
+   "relies_on": [
+    {
+     "tool": "square pan",
+     "job": "holds the glaze, pecans and rolls"
+    },
+    {
+     "tool": "plastic wrap or damp towel",
+     "job": "covers the rolls while they rise"
+    }
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "bake rolls in the oven",
+   "how": "Bake the rolls in the preheated oven on the middle rack until golden and bubbling.",
+   "places": [
+    "9",
+    "9.1",
+    "9.2",
+    "9.3",
+    "9.4"
+   ],
+   "relies_on": [
+    {
+     "tool": "oven",
+     "job": "bakes the rolls"
+    },
+    {
+     "tool": "square pan",
+     "job": "holds the rolls while baking"
+    }
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "invert baked buns onto a tray",
+   "how": "Loosen the edges and flip the pan onto a serving tray in one motion.",
+   "places": [
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    {
+     "tool": "square pan",
+     "job": "holds the buns before inverting"
+    },
+    {
+     "tool": "serving tray",
+     "job": "receives the inverted buns"
+    }
+   ]
+  }
+ ],
+ "seconds": 8.3,
+ "input_tokens": 1685,
+ "output_tokens": 1418,
+ "cache_read_tokens": 1525,
+ "cost": 0.0177025,
+ "stop_reason": "end_turn"
+}
