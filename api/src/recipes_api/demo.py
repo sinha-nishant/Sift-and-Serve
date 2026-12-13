@@ -26,7 +26,8 @@ on the result. Nothing persists.
   remain. Each stage keeps its progress text (5 s windows, `ProgressBatcher`) for the page to
   poll.
 
-Off unless the AI keys and both Turnstile keys are set (`available`).
+Off unless the AI keys and both Turnstile keys are set (`available`). The config route also says
+whether Recipe chat is on (`chat`), so the Demo page shows chat's graphic only then.
 """
 
 import copy
@@ -41,6 +42,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 import httpx2
+import psycopg
 from cacheout import Cache
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -49,6 +51,7 @@ from pydantic import BaseModel, Field
 from recipes_api import replies
 from recipes_api.admin import MAX_PASTE_CHARACTERS
 from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, AIBudgetReached, AIClient, AIError, OpenRouterClient
+from recipes_api.db import Database
 from recipes_api.edits import ReviewError, linked_from, next_ref_number
 from recipes_api.edits import apply_edit as edit_recipe
 from recipes_api.parse_checks import live_checks, review_issues
@@ -597,10 +600,28 @@ def _refused(demo: Demo, refused: DemoRefused, key: str) -> JSONResponse:
     )
 
 
+def _chat_on(request: Request) -> bool:
+    """Whether Recipe chat is on, as `chat/config` decides it (spec-reader-chat §10.6): every key
+    set and the switch on. Off when the database doesn't answer, so the demo still loads."""
+    # Here, not at the top: chat_settings reads this module's Turnstile key names.
+    from recipes_api import chat_settings
+
+    config: chat_settings.ChatConfig = request.app.state.chat_config
+    if not config.configured:
+        return False
+    database: Database = request.app.state.database
+    try:
+        with database.connection() as conn:
+            return chat_settings.enabled(conn)
+    except psycopg.Error as exc:
+        logger.warning("Demo config: chat switch unreadable: %s", type(exc).__name__)
+        return False
+
+
 @demo_api.get("/demo", response_model=replies.DemoConfig)
 def demo_config(request: Request) -> JSONResponse:
     demo: Demo = request.app.state.demo
-    return JSONResponse(demo.config(_client(request)[0]), headers=NO_STORE)
+    return JSONResponse({**demo.config(_client(request)[0]), "chat": _chat_on(request)}, headers=NO_STORE)
 
 
 @demo_api.post("/demo/runs", response_model=replies.DemoStarted, status_code=201)

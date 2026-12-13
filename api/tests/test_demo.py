@@ -9,12 +9,14 @@ from typing import Any
 import httpx2
 import psycopg
 import pytest
-from fakes import Answer, Clock, FakeAI, FakeResearch, brownie_revision, frozen_time, parsed, source
+from fakes import Answer, Clock, FakeAI, FakeResearch, OneConnectionDatabase, brownie_revision, frozen_time, parsed, source
 from fastapi.testclient import TestClient
 from test_edits import LISTS
 from test_rate_limit import ReachableDatabase
 
+from recipes_api import chat_settings
 from recipes_api.ai import AIBudgetReached, AIUnavailable
+from recipes_api.chat_settings import ChatConfig
 from recipes_api.db import Database
 from recipes_api.demo import (
     BUSY,
@@ -43,6 +45,10 @@ from recipes_api.main import create_app
 from recipes_api.recipe_model import Lists
 from recipes_api.revisions import ResearchFailed
 from recipes_api.working_copy import lists as read_lists
+
+# Recipe chat's keys, all set or none (chat_settings.ChatConfig).
+CHAT_KEYS = ChatConfig(signing_key="signing-key", site_key="site-key", secret_key="secret", has_ai_key=True)
+CHAT_OFF = ChatConfig()
 
 SIZE = {"id": "n1", "kind": "size", "min": 1, "max": 2, "unit": "inch"}
 MINUTE = 60
@@ -577,16 +583,19 @@ def test_an_empty_token_fails_without_a_call() -> None:
 # ---------- routes ----------
 
 
-def client_for(demo: Demo, tmp_path: Path) -> TestClient:
+def client_for(
+    demo: Demo, tmp_path: Path, database: Database | None = None, chat_config: ChatConfig = CHAT_OFF
+) -> TestClient:
     (tmp_path / "index.html").write_text("<html><head><title>Recipes</title></head><body></body></html>")
-    return TestClient(create_app(web_dist=tmp_path, database=ReachableDatabase(), demo=demo))
+    app = create_app(web_dist=tmp_path, database=database or ReachableDatabase(), demo=demo, chat_config=chat_config)
+    return TestClient(app)
 
 
 def test_routes_start_and_show_a_run(tmp_path: Path) -> None:
     client = client_for(make_demo(), tmp_path)
 
     config = client.get("/recipes/api/demo").json()
-    assert config == {"available": True, "siteKey": "site-key", "used": 0, "limit": PER_DAY}
+    assert config == {"available": True, "siteKey": "site-key", "used": 0, "limit": PER_DAY, "chat": False}
 
     started = client.post("/recipes/api/demo/runs", json={"text": source("brownie"), "captchaToken": "t"})
     assert started.status_code == 201
@@ -597,6 +606,39 @@ def test_routes_start_and_show_a_run(tmp_path: Path) -> None:
     assert view.status_code == 200
     assert view.json()["stages"]["expert"]["state"] == "done"
     assert client.get("/recipes/api/demo").json()["used"] == 1
+
+
+# ---------- whether chat is on, for the page's chat graphic ----------
+
+
+def test_config_says_chat_is_on_with_its_keys_and_the_switch_on(conn: psycopg.Connection[Any], tmp_path: Path) -> None:
+    chat_settings.set_enabled(conn, True)
+    client = client_for(make_demo(), tmp_path, OneConnectionDatabase(conn), CHAT_KEYS)
+
+    assert client.get("/recipes/api/demo").json()["chat"] is True
+
+
+def test_config_says_chat_is_off_with_the_switch_off(conn: psycopg.Connection[Any], tmp_path: Path) -> None:
+    chat_settings.set_enabled(conn, False)
+    client = client_for(make_demo(), tmp_path, OneConnectionDatabase(conn), CHAT_KEYS)
+
+    assert client.get("/recipes/api/demo").json()["chat"] is False
+
+
+def test_config_says_chat_is_off_without_its_keys(conn: psycopg.Connection[Any], tmp_path: Path) -> None:
+    chat_settings.set_enabled(conn, True)
+    client = client_for(make_demo(), tmp_path, OneConnectionDatabase(conn), CHAT_OFF)
+
+    assert client.get("/recipes/api/demo").json()["chat"] is False
+
+
+def test_config_says_chat_is_off_when_the_database_doesnt_answer(tmp_path: Path) -> None:
+    client = client_for(make_demo(), tmp_path, ReachableDatabase(), CHAT_KEYS)
+
+    config = client.get("/recipes/api/demo")
+
+    assert config.status_code == 200
+    assert config.json()["available"] is True and config.json()["chat"] is False
 
 
 def test_routes_refuse_past_the_cap_with_retry_after(tmp_path: Path) -> None:

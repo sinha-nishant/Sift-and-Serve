@@ -645,6 +645,8 @@ class DemoConfig(Reply):
     siteKey: str | None
     used: int
     limit: int
+    # Whether Recipe chat is on (spec-reader-chat §10.6), so the page shows its chat graphic.
+    chat: bool
 
 
 class DemoStarted(Reply):

@@ -82,7 +82,7 @@ beforeEach(() => {
   widget = undefined
   widgets = []
   window.turnstile = turnstile
-  config = { available: true, siteKey: 'site-key', used: 1, limit: 5 }
+  config = { available: true, siteKey: 'site-key', used: 1, limit: 5, chat: false }
   runs = [finished]
   startAnswer = { status: 201, body: { id: 'run-1', used: 2, limit: 5 } }
   editAnswer = { status: 200, body: finished }
@@ -301,7 +301,7 @@ test('with every run used the page says so and loads no check', async () => {
 })
 
 test('a demo that is off says so', async () => {
-  config = { available: false, siteKey: null, used: 0, limit: 5 }
+  config = { available: false, siteKey: null, used: 0, limit: 5, chat: false }
   renderDemo()
 
   expect(await screen.findByText('The demo isn’t available right now. Try again another day.')).toBeInTheDocument()
@@ -339,4 +339,33 @@ test('with no Showcase Recipe the demo offers no finished recipe', async () => {
   expect(await screen.findByText('Before: what you paste')).toBeInTheDocument()
   await new Promise((resolve) => setTimeout(resolve, 50))
   expect(screen.queryByText(/Want to see a finished Recipe/)).not.toBeInTheDocument()
+})
+
+test('with Recipe chat off the demo draws no chat', async () => {
+  renderDemo()
+
+  expect(await screen.findByText('Before: what you paste')).toBeInTheDocument()
+  await screen.findByLabelText('Your recipe')
+  expect(screen.queryByRole('region', { name: 'What chat does' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Pause the chat drawing' })).not.toBeInTheDocument()
+})
+
+test('with Recipe chat on the demo draws it at work, under the before-and-after picture', async () => {
+  config = { ...config, chat: true }
+  renderDemo()
+
+  const chat = await screen.findByRole('region', { name: 'What chat does' })
+  expect(within(chat).getByRole('heading', { name: 'Missing something? Ask the recipe' })).toBeInTheDocument()
+  expect(within(chat).getByRole('figure')).toHaveAccessibleName(/A Reader opens “Ask about the recipe”/)
+  expect(within(chat).getByRole('button', { name: 'Pause the chat drawing' })).toBeInTheDocument()
+  const picture = screen.getByRole('region', { name: 'What a demo makes' })
+  expect(picture.compareDocumentPosition(chat) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('a demo that is off still draws chat while chat is on', async () => {
+  config = { available: false, siteKey: null, used: 0, limit: 5, chat: true }
+  renderDemo()
+
+  expect(await screen.findByRole('region', { name: 'What chat does' })).toBeInTheDocument()
+  expect(screen.getByText('The demo isn’t available right now. Try again another day.')).toBeInTheDocument()
 })
