@@ -672,6 +672,8 @@ describe('layouts', () => {
     expect(panel).toHaveClass('right-6', 'w-[304px]', 'rounded-[20px]', 'motion-safe:animate-chat-rise')
     expect(panel).toHaveStyle({ bottom: '24px' })
     expect(panel).not.toHaveAttribute('aria-modal')
+    // Turnstile's 300 px widget takes the card's side padding (its content is 270 px), centred.
+    expect(within(panel).getByTestId('turnstile-slot')).toHaveClass('-mx-4', 'flex', 'justify-center')
     // The button hides while the card is open; the page is not narrowed or made inert.
     expect(screen.queryByRole('button', { name: /Ask about the recipe/ })).toBeNull()
     expect(container.firstElementChild?.className).not.toMatch(/pr-\[/)
@@ -680,6 +682,36 @@ describe('layouts', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Close chat' }))
     expect(screen.queryByRole('complementary', { name: 'Recipe chat' })).toBeNull()
     expect(screen.getByRole('button', { name: /Ask about the recipe/ })).toBeInTheDocument()
+  })
+
+  it('while timers run, the corner button and the card sit 24 px above the Step timer bar', async () => {
+    stub({ width: 1470 })
+    // Stands in for the Step timer bar (jsdom has no layout, so its height is stubbed).
+    const bar = document.createElement('div')
+    bar.setAttribute('role', 'region')
+    bar.setAttribute('aria-label', 'Timers')
+    Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 84 })
+    document.body.append(bar)
+    try {
+      renderPage()
+      const button = await screen.findByRole('button', { name: /Ask about the recipe/ })
+      await waitFor(() => expect(button).toHaveStyle({ bottom: '108px' }))
+      fireEvent.click(button)
+      const panel = await screen.findByRole('complementary', { name: 'Recipe chat' })
+      expect(panel).toHaveStyle({ bottom: '108px' })
+    } finally {
+      bar.remove()
+    }
+  })
+
+  it('on a laptop the page leaves room after its footer for the corner button', async () => {
+    stub({ width: 1470 })
+    renderPage()
+    await screen.findByRole('button', { name: /Ask about the recipe/ })
+    const spacer = screen.getByTestId('corner-spacer')
+    expect(spacer).toHaveStyle({ height: '72px' })
+    const footer = document.querySelector('footer')!
+    expect(footer.compareDocumentPosition(spacer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('at exactly 1024 px it is still the corner button, not the peek bar', async () => {
@@ -696,11 +728,13 @@ describe('layouts', () => {
     const peek = await screen.findByRole('button', { name: /Ask about the recipe/ })
     expect(peek).toHaveClass('inset-x-0')
     expect(screen.getByTestId('peek-spacer')).toBeInTheDocument()
+    expect(screen.queryByTestId('corner-spacer')).toBeNull()
     fireEvent.click(peek)
     const sheet = await screen.findByRole('complementary', { name: 'Recipe chat' })
     expect(sheet).toHaveAttribute('data-layout', 'sheet')
     expect(sheet).toHaveClass('rounded-t-[20px]')
     expect(sheet).not.toHaveAttribute('aria-modal')
+    expect(within(sheet).getByTestId('turnstile-slot')).not.toHaveClass('-mx-4')
     expect(container.querySelector('[inert]')).toBeNull()
     // The page behind stays usable: its controls still take focus.
     const jump = screen.getByRole('link', { name: 'Jump to method' })

@@ -13,6 +13,10 @@ export const CORNER_QUERY = '(min-width: 1024px)'
  * above the Step timer bar while timers run. */
 export const CORNER_GAP = 24
 
+/** The corner button's height (px, `min-h-12`): with CORNER_GAP, the room the page leaves below its
+ * footer so the button never covers the footer's end. */
+export const CORNER_BUTTON_HEIGHT = 48
+
 function query(): MediaQueryList | undefined {
   if (typeof globalThis.matchMedia !== 'function') return undefined
   return globalThis.matchMedia(CORNER_QUERY)

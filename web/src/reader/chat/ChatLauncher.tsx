@@ -1,11 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { hasAuthorSession, SIGNED_OUT_EVENT } from '../../account'
 import type { Factor, Level, ReaderRecipe } from '../recipe'
 import { hasAnonymousChat, loadAnonymous } from './anonymousChat'
 import { fetchConfig, type ChatConfig } from './chatApi'
 import { ChatGlyph } from './ChatGlyph'
 import * as copy from './copy'
-import { CORNER_GAP, useChatLayout, useTimerBarHeight } from './layout'
+import { CORNER_BUTTON_HEIGHT, CORNER_GAP, useChatLayout, useTimerBarHeight } from './layout'
 import { lastReply } from './messages'
 import type { ChatSummary, OutsideTurn } from './useRecipeChat'
 
@@ -148,6 +149,14 @@ export function ChatLauncher({
           {summary.lastReply && <span className="truncate text-[12px] text-muted">{summary.lastReply}</span>}
         </button>
       )}
+      {/* On a laptop, room after the footer (and after the Step timer bar's own spacer) so the
+          page's end scrolls clear of the corner button. In the body, as the launcher sits in the
+          Recipe, above the footer. */}
+      {layout === 'corner' &&
+        createPortal(
+          <div aria-hidden="true" data-testid="corner-spacer" style={{ height: CORNER_GAP + CORNER_BUTTON_HEIGHT }} />,
+          document.body,
+        )}
       {/* The page's end scrolls clear of the peek bar. */}
       {layout === 'sheet' && <div aria-hidden="true" data-testid="peek-spacer" className="h-20" />}
       {panelWanted && (
