@@ -33,7 +33,7 @@ from fastapi.sse import EventSourceResponse, ServerSentEvent
 from pydantic import AfterValidator, BaseModel, ConfigDict
 from starlette.concurrency import run_in_threadpool
 
-from recipes_api import chat_blob, chat_limits, chat_settings, chat_store, replies
+from recipes_api import ai_usage, chat_blob, chat_limits, chat_settings, chat_store, replies
 from recipes_api import chat_stream as ui
 from recipes_api.ai import AIBudgetReached
 from recipes_api.auth import Author, OptionalAuthorDep
@@ -377,7 +377,9 @@ async def prepare_turn(
 
     try:
         p = rewrite_prompt(state, ask.target, ask.factor) if ask.kind == "rewrite" and ask.target else prompt(state, ask)
-        opened = await open_call(ai, p)
+        kind = "chat.rewrite" if ask.kind == "rewrite" else "chat"
+        with ai_usage.scope(kind=kind, recipe_id=prepared.recipe_id, version_id=state.version_id):
+            opened = await open_call(ai, p)
     except (AIBudgetReached, AIRateLimited) as exc:
         budget = isinstance(exc, AIBudgetReached)
         if budget:
@@ -401,7 +403,7 @@ async def prepare_turn(
     if started.minted:
         metadata["chat_key"] = started.chat_key
     response.headers["Cache-Control"] = "no-store"
-    return Turn(ai, ledger, keeper, state, ask, p, started.call_id, metadata, opened, on_out_of_credits)
+    return Turn(ai, ledger, keeper, state, ask, p, started.call_id, metadata, opened, on_out_of_credits, recipe_id=prepared.recipe_id)
 
 
 @chat_api.post(

@@ -47,7 +47,8 @@ The key (OPENROUTER_KEY) stays on the server: it is only ever given to the SDK, 
 never sent to the browser.
 
 What each call used (its tokens, `stop_reason` and cost, never its prompt or answer) is recorded
-where every call ends, `_stream_once` and `create_json`, as an `ai_calls` row (`ai_usage`).
+where every call ends, `_stream_once` and `create_json`, as an `ai_calls` row (`ai_usage`), and
+by a stream that fails after it started, with `stop_reason` "error".
 """
 
 import json
@@ -351,16 +352,24 @@ def create_json(client: anthropic.Anthropic, **params: Any) -> dict[str, Any]:
         body = None
     if not isinstance(body, dict):
         raise AIError("The AI's answer couldn't be read.")
-    output_config = params.get("output_config")
-    stop_reason = body.get("stop_reason")
-    ai_usage.record(
-        model=str(params.get("model")),
-        effort=output_config.get("effort") if isinstance(output_config, dict) else None,
-        max_tokens=int(params.get("max_tokens") or 0),
-        usage=body.get("usage"),
-        stop_reason=stop_reason if isinstance(stop_reason, str) else None,
-    )
+    _record_json_usage(params, body)
     return body
+
+
+def _record_json_usage(params: Mapping[str, Any], body: Mapping[str, Any]) -> None:
+    """`create_json`'s `ai_calls` row. Never raises: an odd parameter or answer is logged."""
+    try:
+        output_config = params.get("output_config")
+        stop_reason = body.get("stop_reason")
+        ai_usage.record(
+            model=str(params.get("model")),
+            effort=output_config.get("effort") if isinstance(output_config, dict) else None,
+            max_tokens=int(params.get("max_tokens") or 0),
+            usage=body.get("usage"),
+            stop_reason=stop_reason if isinstance(stop_reason, str) else None,
+        )
+    except Exception as exc:
+        logger.warning("Couldn't record an AI call's usage: %s", type(exc).__name__)
 
 
 def _attempt_once(attempt: Callable[[], T], label: str) -> T:
@@ -465,31 +474,47 @@ class OpenRouterClient:
         max_tokens: int = MAX_TOKENS,
     ) -> AIResult:
         final_usage: object = None
-        with self._client.messages.stream(
-            model=self.model,
-            max_tokens=max_tokens,
-            system=cached_system(system),
-            messages=[{"role": "user", "content": user}],
-            thinking={"type": "adaptive", "display": "summarized"},
-            output_config={
-                "effort": effort,
-                "format": {"type": "json_schema", "schema": schema},
-            },
-            extra_body={"provider": PROVIDER},
-        ) as stream:
-            for event in stream:
-                if event.type == "content_block_delta":
-                    if event.delta.type == "thinking_delta":
-                        on_thinking(event.delta.thinking)
-                    elif event.delta.type == "text_delta":
-                        on_text(event.delta.text)
-                elif event.type == "message_delta":
-                    final_usage = event.usage  # OpenRouter's cost arrives here
-            message = stream.get_final_message()
+        seen = ai_usage.StreamUsage()
+        try:
+            with self._client.messages.stream(
+                model=self.model,
+                max_tokens=max_tokens,
+                system=cached_system(system),
+                messages=[{"role": "user", "content": user}],
+                thinking={"type": "adaptive", "display": "summarized"},
+                output_config={
+                    "effort": effort,
+                    "format": {"type": "json_schema", "schema": schema},
+                },
+                extra_body={"provider": PROVIDER},
+            ) as stream:
+                for event in stream:
+                    if event.type == "content_block_delta":
+                        if event.delta.type == "thinking_delta":
+                            on_thinking(event.delta.thinking)
+                        elif event.delta.type == "text_delta":
+                            on_text(event.delta.text)
+                    elif event.type == "message_start":
+                        seen.started(event.message.usage)
+                    elif event.type == "message_delta":
+                        final_usage = event.usage  # OpenRouter's cost arrives here
+                        seen.delta(event.usage)
+                message = stream.get_final_message()
+        except BaseException:
+            if seen.seen:  # it failed after it started: what it used so far
+                ai_usage.record(
+                    model=self.model,
+                    effort=effort,
+                    max_tokens=max_tokens,
+                    usage=seen.counts,
+                    stop_reason=ai_usage.ERROR,
+                    cost_usage=seen.cost_usage,
+                )
+            raise
         ai_usage.record(
             model=self.model,
             effort=effort,
-            max_tokens=MAX_TOKENS,
+            max_tokens=max_tokens,
             usage=message.usage,
             stop_reason=message.stop_reason,
             cost_usage=final_usage,

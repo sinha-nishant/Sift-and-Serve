@@ -50,7 +50,7 @@ from anthropic.types import MessageParam, TextBlockParam
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from recipes_api import chat_blob, chat_limits
+from recipes_api import ai_usage, chat_blob, chat_limits
 from recipes_api import chat_stream as ui
 from recipes_api.ai import AIBudgetReached, AIError
 from recipes_api.chat_ai import BUSY, MAX_TOKENS, AIRateLimited, ChatAI, ChatEvent, ChatResult, ChatStream, TextDelta, collect
@@ -560,6 +560,21 @@ class Turn:
     # Set while it runs: the id filter's words, and whether the call has been ended.
     words: dict[str, str] = field(default_factory=dict)
     ended: bool = False
+    # The Recipe, for its AI calls' `ai_calls` rows.
+    recipe_id: int | None = None
+
+
+def stream_call(
+    turn: Turn,
+    kind: str,
+    system: Sequence[TextBlockParam],
+    messages: Sequence[MessageParam],
+    schema: dict[str, Any],
+    max_tokens: int = MAX_TOKENS,
+) -> ChatStream:
+    """One more AI call for the turn, its `ai_calls` row of `kind` with the turn's Recipe."""
+    with ai_usage.scope(kind=kind, recipe_id=turn.recipe_id, version_id=turn.state.version_id):
+        return turn.ai.stream(system, messages, schema, max_tokens)
 
 
 class _Failed(Exception):
@@ -582,6 +597,7 @@ async def _events(opened: Opened) -> AsyncIterator[ChatEvent]:
 async def _side_call(
     turn: Turn,
     what: str,
+    kind: str,
     system: Sequence[TextBlockParam],
     messages: list[MessageParam],
     schema: dict[str, Any],
@@ -592,7 +608,7 @@ async def _side_call(
     with `parent`. Its answer as JSON, or None when it failed to answer or (with `form`) isn't
     in that form: the row then ends `failed` (logged)."""
     call_id = await turn.ledger.start_retry(turn.call_id)
-    call = turn.ai.stream(system, messages, schema, max_tokens)
+    call = stream_call(turn, kind, system, messages, schema, max_tokens)
     try:
         async with call:
             _, result = await collect(call)
@@ -650,7 +666,7 @@ async def _numbers(turn: Turn, raw_edits: Sequence[Any], raw_new_refs: Sequence[
     log: dict[str, Any] = {"asked": [f.label() for f in numbers], "failed": False}
     messages: list[MessageParam] = [{"role": "user", "content": [{"type": "text", "text": review_user(edits, numbers, existing)}]}]
     system: list[TextBlockParam] = [{"type": "text", "text": REVIEW_SYSTEM}]
-    answer = await _side_call(turn, "number review", system, messages, review_schema(list(existing)), REVIEW_MAX_TOKENS)
+    answer = await _side_call(turn, "number review", "chat.numbers", system, messages, review_schema(list(existing)), REVIEW_MAX_TOKENS)
     verdicts = answer.get("numbers") if answer is not None else None
     if not isinstance(verdicts, list):
         log["failed"] = True
@@ -680,7 +696,7 @@ async def _retry(turn: Turn, answer_text: str, first: Checked, affected: Sequenc
     the number review too, checked against the Technique spans the first answer named. A retry
     that fails to answer counts as no retry."""
     messages = retry_messages(turn.prompt.messages, answer_text, first.for_retry())
-    raw = await _side_call(turn, "edits retry", turn.prompt.system, messages, edits_schema(turn.prompt.ids), form=RetryAnswer)
+    raw = await _side_call(turn, "edits retry", "chat.retry", turn.prompt.system, messages, edits_schema(turn.prompt.ids), form=RetryAnswer)
     if raw is None:
         return None
     answer = RetryAnswer.model_validate(raw)

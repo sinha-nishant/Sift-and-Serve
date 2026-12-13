@@ -8,11 +8,16 @@ effort and `max_tokens`, the tokens OpenRouter reported (output includes thinkin
 what was read from or written to the prompt cache, which are their own counts), `stop_reason` (so
 a "max_tokens" cut-off shows), OpenRouter's `usage.cost` when it sent one, and the Recipe when
 there is one. Never the prompt, the answer, or who asked: a row holds only numbers and labels.
-Only an attempt that got an answer is recorded; one that failed (a 429, a timeout) has no usage.
+An attempt that got an answer is recorded; so is one whose stream failed after it started (a
+dropped connection, a cancelled chat), with `stop_reason` "error" and the usage of the last
+`message_start` or `message_delta` seen (`StreamUsage`). One refused before it started (a 429)
+has no usage and no row.
 
 Which call it was comes from the caller's `scope` (a context variable): the background task sets
 the Recipe (`scope(recipe_id=...)`, or `demo=True`), the call site sets `kind`. A task handed to
-another thread takes the scope along with `in_scope`.
+another thread takes the scope along with `in_scope`. Recipe chat's stream runs after the request
+handler has returned, so its client takes the scope when the call is made (`current()`) and
+records with it (`record(scope=...)`).
 
 Best effort, off the call's path: `record` builds the row and puts it on a queue; one daemon
 thread (`Recorder`) inserts it. A full queue drops the row, and a failed insert is logged by its
@@ -124,6 +129,41 @@ def _count(usage: object, name: str) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
+ERROR = "error"
+
+
+class StreamUsage:
+    """The usage a stream has reported so far: `message_start`'s, then each `message_delta`'s
+    counts over it (a delta's input counts can be missing). `cost_usage` is the last delta's
+    usage, where OpenRouter's cost is. For a stream that fails part way."""
+
+    NAMES = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens", "cost")
+
+    def __init__(self) -> None:
+        self.counts: dict[str, object] = {}
+        self.cost_usage: object = None
+
+    @property
+    def seen(self) -> bool:
+        return bool(self.counts)
+
+    def started(self, usage: object) -> None:
+        self._add(usage)
+
+    def delta(self, usage: object) -> None:
+        self._add(usage)
+        self.cost_usage = usage
+
+    def _add(self, usage: object) -> None:
+        try:
+            for name in self.NAMES:
+                value = _field(usage, name)
+                if value is not None:
+                    self.counts[name] = value
+        except Exception as exc:
+            logger.warning("Couldn't read an AI call's usage: %s", type(exc).__name__)
+
+
 def _cost(usage: object) -> float | None:
     value = _field(usage, "cost")
     return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
@@ -138,11 +178,12 @@ def call_usage(
     stop_reason: str | None,
     cost_usage: object = None,
     kind: str | None = None,
+    scope: Scope | None = None,
 ) -> CallUsage:
-    """The row for a finished call, from its usage (an SDK object or a dict) and the scope.
-    `cost_usage` is where OpenRouter's `usage.cost` is when it isn't in `usage` (a stream's last
-    `message_delta`)."""
-    now = current()
+    """The row for a finished call, from its usage (an SDK object or a dict) and the scope (this
+    context's, or `scope` taken earlier). `cost_usage` is where OpenRouter's `usage.cost` is when
+    it isn't in `usage` (a stream's last `message_delta`). `kind`, when given, is used over the scope's."""
+    now = current() if scope is None else scope
     return CallUsage(
         at=datetime.now(UTC),
         kind=kind or now.kind,
@@ -254,7 +295,8 @@ def insert(conn: Conn, call: CallUsage) -> None:
 
 def database_writer(database: Database) -> Callable[[CallUsage], None]:
     def write(call: CallUsage) -> None:
-        with database.connection(timeout=5.0) as conn:
+        # Short: a busy pool holds this one writer (and the rows behind it) at most this long.
+        with database.connection(timeout=1.0) as conn:
             insert(conn, call)
 
     return write

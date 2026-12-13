@@ -52,6 +52,7 @@ from typing import Any
 
 from psycopg.types.json import Jsonb
 
+from recipes_api import ai_usage
 from recipes_api.ai import EXPERT_MODEL, AIClient, AIError, AIResult, Effort, OpenRouterClient
 from recipes_api.chat_edits import LEVELS, original_method, places_of
 from recipes_api.db import Database
@@ -290,15 +291,16 @@ def label_techniques(
         return Labelled([], digest, effort)
     started = time.monotonic()
     try:
-        result = ai.stream_json(
-            system=SYSTEM,
-            user=user_message(recipe, method, added_refs),
-            schema=schema(method),
-            on_thinking=_ignore,
-            on_text=_ignore,
-            effort=effort,
-            max_tokens=TECHNIQUE_MAX_TOKENS,
-        )
+        with ai_usage.scope(kind="techniques"):
+            result = ai.stream_json(
+                system=SYSTEM,
+                user=user_message(recipe, method, added_refs),
+                schema=schema(method),
+                on_thinking=_ignore,
+                on_text=_ignore,
+                effort=effort,
+                max_tokens=TECHNIQUE_MAX_TOKENS,
+            )
     except AIError as exc:
         return Labelled([], digest, effort, problem=exc.message)
     except Exception as exc:  # never into a Publish
@@ -436,7 +438,8 @@ def label_version(conn_factory: Callable[[], Any], ai: AIClient, version_id: int
                 (recipe_id,),
             )
         )
-    by_level, _ = label_content(ai, content, known, effort)
+    with ai_usage.scope(recipe_id=recipe_id, version_id=version_id):
+        by_level, _ = label_content(ai, content, known, effort)
     with conn_factory() as conn:
         store(conn, version_id, by_level)
     return len(by_level)
@@ -584,9 +587,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 1
     database = Database.from_env(env)
     database.open()
+    # Each pass's usage as an `ai_calls` row, as in the app (`ai_usage`).
+    recorder = ai_usage.Recorder(ai_usage.database_writer(database))
+    ai_usage.install(recorder)
     try:
         found = backfill(database, ai, dry_run=args.dry_run)
     finally:
+        recorder.flush()
+        ai_usage.uninstall()
         database.close()
     listed = ", ".join(map(str, found)) or "none"
     print(f"{'Would label' if args.dry_run else 'Labelled'} {len(found)} Version(s): {listed}")

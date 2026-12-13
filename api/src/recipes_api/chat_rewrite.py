@@ -71,6 +71,7 @@ from recipes_api.chat_turn import (
     TurnRecord,
     Tried,
     call_events,
+    stream_call,
     turn_parts,
 )
 from recipes_api.revision_checks import placeholders
@@ -245,7 +246,7 @@ async def _retry(turn: Turn, target: str, source: str, answer_text: str, first: 
     """The one retry (§6.8): its own uncounted row with `parent`. A retry that fails to answer
     counts as no retry."""
     retry_id = await turn.ledger.start_retry(turn.call_id)
-    call = turn.ai.stream(turn.prompt.system, _retry_messages(turn.prompt.messages, answer_text, first.as_dict()), turn.prompt.schema)
+    call = stream_call(turn, "chat.rewrite", turn.prompt.system, _retry_messages(turn.prompt.messages, answer_text, first.as_dict()), turn.prompt.schema)
     try:
         async with call:
             _, result = await collect(call)

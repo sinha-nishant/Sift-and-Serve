@@ -31,7 +31,9 @@ What a call used: `ChatStream.cost` is OpenRouter's `usage.cost` from the last `
 (None until it arrives, so None for an aborted call), and `ChatStream.output_tokens` the output
 tokens so far: the reported count once a `message_delta` arrives, before that an estimate from the
 text received (about 4 characters a token; the omitted thinking isn't counted). Each answered
-attempt is also an `ai_calls` row of kind "chat" (`ai_usage`), with its `stop_reason`.
+attempt is also an `ai_calls` row (`ai_usage`), with its `stop_reason`, its kind and Recipe the
+scope's when `stream` was called (`chat` when it names none); an attempt that fails after it
+started is one too, with `stop_reason` "error".
 
 The key (OPENROUTER_KEY) is only ever given to the SDK, never logged.
 """
@@ -221,7 +223,9 @@ class OpenRouterChatAI:
         schema: dict[str, Any],
         max_tokens: int = MAX_TOKENS,
     ) -> ChatStream:
-        return ChatStream(lambda call: self._with_retries(call, system_blocks, messages, schema, max_tokens))
+        # Taken now: the stream runs after the request handler's scope has ended.
+        usage_scope = ai_usage.current()
+        return ChatStream(lambda call: self._with_retries(call, system_blocks, messages, schema, max_tokens, usage_scope))
 
     async def _with_retries(
         self,
@@ -230,12 +234,13 @@ class OpenRouterChatAI:
         messages: Sequence[MessageParam],
         schema: dict[str, Any],
         max_tokens: int,
+        usage_scope: ai_usage.Scope,
     ) -> AsyncGenerator[ChatEvent]:
         attempts = len(self._retry_delays) + 1
         shown = False
         for n in range(attempts):
             try:
-                async for event in self._attempt(call, system_blocks, messages, schema, max_tokens):
+                async for event in self._attempt(call, system_blocks, messages, schema, max_tokens, usage_scope):
                     shown = shown or isinstance(event, TextDelta)
                     yield event
                 return
@@ -257,12 +262,16 @@ class OpenRouterChatAI:
         messages: Sequence[MessageParam],
         schema: dict[str, Any],
         max_tokens: int,
+        usage_scope: ai_usage.Scope,
     ) -> AsyncGenerator[ChatEvent]:
         call.cost = None
         call.output_tokens = None
         reported: int | None = None
         streamed_chars = 0
         final_usage: object = None
+        seen = ai_usage.StreamUsage()
+        # The call's kind is its caller's (`chat.numbers`, ...); a plain chat call when none.
+        kind = "chat" if usage_scope.kind == ai_usage.UNLABELLED else None
         try:
             async with self._client.messages.stream(
                 model=self.model,
@@ -276,25 +285,41 @@ class OpenRouterChatAI:
                 async for event in stream:
                     if event.type == "message_start":
                         reported = event.message.usage.output_tokens
+                        seen.started(event.message.usage)
                     elif event.type == "content_block_delta" and event.delta.type == "text_delta":
                         streamed_chars += len(event.delta.text)
                         call.output_tokens = max(reported or 0, math.ceil(streamed_chars / CHARS_PER_TOKEN))
                         yield TextDelta(event.delta.text)
                     elif event.type == "message_delta":
                         final_usage = event.usage  # OpenRouter's cost arrives here
+                        seen.delta(event.usage)
                         call.output_tokens = event.usage.output_tokens
                         call.cost = ai.usage_cost(event.usage)
                 message = await stream.get_final_message()
-        except anthropic.APIStatusError as exc:
-            raise self._sorted(exc) from None
-        except anthropic.APIConnectionError as exc:  # includes timeouts
-            logger.warning("%s: OpenRouter unreachable: %s", self.model, type(exc).__name__)
-            raise _Retry(AIUnavailable()) from None
+        except BaseException as exc:
+            if seen.seen:  # it failed (or the Reader left) after it started: what it used so far
+                ai_usage.record(
+                    kind=kind,
+                    scope=usage_scope,
+                    model=self.model,
+                    effort=self.effort,
+                    max_tokens=max_tokens,
+                    usage=seen.counts,
+                    stop_reason=ai_usage.ERROR,
+                    cost_usage=seen.cost_usage,
+                )
+            if isinstance(exc, anthropic.APIStatusError):
+                raise self._sorted(exc) from None
+            if isinstance(exc, anthropic.APIConnectionError):  # includes timeouts
+                logger.warning("%s: OpenRouter unreachable: %s", self.model, type(exc).__name__)
+                raise _Retry(AIUnavailable()) from None
+            raise
 
         ai_usage.record(
-            kind="chat",
+            kind=kind,
+            scope=usage_scope,
             model=self.model,
-            effort=ai.EFFORT,
+            effort=self.effort,
             max_tokens=max_tokens,
             usage=message.usage,
             stop_reason=message.stop_reason,
