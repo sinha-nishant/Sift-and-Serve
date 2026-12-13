@@ -503,3 +503,13 @@ def test_a_level_rewrite_after_a_whole_step_edit_writes_its_own_shape() -> None:
     assert [s["number"] for s in found["method"][2]["substeps"]] == ["3.1", "3.2"]
     # Hobbyist keeps its own shape.
     assert len(page(rewritten)["method"][2]["substeps"]) == 3
+
+
+def test_a_sub_step_trimmed_and_moved_up_is_diffed_against_the_one_it_came_from() -> None:
+    # As a live turn wrote it: old 3.2 dropped, so old 3.4, trimmed to its first sentence, is 3.3.
+    subs = STEP3["substeps"]
+    trimmed = "As soon as the {r7} has completely melted and incorporated, stop heating and stir until smooth."
+    found = page(applied([whole3([subs[0], "Microwave it in short bursts.", trimmed, subs[4]])]))
+    # Only the new words; "As soon as the dark chocolate has completely melted" is as it was.
+    assert changed_text(place(found, "3.3")) == ["stop", "heating", "stir", "smooth"]
+    assert changed_text(place(found, "3.4")) == []

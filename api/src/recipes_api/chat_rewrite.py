@@ -56,6 +56,7 @@ from recipes_api.chat_edits import (
     parse_new_refs,
     parse_ops,
     revision_ref_ids,
+    whole_step,
 )
 from recipes_api.chat_prompt import FAILED_NOTE, REWRITE_SYSTEM, UserTurn, findings_text, rewrite_input, rewrite_schema
 from recipes_api.chat_turn import (
@@ -231,7 +232,8 @@ class RewriteAnswer(BaseModel):
 
 
 def _ops_json(raw: Sequence[Any]) -> list[dict[str, Any]]:
-    return [dict(o) for o in raw if isinstance(o, Mapping)]
+    """The answer's ops as kept and reviewed: a `step` op with its Sub-steps as a list (`whole_step`)."""
+    return [whole_step(o) for o in raw if isinstance(o, Mapping)]
 
 
 async def _retry(turn: Turn, target: str, source: str, answer_text: str, first: Checked) -> tuple[Tried | None, list[dict[str, Any]] | None]:

@@ -23,6 +23,7 @@ from recipes_api.chat_edits import (
     parse_new_refs,
     parse_ops,
     place_text,
+    whole_step,
     written_ops,
 )
 
@@ -128,15 +129,13 @@ def test_op_schemas_are_strict_with_ids_as_enums() -> None:
         "add_equipment",
         "restore_equipment",
         "step_text",
-        "step",
         "change_time",
         "keep",
     }
     assert schemas["step_text"]["properties"]["place"]["enum"] == ChatIds.for_version(CONTENT).places
-    whole = schemas["step"]
-    assert whole["required"] == ["op", "place", "text", "substeps"] and whole["additionalProperties"] is False
-    assert whole["properties"]["place"]["enum"] == ChatIds.for_version(CONTENT).steps == [str(n) for n in range(1, 13)]
-    assert whole["properties"]["substeps"] == {"type": "array", "items": {"type": "string"}}
+    # `step` shares step_text's branch: a branch of its own makes the grammar too large.
+    assert schemas["step_text"]["properties"]["op"] == {"type": "string", "enum": ["step_text", "step"]}
+    assert ChatIds.for_version(CONTENT).steps == [str(n) for n in range(1, 13)]
     assert schemas["keep"]["properties"] == {"op": {"type": "string", "const": "keep"}, "place": schemas["step_text"]["properties"]["place"]}
     add = schemas["add_line"]
     assert add["additionalProperties"] is False
@@ -591,6 +590,20 @@ def test_a_step_op_rewrites_the_whole_step_dropping_sub_steps() -> None:
     assert result.places == ["3"] and result.whole == ["3"]
     # Only Step 3 changed: the other Steps are the Original's.
     assert result.copy["methods"]["hobbyist"][3] == CONTENT["recipe"]["method"][3]
+
+
+def test_a_step_op_as_the_model_writes_it_has_the_whole_step_one_line_each() -> None:
+    lines = "Make the {r6} in the microwave.\nCombine the {r7} and {r8}.\n\n  Microwave in short bursts.  \n"
+    (op,) = parse_ops([{"op": "step", "place": "3", "text": lines}])
+    assert op.model_dump() == {
+        "op": "step", "place": "3", "text": "Make the {r6} in the microwave.",
+        "substeps": ["Combine the {r7} and {r8}.", "Microwave in short bursts."],
+    }  # fmt: skip
+    assert whole_step({"op": "step", "place": "3", "text": "Melt it."}) == {"op": "step", "place": "3", "text": "Melt it.", "substeps": []}
+    # As kept (with substeps), and any other op, it is as it is.
+    assert whole_step(MICROWAVE) == MICROWAVE and whole_step({"op": "step_text", "place": "3", "text": "a\nb"})["text"] == "a\nb"
+    result = apply([{"op": "step", "place": "3", "text": lines}], technique_steps=("3",))
+    assert isinstance(result, Applied) and result.copy["methods"]["hobbyist"][2]["substeps"][1] == "Microwave in short bursts."
 
 
 def test_a_step_op_may_add_and_reorder_sub_steps_or_leave_none() -> None:

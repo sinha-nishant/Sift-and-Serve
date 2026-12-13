@@ -77,6 +77,12 @@ def _applied(chat_copy: dict[str, Any], ops: list[dict[str, Any]], level: str = 
 # ---------- schemas ----------
 
 
+def op_name(branch: dict[str, Any]) -> str:
+    """An op branch's name: its const, or for `step_text`'s branch (which `step` shares) the first of its enum."""
+    op = branch["properties"]["op"]
+    return str(op.get("const") or op["enum"][0])
+
+
 def test_turn_schema_properties_in_streaming_order() -> None:
     schema = turn_schema(IDS, offered_scales(CONTENT), SPANS)
     assert tuple(schema["properties"]) == TURN_PROPERTIES
@@ -141,7 +147,7 @@ def test_id_enums_hold_the_brownies_ids_and_the_spares() -> None:
     schema = turn_schema(IDS, offered_scales(CONTENT))
     lines, items = list(LINE.values()), list(EQUIPMENT.values())
     assert schema["properties"]["could_mean"]["items"]["enum"] == [*lines, *SPARE_LINES, *items, *SPARE_EQUIPMENT]
-    ops = {o["properties"]["op"]["const"]: o for o in schema["properties"]["edits"]["items"]["anyOf"]}
+    ops = {op_name(o): o for o in schema["properties"]["edits"]["items"]["anyOf"]}
     assert ops["change_line"]["properties"]["line"]["enum"] == [*lines, *SPARE_LINES]
     assert ops["add_line"]["properties"]["line"]["enum"] == SPARE_LINES
     assert ops["drop_equipment"]["properties"]["equipment"]["enum"] == [*items, *SPARE_EQUIPMENT]
@@ -164,8 +170,8 @@ def test_retry_and_rewrite_schemas() -> None:
     assert list(edits_schema(IDS)["properties"]) == ["edits", "new_refs"]
     rewrite = rewrite_schema(IDS)
     assert list(rewrite["properties"]) == ["edits", "new_refs"]
-    ops = [o["properties"]["op"]["const"] for o in rewrite["properties"]["edits"]["items"]["anyOf"]]
-    assert ops == ["step_text", "step", "change_time"]
+    ops = [op_name(o) for o in rewrite["properties"]["edits"]["items"]["anyOf"]]
+    assert ops == ["step_text", "change_time"]
 
 
 def test_schemas_are_the_same_for_the_whole_chat() -> None:
@@ -232,7 +238,7 @@ def test_system_prompt_has_the_keep_op_and_asks_for_the_tools_new_jobs() -> None
 
 def test_keep_is_a_small_op_in_the_turn_and_retry_schemas_but_not_the_rewrite() -> None:
     for schema in (turn_schema(IDS, offered_scales(CONTENT), SPANS), edits_schema(IDS)):
-        ops = {o["properties"]["op"]["const"]: o for o in schema["properties"]["edits"]["items"]["anyOf"]}
+        ops = {op_name(o): o for o in schema["properties"]["edits"]["items"]["anyOf"]}
         assert list(ops["keep"]["properties"]) == ["op", "place"]
         assert ops["keep"]["properties"]["place"]["enum"] == ops["step_text"]["properties"]["place"]["enum"]
     assert "keep" not in repr(rewrite_schema(IDS))

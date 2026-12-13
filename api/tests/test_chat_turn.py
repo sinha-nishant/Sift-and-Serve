@@ -910,3 +910,13 @@ def test_the_number_review_fixes_a_new_sub_step_of_a_whole_step_edit_and_moved_n
     ]  # fmt: skip
     review_text = result.openrouter.bodies()[1]["messages"][-1]["content"][-1]["text"]
     assert "1. step 3.2: “20-30”" in review_text and "2." not in review_text.split("Numbers left plain")[1].split("References")[0]
+
+
+def test_a_step_op_written_one_line_each_is_applied_and_kept_with_its_sub_steps() -> None:
+    # As the model writes it: step_text's shape, the whole Step in `text` (`chat_edits.whole_step`).
+    as_written = {"op": "step", "place": "3", "text": "\n".join([MICROWAVE["text"], *MICROWAVE["substeps"]])}
+    result = run([answer_reply(pieces(answer(reply="Use the microwave.", techniques=["t1"], edits=[as_written])))], NO_SAUCEPAN, spanned())
+
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert record.applied and record.edits == [MICROWAVE]
+    assert chat_copy is not None and chat_copy["methods"]["hobbyist"][2]["substeps"] == MICROWAVE["substeps"]

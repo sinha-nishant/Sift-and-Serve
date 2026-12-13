@@ -60,7 +60,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, model_validator
 
 from recipes_api.number_refs import number_ref
 from recipes_api.parse_checks import PLACEHOLDER
@@ -170,12 +170,30 @@ class StepText(_Op):
 
 class StepWhole(_Op):
     """A whole Step rewritten as one unit (§6.3): its own text and its whole Sub-step list, which
-    may drop, add or reorder Sub-steps (none at all, too). `place` is a Step ("3")."""
+    may drop, add or reorder Sub-steps (none at all, too). `place` is a Step ("3"). The model
+    writes it in `step_text`'s shape, the whole Step in `text`, one line each (`whole_step`)."""
 
     op: Literal["step"]
     place: str
     text: str
     substeps: list[str]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _from_lines(cls, data: Any) -> Any:
+        return whole_step(data) if isinstance(data, Mapping) else data
+
+
+def whole_step(raw: Mapping[str, Any]) -> dict[str, Any]:
+    """A `step` op as the model writes it, `{op, place, text}` with the whole Step in `text` (its
+    own text on the first line, then each Sub-step on its own line, in order), as the op is kept:
+    `{op, place, text, substeps}`. Blank lines are dropped. One with `substeps` already is as it
+    is; any other op too."""
+    out = dict(raw)
+    if out.get("op") != "step" or "substeps" in out or not isinstance(out.get("text"), str):
+        return out
+    lines = [line.strip() for line in out["text"].split("\n") if line.strip()]
+    return {**out, "text": lines[0] if lines else "", "substeps": lines[1:]}
 
 
 class ChangeTime(_Op):
@@ -376,8 +394,10 @@ def op_schemas(ids: ChatIds) -> dict[str, dict[str, Any]]:
         "drop_equipment": op("drop_equipment", equipment=equipment),
         "add_equipment": op("add_equipment", equipment=_enum(ids.spare_equipment), name=text, ref=text),
         "restore_equipment": op("restore_equipment", equipment=equipment),
-        "step_text": op("step_text", place=_enum(ids.places), text=text),
-        "step": op("step", place=_enum(ids.steps), text=text, substeps={"type": "array", "items": text}),
+        # `step` shares `step_text`'s branch, the whole Step in `text` one line each (`whole_step`):
+        # a branch of its own, or a `substeps` array, makes the compiled grammar too large, and
+        # the provider refuses every turn.
+        "step_text": _object({"op": {"type": "string", "enum": ["step_text", "step"]}, "place": _enum(ids.places), "text": text}),
         "change_time": op("change_time", ref=_enum(ids.times), min=number, max=number),
         "keep": op("keep", place=_enum(ids.places)),
     }

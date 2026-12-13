@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 from chat_brownie import EQUIPMENT, REF, SPARE_EQUIPMENT, ready_copy, version_content
 from chat_fakes import CHAT_COST, CHAT_OUTPUT_TOKENS, FakeAsyncOpenRouter, answer_reply, status_reply
+from test_chat_prompt import op_name
 from test_chat_turn import COUNTS, FREE, FakeKeeper, FakeLedger, pieces
 
 from recipes_api import chat_blob
@@ -180,7 +181,9 @@ def test_the_rewrite_call_sends_the_rewrite_system_and_input_with_step_ops_only(
     text = p.messages[0]["content"][0]["text"]  # type: ignore[index]
     assert "Target: the Beginner Level" in text and "How the chat changed the Steps at the Hobbyist Level" in text
     ops = p.schema["properties"]["edits"]["items"]["anyOf"]
-    assert {o["properties"]["op"]["const"] for o in ops} == {"step_text", "step", "change_time"}
+    assert {op_name(o) for o in ops} == {"step_text", "change_time"}
+    step_text = next(o for o in ops if op_name(o) == "step_text")
+    assert step_text["properties"]["op"]["enum"] == ["step_text", "step"]
 
 
 # ---------- the stream ----------

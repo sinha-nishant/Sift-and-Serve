@@ -53,9 +53,10 @@ Labels = dict[str, dict[str, Any]]
 # Words, runs of space, and each other character alone (as the prototype's `tokens`).
 TOKEN = re.compile(r"\w+|\s+|[^\w\s]")
 WORD = re.compile(r"\w")
-# How close (`SequenceMatcher.ratio` of words) an Original text at another place of the Step
-# must be for a text to be diffed against it; below it, a text with no Original at its own place
-# is all new.
+# How close an Original text at another place of the Step must be for a text to be diffed
+# against it: the share of the text's words kept from it, in order (`SequenceMatcher` blocks), so
+# a Sub-step trimmed of a sentence still matches the one it came from. Below it, a text with no
+# Original at its own place is all new.
 MIN_MATCH = 0.5
 # How much closer another place's Original text must be than the same place's to be chosen.
 MATCH_MARGIN = 0.2
@@ -243,7 +244,8 @@ def _match(after: Sequence[Atom], befores: Sequence[Sequence[Atom]], same: int |
     words = _words(after)
 
     def ratio(i: int) -> float:
-        return SequenceMatcher(None, _words(befores[i]), words, autojunk=False).ratio()
+        blocks = SequenceMatcher(None, _words(befores[i]), words, autojunk=False).get_matching_blocks()
+        return sum(b.size for b in blocks) / max(1, len(words))
 
     scores = {i: ratio(i) for i in range(len(befores))}
     best = max(scores, key=lambda i: (scores[i], i == same), default=None)

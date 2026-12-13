@@ -83,6 +83,7 @@ from recipes_api.chat_edits import (
     places_of,
     shown_copy,
     step_places,
+    whole_step,
     written_ops,
 )
 from recipes_api.chat_limits import Caller, Counts
@@ -481,7 +482,8 @@ def try_edits(
 
 
 def _ops_json(raw: Sequence[Any]) -> list[dict[str, Any]]:
-    return [dict(o) for o in raw if isinstance(o, Mapping)]
+    """The answer's ops as kept and reviewed: a `step` op with its Sub-steps as a list (`whole_step`)."""
+    return [whole_step(o) for o in raw if isinstance(o, Mapping)]
 
 
 def _scale_value(factor: float) -> float | int:
