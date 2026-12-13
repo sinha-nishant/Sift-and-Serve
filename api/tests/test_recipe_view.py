@@ -47,6 +47,15 @@ def test_durations() -> None:
     assert duration_text(70, 80) == "1 hr 10 min–1 hr 20 min"
 
 
+def test_durations_under_a_minute_read_in_seconds() -> None:
+    assert duration_text(20 / 60, 0.5) == "20–30 seconds"
+    assert duration_text(0.75, 0.75) == "45 seconds"
+    assert duration_text(0.5, 1) == "30–60 seconds"
+    assert duration_text(1 / 60, 1 / 60) == "1 second"
+    # A range past a minute stays in minutes.
+    assert duration_text(0.5, 2) == "½–2 minutes"
+
+
 def test_amounts() -> None:
     assert amount_text(ref(min=1, max=2, unit="cup")) == "1–2 cups"
     assert amount_text(ref(min=2, max=2, unit="tbsp")) == "2 tbsp"

@@ -1,0 +1,55 @@
+"""The numbers part of Processing's review, shared with Recipe chat's number review
+(`number_refs`): units as the Recipe stores them, and a fix made only on an exact match."""
+
+import pytest
+
+from recipes_api.number_refs import IMPORT_KINDS, fill, number_ref, number_schema, numbers_rule
+
+
+@pytest.mark.parametrize(
+    ("kind", "low", "high", "unit", "expected"),
+    [
+        ("duration", 20, 30, "sec", (20 / 60, 0.5, "min")),
+        ("duration", 45, 0, "seconds", (0.75, 0.75, "min")),
+        ("duration", 1, 2, "hours", (60, 120, "min")),
+        ("duration", 5, 5, "min", (5, 5, "min")),
+        ("duration", 1, 0, "fortnight", None),
+        ("size", 8, 0, "inches", (8, 8, "inch")),
+        ("size", 8, 0, "cm", None),
+        ("temperature", 350, 0, "F", (350, 350, "F")),
+        ("temperature", 180, 0, "°C", (356, 356, "F")),
+        ("temperature", 95, 115, "f", (95, 115, "F")),
+        ("temperature", 350, 0, "K", None),
+    ],
+)
+def test_a_number_is_stored_in_the_recipes_units(
+    kind: str, low: float, high: float, unit: str, expected: tuple[float, float, str] | None
+) -> None:
+    ref = number_ref(kind, low, high, unit)
+    assert (ref and (ref["min"], ref["max"], ref["unit"])) == expected
+    if ref is not None:
+        assert (ref["kind"], ref["target"], ref["fraction"], ref["convection"]) == (kind, "", 0, 0)
+
+
+TEXT = "Microwave on medium power in 20-30 second bursts, stirring well."
+
+
+def test_a_fix_is_made_only_when_its_text_is_the_step_exactly() -> None:
+    assert fill(TEXT, "20-30", "Microwave on medium power in {new} bursts, stirring well.", "{n1}") == (
+        "Microwave on medium power in {n1} bursts, stirring well."
+    )
+    # Any other character changed, the number's words not in the slot, or two slots: no fix.
+    assert fill(TEXT, "20-30", "Microwave on low power in {new} bursts, stirring well.", "{n1}") is None
+    assert fill(TEXT, "20-30", "{new} on medium power in 20-30 second bursts, stirring well.", "{n1}") is None
+    assert fill(TEXT, "20-30", "Microwave on medium power in {new} bursts, {new}.", "{n1}") is None
+    assert fill(TEXT, "20-30", "Microwave {new}.", "{n1}") is None  # more than 40 characters in the slot
+    assert fill(TEXT, "20-30", "", "{n1}") is None
+
+
+def test_processings_review_takes_its_kinds_and_the_chat_adds_existing() -> None:
+    assert number_schema()["properties"]["kind"]["enum"] == list(IMPORT_KINDS)
+    assert "existing" not in number_schema()["properties"]
+    chat = number_schema(("duration", "temperature", "size"), ["r10"])
+    assert chat["properties"]["existing"] == {"type": "string", "enum": ["", "r10"]}
+    assert list(chat["properties"])[-1] == "fixed_text" and chat["required"] == list(chat["properties"])
+    assert numbers_rule().startswith("NUMBERS LEFT PLAIN\nCode found number words in Steps")

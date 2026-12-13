@@ -20,7 +20,9 @@ can change, as JSON:
 - `refs`: the Version's Hobbyist References with the chat's changes: `change_time` rewrites a
   duration's or temperature's `min`/`max` in place; a chat-added Reference is appended with its
   renumbered id (an added line's `{kind: ingredient, target: <spare id>, fraction: 1}`, an added
-  item's `{kind: equipment, ...}` likewise, a new wait `{kind: duration, unit: "min"}`).
+  item's `{kind: equipment, ...}` likewise, a new time, temperature or size as Processing stores
+  one: `{kind: duration, unit: "min"}`, `{kind: temperature, unit: "F", convection: 0}`,
+  `{kind: size, unit: "inch"}`).
 - `changed_times`: the Reference ids `change_time` touched, so the Author's per-Scale overrides
   skip them (§9.1).
 - `methods`: level → the Method (`[{text, substeps}]`) of each Level that has Step edits or a
@@ -52,9 +54,10 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
+from recipes_api.number_refs import number_ref
 from recipes_api.parse_checks import PLACEHOLDER
 from recipes_api.revision_checks import NEW_PLACEHOLDER
-from recipes_api.revision_store import UNITS, valid_new_ref
+from recipes_api.revision_store import valid_new_ref
 from recipes_api.scaling import FACTORS, QUARTER_CUP, TSP, VOLUME_PLURAL
 
 LEVELS = ("hobbyist", "beginner", "expert")
@@ -64,6 +67,9 @@ OWN_METHOD = ("own_edits", "rewritten")
 SPARE_LINES = 5
 SPARE_EQUIPMENT = 3
 TIME_KINDS = ("duration", "temperature")
+# The kinds of Reference a chat may add in Step text (`NewRef`), and the units the model writes.
+NEW_REF_KINDS = ("duration", "temperature", "size")
+NEW_REF_UNITS = ("min", "F", "inch")
 MEASURE_UNITS = {"weight": ("g",), "volume": ("tsp", "tbsp", "cup"), "count": ("", "large")}
 # The ops a Level rewrite may use (§6.2).
 STEP_OPS = ("step_text", "change_time")
@@ -89,10 +95,11 @@ class MeasureIn(_Op):
 
 
 class NewRef(_Op):
-    """A brand-new wait in Step text, declared as `{nN}` (§6.2)."""
+    """A brand-new time, temperature or size in Step text, declared as `{nN}` (§6.2): the
+    model's, or one the number review made (§7.6)."""
 
     id: str
-    kind: Literal["duration"]
+    kind: Literal["duration", "temperature", "size"]
     min: float
     max: float
     unit: str
@@ -306,7 +313,7 @@ MEASURE_SCHEMA = _object(
 NEW_REF_SCHEMA = _object(
     {
         "id": {"type": "string"},
-        "kind": _enum(("duration",)),
+        "kind": _enum(NEW_REF_KINDS),
         "min": {"type": "number"},
         "max": {"type": "number"},
         "unit": {"type": "string"},
@@ -717,10 +724,18 @@ OPERATIONS: dict[str, Callable[[_Turn, Any], None]] = {
 
 def _number_new_refs(turn: _Turn, new_refs: Sequence[NewRef]) -> dict[str, str]:
     """Each declared and used `{nN}` becomes the next free `{rK}`, after every Reference in the
-    copy and the Version's Revisions (§6.4); anything else written `{nN}` is left for the checks."""
+    copy and the Version's Revisions (§6.4); anything else written `{nN}` is left for the checks.
+    A new time, temperature or size is stored as Processing stores one (`number_refs.number_ref`:
+    minutes, °F with convection 0, inches); one whose unit can't be is left undeclared."""
     for ref in new_refs:
-        if valid_new_ref(ref.model_dump()) and ref.id not in turn.declared and re.fullmatch(r"n\d+", ref.id):
-            turn.declared[ref.id] = {"kind": "duration", "min": ref.min, "max": ref.max}
+        value = number_ref(ref.kind, ref.min, ref.max, ref.unit)
+        if (
+            valid_new_ref(ref.model_dump(), NEW_REF_KINDS)
+            and value is not None
+            and ref.id not in turn.declared
+            and re.fullmatch(r"n\d+", ref.id)
+        ):
+            turn.declared[ref.id] = value
     method = turn.copy["methods"].get(turn.level, [])
     written = [place_text(method, p) for p in turn.places]
     used = {n for text in written for n in NEW_PLACEHOLDER.findall(text)}
@@ -732,19 +747,19 @@ def _number_new_refs(turn: _Turn, new_refs: Sequence[NewRef]) -> dict[str, str]:
             continue
         r_id = f"r{next_number + len(mapping)}"
         mapping[n_id] = r_id
-        duration = declared["kind"] == "duration"
-        turn.copy["refs"].append(
-            {
-                "id": r_id,
+        if declared["kind"] in NEW_REF_KINDS:
+            stored = {**declared, "fraction": 0.0, "convection": 0.0}
+        else:  # an added line's or Equipment item's
+            stored = {
                 "kind": declared["kind"],
-                "target": "" if duration else declared["target"],
-                "fraction": 0.0 if duration else 1.0,
-                "min": declared["min"] if duration else 0.0,
-                "max": declared["max"] if duration else 0.0,
-                "unit": UNITS["duration"] if duration else "",
+                "target": declared["target"],
+                "fraction": 1.0,
+                "min": 0.0,
+                "max": 0.0,
+                "unit": "",
                 "convection": 0.0,
             }
-        )
+        turn.copy["refs"].append({"id": r_id, **stored})
 
     def renumber(text: str) -> str:
         return NEW_PLACEHOLDER.sub(lambda m: f"{{{mapping[m[1]]}}}" if m[1] in mapping else m[0], text)

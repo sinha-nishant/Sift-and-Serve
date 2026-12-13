@@ -729,12 +729,21 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
     turns = saved["turns"]
     taps = [t for t in turns if t["kind"] == "tap"]
     tapped = taps[0]["text"] if taps else None
+    # A turn's calls past the first are its number reviews and its retry: a retry is the one
+    # with findings of its own (or, from before the number review, any second call).
     retries = [
         {"turn": n, "kind": t["kind"], "first_findings": (t.get("findings") or {}).get("first"),
          "chosen": (t.get("findings") or {}).get("chosen")}
         for n, t in enumerate(turns, 1)
-        if t["calls"] > 1
+        if (t.get("findings") or {}).get("retry") is not None
+        or ("numbers" not in (t.get("findings") or {}) and t["calls"] > 1)
     ]  # fmt: skip
+    number_reviews = [
+        {"turn": n, "answer": which, **review}
+        for n, t in enumerate(turns, 1)
+        for which, review in ((t.get("findings") or {}).get("numbers") or {}).items()
+        if review
+    ]
     equipment = [
         f"{mark}: {name}" for name, mark in zip(page["equipment"], page["equipment_chat"]) if mark
     ]
@@ -749,13 +758,16 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
         "grammar": grammar,
         "elsewhere": elsewhere,
         "retries": retries,
+        "number_reviews": number_reviews,
         "equipment": equipment,
         "technique_text": {p: places[p][0] for p in swap.places if p in places},
         "changed": [p for p, (_, changed) in places.items() if changed],
         "turns": [
             {"kind": t["kind"], "seconds": t["seconds"], "first_word_seconds": t["first_word_seconds"],
-             "cost": t["cost"], "calls": t["calls"], "output_tokens": t["tokens"]["output"]}
-            for t in turns
+             "cost": t["cost"], "calls": t["calls"], "output_tokens": t["tokens"]["output"],
+             "retried": any(r["turn"] == n for r in retries),
+             "number_reviews": sum(1 for r in number_reviews if r["turn"] == n)}
+            for n, t in enumerate(turns, 1)
         ],  # fmt: skip
     }
 
@@ -838,7 +850,8 @@ def side_summary(checked: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         ts = [t for t in turns if t["kind"] == kind]
         return {
             "turns": len(ts),
-            "retried": sum(1 for t in ts if t["calls"] > 1),
+            "retried": sum(1 for t in ts if t.get("retried", t["calls"] > 1)),
+            "number_reviews": sum(t.get("number_reviews", 0) for t in ts),
             "median_seconds": _median([t["seconds"] for t in ts]),
             "median_first_word": _median([t["first_word_seconds"] for t in ts if t["first_word_seconds"] is not None]),
             "mean_cost": round(sum(t["cost"] for t in ts) / len(ts), 5) if ts else None,
@@ -852,7 +865,7 @@ def side_summary(checked: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         "any_problem_runs": sum(1 for c in checked if c["leftover"] or c["contradictions"] or c["grammar"]),
         "not_applied_runs": sum(1 for c in checked if not c["applied"]),
         "tapped_other_runs": sum(1 for c in checked if not c["tapped_as_asked"]),
-        "retry_rate_taps": f"{sum(1 for t in taps if t['calls'] > 1)}/{len(taps)}",
+        "retry_rate_taps": f"{sum(1 for t in taps if t.get('retried', t['calls'] > 1))}/{len(taps)}",
         "message": by_kind("message"),
         "tap": by_kind("tap"),
     }

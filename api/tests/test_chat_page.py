@@ -2,12 +2,14 @@
 Level states)."""
 
 import copy
+import json
 from dataclasses import asdict
 from typing import Any
 
 from pydantic import TypeAdapter
 
 from chat_brownie import EQUIPMENT, GROUP, LINE, REF, SPARE_EQUIPMENT, SPARE_LINES, ready_copy, version_content
+from recipes_api import chat_blob
 from recipes_api.chat_edits import Applied, Copy, apply_turn, new_copy, new_level_states, parse_new_refs, parse_ops
 from recipes_api.chat_page import chat_page, copy_scale, marked_text, version_recipe
 from recipes_api.publish import _plain
@@ -374,6 +376,31 @@ def test_a_chat_added_time_renders_at_beginner_and_expert() -> None:
         assert {"text": "5 minutes", "kind": "duration", "timer": {"min": 5, "max": 5}, "changed": True} in parts
     # Beginner's own wait still renders.
     assert "1 minute" in text_of(place(page(both, level="beginner"), "5.2"))
+
+
+def test_chat_added_temperatures_sizes_and_short_waits_survive_the_stored_copy_and_render() -> None:
+    new_refs = [
+        {"id": "n1", "kind": "temperature", "min": 350, "max": 350, "unit": "F"},
+        {"id": "n2", "kind": "size", "min": 0.5, "max": 0.5, "unit": "inch"},
+        {"id": "n3", "kind": "duration", "min": 20 / 60, "max": 0.5, "unit": "min"},
+    ]
+    text = "Warm the oven to {n1}, roll the dough {n2} thick, and microwave in {n3} bursts."
+    first = applied([{"op": "step_text", "place": "8", "text": text}], new_refs=new_refs)
+    added = [r for r in first["refs"] if r["id"] not in {x["id"] for x in CONTENT["recipe"]["refs"]}]
+    assert [(r["id"], r["kind"], r["unit"], r["convection"]) for r in added] == [
+        ("r28", "temperature", "F", 0.0), ("r29", "size", "inch", 0.0), ("r30", "duration", "min", 0.0),
+    ]  # fmt: skip
+    # As the database keeps it (JSON) and as an anonymous chat's signed blob carries it.
+    stored = json.loads(json.dumps(first))
+    payload = {"chat_key": "k", "version_id": 1, "copy": stored, "turns": [], "level_states": new_level_states(), "issued_at": ""}
+    blob = chat_blob.verify(chat_blob.sign(payload, "test-key"), "test-key")["copy"]
+    for kept in (stored, blob):
+        parts = place(page(kept), "8")
+        assert text_of(parts) == "Warm the oven to 350°F (180°C), roll the dough ½″ thick, and microwave in 20–30 seconds bursts."
+        assert {"text": "20–30 seconds", "kind": "duration", "timer": {"min": 20 / 60, "max": 0.5}, "changed": True} in parts
+    # A later turn builds on them: a Level rewrite's Steps may use them.
+    beginner = applied([{"op": "step_text", "place": "8", "text": "Warm the oven to {r28}. Roll it {r29} thick."}], stored, level="beginner")
+    assert "350°F (180°C)" in text_of(place(page(beginner, level="beginner"), "8"))
 
 
 def test_the_batch_size_controls_bake_times_follow_a_changed_bake_time() -> None:

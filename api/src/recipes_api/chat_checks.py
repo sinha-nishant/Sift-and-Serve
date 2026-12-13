@@ -10,7 +10,9 @@ Scale).
   better. "New" means in the edited text of a place but not in its text before the turn (the
   Original's, unless an earlier turn edited it):
   - new `stray_digits` and `number_words` (`check_revision` reports every one, with no
-    baseline; the chat keeps only the new);
+    baseline; the chat keeps only the new). These never cause the retry: the number review
+    (`chat_numbers`, §7.6) makes each amount a placeholder, and a number it judged words
+    (`as_text`) isn't found again;
   - `placeholder_written_out`: a `{rN}` of the Original text gone from the edited text while its
     label now appears there outside any placeholder;
   - `stale_words`: after a `change_line` that renames an item, or a `drop_line`, the old item's
@@ -26,14 +28,15 @@ Scale).
 - Not used: `missing_links`, `invented_links`, `long_sentences`, `banned_words`,
   `microwave_outside_tip`.
 
-`better` picks which of the first answer and the retry is applied (§7.5). Findings are JSON-able
+`Checked.needs_retry` says whether an answer gets the retry; `better` picks which of the first
+answer and the retry is applied (§7.5). Findings are JSON-able
 dicts by check name, each item a sentence naming its place ("step 11: ..."), for
 `chat_turns.findings` and the retry's prompt.
 """
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -44,9 +47,15 @@ Findings = dict[str, list[str]]
 Labels = Mapping[str, Mapping[str, Any]]
 
 HARD = ("blank_text", "undeclared_links")
+# The checks on numbers left plain: the number review handles them (§7.6), never the retry.
+NUMBER_CHECKS = ("stray_digits", "number_words")
 # Ops that address a place (`coverage`).
 ADDRESS_OPS = ("step_text", "keep")
 DIGITS = re.compile(r"[\d½⅓⅔¼¾⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]+(?:[.,/]\d+)?")
+# A number in digits with the rest of its range, as the number review is asked about it: "20-30".
+NUMBER_PHRASE = re.compile(rf"{DIGITS.pattern}(?:\s*(?:-|–|to|or)\s*{DIGITS.pattern})?")
+# Per place ("step 3.2"), the numbers the number review judged words, not amounts (`number_tokens`).
+AsText = Mapping[str, Collection[str]]
 _REFERENCE = re.compile(r"\{(r\d+)\}")
 
 
@@ -73,19 +82,43 @@ def hard_findings(level: str, edited: Method, original: Method, refusals: Findin
     return found
 
 
-def _new_digits(where: str, edited: str, original: str) -> list[str]:
+def number_tokens(words: str) -> list[str]:
+    """What the checks count of a number as written: its digits ("20-30" → "20", "30"), or its
+    number words, in lower case ("A minute" → "a minute")."""
+    return DIGITS.findall(words) or [" ".join(words.lower().split())]
+
+
+def _digits(edited: str, original: str, as_text: Collection[str] = ()) -> list[str]:
     before = Counter(DIGITS.findall(_plain(original)))
     after = Counter(DIGITS.findall(_plain(edited)))
-    new = list((after - before).elements())
-    return [f"{where}: {', '.join(new)} written as digits; use a placeholder"] if new else []
+    return [d for d in (after - before).elements() if d not in as_text]
 
 
-def _new_number_words(where: str, edited: str, original: str) -> list[str]:
+def _number_words(edited: str, original: str, as_text: Collection[str] = ()) -> list[str]:
     def words(text: str) -> Counter[str]:
         return Counter(" ".join(m[0].lower().split()) for m in NUMBER_WORDS.finditer(text))
 
-    new = list((words(edited) - words(original)).elements())
-    return [f"{where}: {w}" for w in new]
+    return [w for w in (words(edited) - words(original)).elements() if w not in as_text]
+
+
+def _new_digits(where: str, edited: str, original: str, as_text: Collection[str] = ()) -> list[str]:
+    new = _digits(edited, original, as_text)
+    return [f"{where}: {', '.join(new)} written as digits; use a placeholder"] if new else []
+
+
+def _new_number_words(where: str, edited: str, original: str, as_text: Collection[str] = ()) -> list[str]:
+    return [f"{where}: {w}" for w in _number_words(edited, original, as_text)]
+
+
+def new_numbers(edited: str, original: str, as_text: Collection[str] = ()) -> list[str]:
+    """The numbers a place's edit brought in, as written there, for the number review (§7.6):
+    digits with the rest of their range ("20-30"), and number words before a unit ("a minute"),
+    in text order, each once; less those already judged words (`as_text`)."""
+    digits, words = set(_digits(edited, original, as_text)), set(_number_words(edited, original, as_text))
+    plain = _plain(edited)
+    found = [(m.start(), m[0]) for m in NUMBER_PHRASE.finditer(plain) if digits & set(DIGITS.findall(m[0]))]
+    found += [(m.start(), m[0]) for m in NUMBER_WORDS.finditer(plain) if " ".join(m[0].lower().split()) in words]
+    return list(dict.fromkeys(phrase for _, phrase in sorted(found)))
 
 
 def _written_out(where: str, edited: str, original: str, labels: Labels) -> list[str]:
@@ -233,13 +266,15 @@ def soft_findings(
     ops: Sequence[Mapping[str, Any]],
     original_lines: Mapping[str, Mapping[str, Any]],
     techniques: Techniques | None = None,
+    as_text: AsText | None = None,
 ) -> Findings:
     """The new problems the turn's Step edits brought in, by check name (empty lists dropped).
     `edited` is the Level's whole Method after the turn, `original` the same Method before it
     (the Original's when the Level had no Step edits), so only the places this turn wrote are
     checked; `original_lines` the copy's lines by id before the turn, so a renamed line's old
     item is the name this turn replaced (a line added in the chat too). With `techniques`, the
-    coverage check and the spans' stale tools too."""
+    coverage check and the spans' stale tools too. `as_text`: numbers the number review judged
+    words, by place, never found again."""
     del level  # Every check here reads the same at each Level.
     after, before = _places(edited), _places(original)
     found: Findings = {"stray_digits": [], "number_words": [], "placeholder_written_out": []}
@@ -247,8 +282,9 @@ def soft_findings(
         was = before.get(where, "")
         if text == was:
             continue
-        found["stray_digits"] += _new_digits(where, text, was)
-        found["number_words"] += _new_number_words(where, text, was)
+        words = (as_text or {}).get(where, ())
+        found["stray_digits"] += _new_digits(where, text, was, words)
+        found["number_words"] += _new_number_words(where, text, was, words)
         found["placeholder_written_out"] += _written_out(where, text, was, labels)
     found["stale_words"] = _stale_words(edited, ops, original_lines)
     if techniques is not None:
@@ -274,8 +310,23 @@ class Checked:
 
     @property
     def clean(self) -> bool:
-        """Nothing found: no retry needed."""
+        """Nothing found."""
         return self.passed and self.soft_count == 0
+
+    @property
+    def numbers(self) -> bool:
+        """Numbers left plain: for the number review (§7.6)."""
+        return any(self.soft.get(name) for name in NUMBER_CHECKS)
+
+    @property
+    def needs_retry(self) -> bool:
+        """A hard finding, or a soft one other than numbers left plain (§7.5): those go to the
+        number review, and any it couldn't fix stay as written."""
+        return not self.passed or any(items for name, items in self.soft.items() if name not in NUMBER_CHECKS)
+
+    def for_retry(self) -> Findings:
+        """The findings the retry's prompt names: not the numbers, which code handles."""
+        return {name: items for name, items in self.as_dict().items() if name not in NUMBER_CHECKS}
 
     def as_dict(self) -> Findings:
         """Every finding by check name, for `chat_turns.findings` and the retry's prompt."""

@@ -133,6 +133,11 @@ def temperature_text(ref: dict[str, Any]) -> str:
 
 
 def duration_text(lo: float, hi: float) -> str:
+    """Minutes as the page writes them: "45 seconds", "20–30 seconds" (under a minute, or a
+    range up to one), "1 minute", "27–30 minutes", "1½ hours", "1 hr 10 min"."""
+    if 0 < lo < 1 and hi <= 1:
+        low, high = round(lo * 60), round(max(hi, lo) * 60)
+        return f"{_range(low, high, str)} {'second' if high == 1 else 'seconds'}"
     if lo >= 60 and lo % 15 == 0 and hi % 15 == 0:
         return f"{_range(lo / 60, hi / 60, fraction_text)} {'hour' if hi <= 60 else 'hours'}"
     if lo >= 60:
@@ -142,6 +147,11 @@ def duration_text(lo: float, hi: float) -> str:
 
         return _range(lo, hi, hm)
     return f"{_range(lo, hi, fraction_text)} {'minute' if hi <= 1 else 'minutes'}"
+
+
+def inches_text(lo: float, hi: float) -> str:
+    """A size Reference's words: "8″", "¼–½″"."""
+    return f"{_range(lo, hi, fraction_text)}″"
 
 
 def amount_text(ref: dict[str, Any]) -> str:
@@ -180,7 +190,7 @@ def reference_labels(recipe: ParsedRecipe) -> dict[str, dict[str, str]]:
         elif kind == "duration":
             label = duration_text(ref["min"], ref["max"])
         elif kind == "size":
-            label = f"{_range(ref['min'], ref['max'], fraction_text)}″"
+            label = inches_text(ref["min"], ref["max"])
         else:
             label = amount_text(ref)
         labels[ref["id"]] = {"kind": kind, "label": label}

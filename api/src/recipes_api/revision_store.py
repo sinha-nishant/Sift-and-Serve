@@ -45,10 +45,12 @@ class Revision:
     sources: list[dict[str, str]] = field(default_factory=list)
 
 
-def valid_new_ref(ref: dict[str, Any]) -> bool:
+def valid_new_ref(ref: dict[str, Any], kinds: Sequence[str] = NEW_REF_KINDS) -> bool:
+    """A declared new Reference of one of `kinds` (a Revision's: durations and sizes; Recipe
+    chat's takes temperatures too) with a value: more than 0, and a range that goes up."""
     lo, hi = ref.get("min"), ref.get("max")
     return (
-        ref.get("kind") in NEW_REF_KINDS
+        ref.get("kind") in kinds
         and isinstance(lo, (int, float))
         and isinstance(hi, (int, float))
         and lo > 0

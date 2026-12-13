@@ -225,10 +225,10 @@ def test_a_tap_that_edits_applies_them_and_says_what_changed() -> None:
 
 
 def test_a_soft_finding_then_a_clean_retry_applies_the_retry_uncounted() -> None:
-    digits = {**WHISK_STEP, "text": "Whisk the {r17} for 2 minutes rather than adding it all at once."}
+    written_out = {**WHISK_STEP, "text": "Whisk the all-purpose flour in rather than adding it all at once."}
     result = run(
         [
-            answer_reply(pieces(answer(reply="Done.", edits=[DROP_SIEVE, digits]))),
+            answer_reply(pieces(answer(reply="Done.", edits=[DROP_SIEVE, written_out]))),
             answer_reply([retry_answer([DROP_SIEVE, WHISK_STEP])]),
         ]
     )
@@ -237,11 +237,152 @@ def test_a_soft_finding_then_a_clean_retry_applies_the_retry_uncounted() -> None
     assert result.ledger.retries == [CALL_ID]
     assert result.ledger.ended == [(101, "done", False, CHAT_COST, CHAT_OUTPUT_TOKENS), (CALL_ID, "done", True, CHAT_COST, CHAT_OUTPUT_TOKENS)]
     record, chat_copy, _ = result.keeper.kept[-1]
-    assert record.findings["chosen"] == "retry" and "stray_digits" in record.findings["first"]
+    assert record.findings["chosen"] == "retry" and "placeholder_written_out" in record.findings["first"]
     assert record.retry_edits == [DROP_SIEVE, WHISK_STEP]
     assert chat_copy is not None and chat_copy["methods"]["hobbyist"][4]["substeps"][0] == WHISK_STEP["text"]
     retry_request = result.openrouter.bodies()[1]
     assert set(retry_request["output_config"]["format"]["schema"]["properties"]) == {"edits", "new_refs"}
+
+
+# ---------- the number review (§7.6) ----------
+
+BURSTS = "Microwave on medium power in 20-30 second bursts, stirring well after each one."
+
+
+def step(place: str, text: str) -> dict[str, Any]:
+    return {"op": "step_text", "place": place, "text": text}
+
+
+def judged(*numbers: dict[str, Any]) -> str:
+    return json.dumps({"numbers": list(numbers)})
+
+
+def amount(n: int, kind: str, low: float, high: float, unit: str, fixed_text: str, existing: str = "") -> dict[str, Any]:
+    return {"n": n, "is_amount": True, "kind": kind, "min": low, "max": high, "unit": unit, "existing": existing, "fixed_text": fixed_text}
+
+
+def not_amount(n: int) -> dict[str, Any]:
+    return {"n": n, "is_amount": False, "kind": "duration", "min": 0, "max": 0, "unit": "", "existing": "", "fixed_text": ""}
+
+
+def substep(chat_copy: Copy | None, place: str) -> str:
+    assert chat_copy is not None
+    return place_text(chat_copy["methods"]["hobbyist"], place)
+
+
+def test_digits_in_a_step_go_to_the_number_review_which_makes_a_new_reference_and_no_retry() -> None:
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Microwave it.", edits=[step("3.2", BURSTS)]))),
+            answer_reply([judged(amount(1, "duration", 20, 30, "sec", "Microwave on medium power in {new} bursts, stirring well after each one."))]),
+        ]
+    )
+
+    assert result.types[-2:] == ["data-chat-edits", "finish"]
+    # One more call, the review's, uncounted like the retry; no retry.
+    assert result.ledger.retries == [CALL_ID]
+    assert result.ledger.ended == [(101, "done", False, CHAT_COST, CHAT_OUTPUT_TOKENS), (CALL_ID, "done", True, CHAT_COST, CHAT_OUTPUT_TOKENS)]
+    record, chat_copy, _ = result.keeper.kept[-1]
+    # The next free id after every Reference of the copy and the Revisions (Beginner's r27).
+    assert substep(chat_copy, "3.2") == "Microwave on medium power in {r28} bursts, stirring well after each one."
+    assert chat_copy is not None and chat_copy["refs"][-1] == {
+        "id": "r28", "kind": "duration", "target": "", "fraction": 0.0, "min": 20 / 60, "max": 0.5, "unit": "min", "convection": 0.0,
+    }  # fmt: skip
+    assert record.findings["first"] == {} and record.findings["chosen"] == "first" and record.findings["retry"] is None
+    assert record.findings["numbers"]["first"]["placed"] == ["step 3.2: “20-30” → {n1}"]
+    assert record.edits == [step("3.2", "Microwave on medium power in {n1} bursts, stirring well after each one.")]
+    review = result.openrouter.bodies()[1]
+    assert set(review["output_config"]["format"]["schema"]["properties"]) == {"numbers"}
+    existing = review["output_config"]["format"]["schema"]["properties"]["numbers"]["items"]["properties"]["existing"]["enum"]
+    assert existing == ["", REF["melt_time"], REF["melt_temperature"], REF["oven"], REF["bake"]]
+    asked = review["messages"][0]["content"][0]["text"]
+    assert f"step 3.2: {BURSTS}" in asked and "1. step 3.2: “20-30”" in asked
+    assert "{r11} = 95–115°F (35–46°C) (temperature)" in asked
+    assert "NUMBERS LEFT PLAIN" in review["system"][0]["text"]
+
+
+def test_a_number_the_review_judges_not_an_amount_stays_as_written_with_no_finding_or_retry() -> None:
+    text = "Microwave at 50% power, stirring well after each burst."
+    result = run([answer_reply(pieces(answer(reply="Microwave it.", edits=[step("3.2", text)]))), answer_reply([judged(not_amount(1))])])
+
+    assert result.ledger.retries == [CALL_ID]
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert substep(chat_copy, "3.2") == text
+    assert record.findings["first"] == {} and record.findings["numbers"]["first"]["words"] == ["step 3.2: “50”"]
+
+
+def test_a_number_with_an_existing_references_value_reuses_it() -> None:
+    text = "Heat until the mixture reads 95-115°F on the thermometer."
+    fixed = "Heat until the mixture reads {new} on the thermometer."
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Done.", edits=[step("3.2", text)]))),
+            answer_reply([judged(amount(1, "temperature", 95, 115, "F", fixed, existing=REF["melt_temperature"]))]),
+        ]
+    )
+
+    _, chat_copy, _ = result.keeper.kept[-1]
+    assert substep(chat_copy, "3.2") == "Heat until the mixture reads {r11} on the thermometer."
+    assert chat_copy is not None and len(chat_copy["refs"]) == len(ready_copy()["refs"])
+
+
+def test_a_new_temperature_is_stored_in_fahrenheit_like_an_imported_one() -> None:
+    text = "Warm the oven to 180°C, then turn it off."
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Done.", edits=[step("3.2", text)]))),
+            answer_reply([judged(amount(1, "temperature", 180, 180, "C", "Warm the oven to {new}, then turn it off."))]),
+        ]
+    )
+
+    _, chat_copy, _ = result.keeper.kept[-1]
+    assert substep(chat_copy, "3.2") == "Warm the oven to {r28}, then turn it off."
+    assert chat_copy is not None and chat_copy["refs"][-1] == {
+        "id": "r28", "kind": "temperature", "target": "", "fraction": 0.0, "min": 356, "max": 356, "unit": "F", "convection": 0.0,
+    }  # fmt: skip
+
+
+def test_a_fix_whose_text_doesnt_match_the_step_is_not_made_and_never_retried() -> None:
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Microwave it.", edits=[step("3.2", BURSTS)]))),
+            answer_reply([judged(amount(1, "duration", 20, 30, "sec", "Microwave in {new} bursts."))]),
+        ]
+    )
+
+    assert result.ledger.retries == [CALL_ID]
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert substep(chat_copy, "3.2") == BURSTS
+    assert "stray_digits" in record.findings["first"] and record.findings["chosen"] == "first"
+    assert record.findings["numbers"]["first"]["kept"] == ["step 3.2: “20-30”: its fixed text didn't match the Step"]
+
+
+def test_a_review_that_fails_keeps_the_text_as_written_with_no_retry() -> None:
+    result = run([answer_reply(pieces(answer(reply="Microwave it.", edits=[step("3.2", BURSTS)]))), status_reply(400)])
+
+    assert result.ledger.retries == [CALL_ID]
+    assert result.ledger.ended[0][:3] == (101, "failed", False)
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert record.applied and substep(chat_copy, "3.2") == BURSTS
+    assert record.findings["numbers"]["first"]["failed"] is True and record.findings["retry"] is None
+
+
+def test_a_retrys_new_numbers_go_through_the_number_review_too() -> None:
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Done.", edits=[DROP_PAN]))),
+            answer_reply([retry_answer([step("3.2", BURSTS)])]),
+            answer_reply([judged(amount(1, "duration", 20, 30, "seconds", "Microwave on medium power in {new} bursts, stirring well after each one."))]),
+        ]
+    )
+
+    assert result.ledger.retries == [CALL_ID, CALL_ID]
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert record.findings["chosen"] == "retry" and record.findings["retry"] == {}
+    assert substep(chat_copy, "3.2") == "Microwave on medium power in {r28} bursts, stirring well after each one."
+    assert record.retry_edits == [step("3.2", "Microwave on medium power in {n1} bursts, stirring well after each one.")]
+    # The retry wasn't asked about the numbers: code handles those.
+    assert "digits" not in result.openrouter.bodies()[1]["messages"][-1]["content"][0]["text"]
 
 
 def test_both_answers_failing_hard_apply_nothing_and_the_call_is_free() -> None:

@@ -3,7 +3,16 @@
 from typing import Any
 
 from chat_brownie import LINE, SPANS, ready_copy, version_content
-from recipes_api.chat_checks import Checked, Techniques, better, coverage_findings, hard_findings, soft_findings
+from recipes_api.chat_checks import (
+    Checked,
+    Techniques,
+    better,
+    coverage_findings,
+    hard_findings,
+    new_numbers,
+    number_tokens,
+    soft_findings,
+)
 from recipes_api.chat_edits import Applied, Copy, Refused, apply_turn, original_method, parse_new_refs, parse_ops, place_text
 from recipes_api.reader import labels_at
 from recipes_api.scaling import scale_recipe
@@ -275,3 +284,36 @@ def test_a_clean_first_answer_needs_no_retry() -> None:
 def test_findings_as_one_dict_by_check_name() -> None:
     checked = Checked(hard={"blank_text": ["step 7"], "undeclared_links": []}, soft=ONE_SOFT.soft)
     assert checked.as_dict() == {"blank_text": ["step 7"], "stray_digits": ["step 11: 30"]}
+
+
+# ---------- numbers left plain and the number review (§7.6) ----------
+
+
+def test_numbers_left_plain_never_cause_the_retry_but_other_findings_do() -> None:
+    numbers = Checked(soft={"stray_digits": ["step 3.2: 20, 30 written as digits; use a placeholder"], "number_words": ["step 11: two minutes"]})
+    assert numbers.numbers and not numbers.needs_retry and not numbers.clean
+    both = Checked(soft={**numbers.soft, "coverage": ["3.1 wasn't addressed"]})
+    assert both.needs_retry and both.for_retry() == {"coverage": ["3.1 wasn't addressed"]}
+    assert HARD.needs_retry and not CLEAN.needs_retry
+
+
+def test_a_number_judged_words_is_not_found_again_at_its_place() -> None:
+    chat_copy, as_dicts = turn([step("3.2", "Microwave at 50% power in 3 batches, two minutes each.")])
+    edited = chat_copy["methods"]["hobbyist"]
+
+    def found(as_text: dict[str, list[str]]) -> dict[str, list[str]]:
+        return soft_findings("hobbyist", edited, HOBBYIST, labels(chat_copy), as_dicts, ORIGINAL_LINES, as_text=as_text)
+
+    assert found({}) == {
+        "stray_digits": ["step 3.2: 50, 3 written as digits; use a placeholder"],
+        "number_words": ["step 3.2: two minutes"],
+    }
+    assert found({"step 3.2": ["50", "3"]}) == {"number_words": ["step 3.2: two minutes"]}
+    assert found({"step 3.1": ["50", "3"], "step 3.2": ["two minutes"]})["stray_digits"]
+
+
+def test_new_numbers_are_the_new_ones_as_written_with_their_ranges_in_text_order() -> None:
+    text = "Microwave in 20-30 second bursts at 50% power for {r10}, then rest two minutes and cut 16."
+    assert new_numbers(text, "Cut 16 squares.") == ["20-30", "50", "two minutes"]
+    assert new_numbers(text, "Cut 16 squares.", ["20", "30", "two minutes"]) == ["50"]
+    assert number_tokens("20 to 30") == ["20", "30"] and number_tokens("Two  Minutes") == ["two minutes"]

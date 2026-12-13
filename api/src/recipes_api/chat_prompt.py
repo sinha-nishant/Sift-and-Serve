@@ -27,6 +27,8 @@ from anthropic.types import MessageParam, TextBlockParam
 from recipes_api import ai
 from recipes_api.chat_edits import (
     LEVELS,
+    NEW_REF_KINDS,
+    NEW_REF_UNITS,
     STEP_OPS,
     ChatIds,
     Content,
@@ -39,7 +41,7 @@ from recipes_api.chat_edits import (
     places_of,
 )
 from recipes_api.reader import labels_at
-from recipes_api.recipe_view import SCALE_LABELS, duration_text, scale_view, size_text, temperature_text
+from recipes_api.recipe_view import SCALE_LABELS, duration_text, inches_text, scale_view, size_text, temperature_text
 from recipes_api.scaling import FACTORS, Overrides, Scale
 from recipes_api.techniques import spans_at
 from recipes_api.versions import overrides_from_json, scale_from_json
@@ -85,10 +87,10 @@ def _new_refs_schema() -> dict[str, Any]:
         "items": _object(
             {
                 "id": {"type": "string", "enum": list(NEW_REF_IDS)},
-                "kind": {"type": "string", "enum": ["duration"]},
+                "kind": {"type": "string", "enum": list(NEW_REF_KINDS)},
                 "min": {"type": "number"},
                 "max": {"type": "number"},
-                "unit": {"type": "string", "enum": ["min"]},
+                "unit": {"type": "string", "enum": list(NEW_REF_UNITS)},
             }
         ),
     }
@@ -158,7 +160,7 @@ Your answer, in this order:
 - reply: what the Reader reads.
 - techniques (when the recipe lists Techniques): the ids of the ones your change affects; empty when none. Each Technique lists the job each tool does in it; when your change alters how a technique is done, a tool's job may change with it, so write what the new way needs from that tool.
 - edits: the ops below; empty when nothing changes.
-- new_refs: new waits written in Step text; usually empty.
+- new_refs: new times, temperatures or sizes written in Step text; usually empty.
 - options: the options to tap; usually empty.
 - switch_scale: "none", or the Scale to switch to for a pan.
 
@@ -168,7 +170,7 @@ The ops, by the ids in the recipe:
 - add_line: a new line in a group, under the next new line id. Give it a new placeholder in ref ("n1", "n2", ...) that Step text may use as {n1}. An item of a quarter cup or more needs its weight in grams too.
 - add_equipment: a new Equipment item under the next new Equipment id, with a new placeholder in ref the same way.
 - restore_line / restore_equipment: undo an earlier change or drop, back to the recipe's own line or item.
-- step_text: the new full text of one Step or Sub-step at the Reader's Level. The place is "5" for Step 5's own text and "5.1" for its first Sub-step, numbered as in the recipe below. Keep every {rN} that still applies; a placeholder renders as the words in the table, so never write those words out. A brand-new wait is written as {nN} and declared in new_refs (kind duration, in minutes).
+- step_text: the new full text of one Step or Sub-step at the Reader's Level. The place is "5" for Step 5's own text and "5.1" for its first Sub-step, numbered as in the recipe below. Keep every {rN} that still applies; a placeholder renders as the words in the table, so never write those words out. A brand-new time, temperature or size is written as {nN} and declared in new_refs (a duration in min, a temperature in F, a size in inch).
 - change_time: a new value for a time or temperature placeholder. Every Step, Level and Scale that uses it follows, so don't write the new value in Step text.
 - keep: a place you read that stays right for the change, as it is. When a Technique is affected, give each of its Sub-steps a step_text or a keep (a Step's own text when it has no Sub-steps).
 - One op per line, item or place in a turn. Measures are at the Reader's Scale: weight in g, volume in cup, tbsp or tsp, count with unit "" or "large"; min equals max unless it's a range.
@@ -329,6 +331,8 @@ def system_blocks(block: str) -> list[TextBlockParam]:
 def _ref_value_text(ref: Mapping[str, Any]) -> str:
     if ref["kind"] == "temperature":
         return temperature_text(dict(ref))
+    if ref["kind"] == "size":
+        return inches_text(ref["min"], ref["max"] or ref["min"])
     return duration_text(ref["min"], ref["max"] or ref["min"])
 
 

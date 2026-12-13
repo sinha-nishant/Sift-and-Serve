@@ -13,6 +13,7 @@ about its own part. Its form is the part of `RECIPE_SCHEMA` it fills in, with tw
 import re
 from typing import Any
 
+from recipes_api.number_refs import number_schema, numbers_rule
 from recipes_api.parse_prompt import EQUIPMENT_NAMES, RECIPE_SCHEMA, SYSTEM_PROMPT
 
 _P = RECIPE_SCHEMA["properties"]
@@ -32,7 +33,6 @@ def _enum(*values: str) -> dict[str, Any]:
 
 _S: dict[str, Any] = {"type": "string"}
 _N: dict[str, Any] = {"type": "number"}
-_B: dict[str, Any] = {"type": "boolean"}
 
 # ---------- the one-call prompt's sections, by heading ----------
 
@@ -160,10 +160,8 @@ Code found words in Steps or notes that name an Ingredient line but are plain wo
 - "ingredient": it means that line itself, or a part of it, being used. Then give fixed_text: the same text exactly, with only the word(s) naming it replaced by {new}, keeping every other character. line_id: the line it means.
 - "mixture": the word is part of the name of something combined earlier in the Recipe.
 - "other": anything else, such as something the Recipe produces rather than adds, a different product than the line, or a word used in another sense.
-For "mixture" and "other": fixed_text "" and line_id "". reason: a few words, always. n: the mention's number in the list; one entry per mention.
-
-NUMBERS LEFT PLAIN
-Code found number words in Steps that may be amounts but are plain words. For each (n: its number in the list): is_amount true when it is a time, size or amount the cook acts on ("a minute or two" is a duration 1–2 min), false when it is not ("a few of the balls"). For an amount: kind, min, max (= min unless a range), unit as the References write it (a duration in "min", a size in "inch", a scaled amount in its own unit: "cup", "tbsp"; a fixed amount, one that never scales, in every word after the number that says what it measures, as written: "cups of water"), and fixed_text: the same text exactly with only the amount's words replaced by {new}. Otherwise kind "duration", min 0, max 0, unit "", fixed_text "".""",
+For "mixture" and "other": fixed_text "" and line_id "". reason: a few words, always. n: the mention's number in the list; one entry per mention.""",
+    numbers_rule(),
     SEC["INGREDIENTS NO STEP USES"].replace(
         "When an Ingredient line is listed but no Step uses it (no Reference to the line, nor to its "
         "group), leave the Method as the Author wrote it and record the line in unused_lines; "
@@ -173,15 +171,7 @@ Code found number words in Steps that may be amounts but are plain words. For ea
 ])
 
 REVIEW_SCHEMA = _obj({
-    "numbers": _arr(_obj({
-        "n": _N,
-        "is_amount": _B,
-        "kind": _enum("duration", "size", "fixed_amount", "scaled_amount"),
-        "min": _N,
-        "max": _N,
-        "unit": _S,
-        "fixed_text": _S,
-    })),
+    "numbers": _arr(number_schema()),
     "mentions": _arr(_obj({
         "n": _N,
         "word": _S,

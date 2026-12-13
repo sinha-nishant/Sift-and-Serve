@@ -14,7 +14,8 @@ joined by code (spec §4.1). On when PROCESSING_PIPELINE=split; otherwise Proces
   answer is kept.
 - review, only when code finds lines no Step uses, ingredient words left plain
   (`unreferenced_names`) or number words left plain (`plain_numbers`): the model judges each, and
-  code applies a fix only when its text matches the Step exactly.
+  code applies a fix only when its text matches the Step exactly (`number_refs.fill`; the numbers'
+  part of the review is shared with Recipe chat's number review).
 
 A stage whose answer can't be used (cut off, not the form) is asked again once; a review that
 fails leaves the parse as it was. Every stage runs on Processing's model.
@@ -31,6 +32,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from recipes_api.ai import AIClient, AIError, AIResult, Effort
+from recipes_api.number_refs import fill
+from recipes_api.number_refs import number_ref as number_ref  # re-exported for its tests
 from recipes_api.parse_checks import (
     RawRecipe,
     all_texts,
@@ -210,27 +213,6 @@ NUMBER_WORDS = re.compile(
     r"|inch(?:es)?|degrees)\b(?:\s+or\s+(?:two|three|four|five))?",
     re.I,
 )
-
-
-MINUTES = {"min": 1.0, "mins": 1.0, "minute": 1.0, "minutes": 1.0, "h": 60.0, "hr": 60.0, "hrs": 60.0, "hour": 60.0,
-           "hours": 60.0, "s": 1 / 60, "sec": 1 / 60, "secs": 1 / 60, "second": 1 / 60, "seconds": 1 / 60,
-           "day": 1440.0, "days": 1440.0}  # fmt: skip
-
-
-def number_ref(kind: str, low: float, high: float, unit: str) -> dict[str, Any] | None:
-    """A value Reference from the review's answer, in the units the Recipe stores (durations in
-    minutes, sizes in inches); None when its unit can't be."""
-    high = high or low
-    unit = unit.strip().lower()
-    if kind == "duration":
-        if unit not in MINUTES:
-            return None
-        low, high, unit = low * MINUTES[unit], high * MINUTES[unit], "min"
-    elif kind == "size":
-        if unit not in ("inch", "inches", "in", '"'):
-            return None
-        unit = "inch"
-    return {"kind": kind, "target": "", "fraction": 0, "min": low, "max": high, "unit": unit, "convection": 0}
 
 
 def _texts(recipe: RawRecipe) -> dict[str, tuple[dict[str, Any], int | None]]:
@@ -492,18 +474,16 @@ class _Split:
         def apply(where: str, word: str, fixed_text: str, ref: dict[str, Any]) -> None:
             nonlocal next_id
             place = texts.get(where)
-            if place is None or "{new}" not in fixed_text:
+            if place is None:
                 return
             step, j = place
             old = step["text"] if j is None else step["substeps"][j]
-            before, _, after = fixed_text.partition("{new}")
-            middle = old[len(before) : len(old) - len(after)] if len(before) + len(after) <= len(old) else ""
-            if not (old.startswith(before) and old.endswith(after) and word.lower() in middle.lower() and len(middle) <= 40):
-                return
             rid = f"r{next_id}"
+            fixed = fill(old, word, fixed_text, "{" + rid + "}")
+            if fixed is None:
+                return
             next_id += 1
             recipe["refs"].append({"id": rid, **ref})
-            fixed = fixed_text.replace("{new}", "{" + rid + "}")
             if j is None:
                 step["text"] = fixed
             else:
