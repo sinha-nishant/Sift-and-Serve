@@ -115,6 +115,33 @@ def version_content() -> dict[str, Any]:
     }
 
 
+# The Hobbyist Method's Technique spans, as the pass would store them (techniques.py).
+SPANS: list[dict[str, Any]] = [
+    {
+        "id": "t1",
+        "name": "melt chocolate over a water bath",
+        "how": "A heat-proof bowl sits over a saucepan of heating water on the stove.",
+        "places": ["3", "3.1", "3.2", "3.3", "3.4", "3.5"],
+        "relies_on": ["heat-proof bowl", "saucepan", "stove"],
+    },
+    {
+        "id": "t2",
+        "name": "sift the flour",
+        "how": "The flour is sifted into the bowl.",
+        "places": ["5.1"],
+        "relies_on": ["sieve"],
+    },
+]
+
+
+def with_spans(content: dict[str, Any], spans: list[dict[str, Any]] | None = None, level: str = "hobbyist") -> dict[str, Any]:
+    """The Version with Technique spans stored for `level`'s Method (the brownie's by default)."""
+    from recipes_api.techniques import level_method, method_hash
+
+    entry = {"method_hash": method_hash(level_method(content, level)), "model": "test", "effort": "low", "spans": SPANS if spans is None else spans}
+    return {**content, "techniques": {**content.get("techniques", {}), level: entry}}
+
+
 def ready_copy() -> Copy:
     """A chat's copy of the brownie before any edit."""
     return new_copy(version_content())

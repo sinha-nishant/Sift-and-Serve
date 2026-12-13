@@ -10,7 +10,7 @@ from typing import Any
 
 from chat_brownie import version_content
 from chat_fakes import CHAT_COST, FakeAsyncOpenRouter, answer_reply
-from test_chat_turn import DROP_SIEVE, WHISK_STEP, answer, pieces
+from test_chat_turn import DROP_SIEVE, KEEP_5, WHISK_STEP, answer, pieces
 
 from evals.chat_eval import (
     PROBES,
@@ -38,7 +38,7 @@ NO_SIEVE = Probe(
 def sieve_replies() -> list[Any]:
     return [
         answer_reply(pieces(answer(reply="No problem.", options=["Skip sifting", "Use a whisk instead"]))),
-        answer_reply(pieces(answer(reply="Done: whisk the flour in.", edits=[DROP_SIEVE, WHISK_STEP]))),
+        answer_reply(pieces(answer(reply="Done: whisk the flour in.", edits=[DROP_SIEVE, WHISK_STEP, KEEP_5]))),
     ]
 
 
@@ -103,7 +103,7 @@ def test_a_probe_runs_its_message_then_taps_the_matching_option() -> None:
     assert first["reply"] == "No problem." and first["applied"] is False
     assert (tap["kind"], tap["text"]) == ("tap", "Use a whisk instead")
     assert tap["applied"] is True and tap["findings"]["chosen"] == "first"
-    assert tap["edits"] == [DROP_SIEVE, WHISK_STEP]
+    assert tap["edits"] == [DROP_SIEVE, WHISK_STEP, KEEP_5]
     assert json.loads(tap["answer"])["reply"] == "Done: whisk the flour in."
     assert first["cost"] == CHAT_COST and saved["cost"] == 2 * CHAT_COST
     assert first["tokens"]["output"] > 0

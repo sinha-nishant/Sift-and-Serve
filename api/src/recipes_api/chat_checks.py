@@ -14,7 +14,13 @@ Scale).
   - `placeholder_written_out`: a `{rN}` of the Original text gone from the edited text while its
     label now appears there outside any placeholder;
   - `stale_words`: after a `change_line` that renames an item, or a `drop_line`, the old item's
-    words (the line's item before the turn) outside placeholders anywhere in that Level's Steps.
+    words (the line's item before the turn) outside placeholders anywhere in that Level's Steps;
+    and in each Technique span the turn names as affected, a tool it relies on that is gone (the
+    Reader named it in the chat, the answer says the change no longer uses it, or the turn
+    dropped the Equipment item) still written in one of the span's places;
+  - `coverage`: every place of an affected Technique span, and the rest of any Step the turn
+    edits (all a Version without spans has), needs an edit or a `keep`. "3.1 wasn't addressed:
+    edit it or keep it".
 - Not used: `missing_links`, `invented_links`, `long_sentences`, `banned_words`,
   `microwave_outside_tip`.
 
@@ -36,6 +42,8 @@ Findings = dict[str, list[str]]
 Labels = Mapping[str, Mapping[str, Any]]
 
 HARD = ("blank_text", "undeclared_links")
+# Ops that address a place (`coverage`).
+ADDRESS_OPS = ("step_text", "keep")
 DIGITS = re.compile(r"[\d½⅓⅔¼¾⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]+(?:[.,/]\d+)?")
 _REFERENCE = re.compile(r"\{(r\d+)\}")
 
@@ -120,6 +128,87 @@ def _stale_words(
     return found
 
 
+@dataclass(frozen=True)
+class Techniques:
+    """What the turn's Technique checks read: the Level's spans (`techniques.spans_at`: `id`,
+    `places`, `relies_on`...), the ones the answer named as affected (`[{id, no_longer_uses}]`),
+    and the texts whose tool words count as gone (the Reader's messages and taps in the chat, the
+    names of the Equipment items the turn drops)."""
+
+    spans: Sequence[Mapping[str, Any]] = ()
+    affected: Sequence[Mapping[str, Any]] = ()
+    gone_texts: Sequence[str] = ()
+
+    def affected_spans(self) -> list[tuple[Mapping[str, Any], list[str]]]:
+        """Each affected span with the tools it says the change no longer uses, in span order,
+        once each; ids that aren't a span are ignored."""
+        named: dict[str, list[str]] = {}
+        for entry in self.affected:
+            if isinstance(entry.get("id"), str):
+                named.setdefault(entry["id"], []).extend(str(t) for t in entry.get("no_longer_uses") or [])
+        return [(span, named[span["id"]]) for span in self.spans if span.get("id") in named]
+
+
+def _tool_pattern(tool: str) -> re.Pattern[str] | None:
+    """A tool's words as a phrase, any case, a hyphen or space between words or none, plural
+    too: "heat-proof bowl" finds "heatproof bowls"."""
+    words = re.findall(r"[a-z0-9]+", tool.lower())
+    if not words:
+        return None
+    return re.compile(r"(?<!\w)" + r"[\s-]*".join(map(re.escape, words)) + r"(?:e?s)?(?!\w)", re.I)
+
+
+def _alternatives(tool: str) -> list[str]:
+    """"pot or saucepan" is two tools, each checked alone."""
+    return [t.strip() for t in re.split(r"\s+or\s+|/", tool) if t.strip()]
+
+
+def _mentioned(tool: str, texts: Sequence[str]) -> bool:
+    pattern = _tool_pattern(tool)
+    return pattern is not None and any(pattern.search(text) for text in texts)
+
+
+def _span_stale_words(edited: Method, techniques: Techniques) -> list[str]:
+    found = []
+    for span, no_longer in techniques.affected_spans():
+        tools = [t for tool in span.get("relies_on") or [] for t in _alternatives(str(tool))]
+        gone = [t for t in tools if _mentioned(t, techniques.gone_texts) or _mentioned(t, no_longer)]
+        for place in span.get("places") or []:
+            text = _places(edited).get(f"step {place}")
+            if text is None:
+                continue
+            for tool in gone:
+                pattern = _tool_pattern(tool)
+                if pattern is not None and pattern.search(_plain(text)):
+                    found.append(f"step {place}: still says “{tool}”, which this change no longer uses")
+                    break
+    return found
+
+
+def _document_order(method: Method) -> dict[str, int]:
+    places = []
+    for n, step in enumerate(method, 1):
+        places += [str(n), *(f"{n}.{k}" for k in range(1, len(step["substeps"]) + 1))]
+    return {place: i for i, place in enumerate(places)}
+
+
+def coverage_findings(method: Method, ops: Sequence[Mapping[str, Any]], techniques: Techniques) -> list[str]:
+    """The places the turn had to address and didn't (§7.2): every place of each affected span,
+    and every place of each Step the turn's `step_text` ops write (the whole Step, its own text
+    and its Sub-steps). A place is addressed by a `step_text` or a `keep`."""
+    order = _document_order(method)
+    addressed = {str(o.get("place")) for o in ops if o.get("op") in ADDRESS_OPS}
+    required: set[str] = set()
+    for span, _ in techniques.affected_spans():
+        required |= {str(p) for p in span.get("places") or []}
+    for o in ops:
+        if o.get("op") == "step_text":
+            step = str(o.get("place", "")).partition(".")[0]
+            required |= {p for p in order if p.partition(".")[0] == step}
+    missing = sorted((p for p in required - addressed if p in order), key=order.__getitem__)
+    return [f"{place} wasn't addressed: edit it or keep it" for place in missing]
+
+
 def soft_findings(
     level: str,
     edited: Method,
@@ -127,12 +216,14 @@ def soft_findings(
     labels: Labels,
     ops: Sequence[Mapping[str, Any]],
     original_lines: Mapping[str, Mapping[str, Any]],
+    techniques: Techniques | None = None,
 ) -> Findings:
     """The new problems the turn's Step edits brought in, by check name (empty lists dropped).
     `edited` is the Level's whole Method after the turn, `original` the same Method before it
     (the Original's when the Level had no Step edits), so only the places this turn wrote are
     checked; `original_lines` the copy's lines by id before the turn, so a renamed line's old
-    item is the name this turn replaced (a line added in the chat too)."""
+    item is the name this turn replaced (a line added in the chat too). With `techniques`, the
+    coverage check and the spans' stale tools too."""
     del level  # Every check here reads the same at each Level.
     after, before = _places(edited), _places(original)
     found: Findings = {"stray_digits": [], "number_words": [], "placeholder_written_out": []}
@@ -144,6 +235,9 @@ def soft_findings(
         found["number_words"] += _new_number_words(where, text, was)
         found["placeholder_written_out"] += _written_out(where, text, was, labels)
     found["stale_words"] = _stale_words(edited, ops, original_lines)
+    if techniques is not None:
+        found["stale_words"] += _span_stale_words(edited, techniques)
+        found["coverage"] = coverage_findings(edited, ops, techniques)
     return {name: items for name, items in found.items() if items}
 
 

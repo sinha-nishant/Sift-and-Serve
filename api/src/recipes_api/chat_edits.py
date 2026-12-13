@@ -158,6 +158,14 @@ class ChangeTime(_Op):
     max: float
 
 
+class Keep(_Op):
+    """An explicit "no change" for a place: it applies nothing, but says the place was looked at
+    (`chat_checks`' coverage check)."""
+
+    op: Literal["keep"]
+    place: str
+
+
 Op = Annotated[
     ChangeLine
     | DropLine
@@ -167,7 +175,8 @@ Op = Annotated[
     | AddEquipment
     | RestoreEquipment
     | StepText
-    | ChangeTime,
+    | ChangeTime
+    | Keep,
     Field(discriminator="op"),
 ]
 OP_MODELS: tuple[type[_Op], ...] = (
@@ -180,6 +189,7 @@ OP_MODELS: tuple[type[_Op], ...] = (
     RestoreEquipment,
     StepText,
     ChangeTime,
+    Keep,
 )
 _OPS = TypeAdapter(list[Op])
 _NEW_REFS = TypeAdapter(list[NewRef])
@@ -334,6 +344,7 @@ def op_schemas(ids: ChatIds) -> dict[str, dict[str, Any]]:
         "restore_equipment": op("restore_equipment", equipment=equipment),
         "step_text": op("step_text", place=_enum(ids.places), text=text),
         "change_time": op("change_time", ref=_enum(ids.times), min=number, max=number),
+        "keep": op("keep", place=_enum(ids.places)),
     }
 
 
@@ -407,11 +418,12 @@ def next_level_states(
 @dataclass
 class Applied:
     """A turn that applied: the new copy, the places its Step edits wrote at the turn's Level,
-    and the new References it numbered (`{nN}` → `rK`)."""
+    the new References it numbered (`{nN}` → `rK`), and the places it kept as they were."""
 
     copy: Copy
     places: list[str] = field(default_factory=list)
     numbered: dict[str, str] = field(default_factory=dict)
+    kept: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -440,6 +452,7 @@ class _Turn:
     factor: float
     touched: set[str] = field(default_factory=set)
     places: list[str] = field(default_factory=list)
+    kept: list[str] = field(default_factory=list)
     declared: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
@@ -635,13 +648,23 @@ def _add_equipment(turn: _Turn, o: AddEquipment) -> None:
     turn.copy["added"]["equipment"].append(o.equipment)
 
 
-def _step_text(turn: _Turn, o: StepText) -> None:
-    if o.place not in turn.ids.places:
-        raise _Refusal("unknown_id", f"{o.op} {o.place}: there is no such step.")
+def _known_place(turn: _Turn, op: str, place: str) -> None:
+    """A place at the turn's Level, touched once."""
+    if place not in turn.ids.places:
+        raise _Refusal("unknown_id", f"{op} {place}: there is no such step.")
     level_places = places_of(original_method(turn.content, turn.level))
-    if o.place not in level_places:
-        raise _Refusal("place_not_at_level", f"{o.op} {o.place}: there is no step {o.place} at this level.")
-    turn.touch(f"place {o.place}", f"Step {o.place}")
+    if place not in level_places:
+        raise _Refusal("place_not_at_level", f"{op} {place}: there is no step {place} at this level.")
+    turn.touch(f"place {place}", f"Step {place}")
+
+
+def _keep(turn: _Turn, o: Keep) -> None:
+    _known_place(turn, o.op, o.place)
+    turn.kept.append(o.place)
+
+
+def _step_text(turn: _Turn, o: StepText) -> None:
+    _known_place(turn, o.op, o.place)
     known = {r["id"] for r in turn.copy["refs"]}
     if turn.level != "hobbyist":
         known |= set(revision_ref_ids(turn.content, turn.level))
@@ -685,6 +708,7 @@ OPERATIONS: dict[str, Callable[[_Turn, Any], None]] = {
     "restore_equipment": _restore_equipment,
     "step_text": _step_text,
     "change_time": _change_time,
+    "keep": _keep,
 }
 
 
@@ -766,7 +790,7 @@ def apply_turn(
     if findings:
         return Refused(findings)
     numbered = _number_new_refs(turn, new_refs)
-    return Applied(turn.copy, turn.places, numbered)
+    return Applied(turn.copy, turn.places, numbered, turn.kept)
 
 
 def edits_summary(ops: Sequence[Op], level: str) -> dict[str, Any]:

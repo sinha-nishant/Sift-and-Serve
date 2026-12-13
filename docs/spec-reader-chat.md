@@ -211,6 +211,13 @@ On startup, beside `processing.interrupt_unfinished()` in `main.py`'s lifespan, 
 
 **Out-of-credits email state:** a one-row Postgres table holding the time the last out-of-credits email was sent (§10.4). It is in the database, not in memory, since every push to main deploys and an in-memory time would reset each time.
 
+**Technique spans** (`techniques.py`, CONTEXT.md) are kept in the Version's own JSON, no new table or column: `recipe_versions.content.techniques` is `{level: {method_hash, model, effort, spans: [{id, name, how, places, relies_on}]}}`. `method_hash` is the hash of the Level's Method they were labelled from (texts and Sub-steps, stripped); spans are read only while it still matches (`techniques.spans_at`), so a Level with none, or labelled from another Method, simply has none. `publish._canonical` ignores the key, so a Publish that changes nothing still saves no new Version.
+
+- **When they are labelled:** after each Publish is saved (`PublishChanges.on_published`, in the background on its own thread, so a Publish never waits for the pass or fails with it), for each Level of the new Version whose Method has no spans yet. A Level whose Method matches one already labelled (an earlier Version's, or another Level's) reuses those spans with no call, so only a changed Method costs anything. A failed pass stores nothing for that Level.
+- **Lazily:** a chat turn on a Version that lacks spans for a Level (from before, or whose pass failed) starts the pass in the background (`TechniqueLabeller.ensure`; once per Version at a time, then not again for 10 minutes). The turn never waits; later turns read the spans.
+- **By hand:** `uv run python -m recipes_api.techniques backfill` from `api/` labels each published Recipe's latest Version and any Version an open signed-in chat is on (`--dry-run` lists them). Not at app startup.
+- Labelled when published, not during Processing: Processing has only the Working copy's Hobbyist Method (Beginner's and Expert's are written later and can change until Publish), and the Working copy has no JSON to hold spans. Labelling the Version keeps the spans next to the exact Methods a chat reads.
+
 **Anonymous chats** store nothing on the server but their `chat_calls` rows. The tab keeps the signed blob (§5.4) and the messages in `sessionStorage`.
 
 ## 5. API
@@ -314,13 +321,14 @@ All JSON, `{"detail": …}`, as the Demo's are:
 ```
 { could_mean: [id],            // enum: every line id and Equipment id
   reply: string,
+  techniques: [{ id, no_longer_uses: [tool] }],  // only when the Level has Technique spans; may be empty
   edits: [op],                 // one anyOf of the ops below
   new_refs: [{ id, kind, min, max, unit }],   // new waits in Step text; often empty
   options: [{ label: string }],
   switch_scale: "none" | scale } // enum: "none" and each Scale the Version offers
 ```
 
-Property order is fixed and required: `could_mean` first (about 0.4 s), then `reply` (streams), then `edits`, `new_refs`, `options` and `switch_scale`. `switch_scale` is how the server knows to send `data-switch-scale` (§5.3): its enum holds `"none"` and every Scale the Version offers (fixed for the chat, so the grammar stays cached), and code sends the part only when the value is not `"none"`, not the Reader's current Scale, and offered by the Version's stored Scales. This is schema design, not a prompt rule. `new_refs` has `revision_prompt.NEW_REF`'s shape with `kind` limited to `duration` (round item 28: a brand-new wait is declared as `{nN}` with kind duration; a changed time or temperature is `change_time`). The Level rewrite uses `{edits: [op], new_refs: [...]}` with the Step ops only (`step_text`, `change_time`).
+Property order is fixed and required: `could_mean` first (about 0.4 s), then `reply` (streams), then `techniques`, `edits`, `new_refs`, `options` and `switch_scale`. `techniques` names the Technique spans (§4) the turn's change affects, before the edits are written: `id` is an enum of the Level's span ids, `no_longer_uses` an enum of the tools those spans rely on. It is in the schema only when the Version has spans for the Level's Method, so its enums are fixed for the chat too; the edits-only retry keeps the first answer's `techniques`. `switch_scale` is how the server knows to send `data-switch-scale` (§5.3): its enum holds `"none"` and every Scale the Version offers (fixed for the chat, so the grammar stays cached), and code sends the part only when the value is not `"none"`, not the Reader's current Scale, and offered by the Version's stored Scales. This is schema design, not a prompt rule. `new_refs` has `revision_prompt.NEW_REF`'s shape with `kind` limited to `duration` (round item 28: a brand-new wait is declared as `{nN}` with kind duration; a changed time or temperature is `change_time`). The Level rewrite uses `{edits: [op], new_refs: [...]}` with the Step ops only (`step_text`, `change_time`).
 
 Id fields are enums of the Recipe's own ids, fixed for the whole chat so the compiled grammar stays cached: line ids `iN`, group ids `gN`, Equipment ids `eN`, the spare ids (§6.3), the duration and temperature Reference ids, and the Step places. The schema has 1 union parameter (the ops' `anyOf`) and no optional ones, under Anthropic's limits of 16 and 24. Pydantic checks the shape again on arrival.
 
@@ -339,6 +347,7 @@ Every op has an `op` const and all its fields required. `measures` is `[{kind: w
 | `restore_equipment` | `equipment` | undoes a drop |
 | `step_text` | `place`, `text` | the new full text of one Step or Sub-step at the turn's Level (never empty: `blank_text` is a hard check). Keeps every `{rN}` that still applies; a new Reference is written as `{nN}`, declared by an add op's `ref` or in `new_refs` |
 | `change_time` | `ref`, `min`, `max` | changes a duration or temperature Reference in place, so every Step at every Level and every Scale that uses it follows. It overrides the Author's per-Scale override for that value |
+| `keep` | `place` | changes nothing: says the place was read and stays as it is, for the coverage check (§7.2). A place at the turn's Level, one op per place as for `step_text`. A turn of only `keep`s changes nothing on the page. Not a Level rewrite op |
 
 - **Places:** `place` is an enum of the union of every Level's Step and Sub-step places (for example `"5"` for Step 5's own text and `"5.1"` for its first Sub-step), numbered as in the Original. The applier refuses a place that doesn't exist at the turn's Level.
 - **Spare ids:** the enums carry a few spare line and Equipment ids beyond the Original's. Code assigns them to additions in order, and refuses a spare that hasn't been added yet, so "actually, remove that whisk" works later in the chat. There are 5 spare line ids and 3 spare Equipment ids.
@@ -370,7 +379,7 @@ Every refusal is a finding that feeds the one retry (§7.5).
 Laid out for the cache: the system prompt (cached), then the Original Recipe block (cached), then the chat as append-only turns, with one moving cache breakpoint on the newest user turn (`ai.CACHE_CONTROL`, 5 minutes, refreshed free on each hit; no 1-hour cache). Changing Scale mid-chat costs one cache miss.
 
 - **System prompt:** the kitchen helper's job; what it may change; how to answer (a plain question: answer, no edits; an unrelated topic: decline politely; a lack with no alternative named: explain and offer exactly 2 Options, no edits; a badly unsuited alternative: say why and offer 2 others; a workable alternative or a tapped Option: make the change, editing every line, Equipment item and Method sentence it touches and only those; when `could_mean` has more than one item and the fix differs by item, ask which, one Option per item plus "Both", or "All of them" for more than 2; keep replies short, plain, no markdown, and don't describe edits line by line); the ops; a pan only another Scale uses is answered by pointing at that Scale, never edited.
-- **The Original Recipe block**, at the Reader's Level and Scale: groups with ids and the Author's substitution notes, Equipment with ids, the Base pan, a Scales line (each Scale's pan or "not offered", from the Version's stored Scales as the Scale control shows them, `recipe_view.scale_view`, so an Author's pan override is included), the Method with places, and the placeholder table `{rN} = label (kind)` from `reader.labels_at`.
+- **The Original Recipe block**, at the Reader's Level and Scale: groups with ids and the Author's substitution notes, Equipment with ids, the Base pan, a Scales line (each Scale's pan or "not offered", from the Version's stored Scales as the Scale control shows them, `recipe_view.scale_view`, so an Author's pan override is included), the Method with places, the Level's Technique spans when it has them, one a line (`t1: melt chocolate over a water bath; places 3, 3.1, 3.2; relies on saucepan, heat-proof bowl, stove`), and the placeholder table `{rN} = label (kind)` from `reader.labels_at`.
 - **Each user turn:** "Recipe now" (the changes so far, as the copy renders), then the Reader's text, or "Reader tapped your option: …" for a tap.
 - A turn whose edits failed is stored with a history note, so the model doesn't think a change happened that "Recipe now" doesn't show.
 
@@ -407,7 +416,8 @@ A separate call (`kind: rewrite`), only when the Reader presses the rewrite bar.
 
 - **A placeholder written out as its own words** (new code; `revision_checks` has no such check): a `{rN}` in the Original text of a place that is gone from the edited text while its label (from `reader.labels_at`, the words the page would render) now appears in that text outside any placeholder, as in "combine the {r7} and the butter" ({r8}, the butter, written out). A time rewritten as digits ("Bake 30–34 minutes") is caught by the next check.
 - New `stray_digits` or `number_words` (`revision_checks`).
-- **Stale words**, aimed by the turn's ops: after a `change_line` or `drop_line`, the old item's words outside placeholders in that Level's Steps ("chocolate-coconut oil mixture").
+- **Stale words**, aimed by the turn's ops: after a `change_line` or `drop_line`, the old item's words outside placeholders in that Level's Steps ("chocolate-coconut oil mixture"). And on Technique spans: in each span the answer named in `techniques`, a tool it relies on that is gone (named in the Reader's messages or taps in this chat, listed in `no_longer_uses`, or the name of an Equipment item the turn drops) still written outside placeholders in one of the span's places, in any case, with or without a hyphen, singular or plural ("step 3.4: still says “stove”, which this change no longer uses"). "Pot or saucepan" counts as two tools.
+- **Coverage:** every place of each affected span, and every place of each Step the turn's `step_text` ops write (its own text and its Sub-steps; all there is when the Version has no spans), needs a `step_text` or a `keep`. Each place missed is named: "3.1 wasn't addressed: edit it or keep it". Like the other soft findings it feeds the retry and is applied anyway after it.
 - Not used: `missing_links`, `invented_links`, `long_sentences`, `banned_words`, `microwave_outside_tip`.
 
 ### 7.3 Not checked
@@ -422,7 +432,7 @@ Reply streams; `text-end`; "Updating the recipe…"; Pydantic shape; applier; ch
 
 ### 7.5 The retry
 
-One retry, edits only: a call with the `{edits}` schema, given the streamed reply, the failed edits and the findings. The streamed reply stays; it is never unsaid. The retry is an uncounted `chat_calls` row with `parent` set. If both answers pass the hard checks, the one with fewer soft findings is applied (the first on a tie), as `revisions.write_revision` keeps the better of two; if only one passes, that one is applied. If the retry still fails a hard check, nothing is applied, the call is not counted, the panel shows "I couldn't make that change to the recipe." with Try again, and the turn is stored with its note (§6.5).
+One retry, edits only: a call with the `{edits}` schema, given the streamed reply, the failed edits and the findings (one line each, `- coverage: 3.1 wasn't addressed: edit it or keep it`), and checked against the Technique spans the first answer named. The streamed reply stays; it is never unsaid. The retry is an uncounted `chat_calls` row with `parent` set. If both answers pass the hard checks, the one with fewer soft findings is applied (the first on a tie), as `revisions.write_revision` keeps the better of two; if only one passes, that one is applied. If the retry still fails a hard check, nothing is applied, the call is not counted, the panel shows "I couldn't make that change to the recipe." with Try again, and the turn is stored with its note (§6.5).
 
 ## 8. Marks and the word diff
 
@@ -529,6 +539,7 @@ Measured on the brownie with Sonnet 5.5 low (ticket 06):
 - At most about $0.35 a day per account or IP (15 calls).
 - First word 0.7 to 0.9 s after a typed message (about 0.4 s more with `could_mean`); after a tap that edits, typically 6.5 s, up to 15 s.
 - Shared prepaid OpenRouter key; the 402 email is the only alert. A heavy chat day can leave Processing failing until credits are added.
+- The Technique pass (§4): one Haiku call at low effort per Level whose Method changed at a Publish (or per Version the backfill or a chat labels), estimated at about $0.001 each (not yet measured: the technique eval will); a Publish that changes no Method costs nothing. The `techniques` field and the `keep`s add a few dozen output tokens to an editing turn, and the Techniques lines a few hundred cached input tokens.
 
 This row joins spec-v1 §15.
 
@@ -539,7 +550,8 @@ This row joins spec-v1 §15.
 On the `api/tests/fakes.py` pattern, with a fake `AsyncAnthropic` stream. Run only the tests relevant to a change; the full suite is CI's.
 
 - **Applier:** each op and each refusal on the brownie fixture; spare ids; `restore_*`; measure kinds; Base pan refusal; places not at the Level.
-- **Checks:** each hard and soft finding; the edits-only retry; a second hard failure stores the note and applies nothing.
+- **Checks:** each hard and soft finding; the edits-only retry; a second hard failure stores the note and applies nothing; coverage with and without spans and its retry message; a gone tool left in an affected span.
+- **Technique spans** (`test_techniques.py`): the pass's schema and input; its answer checked (unknown places dropped, deduped, document order); a failed pass storing nothing and never failing a Publish; spans read only for the Method they were labelled from; reuse by Method hash; the backfill's list.
 - **Diff and marks:** the resolved-parts diff (`[Whisk] the «flour» […]`, `Bake [«18–22 minutes»]`, a swapped `«butter»`); whole-line marks; undo loses the sage; rewritten-Level diffs against its own Revision.
 - **Scaling:** amounts written at 2× stored at 1×; every Scale, 1× included, computed from the copy; overrides only on unchanged values, with the bake and oven References found from the Original; `change_time` at every Scale; a chat-added Reference renders at every Level.
 - **Stream contract:** AI SDK part order for a message, a tap and a rewrite, against the pinned `ai`; `: ping` comments skipped by `parseJsonEventStream`; `data-switch-scale`, `data-edits-failed`, `data-chat-state` on turns with and without edits; corrected counts in `message-metadata`; JSON errors before the stream; `error` parts during it; a 429 retried before the first `text-delta` and not after.

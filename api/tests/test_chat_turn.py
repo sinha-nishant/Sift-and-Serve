@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import pytest
-from chat_brownie import EQUIPMENT, LINE, REF, ready_copy, version_content
+from chat_brownie import EQUIPMENT, LINE, REF, ready_copy, version_content, with_spans
 from chat_fakes import CHAT_COST, CHAT_OUTPUT_TOKENS, FakeAsyncOpenRouter, answer_reply, failing_stream_reply, status_reply
 
 from recipes_api import chat_blob
@@ -44,6 +44,8 @@ KEY = "test-signing-key"
 
 SIEVE = EQUIPMENT["sieve"]
 WHISK_STEP = {"op": "step_text", "place": "5.1", "text": "Whisk the {r17} in rather than adding it all at once. This helps avoid clumps."}
+# Step 5's own text, read with its Sub-step and left as it is (the coverage check, §7.2).
+KEEP_5 = {"op": "keep", "place": "5"}
 DROP_SIEVE = {"op": "drop_equipment", "equipment": SIEVE}
 DROP_PAN = {"op": "drop_equipment", "equipment": EQUIPMENT["pan"]}
 MIXTURE_FIXED = {"op": "step_text", "place": "3.3", "text": "Put the saucepan on the stove and heat the water. Set the bowl on top. Stir the {r7} and {r8}."}
@@ -56,11 +58,14 @@ def answer(
     options: Sequence[str] = (),
     switch_scale: str = "none",
     could_mean: Sequence[str] = (SIEVE,),
+    techniques: Sequence[dict[str, Any]] | None = None,
 ) -> str:
+    affected = {} if techniques is None else {"techniques": list(techniques)}
     return json.dumps(
         {
             "could_mean": list(could_mean),
             "reply": reply,
+            **affected,
             "edits": list(edits),
             "new_refs": [],
             "options": [{"label": label} for label in options],
@@ -196,7 +201,7 @@ def test_ids_never_reach_the_reader_in_the_reply_or_the_options() -> None:
 def test_a_tap_that_edits_applies_them_and_says_what_changed() -> None:
     earlier = [{"kind": "message", "text": "I don't have a sieve.", "recipe_now": "No changes yet.", "answer": "{}", "note": None, "options": ["Use a whisk instead"], "tapped": None}]
     result = run(
-        [answer_reply(pieces(answer(reply="Done.", edits=[DROP_SIEVE, WHISK_STEP])))],
+        [answer_reply(pieces(answer(reply="Done.", edits=[DROP_SIEVE, WHISK_STEP, KEEP_5])))],
         Ask("tap", "Use a whisk instead", "hobbyist", 1.0),
         state(earlier),
     )
@@ -219,8 +224,8 @@ def test_a_soft_finding_then_a_clean_retry_applies_the_retry_uncounted() -> None
     digits = {**WHISK_STEP, "text": "Whisk the {r17} for 2 minutes rather than adding it all at once."}
     result = run(
         [
-            answer_reply(pieces(answer(reply="Done.", edits=[DROP_SIEVE, digits]))),
-            answer_reply([retry_answer([DROP_SIEVE, WHISK_STEP])]),
+            answer_reply(pieces(answer(reply="Done.", edits=[DROP_SIEVE, digits, KEEP_5]))),
+            answer_reply([retry_answer([DROP_SIEVE, WHISK_STEP, KEEP_5])]),
         ]
     )
 
@@ -229,7 +234,7 @@ def test_a_soft_finding_then_a_clean_retry_applies_the_retry_uncounted() -> None
     assert result.ledger.ended == [(101, "done", False, CHAT_COST, CHAT_OUTPUT_TOKENS), (CALL_ID, "done", True, CHAT_COST, CHAT_OUTPUT_TOKENS)]
     record, chat_copy, _ = result.keeper.kept[-1]
     assert record.findings["chosen"] == "retry" and "stray_digits" in record.findings["first"]
-    assert record.retry_edits == [DROP_SIEVE, WHISK_STEP]
+    assert record.retry_edits == [DROP_SIEVE, WHISK_STEP, KEEP_5]
     assert chat_copy is not None and chat_copy["methods"]["hobbyist"][4]["substeps"][0] == WHISK_STEP["text"]
     retry_request = result.openrouter.bodies()[1]
     assert set(retry_request["output_config"]["format"]["schema"]["properties"]) == {"edits", "new_refs"}
@@ -438,7 +443,8 @@ def test_findings_an_earlier_turn_applied_anyway_are_not_found_again() -> None:
     earlier = applied(ready_copy(), [{"op": "step_text", "place": "7", "text": "Bake for 30 minutes."}])
     chat = ChatState(11, CONTENT, earlier, {"hobbyist": "own_edits", "beginner": "none", "expert": "none"}, [])
 
-    tried = try_edits(chat, "hobbyist", 1.0, [BUTTER, MIXTURE_FIXED], [])
+    keeps = [{"op": "keep", "place": p} for p in ("3", "3.1", "3.2", "3.4", "3.5")]
+    tried = try_edits(chat, "hobbyist", 1.0, [BUTTER, MIXTURE_FIXED, *keeps], [])
 
     assert tried.checked.clean, tried.checked.as_dict()
 
@@ -453,6 +459,63 @@ def test_stale_words_are_the_name_this_turn_replaced_not_the_originals() -> None
     olive_oil = try_edits(chat, "hobbyist", 1.0, [{**BUTTER, "item": "Olive oil"}], [])
     assert "step 3.3: still says “butter”, which this turn changed" in olive_oil.checked.soft["stale_words"]
     assert not any("coconut oil" in item for item in olive_oil.checked.soft["stale_words"])
+
+
+# ---------- Technique spans ----------
+
+SPANNED = with_spans(CONTENT)
+NO_SAUCEPAN = Ask("message", "I don't have a saucepan.", "hobbyist", 1.0)
+MICROWAVE = [
+    {"op": "step_text", "place": "3.2", "text": "Microwave the bowl in short bursts, stirring between each."},
+    {"op": "step_text", "place": "3.3", "text": "Stir the {r7} and {r8} until smooth."},
+]
+KEEPS = [{"op": "keep", "place": p} for p in ("3", "3.1", "3.4", "3.5")]
+
+
+def spanned(turns: list[dict[str, Any]] | None = None) -> ChatState:
+    return ChatState(11, SPANNED, ready_copy(), new_level_states(), turns or [])
+
+
+def test_a_level_with_spans_lists_them_and_asks_which_the_change_affects() -> None:
+    result = run([answer_reply(pieces(answer(techniques=[])))], NO_SAUCEPAN, spanned())
+
+    body = result.openrouter.bodies()[0]
+    schema = body["output_config"]["format"]["schema"]
+    assert list(schema["properties"])[:3] == ["could_mean", "reply", "techniques"]
+    assert schema["properties"]["techniques"]["items"]["properties"]["id"]["enum"] == ["t1", "t2"]
+    assert "t1: melt chocolate over a water bath; places 3, 3.1, 3.2, 3.3, 3.4, 3.5" in json.dumps(body["system"])
+
+
+def test_a_place_of_an_affected_span_left_out_gets_the_retry_naming_it() -> None:
+    first = answer(reply="Use the microwave.", techniques=[{"id": "t1", "no_longer_uses": ["saucepan"]}], edits=MICROWAVE)
+    result = run([answer_reply(pieces(first)), answer_reply([retry_answer([*MICROWAVE, *KEEPS])])], NO_SAUCEPAN, spanned())
+
+    retry_text = result.openrouter.bodies()[1]["messages"][-1]["content"][-1]["text"]
+    assert "- coverage: 3 wasn't addressed: edit it or keep it" in retry_text
+    assert "- coverage: 3.5 wasn't addressed: edit it or keep it" in retry_text
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert record.findings["first"]["coverage"] and record.findings["chosen"] == "retry"
+    assert record.applied and chat_copy is not None
+    assert chat_copy["methods"]["hobbyist"][2]["substeps"][1] == MICROWAVE[0]["text"]
+
+
+def test_a_tool_the_reader_lacks_left_in_the_span_is_a_soft_finding_applied_anyway_after_the_retry() -> None:
+    first = answer(reply="Use a pot.", techniques=[{"id": "t1", "no_longer_uses": []}], edits=[MIXTURE_FIXED, *KEEPS, {"op": "keep", "place": "3.2"}])
+    result = run([answer_reply(pieces(first)), answer_reply([retry_answer([MIXTURE_FIXED, *KEEPS, {"op": "keep", "place": "3.2"}])])], NO_SAUCEPAN, spanned())
+
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert "step 3.3: still says “saucepan”, which this change no longer uses" in record.findings["first"]["stale_words"]
+    assert "step 3.2: still says “saucepan”, which this change no longer uses" in record.findings["retry"]["stale_words"]
+    assert record.applied and chat_copy is not None and result.types[-2:] == ["data-chat-edits", "finish"]
+
+
+def test_an_answer_of_keeps_only_changes_nothing() -> None:
+    keeps = [{"op": "keep", "place": p} for p in ("3", "3.1", "3.2", "3.3", "3.4", "3.5")]
+    result = run([answer_reply(pieces(answer(reply="Your saucepan steps are fine.", techniques=[], edits=keeps)))], NO_SAUCEPAN, spanned())
+
+    assert "data-chat-edits" not in result.types and "data-edits-failed" not in result.types
+    record, chat_copy, level_states = result.keeper.kept[-1]
+    assert not record.applied and chat_copy is None and level_states is None
 
 
 # ---------- anonymous: the blob after each turn ----------

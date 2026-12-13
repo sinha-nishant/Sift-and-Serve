@@ -125,7 +125,9 @@ def test_op_schemas_are_strict_with_ids_as_enums() -> None:
         "restore_equipment",
         "step_text",
         "change_time",
+        "keep",
     }
+    assert schemas["keep"]["properties"]["place"]["enum"] == ChatIds.for_version(CONTENT).places
     add = schemas["add_line"]
     assert add["additionalProperties"] is False
     assert add["required"] == list(add["properties"])
@@ -326,6 +328,21 @@ def test_two_ops_on_one_line_place_or_item_are_refused() -> None:
     assert "two_ops_on_one" in refused(
         [{"op": "drop_equipment", "equipment": EQUIPMENT["sieve"]}, {"op": "restore_equipment", "equipment": EQUIPMENT["sieve"]}]
     )
+
+
+def test_keep_changes_nothing_but_says_the_place_was_read() -> None:
+    result = apply([{"op": "keep", "place": "3.1"}, {"op": "step_text", "place": "3.2", "text": "Add {r9} of water to a pot."}])
+    assert isinstance(result, Applied)
+    assert result.kept == ["3.1"] and result.places == ["3.2"]
+    assert result.copy["methods"]["hobbyist"][2]["substeps"][0] == CONTENT["recipe"]["method"][2]["substeps"][0]
+    only_keeps = apply([{"op": "keep", "place": "3"}])
+    assert isinstance(only_keeps, Applied) and only_keeps.copy == ready_copy()
+
+
+def test_keep_takes_a_place_at_the_turns_level_once() -> None:
+    assert "unknown_id" in refused([{"op": "keep", "place": "40"}])
+    assert "place_not_at_level" in refused([{"op": "keep", "place": "5.2"}])
+    assert "two_ops_on_one" in refused([{"op": "keep", "place": "7"}, {"op": "step_text", "place": "7", "text": "Preheat to {r19}."}])
 
 
 def test_an_op_on_a_dropped_item_other_than_restore_is_refused() -> None:

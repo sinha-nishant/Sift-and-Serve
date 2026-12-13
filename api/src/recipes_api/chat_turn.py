@@ -10,9 +10,11 @@ before the first byte is a JSON 503 or 429. Then `turn_parts` runs the rest, in 
    out, and each piece goes as it comes (`text-start`, `text-delta`s, `text-end`).
 3. The whole answer, checked for shape. `data-options` (labels through the id filter) and
    `data-switch-scale` (only for a Scale the Version offers, other than the Reader's).
-4. Edits: applied on the copy (`chat_edits.apply_turn`) and checked (`chat_checks`); any finding
-   gets the one edits-only retry, an uncounted `chat_calls` row with `parent`; `chat_checks.better`
-   picks the answer applied. Both failing hard applies nothing, and the call is free.
+4. Edits: applied on the copy (`chat_edits.apply_turn`) and checked (`chat_checks`), with the
+   Technique spans the answer named as affected (`techniques`); any finding gets the one
+   edits-only retry, an uncounted `chat_calls` row with `parent`, checked against the same
+   affected spans; `chat_checks.better` picks the answer applied. Both failing hard applies
+   nothing, and the call is free. An answer whose ops are all `keep` changes nothing.
 5. The turn kept (`Keeper`: the signed-in chat's rows, or an anonymous chat's new blob as a
    `data-chat-state` part), then `data-chat-edits` or `data-edits-failed`, the Keeper's parts,
    the corrected counts if the call turned out free (`message-metadata`), and `finish`.
@@ -38,14 +40,14 @@ from typing import Any, Literal, Protocol
 
 import anyio
 from anthropic.types import MessageParam, TextBlockParam
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from starlette.concurrency import run_in_threadpool
 
 from recipes_api import chat_blob, chat_limits
 from recipes_api import chat_stream as ui
 from recipes_api.ai import AIBudgetReached, AIError
 from recipes_api.chat_ai import BUSY, AIRateLimited, ChatAI, ChatEvent, ChatResult, ChatStream, TextDelta, collect
-from recipes_api.chat_checks import Checked, better, hard_findings, soft_findings
+from recipes_api.chat_checks import Checked, Techniques, better, hard_findings, soft_findings
 from recipes_api.chat_edits import (
     Applied,
     ChatIds,
@@ -79,6 +81,7 @@ from recipes_api.chat_prompt import (
 )
 from recipes_api.db import Database
 from recipes_api.reader import labels_at
+from recipes_api.techniques import spans_at
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -159,7 +162,7 @@ def prompt(state: ChatState, ask: Ask) -> Prompt:
         ids=ids,
         system=system_blocks(original_block(state.content, ids, ask.level, ask.factor)),
         messages=messages(history(state.turns), user),
-        schema=turn_schema(ids, offered_scales(state.content)),
+        schema=turn_schema(ids, offered_scales(state.content), spans_at(state.content, ask.level)),
         user=user,
     )
 
@@ -356,14 +359,27 @@ class Tried:
     applied: Applied | None
 
 
+def reader_texts(turns: Sequence[Mapping[str, Any]], ask_text: str = "") -> list[str]:
+    """What the Reader said in the chat, typed or tapped, this turn's too."""
+    said = [str(t.get("text", "")) for t in turns if t.get("kind") in ("message", "tap")]
+    return [*said, ask_text] if ask_text else said
+
+
 def try_edits(
-    state: ChatState, level: str, factor: float, raw_edits: Sequence[Any], raw_new_refs: Sequence[Any]
+    state: ChatState,
+    level: str,
+    factor: float,
+    raw_edits: Sequence[Any],
+    raw_new_refs: Sequence[Any],
+    affected: Sequence[Mapping[str, Any]] = (),
+    said: Sequence[str] = (),
 ) -> Tried:
     """Apply an answer's edits on the copy and check them (§7.1, §7.2). Nothing is kept here.
     The edits apply to the copy as the page shows it (`shown_copy`: a stale Level's Steps are
     its Original's). The soft checks compare with the copy before this turn, so what earlier
     turns applied anyway isn't found again, and the stale words are the names this turn
-    replaced."""
+    replaced. `affected` is the answer's `techniques` (the Technique spans it named), `said`
+    the Reader's words in the chat (`reader_texts`): the coverage and span checks read them."""
     try:
         ops = parse_ops(raw_edits)
         new_refs = parse_new_refs(raw_new_refs)
@@ -376,6 +392,9 @@ def try_edits(
         return Tried(Checked(hard=hard_findings(level, original, original, result.findings)), ops, None)
     edited = result.copy["methods"].get(level, original)
     lines = {line["id"]: line for g in before["groups"] for line in g["lines"]}
+    names = {item["id"]: str(item["name"]) for item in before["equipment"]}
+    dropped = [names.get(o.equipment, "") for o in ops if o.op == "drop_equipment"]
+    techniques = Techniques(spans_at(state.content, level), affected, [*said, *dropped])
     soft = soft_findings(
         level,
         edited,
@@ -383,6 +402,7 @@ def try_edits(
         page_labels(state.content, result.copy, level, factor),
         [o.model_dump() for o in ops],
         lines,
+        techniques,
     )
     return Tried(Checked(hard=hard_findings(level, edited, original), soft=soft), ops, result)
 
@@ -418,12 +438,22 @@ class _Option(BaseModel):
     label: str
 
 
+class _Affected(BaseModel):
+    """A Technique span the answer says its change affects (§6.2)."""
+
+    model_config = ConfigDict(extra="forbid")
+    id: str
+    no_longer_uses: list[str]
+
+
 class Answer(BaseModel):
     """A turn's answer (§6.2), checked for shape again on arrival."""
 
     model_config = ConfigDict(extra="forbid")
     could_mean: list[str]
     reply: str
+    # Only in the schema when the Level has Technique spans.
+    techniques: list[_Affected] = Field(default_factory=list)
     edits: list[Any]
     new_refs: list[Any]
     options: list[_Option]
@@ -476,9 +506,11 @@ async def _events(opened: Opened) -> AsyncIterator[ChatEvent]:
         yield event
 
 
-async def _retry(turn: Turn, answer_text: str, first: Checked) -> tuple[Tried | None, list[dict[str, Any]] | None]:
-    """The one edits-only retry (§7.5): its own uncounted row with `parent`. A retry that fails
-    to answer counts as no retry."""
+async def _retry(
+    turn: Turn, answer_text: str, first: Checked, affected: Sequence[Mapping[str, Any]] = ()
+) -> tuple[Tried | None, list[dict[str, Any]] | None]:
+    """The one edits-only retry (§7.5): its own uncounted row with `parent`, checked against the
+    Technique spans the first answer named. A retry that fails to answer counts as no retry."""
     retry_id = await turn.ledger.start_retry(turn.call_id)
     call = turn.ai.stream(
         turn.prompt.system,
@@ -502,7 +534,8 @@ async def _retry(turn: Turn, answer_text: str, first: Checked) -> tuple[Tried | 
         await turn.ledger.end_call(retry_id, "failed", counted=False, cost=call.cost, output_tokens=call.output_tokens)
         return None, None
     await turn.ledger.end_call(retry_id, "done", counted=False, cost=call.cost, output_tokens=call.output_tokens)
-    tried = try_edits(turn.state, turn.ask.level, turn.ask.factor, answer.edits, answer.new_refs)
+    said = reader_texts(turn.state.turns, turn.ask.text)
+    tried = try_edits(turn.state, turn.ask.level, turn.ask.factor, answer.edits, answer.new_refs, affected, said)
     return tried, _ops_json(answer.edits)
 
 
@@ -644,16 +677,20 @@ async def _after_reply(
     after: list[Part] = []
     note: str | None = None
     if answer.edits or answer.new_refs:
-        first = try_edits(state, ask.level, ask.factor, answer.edits, answer.new_refs)
+        affected = [a.model_dump() for a in answer.techniques]
+        said = reader_texts(state.turns, ask.text)
+        first = try_edits(state, ask.level, ask.factor, answer.edits, answer.new_refs, affected, said)
         findings["first"] = first.checked.as_dict()
         second: Tried | None = None
         if not first.checked.clean:
-            second, retry_edits = await _retry(turn, result.text, first.checked)
+            second, retry_edits = await _retry(turn, result.text, first.checked, affected)
             findings["retry"] = second.checked.as_dict() if second else None
         chosen = better(first.checked, second.checked if second else None)
         findings["chosen"] = chosen
         picked = first if chosen == "first" else second if chosen == "retry" else None
-        if picked is not None and picked.applied is not None:
+        if picked is not None and picked.applied is not None and all(o.op == "keep" for o in picked.ops):
+            pass  # Only `keep`s: nothing on the page changes.
+        elif picked is not None and picked.applied is not None:
             new_copy = picked.applied.copy
             new_states = next_level_states(state.level_states, ask.level, picked.ops)
             step_edits = any(o.op == "step_text" for o in picked.ops)

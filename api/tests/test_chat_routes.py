@@ -184,6 +184,8 @@ def drop_sieve(chat: Chat) -> list[dict[str, Any]]:
     return [
         {"op": "drop_equipment", "equipment": chat.ids["sieve"]},
         {"op": "step_text", "place": "5.1", "text": whisk},
+        # Step 5's own text, read and left as it is (the coverage check).
+        {"op": "keep", "place": "5"},
     ]
 
 

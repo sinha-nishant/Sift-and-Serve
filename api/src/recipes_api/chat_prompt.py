@@ -3,8 +3,9 @@ in code and tested without a network.
 
 - **Schemas:** a turn's answer (`turn_schema`), the edits-only retry (`edits_schema`) and the
   Level rewrite (`rewrite_schema`). Strict: every property required, no others, one union (the
-  ops' `anyOf`). Their enums come from the Version (`ChatIds`, `offered_scales`), never from the
-  copy, so they stay the same for the whole chat and the compiled grammar stays cached.
+  ops' `anyOf`). Their enums come from the Version (`ChatIds`, `offered_scales`, its Technique
+  spans at the Level), never from the copy, so they stay the same for the whole chat and the
+  compiled grammar stays cached.
 - **The prompt**, laid out for the cache: the system prompt (`SYSTEM`) and the Original Recipe
   block (`original_block`), both cached system blocks (`system_blocks`), then the chat as
   append-only turns (`messages`) with one moving breakpoint on the newest user turn.
@@ -40,6 +41,7 @@ from recipes_api.chat_edits import (
 from recipes_api.reader import labels_at
 from recipes_api.recipe_view import SCALE_LABELS, duration_text, scale_view, size_text, temperature_text
 from recipes_api.scaling import FACTORS, Overrides, Scale
+from recipes_api.techniques import spans_at
 from recipes_api.versions import overrides_from_json, scale_from_json
 
 # New placeholder ids a turn may declare in `new_refs` (`{n1}`..`{n8}`): one per spare line and
@@ -49,7 +51,7 @@ NO_SWITCH = "none"
 NO_CHANGES = "No changes yet."
 FAILED_NOTE = "These edits could not be applied; the recipe did not change."
 TAPPED = "Reader tapped your option: "
-TURN_PROPERTIES = ("could_mean", "reply", "edits", "new_refs", "options", "switch_scale")
+TURN_PROPERTIES = ("could_mean", "reply", "techniques", "edits", "new_refs", "options", "switch_scale")
 
 Findings = Mapping[str, Sequence[str]]
 
@@ -98,20 +100,41 @@ def _edits(ids: ChatIds, only: Sequence[str] | None = None) -> dict[str, Any]:
     return {"type": "array", "items": {"anyOf": chosen}}
 
 
-def turn_schema(ids: ChatIds, scales: Sequence[float]) -> dict[str, Any]:
+def techniques_schema(spans: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """The Technique spans the turn's change affects (§6.2): each by id (an enum of the Level's
+    span ids), with the tools it relies on that the change no longer uses (an enum of their
+    tools)."""
+    tools = sorted({str(t) for span in spans for t in span.get("relies_on") or []})
+    tool: dict[str, Any] = {"type": "string", "enum": tools} if tools else {"type": "string"}
+    return {
+        "type": "array",
+        "items": _object(
+            {
+                "id": {"type": "string", "enum": [str(span["id"]) for span in spans]},
+                "no_longer_uses": {"type": "array", "items": tool},
+            }
+        ),
+    }
+
+
+def turn_schema(ids: ChatIds, scales: Sequence[float], spans: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
     """A turn's answer (§6.2), properties in streaming order: `could_mean` first, then `reply`
-    (streamed), then `edits`, `new_refs`, `options` and `switch_scale`."""
+    (streamed), then `techniques` (only when the Level has Technique spans), `edits`,
+    `new_refs`, `options` and `switch_scale`."""
     items = [*ids.lines, *ids.spare_lines, *ids.equipment, *ids.spare_equipment]
-    return _object(
-        {
-            "could_mean": {"type": "array", "items": {"type": "string", "enum": items}},
-            "reply": {"type": "string"},
-            "edits": _edits(ids),
-            "new_refs": _new_refs_schema(),
-            "options": {"type": "array", "items": _object({"label": {"type": "string"}})},
-            "switch_scale": {"type": "string", "enum": [NO_SWITCH, *(scale_choice(f) for f in scales)]},
-        }
-    )
+    properties: dict[str, Any] = {
+        "could_mean": {"type": "array", "items": {"type": "string", "enum": items}},
+        "reply": {"type": "string"},
+    }
+    if spans:
+        properties["techniques"] = techniques_schema(spans)
+    properties |= {
+        "edits": _edits(ids),
+        "new_refs": _new_refs_schema(),
+        "options": {"type": "array", "items": _object({"label": {"type": "string"}})},
+        "switch_scale": {"type": "string", "enum": [NO_SWITCH, *(scale_choice(f) for f in scales)]},
+    }
+    return _object(properties)
 
 
 def edits_schema(ids: ChatIds) -> dict[str, Any]:
@@ -120,7 +143,7 @@ def edits_schema(ids: ChatIds) -> dict[str, Any]:
 
 
 def rewrite_schema(ids: ChatIds) -> dict[str, Any]:
-    """The Level rewrite (§6.8): Step ops only."""
+    """The Level rewrite (§6.8): Step ops only (no `keep`: the rewrite has no coverage check)."""
     return _object({"edits": _edits(ids, STEP_OPS), "new_refs": _new_refs_schema()})
 
 
@@ -143,6 +166,7 @@ How to answer:
 Your answer, in this order:
 - could_mean: the ids of the lines and Equipment items the Reader's message could be about.
 - reply: what the Reader reads.
+- techniques (when the recipe lists Techniques): the ones your change affects, each with the tools it relies on that your change no longer uses; empty when none.
 - edits: the ops below; empty when nothing changes.
 - new_refs: new waits written in Step text; usually empty.
 - options: the options to tap; usually empty.
@@ -156,6 +180,7 @@ The ops, by the ids in the recipe:
 - restore_line / restore_equipment: undo an earlier change or drop, back to the recipe's own line or item.
 - step_text: the new full text of one Step or Sub-step at the Reader's Level. The place is "5" for Step 5's own text and "5.1" for its first Sub-step, numbered as in the recipe below. Keep every {rN} that still applies; a placeholder renders as the words in the table, so never write those words out. A brand-new wait is written as {nN} and declared in new_refs (kind duration, in minutes).
 - change_time: a new value for a time or temperature placeholder. Every Step, Level and Scale that uses it follows, so don't write the new value in Step text.
+- keep: a place you read and that needs no change. When you edit a Step, give each other place of that Step a step_text or a keep; when a Technique is affected, give each of its places one too.
 - One op per line, item or place in a turn. Measures are at the Reader's Scale: weight in g, volume in cup, tbsp or tsp, count with unit "" or "large"; min equals max unless it's a range.
 
 The recipe below is the Original. Each Reader message comes with "Recipe now", the changes made so far in this chat. Build on them: an edit replaces an earlier edit to the same line, item or Step."""
@@ -240,10 +265,21 @@ def scales_text(content: Content) -> str:
     return "; ".join(out)
 
 
+def techniques_text(spans: Sequence[Mapping[str, Any]]) -> str:
+    """The Level's Technique spans, one a line: "t1: melt chocolate over a water bath; places 3,
+    3.1, 3.2; relies on saucepan, heat-proof bowl, stove"."""
+    out = []
+    for span in spans:
+        tools = ", ".join(str(t) for t in span.get("relies_on") or []) or "nothing listed"
+        out.append(f"{span['id']}: {span['name']}; places {', '.join(span['places'])}; relies on {tools}")
+    return "\n".join(out)
+
+
 def original_block(content: Content, ids: ChatIds, level: str, factor: float) -> str:
     """The Original Recipe as the model reads it, at the Reader's Level and Scale (§6.5): groups
     and lines with their ids and the Author's substitution notes, Equipment with ids, the Base
-    pan, the Scales, the Method with places and the placeholder table."""
+    pan, the Scales, the Method with places, its Technique spans (when the Version has them for
+    this Level's Method) and the placeholder table."""
     if level not in LEVELS or factor not in FACTORS:
         raise ValueError(f"no Level {level!r} or Scale {factor!r}")
     recipe = content["recipe"]
@@ -273,10 +309,11 @@ def original_block(content: Content, ids: ChatIds, level: str, factor: float) ->
         "",
         f"Method ({level.capitalize()} Level):",
         method_text(original_method(content, level)),
-        "",
-        "Placeholders:",
-        table_text(_labels(recipe, content, level, factor)),
     ]
+    spans = spans_at(content, level)
+    if spans:
+        out += ["", "Techniques (the places that carry out each one, and what it relies on):", techniques_text(spans)]
+    out += ["", "Placeholders:", table_text(_labels(recipe, content, level, factor))]
     return "\n".join(out)
 
 

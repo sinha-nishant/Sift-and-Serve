@@ -30,7 +30,7 @@ from recipes_api.chat_prompt import (
     system_blocks,
     turn_schema,
 )
-from chat_brownie import EQUIPMENT, LINE, REF, SPARE_EQUIPMENT, SPARE_LINES, ready_copy, version_content
+from chat_brownie import EQUIPMENT, LINE, REF, SPANS, SPARE_EQUIPMENT, SPARE_LINES, ready_copy, version_content, with_spans
 
 CONTENT = version_content()
 IDS = ChatIds.for_version(CONTENT)
@@ -78,15 +78,44 @@ def _applied(chat_copy: dict[str, Any], ops: list[dict[str, Any]], level: str = 
 
 
 def test_turn_schema_properties_in_streaming_order() -> None:
-    schema = turn_schema(IDS, offered_scales(CONTENT))
+    schema = turn_schema(IDS, offered_scales(CONTENT), SPANS)
     assert tuple(schema["properties"]) == TURN_PROPERTIES
-    assert TURN_PROPERTIES == ("could_mean", "reply", "edits", "new_refs", "options", "switch_scale")
+    assert TURN_PROPERTIES == ("could_mean", "reply", "techniques", "edits", "new_refs", "options", "switch_scale")
+
+
+def test_the_original_block_lists_the_levels_technique_spans() -> None:
+    block = original_block(with_spans(CONTENT), IDS, "hobbyist", 1.0)
+    assert "Techniques (the places that carry out each one, and what it relies on):" in block
+    assert "t1: melt chocolate over a water bath; places 3, 3.1, 3.2, 3.3, 3.4, 3.5; relies on heat-proof bowl, saucepan, stove" in block
+    assert "t2: sift the flour; places 5.1; relies on sieve" in block
+    assert block.index("Techniques") < block.index("Placeholders:")
+
+
+def test_the_original_block_lists_no_spans_for_a_level_or_method_they_werent_labelled_from() -> None:
+    assert "Techniques" not in original_block(CONTENT, IDS, "hobbyist", 1.0)
+    assert "Techniques" not in original_block(with_spans(CONTENT), IDS, "beginner", 1.0)
+    edited = copy.deepcopy(with_spans(CONTENT))
+    edited["recipe"]["method"][2]["substeps"][0] = "Combine them in a bowl."
+    assert "Techniques" not in original_block(edited, IDS, "hobbyist", 1.0)
+
+
+def test_a_level_without_technique_spans_has_no_techniques_field() -> None:
+    schema = turn_schema(IDS, offered_scales(CONTENT))
+    assert tuple(schema["properties"]) == ("could_mean", "reply", "edits", "new_refs", "options", "switch_scale")
+
+
+def test_the_techniques_field_names_the_levels_span_ids_and_their_tools() -> None:
+    field = turn_schema(IDS, offered_scales(CONTENT), SPANS)["properties"]["techniques"]
+    item = field["items"]
+    assert item["required"] == ["id", "no_longer_uses"] and item["additionalProperties"] is False
+    assert item["properties"]["id"]["enum"] == ["t1", "t2"]
+    assert item["properties"]["no_longer_uses"]["items"]["enum"] == ["heat-proof bowl", "saucepan", "sieve", "stove"]
 
 
 @pytest.mark.parametrize(
     "schema",
-    [turn_schema(IDS, offered_scales(CONTENT)), edits_schema(IDS), rewrite_schema(IDS)],
-    ids=["turn", "retry", "rewrite"],
+    [turn_schema(IDS, offered_scales(CONTENT)), turn_schema(IDS, offered_scales(CONTENT), SPANS), edits_schema(IDS), rewrite_schema(IDS)],
+    ids=["turn", "turn with spans", "retry", "rewrite"],
 )
 def test_every_object_is_strict_with_one_union(schema: dict[str, Any]) -> None:
     objects = list(_objects(schema))
