@@ -4,13 +4,15 @@ import { secondaryButtonClass } from '../buttons'
 // Cloudflare Turnstile (spec §12): Supabase Auth's CAPTCHA on the sign-in page, and the check on
 // each demo run (/recipes/demo, spec §6). Only those pages render this, and only when the server
 // gives a site key, so the script never loads on Reader pages.
-// Managed mode (set on the widget in Cloudflare): most visitors just see a tick.
+// Managed mode (set on the widget in Cloudflare), drawn with `appearance: 'interaction-only'`: the
+// widget stays hidden and only appears when Cloudflare needs the visitor to click.
 
 export const TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
 // The parts of Cloudflare's `window.turnstile` used here.
 type RenderOptions = {
   sitekey: string
+  appearance: 'always' | 'execute' | 'interaction-only'
   callback: (token: string) => void
   'error-callback': (code: string) => boolean
   'expired-callback': () => void
@@ -99,6 +101,8 @@ export function Turnstile({
         if (cancelled || !container.current) return
         const id = api.render(container.current, {
           sitekey: siteKey,
+          // Hidden unless Cloudflare needs the visitor to click: most never see the widget.
+          appearance: 'interaction-only',
           callback: (token) => {
             setProblem('')
             tokenCallback.current(token)
