@@ -31,7 +31,7 @@ uses `styles.css`, the site's real stylesheet. `index.html` lists them all.
 
 | Route | Snapshot | What's on it |
 |---|---|---|
-| `/admin/login` | `admin-login`, `admin-login-code`, `admin-login-forgot` | Sign-in in steps. First email and password (with "Forgot your password?"). Then a 6-digit authenticator code. "Forgot" asks for an email and sends a reset link. |
+| `/admin/login` | `admin-login`, `admin-login-code`, `admin-login-forgot` | Sign-in in steps. First email and password (with "Forgot your password?", and "Request an account" below, which opens `/join`). Then a 6-digit authenticator code. "Forgot" asks for an email and sends a reset link. |
 | `/admin/reset-password` | `admin-reset-password` | First the authenticator code, then a new password. |
 | `/admin` | `admin-home` | "Signed in as…". "New recipe" and "Categories" buttons. Recipe list: each row has a title link, state badges (Draft, Published, Unpublished, Pending changes), a status ("Processing…", "Ready to review", "Ready to publish"), and actions (Archive, Unpublish, Republish). An "Archived (n)" toggle. Storage used. Sign out. |
 | `/admin/new` | `admin-new` | One large textarea for the recipe as written, and "Process my recipe". |

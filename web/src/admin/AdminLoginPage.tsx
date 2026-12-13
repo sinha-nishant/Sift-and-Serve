@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { BASE_PATH } from '../basePath'
 import { errorMessage, signInStep, verifyTotp } from './signIn'
 import { getSupabase, getTurnstileSiteKey } from './supabase'
@@ -17,7 +17,8 @@ export type Enrolment = { factorId: string; qrCode: string; secret: string }
 // sign-in, the Author sets up an authenticator app from a QR code instead. There is no sign-up.
 // Where the server gives a Turnstile site key, the password and forgot-password forms also need
 // a CAPTCHA token for Supabase Auth; the TOTP steps don't (Supabase checks CAPTCHA only on
-// password sign-in, sign-up, recovery and OTP requests, not on MFA).
+// password sign-in, sign-up, recovery and OTP requests, not on MFA). Below the password form,
+// "Request an account" links to `/recipes/join` for anyone without one.
 export function AdminLoginPage() {
   const navigate = useNavigate()
   const [supabase, setSupabase] = useState<SupabaseClient>()
@@ -262,6 +263,15 @@ export function AdminLoginView(props: AdminLoginViewProps) {
             </button>
           </div>
         </form>
+      )}
+
+      {step === 'password' && (
+        <div className="space-y-3 border-t border-line pt-6">
+          <p className="text-muted">Don’t have an account?</p>
+          <Link to="/join" className={secondaryButtonClass}>
+            Request an account
+          </Link>
+        </div>
       )}
 
       {step === 'verify' && (

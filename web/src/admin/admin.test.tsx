@@ -253,6 +253,14 @@ test('the Admin area says so when the API refuses the account', async () => {
   )
 })
 
+test('the sign-in page links to the account request page', async () => {
+  const router = renderAt('/recipes/kitchen/login')
+
+  fireEvent.click(await screen.findByRole('link', { name: 'Request an account' }))
+
+  await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/join'))
+})
+
 test('forgot password sends a reset email that lands back on the site', async () => {
   renderAt('/recipes/kitchen/login')
 
