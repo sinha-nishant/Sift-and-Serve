@@ -1,0 +1,798 @@
+{
+ "probe": "no_hand_mixer",
+ "recipe": "nankhatai",
+ "expect": "Tapping the whisk-by-hand Option rewrites Steps 2 and 3, where the hand mixer whips the ghee: no mixer left.",
+ "version": "chat-b7d308",
+ "model": "anthropic/claude-sonnet-5.5",
+ "turns": [
+  {
+   "kind": "message",
+   "text": "I don't have a hand mixer.",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "No problem, you can still whip the ghee and sugar without a hand mixer. Which would you like to use?",
+   "options": [
+    "Whisk by hand",
+    "Use the food processor"
+   ],
+   "switch_scale": null,
+   "answer": "{\"could_mean\":[\"e1\"],\"reply\":\"No problem, you can still whip the ghee and sugar without a hand mixer. Which would you like to use?\",\"techniques\":[],\"edits\":[],\"new_refs\":[],\"options\":[{\"label\":\"Whisk by hand\"},{\"label\":\"Use the food processor\"}],\"switch_scale\":\"none\"}",
+   "reply_raw": "No problem, you can still whip the ghee and sugar without a hand mixer. Which would you like to use?",
+   "could_mean": [
+    "e1"
+   ],
+   "edits": [],
+   "retry_edits": null,
+   "findings": {
+    "first": null,
+    "retry": null,
+    "chosen": null
+   },
+   "applied": false,
+   "note": null,
+   "error": null,
+   "cost": 0.018031,
+   "tokens": {
+    "input": 4,
+    "output": 116,
+    "cache_read": 0,
+    "cache_write": 6745
+   },
+   "calls": 1,
+   "seconds": 2.1,
+   "first_word_seconds": 1.63
+  },
+  {
+   "kind": "tap",
+   "text": "Whisk by hand",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "Whisking by hand works well here. Use a sturdy whisk or a wooden spoon and a bit of patience, since it takes several minutes of vigorous beating to get the ghee smooth and airy. Softened ghee will make it easier.",
+   "options": [],
+   "switch_scale": null,
+   "answer": "{\"could_mean\":[\"e1\"],\"reply\":\"Whisking by hand works well here. Use a sturdy whisk or a wooden spoon and a bit of patience, since it takes several minutes of vigorous beating to get the ghee smooth and airy. Softened ghee will make it easier.\",\"techniques\":[\"t2\"],\"edits\":[{\"op\":\"drop_equipment\",\"equipment\":\"e1\"},{\"op\":\"step_text\",\"place\":\"2\",\"text\":\"Add {r6} to a bowl. Whisk it vigorously by hand with a sturdy whisk or wooden spoon until smooth and airy, about 5 minutes.\"},{\"op\":\"step_text\",\"place\":\"3\",\"text\":\"Add {r7}. Continue to whisk by hand until there are no lumps.\"}],\"new_refs\":[],\"options\":[],\"switch_scale\":\"none\"}",
+   "reply_raw": "Whisking by hand works well here. Use a sturdy whisk or a wooden spoon and a bit of patience, since it takes several minutes of vigorous beating to get the ghee smooth and airy. Softened ghee will make it easier.",
+   "could_mean": [
+    "e1"
+   ],
+   "edits": [
+    {
+     "op": "drop_equipment",
+     "equipment": "e1"
+    },
+    {
+     "op": "step_text",
+     "place": "2",
+     "text": "Add {r6} to a bowl. Whisk it vigorously by hand with a sturdy whisk or wooden spoon until smooth and airy, about {n1}."
+    },
+    {
+     "op": "step_text",
+     "place": "3",
+     "text": "Add {r7}. Continue to whisk by hand until there are no lumps."
+    }
+   ],
+   "retry_edits": null,
+   "findings": {
+    "first": {},
+    "retry": null,
+    "chosen": "first",
+    "numbers": {
+     "first": {
+      "asked": [
+       "step 2: “5”"
+      ],
+      "failed": false,
+      "placed": [
+       "step 2: “5” → {n1}"
+      ],
+      "words": [],
+      "kept": [],
+      "amounts": []
+     },
+     "retry": null
+    },
+    "retried": false
+   },
+   "applied": true,
+   "note": null,
+   "error": null,
+   "cost": 0.007411,
+   "tokens": {
+    "input": 1238,
+    "output": 389,
+    "cache_read": 6745,
+    "cache_write": 148
+   },
+   "calls": 2,
+   "seconds": 4.6,
+   "first_word_seconds": 1.17
+  }
+ ],
+ "stopped": null,
+ "cost": 0.025442,
+ "page": {
+  "slug": "nankhatai",
+  "level": "hobbyist",
+  "factor": 1.0,
+  "grams": true,
+  "title": "Nankhatai",
+  "headnote": "",
+  "photo": null,
+  "makes": "12 servings",
+  "time": "",
+  "category": "Cookies",
+  "pan": "13×18 half sheet pan",
+  "equipment": [
+   "hand mixer",
+   "food processor",
+   "13×18 half sheet pan"
+  ],
+  "groups": [
+   {
+    "name": "Tuned Ingredients",
+    "lines": [
+     {
+      "amount": "150 g (¾ cup)",
+      "item": "Ghee",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "85 g (¾ cup)",
+      "item": "Powdered sugar",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "150 g (1¼ cups)",
+      "item": "All-purpose flour",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "50 g (½ cup)",
+      "item": "Almond flour",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "⅛ tsp",
+      "item": "Salt",
+      "brand": "",
+      "prep_note": "Pinch",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "½ tsp",
+      "item": "Baking powder",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "⅛ tsp",
+      "item": "Cardamom powder",
+      "brand": "",
+      "prep_note": "Pinch",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "60 g (½ cup)",
+      "item": "Pistachios",
+      "brand": "",
+      "prep_note": "Chopped",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   }
+  ],
+  "sources": [],
+  "untested_warning": "",
+  "method_sources": [],
+  "opening_note": "",
+  "method": [
+   {
+    "number": 1,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Set aside "
+     },
+     {
+      "text": "pistachios (1 tbsp)",
+      "kind": "ingredient"
+     },
+     {
+      "text": ". Pulse those with "
+     },
+     {
+      "text": "cardamom powder",
+      "kind": "ingredient"
+     },
+     {
+      "text": " and "
+     },
+     {
+      "text": "salt",
+      "kind": "ingredient"
+     },
+     {
+      "text": " in the "
+     },
+     {
+      "text": "food processor",
+      "kind": "equipment"
+     },
+     {
+      "text": " until the seeds are powdered."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "1 tbsp",
+      "item": "pistachios",
+      "chat": null
+     },
+     {
+      "amount": "⅛ tsp",
+      "item": "cardamom powder",
+      "chat": null
+     },
+     {
+      "amount": "⅛ tsp",
+      "item": "salt",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 2,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Add "
+     },
+     {
+      "text": "ghee",
+      "kind": "ingredient"
+     },
+     {
+      "text": " to a bowl. "
+     },
+     {
+      "text": "Whisk",
+      "changed": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "it",
+      "changed": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "vigorously",
+      "changed": true
+     },
+     {
+      "text": " "
+     },
+     {
+      "text": "by hand with a sturdy",
+      "changed": true
+     },
+     {
+      "text": " whisk "
+     },
+     {
+      "text": "or wooden spoon",
+      "changed": true
+     },
+     {
+      "text": " until smooth and airy"
+     },
+     {
+      "text": ", about ",
+      "changed": true
+     },
+     {
+      "text": "5 minutes",
+      "kind": "duration",
+      "timer": {
+       "min": 5.0,
+       "max": 5.0
+      },
+      "changed": true
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "150 g (¾ cup)",
+      "item": "ghee",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 3,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Add "
+     },
+     {
+      "text": "powdered sugar",
+      "kind": "ingredient"
+     },
+     {
+      "text": ". Continue to "
+     },
+     {
+      "text": "whisk by hand",
+      "changed": true
+     },
+     {
+      "text": " until there are no lumps."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "85 g (¾ cup)",
+      "item": "powdered sugar",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 4,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Into a separate bowl, sift "
+     },
+     {
+      "text": "all-purpose flour",
+      "kind": "ingredient"
+     },
+     {
+      "text": " and "
+     },
+     {
+      "text": "almond flour",
+      "kind": "ingredient"
+     },
+     {
+      "text": ". Add "
+     },
+     {
+      "text": "baking powder",
+      "kind": "ingredient"
+     },
+     {
+      "text": ", combine."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "150 g (1¼ cups)",
+      "item": "all-purpose flour",
+      "chat": null
+     },
+     {
+      "amount": "50 g (½ cup)",
+      "item": "almond flour",
+      "chat": null
+     },
+     {
+      "amount": "½ tsp",
+      "item": "baking powder",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 5,
+    "of": 12,
+    "parts": [
+     {
+      "text": "To the flour, add the pistachio and cardamom mix. Stir to combine."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 6,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Finely chop the remaining "
+     },
+     {
+      "text": "pistachios (53 g (½ cup))",
+      "kind": "ingredient"
+     },
+     {
+      "text": ", set aside."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "53 g (½ cup)",
+      "item": "pistachios",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 7,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Preheat oven to "
+     },
+     {
+      "text": "320°F (160°C)",
+      "kind": "temperature"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 8,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Add the dry ingredients to "
+     },
+     {
+      "text": "ghee",
+      "kind": "ingredient"
+     },
+     {
+      "text": " and "
+     },
+     {
+      "text": "powdered sugar",
+      "kind": "ingredient"
+     },
+     {
+      "text": ". Mix to form a semi-soft dough."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 9,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Refrigerate for "
+     },
+     {
+      "text": "10 minutes",
+      "kind": "duration",
+      "timer": {
+       "min": 10,
+       "max": 10
+      }
+     },
+     {
+      "text": ", airtight. This lets the dough rest and chilling will make it easier to work with."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 10,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Divide dough into balls that are "
+     },
+     {
+      "text": "30 g",
+      "kind": "fixed_amount"
+     },
+     {
+      "text": " each."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 11,
+    "of": 12,
+    "parts": [
+     {
+      "text": "For each ball score "
+     },
+     {
+      "text": "4",
+      "kind": "fixed_amount"
+     },
+     {
+      "text": " cuts to form a plus sign. Spread the finely chopped pistachios across the top of each ball. Press them lightly into the dough."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 12,
+    "of": 12,
+    "parts": [
+     {
+      "text": "Bake on the "
+     },
+     {
+      "text": "half sheet pan",
+      "kind": "equipment"
+     },
+     {
+      "text": " for "
+     },
+     {
+      "text": "11–17 minutes",
+      "kind": "duration",
+      "timer": {
+       "min": 11,
+       "max": 17
+      }
+     },
+     {
+      "text": " until lightly golden."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   }
+  ],
+  "equipment_chat": [
+   "removed",
+   null,
+   null
+  ],
+  "scales": [
+   {
+    "factor": 0.5,
+    "label": "½×",
+    "available": true,
+    "reason": "",
+    "makes": "6 servings",
+    "pan": "13×18 half sheet pan",
+    "bake_time": "11–17 minutes"
+   },
+   {
+    "factor": 1.0,
+    "label": "1×",
+    "available": true,
+    "reason": "",
+    "makes": "12 servings",
+    "pan": "13×18 half sheet pan",
+    "bake_time": "11–17 minutes"
+   },
+   {
+    "factor": 2.0,
+    "label": "2×",
+    "available": true,
+    "reason": "",
+    "makes": "24 servings",
+    "pan": "two 13×18 half sheet pans",
+    "bake_time": "11–17 minutes"
+   }
+  ],
+  "levels": [
+   "hobbyist"
+  ],
+  "byline": "",
+  "version": {
+   "number": 1,
+   "published_at": ""
+  },
+  "live_version": {
+   "number": 1,
+   "published_at": ""
+  },
+  "has_edits": true,
+  "level_states": {
+   "hobbyist": "own_edits",
+   "beginner": "none",
+   "expert": "none"
+  }
+ },
+ "spans_config": "sonnet-low",
+ "spans_dir": "evals/techniques/techniques-a023e1",
+ "spans": [
+  {
+   "id": "t1",
+   "name": "powder pistachio spice mix in food processor",
+   "how": "Pulse the reserved pistachios with cardamom and salt in the food processor until powdered.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    {
+     "tool": "food processor",
+     "job": "pulses the pistachios, cardamom and salt into powder"
+    }
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "whip ghee and sugar with hand mixer",
+   "how": "Whisk the ghee with the hand mixer until airy, then keep mixing in the powdered sugar until smooth.",
+   "places": [
+    "2",
+    "3"
+   ],
+   "relies_on": [
+    {
+     "tool": "hand mixer",
+     "job": "whisks the ghee and mixes in the sugar"
+    },
+    {
+     "tool": "bowl",
+     "job": "holds the ghee and sugar"
+    }
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "sift flours into a bowl",
+   "how": "Sift the all-purpose and almond flour into a separate bowl, then add baking powder.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    {
+     "tool": "sieve",
+     "job": "sifts the flours"
+    },
+    {
+     "tool": "bowl",
+     "job": "holds the dry ingredients"
+    }
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "chop pistachios by knife",
+   "how": "Finely chop the remaining pistachios and set them aside.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    {
+     "tool": "knife",
+     "job": "chops the pistachios finely"
+    },
+    {
+     "tool": "cutting board",
+     "job": "surface for chopping"
+    }
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "preheat and bake in oven",
+   "how": "Preheat the oven to 160°C, then bake the cookies on the sheet pan until lightly golden.",
+   "places": [
+    "7",
+    "12"
+   ],
+   "relies_on": [
+    {
+     "tool": "oven",
+     "job": "preheats and bakes the cookies"
+    },
+    {
+     "tool": "half sheet pan",
+     "job": "holds the cookies while baking"
+    }
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "chill dough airtight in refrigerator",
+   "how": "Refrigerate the dough in an airtight container for 10 minutes to rest and firm up.",
+   "places": [
+    "9"
+   ],
+   "relies_on": [
+    {
+     "tool": "refrigerator",
+     "job": "chills the dough"
+    },
+    {
+     "tool": "airtight container",
+     "job": "keeps the dough sealed while chilling"
+    }
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "portion dough by weight",
+   "how": "Divide the dough into 30 g balls.",
+   "places": [
+    "10"
+   ],
+   "relies_on": [
+    {
+     "tool": "kitchen scale",
+     "job": "weighs each 30 g portion"
+    }
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "score and top cookies with pistachios",
+   "how": "Score a plus sign on each ball, then press chopped pistachios on top.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    {
+     "tool": "knife",
+     "job": "scores the plus-sign cuts"
+    }
+   ]
+  }
+ ]
+}
