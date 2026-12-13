@@ -29,7 +29,8 @@ Scoring (per run, then averaged per config):
   long as it names every span relying on the gone tool; code doesn't enforce that.
 - wrong inclusions: must_not_places inside matched spans (any technique, required or not).
 - over-reach: places of a matched span named in none of its technique's lists (milder).
-- tool recall: of the required techniques' must tools, the share the matched span relies on. A
+- tool recall: of the required techniques' must tools, the share the matched span relies on (by
+  each `relies_on` entry's `tool`; its `job` isn't scored, and older runs' plain names still read). A
   predicted tool counts if, ignoring case and a plural "s"/"es", it equals the name or a synonym,
   or ends with one as a whole word ("large heat-proof bowl" counts as "heat-proof bowl"); the
   strict figure (equality only) is kept too.
@@ -71,7 +72,8 @@ REPEATS = 2
 def prompt_version() -> str:
     """A hash of everything the pass is told and how its answer is read."""
     code = "".join(
-        inspect.getsource(f) for f in (techniques.user_message, techniques.method_lines, techniques.schema, techniques.valid_spans)
+        inspect.getsource(f)
+        for f in (techniques.user_message, techniques.method_lines, techniques.schema, techniques.valid_spans, techniques._add_tools)
     )
     return "techniques-" + hashlib.sha256((SYSTEM + code).encode()).hexdigest()[:6]
 
@@ -152,6 +154,19 @@ def _norm(tool: str) -> str:
     return " ".join(words)
 
 
+def tools_of(span: Mapping[str, Any]) -> list[str]:
+    """A span's tool names: `relies_on` is [{tool, job}] (plain names in runs before jobs)."""
+    return [str(t["tool"]) if isinstance(t, Mapping) else str(t) for t in span.get("relies_on") or []]
+
+
+def tools_text(span: Mapping[str, Any]) -> str:
+    """A span's tools with their jobs, for the review page."""
+    return ", ".join(
+        f"{t['tool']} ({t['job']})" if isinstance(t, Mapping) and t.get("job") else str(t["tool"] if isinstance(t, Mapping) else t)
+        for t in span.get("relies_on") or []
+    )
+
+
 def tool_matches(predicted: str, gold_tool: Mapping[str, Any], strict: bool = False) -> bool:
     """A model may name alternatives in one tool ("pot or saucepan"): each counts."""
     names = [_norm(n) for n in [gold_tool["name"], *gold_tool["synonyms"]]]
@@ -199,7 +214,7 @@ def score_run(spans: Sequence[Mapping[str, Any]], techs: Sequence[Mapping[str, A
         si = matched.get(t["id"])
         span = spans[si] if si is not None else None
         places = set(span["places"]) if span else set()
-        tools = list(span["relies_on"]) if span else []
+        tools = tools_of(span) if span else []
         must = set(t["must_places"])
         bad = sorted(places & set(t["must_not_places"]))
         soft = sorted(places - _inside(t) - set(t["must_not_places"]))
@@ -210,7 +225,7 @@ def score_run(spans: Sequence[Mapping[str, Any]], techs: Sequence[Mapping[str, A
         # is still reachable: chat's model can name every span relying on the gone tool.
         via_tools = set(places)
         for s in spans:
-            if any(tool_matches(p, g) for p in s["relies_on"] for g in must_tools):
+            if any(tool_matches(p, g) for p in tools_of(s) for g in must_tools):
                 via_tools |= set(s["places"])
         tools_found = [g["name"] for g in must_tools if any(tool_matches(p, g) for p in tools)]
         tools_found_strict = [g["name"] for g in must_tools if any(tool_matches(p, g, True) for p in tools)]
@@ -368,7 +383,7 @@ def review_page(inputs: Mapping[str, ParsedRecipe], outs: Sequence[Mapping[str, 
                     flags.append(f'<div class="warn">no {", ".join(sc["missing_tools"])}</div>')
                 cells.append(
                     f"<td><b>{html.escape(span['name'])}</b><div>{_places_html(span['places'], t)}</div>"
-                    f"<div class=tools>{html.escape(', '.join(span['relies_on']))}</div>{''.join(flags)}</td>"
+                    f"<div class=tools>{html.escape(tools_text(span))}</div>{''.join(flags)}</td>"
                 )
             rows.append(
                 f'<tr class="{"req" if t["required"] else "opt"}"><th>{t["id"]}{"" if t["required"] else " <small>(optional)</small>"}<br>'
@@ -384,7 +399,7 @@ def review_page(inputs: Mapping[str, ParsedRecipe], outs: Sequence[Mapping[str, 
                 "<td>"
                 + "".join(
                     f"<div class=ex><b>{html.escape(s['name'])}</b> {_places_html(s['places'], None)}"
-                    f"<div class=tools>{html.escape(', '.join(s['relies_on']))}</div></div>"
+                    f"<div class=tools>{html.escape(tools_text(s))}</div></div>"
                     for s in ex
                 )
                 + "</td>"

@@ -14,7 +14,7 @@ before the first byte is a JSON 503 or 429. Then `turn_parts` runs the rest, in 
    Technique spans the answer named as affected (`techniques`); any finding gets the one
    edits-only retry, an uncounted `chat_calls` row with `parent`, checked against the same
    affected spans; `chat_checks.better` picks the answer applied. Both failing hard applies
-   nothing, and the call is free. An answer whose ops are all `keep` changes nothing.
+   nothing, and the call is free.
 5. The turn kept (`Keeper`: the signed-in chat's rows, or an anonymous chat's new blob as a
    `data-chat-state` part), then `data-chat-edits` or `data-edits-failed`, the Keeper's parts,
    the corrected counts if the call turned out free (`message-metadata`), and `finish`.
@@ -62,6 +62,7 @@ from recipes_api.chat_edits import (
     parse_ops,
     place_text,
     shown_copy,
+    written_ops,
 )
 from recipes_api.chat_limits import Caller, Counts
 from recipes_api.chat_page import copy_recipe, copy_scale, version_recipe
@@ -689,13 +690,12 @@ async def _after_reply(
         chosen = better(first.checked, second.checked if second else None)
         findings["chosen"] = chosen
         picked = first if chosen == "first" else second if chosen == "retry" else None
-        if picked is not None and picked.applied is not None and all(o.op == "keep" for o in picked.ops):
-            pass  # Only `keep`s: nothing on the page changes.
-        elif picked is not None and picked.applied is not None:
+        if picked is not None and picked.applied is not None:
             new_copy = picked.applied.copy
-            new_states = next_level_states(state.level_states, ask.level, picked.ops)
-            step_edits = any(o.op == "step_text" for o in picked.ops)
-            after.append(ui.data("chat-edits", edits_summary(picked.ops, ask.level)))
+            written = written_ops(picked.ops, picked.applied)
+            new_states = next_level_states(state.level_states, ask.level, written)
+            step_edits = bool(picked.applied.places)
+            after.append(ui.data("chat-edits", edits_summary(written, ask.level)))
             if picked.checked.soft_count:
                 logger.info("Chat call %s: %d soft finding(s) applied anyway", turn.call_id, picked.checked.soft_count)
             warned = warned_substeps(state.content, ask.level, picked.applied.places)

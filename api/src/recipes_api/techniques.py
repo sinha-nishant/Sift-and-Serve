@@ -1,7 +1,9 @@
 """Technique spans (spec-reader-chat §4, §7.2; CONTEXT.md "Technique span"): groups of places in a
 Method (a Step's own text "3", a Sub-step "3.1") that together carry out one technique, each with
 a free-text name, how it is done, and every tool or appliance it relies on, the ones the recipe
-never lists as Equipment included (a saucepan, a heat-proof bowl, the stove).
+never lists as Equipment included (a saucepan, a heat-proof bowl, the stove), each with its job in
+this technique ("heat-proof bowl": "sits over simmering water"). The same tool may have another
+job in another technique. Only the chat's model reads the jobs, never the Reader.
 
 Recipe chat reads them so that a change to how a technique is done reaches every place of it
 (`chat_checks`' coverage and stale-words checks), not only the places the model thought of.
@@ -9,14 +11,18 @@ Recipe chat reads them so that a change to how a technique is done reaches every
 - **The pass** (`label_techniques`): one structured-output call on a Method, with a short prompt
   and a few examples, no fixed list of techniques. `places` is an enum of the Method's own
   places. Code then checks the answer (`valid_spans`): unknown places dropped, places and tools
-  deduped, spans in document order, ids `t1`, `t2`... It never raises: a failed call answers no
-  spans and says why (`Labelled.problem`).
-- **Model and effort** are parameters, with one constant each to change (`TECHNIQUE_MODEL`, Haiku;
-  `TECHNIQUE_EFFORT`, low). The model is the client's: `technique_client(env, model)`.
+  deduped (a tool by name), spans in document order, ids `t1`, `t2`... It never raises: a failed
+  call answers no spans and says why (`Labelled.problem`).
+- **Model and effort** are parameters, with one constant each to change (`TECHNIQUE_MODEL`, Sonnet;
+  `TECHNIQUE_EFFORT`, low). The model is the client's: `technique_client(env, model)`. The call
+  asks for at most TECHNIQUE_MAX_TOKENS (an answer is about 500-900 tokens), so OpenRouter
+  reserves little credit for it.
 - **Where they are kept**: in the Version's own JSON (`recipe_versions.content["techniques"]`),
   by Level, each with the hash of the Method it was labelled from (`method_hash`), so the chat
   reads the spans of the Version it shows and no table changes. A Level whose Method matches one
   already labelled (an earlier Version's, or another Level's) reuses those spans with no call.
+  The hash covers the spans' shape too (`SPANS_SHAPE`): spans stored in an older shape (tools
+  without jobs) match no Method, so they count as missing and are labelled again.
 - **When**: after each Publish is saved (`TechniqueLabeller.after_publish`, in the background, so
   a Publish never waits for it or fails with it); lazily when a chat opens on a Version without
   them (`TechniqueLabeller.ensure`); and by hand for published Versions from before:
@@ -40,7 +46,7 @@ from typing import Any
 
 from psycopg.types.json import Jsonb
 
-from recipes_api.ai import EFFORT, PROCESSING_MODEL, AIClient, AIError, AIResult, Effort, OpenRouterClient
+from recipes_api.ai import EXPERT_MODEL, AIClient, AIError, AIResult, Effort, OpenRouterClient
 from recipes_api.chat_edits import LEVELS, original_method, places_of
 from recipes_api.db import Database
 from recipes_api.recipe_view import reference_labels, render_text
@@ -48,8 +54,14 @@ from recipes_api.recipe_view import reference_labels, render_text
 logger = logging.getLogger("uvicorn.error")
 
 # The eval decides these; each is the one place to change.
-TECHNIQUE_MODEL = PROCESSING_MODEL
-TECHNIQUE_EFFORT: Effort = EFFORT
+TECHNIQUE_MODEL = EXPERT_MODEL
+TECHNIQUE_EFFORT: Effort = "low"
+# An answer is about 500-900 tokens (thinking included, at low effort); OpenRouter reserves
+# credit for the whole of max_tokens, so this call asks for little.
+TECHNIQUE_MAX_TOKENS = 4000
+# Part of `method_hash`: spans stored in an older shape match no Method and are labelled again.
+# 2: `relies_on` is [{tool, job}] (1 was plain tool names).
+SPANS_SHAPE = 2
 # A Method rarely carries more; anything past it is dropped.
 MAX_SPANS = 20
 # How long a Version whose pass failed waits before `ensure` tries it again.
@@ -66,12 +78,12 @@ For each technique:
 - name: a few words saying what is done and how.
 - how: one short sentence on how this Method does it.
 - places: every place that carries it out, including a Step's own text when it introduces the technique, and the places that set up, watch or finish it. Leave out places that only use its result.
-- relies_on: every tool, vessel and appliance it needs, as plain names, including ones the recipe never lists as Equipment (a pot, a heat-proof bowl, the stove, the oven).
+- relies_on: every tool, vessel and appliance it needs, including ones the recipe never lists as Equipment (a pot, a heat-proof bowl, the stove, the oven). For each, tool: its plain name; job: a few words on what it does in this technique ("sits over simmering water", "holds the dry ingredients"). The same tool may do a different job in another technique.
 
 Examples, from other recipes:
-- "4: Make the custard. 4.1: Whisk the yolks and sugar in a heat-proof bowl. 4.2: Set the bowl over a pot of barely simmering water. 4.3: Stir until it coats a spoon, then lift it off the heat." One technique: "cook custard over a water bath", places 4, 4.1, 4.2, 4.3, relies_on pot, heat-proof bowl, stove, whisk.
-- "2: Beat the butter and sugar with a stand mixer until pale, about 4 minutes." One technique: "cream butter and sugar with a stand mixer", places 2, relies_on stand mixer.
-- "6: Toast the walnuts in a dry skillet over medium heat, then chop them. 7: Fold them into the batter." One technique: "toast nuts in a skillet", places 6, relies_on skillet, stove, knife. Step 7 only uses the nuts.
+- "4: Make the custard. 4.1: Whisk the yolks and sugar in a heat-proof bowl. 4.2: Set the bowl over a pot of barely simmering water. 4.3: Stir until it coats a spoon, then lift it off the heat." One technique: "cook custard over a water bath", places 4, 4.1, 4.2, 4.3, relies_on pot (holds the simmering water), heat-proof bowl (sits over the simmering water), stove (heats the water), whisk (mixes the yolks and sugar).
+- "2: Beat the butter and sugar with a stand mixer until pale, about 4 minutes." One technique: "cream butter and sugar with a stand mixer", places 2, relies_on stand mixer (beats the butter and sugar).
+- "6: Toast the walnuts in a dry skillet over medium heat, then chop them. 7: Fold them into the batter." One technique: "toast nuts in a skillet", places 6, relies_on skillet (holds the nuts over the heat), stove (heats the skillet), knife (chops the toasted nuts). Step 7 only uses the nuts.
 
 A place may belong to two techniques. Give no technique for a place that needs nothing but the ingredients and a bowl or spoon to stir."""
 
@@ -80,10 +92,12 @@ A place may belong to two techniques. Give no technique for a place that needs n
 
 
 def method_hash(method: Method) -> str:
-    """A Method's fingerprint: its texts and Sub-steps, stripped. Spans are kept with it, so a
-    Method edited since they were labelled is labelled again."""
+    """A Method's fingerprint: its texts and Sub-steps, stripped, and the spans' shape
+    (`SPANS_SHAPE`). Spans are kept with it, so a Method edited since they were labelled, or
+    spans of an older shape, are labelled again."""
     canonical = [{"text": str(s["text"]).strip(), "substeps": [str(x).strip() for x in s["substeps"]]} for s in method]
-    return hashlib.sha256(json.dumps(canonical, ensure_ascii=False).encode()).hexdigest()
+    shaped = {"spans_shape": SPANS_SHAPE, "method": canonical}
+    return hashlib.sha256(json.dumps(shaped, ensure_ascii=False).encode()).hexdigest()
 
 
 def _labels(recipe: Mapping[str, Any], added_refs: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, str]]:
@@ -120,7 +134,7 @@ def schema(method: Method) -> dict[str, Any]:
             "name": text,
             "how": text,
             "places": {"type": "array", "items": {"type": "string", "enum": places_of(method)}},
-            "relies_on": {"type": "array", "items": text},
+            "relies_on": {"type": "array", "items": obj({"tool": text, "job": text})},
         }
     )
     return obj({"techniques": {"type": "array", "items": span}})
@@ -133,12 +147,34 @@ def _clean(text: Any) -> str:
     return " ".join(str(text).split()) if isinstance(text, str) else ""
 
 
+def _add_tools(tools: list[dict[str, str]], raw_tools: Any) -> None:
+    """Each {tool, job} not in `tools` yet (by tool name, any case), blanks dropped. A job left
+    blank stays blank; a tool named twice keeps its first job, or the first one given."""
+    for raw in raw_tools if isinstance(raw_tools, list) else []:
+        if not isinstance(raw, Mapping):
+            continue
+        tool, job = _clean(raw.get("tool")), _clean(raw.get("job"))
+        if not tool:
+            continue
+        same = next((t for t in tools if t["tool"].lower() == tool.lower()), None)
+        if same is None:
+            tools.append({"tool": tool, "job": job})
+        elif not same["job"]:
+            same["job"] = job
+
+
+def tool_names(span: Mapping[str, Any]) -> list[str]:
+    """A span's tools by name."""
+    raw = span.get("relies_on")
+    return [str(t["tool"]) for t in raw if isinstance(t, Mapping) and t.get("tool")] if isinstance(raw, list) else []
+
+
 def valid_spans(raw: Any, method: Method) -> list[Span]:
     """The model's techniques as spans, checked in code: places that aren't the Method's are
-    dropped and the rest deduped and put in document order; tools deduped (any case) and blanks
-    dropped; a span with no name or no place left is dropped, and one with the same places as an
-    earlier one joins it (its tools added). Spans are in document order (by first place, then
-    last), at most MAX_SPANS, with ids t1, t2..."""
+    dropped and the rest deduped and put in document order; tools deduped by name (any case) and
+    blanks dropped; a span with no name or no place left is dropped, and one with the same places
+    as an earlier one joins it (its tools added). Spans are in document order (by first place,
+    then last), at most MAX_SPANS, with ids t1, t2..."""
     order = {place: i for i, place in enumerate(places_of(method))}
     items = raw.get("techniques") if isinstance(raw, Mapping) else None
     spans: list[Span] = []
@@ -154,17 +190,12 @@ def valid_spans(raw: Any, method: Method) -> list[Span]:
         )
         if not name or not places:
             continue
-        tools: list[str] = []
-        raw_tools = item.get("relies_on")
-        for tool in raw_tools if isinstance(raw_tools, list) else []:
-            tool = _clean(tool)
-            if tool and tool.lower() not in (t.lower() for t in tools):
-                tools.append(tool)
         key = tuple(places)
         if key in by_places:
-            merged = by_places[key]["relies_on"]
-            merged += [t for t in tools if t.lower() not in (m.lower() for m in merged)]
+            _add_tools(by_places[key]["relies_on"], item.get("relies_on"))
             continue
+        tools: list[dict[str, str]] = []
+        _add_tools(tools, item.get("relies_on"))
         span: Span = {"name": name, "how": _clean(item.get("how")), "places": places, "relies_on": tools}
         by_places[key] = span
         spans.append(span)
@@ -229,6 +260,7 @@ def label_techniques(
             on_thinking=_ignore,
             on_text=_ignore,
             effort=effort,
+            max_tokens=TECHNIQUE_MAX_TOKENS,
         )
     except AIError as exc:
         return Labelled([], digest, effort, problem=exc.message)

@@ -3,6 +3,7 @@ spans kept with a Version, on the brownie. The pass is a FakeAI; the storage tes
 recipes-dev in a rolled-back transaction."""
 
 import copy
+import hashlib
 import json
 from collections.abc import Callable
 from typing import Any
@@ -22,9 +23,11 @@ from recipes_api.review import apply_edit
 from recipes_api.techniques import (
     SYSTEM,
     TECHNIQUE_EFFORT,
+    TECHNIQUE_MAX_TOKENS,
     TECHNIQUE_MODEL,
     TechniqueLabeller,
     backfill,
+    known_labels,
     label_content,
     label_techniques,
     label_version,
@@ -46,9 +49,17 @@ WATER_BATH = {
     "name": "melt chocolate over a water bath",
     "how": "A heat-proof bowl over a saucepan of hot water.",
     "places": ["3.3", "3.1", "3", "3.2", "3.4", "3.5"],
-    "relies_on": ["heat-proof bowl", "saucepan", "stove"],
+    "relies_on": [
+        {"tool": "heat-proof bowl", "job": "sits over the hot water"},
+        {"tool": "saucepan", "job": "holds the hot water"},
+        {"tool": "stove", "job": "heats the water"},
+    ],
 }
-SIFT = {"name": "sift the flour", "how": "Sift it in.", "places": ["5.1"], "relies_on": ["sieve"]}
+SIFT = {"name": "sift the flour", "how": "Sift it in.", "places": ["5.1"], "relies_on": [{"tool": "sieve", "job": "sifts the flour"}]}
+
+
+def tool(name: str, job: str = "a job") -> dict[str, str]:
+    return {"tool": name, "job": job}
 
 
 def answer_of(*spans: dict[str, Any]) -> Answer:
@@ -58,9 +69,10 @@ def answer_of(*spans: dict[str, Any]) -> Answer:
 # ---------- what the model reads ----------
 
 
-def test_the_defaults_are_haiku_at_low_effort() -> None:
-    assert TECHNIQUE_MODEL == "anthropic/claude-haiku-5.5"
+def test_the_defaults_are_sonnet_at_low_effort_with_few_tokens() -> None:
+    assert TECHNIQUE_MODEL == "anthropic/claude-sonnet-5.5"
     assert TECHNIQUE_EFFORT == "low"
+    assert TECHNIQUE_MAX_TOKENS <= 8000
 
 
 def test_the_model_reads_the_equipment_and_the_method_with_places_in_plain_words() -> None:
@@ -75,11 +87,17 @@ def test_the_schema_is_strict_with_places_an_enum_of_the_methods_own() -> None:
     span = found["properties"]["techniques"]["items"]
     assert span["required"] == ["name", "how", "places", "relies_on"] and span["additionalProperties"] is False
     assert span["properties"]["places"]["items"]["enum"] == places_of(METHOD)
+    tools = span["properties"]["relies_on"]["items"]
+    assert tools["required"] == ["tool", "job"] and tools["additionalProperties"] is False
     assert found["additionalProperties"] is False
 
 
 def test_the_prompt_names_no_fixed_list_and_no_brownie() -> None:
     assert "brownie" not in SYSTEM.lower() and "coconut" not in SYSTEM.lower()
+
+
+def test_the_prompt_asks_for_each_tools_job_in_the_technique() -> None:
+    assert "job" in SYSTEM and "(holds the simmering water)" in SYSTEM
 
 
 # ---------- the checks on its answer ----------
@@ -93,9 +111,16 @@ def test_spans_are_checked_and_put_in_document_order_with_ids() -> None:
     ]
 
 
-def test_tools_are_deduped_any_case_and_blank_ones_dropped() -> None:
-    raw = {"techniques": [{**SIFT, "relies_on": ["Sieve", " sieve ", "", "  sifter  "]}]}
-    assert valid_spans(raw, METHOD)[0]["relies_on"] == ["Sieve", "sifter"]
+def test_tools_are_deduped_by_name_any_case_and_blank_ones_dropped() -> None:
+    tools = [tool("Sieve", " sifts  the flour "), tool(" sieve ", "other"), tool(""), tool("  sifter  ", ""), "sieve", {"job": "x"}]
+    raw = {"techniques": [{**SIFT, "relies_on": tools}]}
+    assert valid_spans(raw, METHOD)[0]["relies_on"] == [tool("Sieve", "sifts the flour"), tool("sifter", "")]
+
+
+def test_a_tool_may_do_a_different_job_in_another_technique() -> None:
+    raw = {"techniques": [{**SIFT, "relies_on": [tool("bowl", "catches the flour")]}, {**WATER_BATH, "relies_on": [tool("bowl", "sits over the water")]}]}
+    jobs = [span["relies_on"][0]["job"] for span in valid_spans(raw, METHOD)]
+    assert jobs == ["sits over the water", "catches the flour"]
 
 
 def test_a_span_with_no_known_place_or_no_name_is_dropped() -> None:
@@ -105,8 +130,8 @@ def test_a_span_with_no_known_place_or_no_name_is_dropped() -> None:
 
 
 def test_two_spans_with_the_same_places_become_one_with_both_tools() -> None:
-    raw = {"techniques": [SIFT, {**SIFT, "name": "dust in flour", "relies_on": ["sifter", "SIEVE"]}]}
-    assert valid_spans(raw, METHOD) == [{"id": "t1", **SIFT, "relies_on": ["sieve", "sifter"]}]
+    raw = {"techniques": [SIFT, {**SIFT, "name": "dust in flour", "relies_on": [tool("sifter", "dusts it"), tool("SIEVE", "other")]}]}
+    assert valid_spans(raw, METHOD) == [{"id": "t1", **SIFT, "relies_on": [tool("sieve", "sifts the flour"), tool("sifter", "dusts it")]}]
 
 
 # ---------- the pass ----------
@@ -121,6 +146,7 @@ def test_the_pass_answers_checked_spans_with_the_methods_hash_at_its_effort() ->
     assert labelled.method_hash == method_hash(METHOD)
     assert ai.calls[0].effort == "medium" and ai.calls[0].system == SYSTEM
     assert ai.calls[0].schema == schema(METHOD)
+    assert ai.max_tokens == [TECHNIQUE_MAX_TOKENS]
     stored = labelled.stored()
     assert stored["method_hash"] == method_hash(METHOD) and stored["effort"] == "medium" and stored["spans"] == labelled.spans
 
@@ -166,6 +192,16 @@ def test_spans_are_read_only_for_the_method_they_were_labelled_from() -> None:
     edited = copy.deepcopy(content)
     edited["recipe"]["method"][2]["substeps"][0] = "Combine them."
     assert spans_at(edited, "hobbyist") == []
+
+
+def test_spans_of_the_older_shape_count_as_missing_so_they_are_labelled_again() -> None:
+    content = with_spans(version_content())
+    old_hash = hashlib.sha256(
+        json.dumps([{"text": s["text"].strip(), "substeps": [x.strip() for x in s["substeps"]]} for s in METHOD], ensure_ascii=False).encode()
+    ).hexdigest()
+    old = {**content, "techniques": {"hobbyist": {**content["techniques"]["hobbyist"], "method_hash": old_hash}}}
+    assert spans_at(old, "hobbyist") == [] and "hobbyist" in missing_levels(old)
+    assert known_labels([old]).get(method_hash(METHOD)) is None
 
 
 def test_missing_levels_are_those_without_spans_for_their_method() -> None:

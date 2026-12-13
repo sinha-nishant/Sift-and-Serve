@@ -6,12 +6,12 @@ Run from `api/` (needs OPENROUTER_KEY in the repo's `.env`; a run costs a few ce
     .venv/bin/python -m evals.chat_eval run [probe ...]       # every probe not saved yet (or these)
     .venv/bin/python -m evals.chat_eval review                # the review page
     .venv/bin/python -m evals.chat_eval score <ratings.json>  # the Author's ratings, summed up
-    .venv/bin/python -m evals.chat_eval compare <label> [--spans CONFIG] [--runs 3] [probe ...]
+    .venv/bin/python -m evals.chat_eval compare <label> [--spans CONFIG [--spans-dir FOLDER]] [--runs 3] [probe ...]
     .venv/bin/python -m evals.chat_eval compare-report <label>=<folder> ...
 
 `compare` runs the equipment-swap probes (`COMPARED`) several times on the code checked out, with
-the Hobbyist Technique spans a labeller config found (`evals/techniques/`) when `--spans` is
-given; `compare-report` checks each run by machine (words of the lacking tool left in the
+the Hobbyist Technique spans a labeller config found when `--spans` is given (run 1 of that
+config, from the labeller eval's folder `--spans-dir`, by default SPAN_RUNS); `compare-report` checks each run by machine (words of the lacking tool left in the
 technique's places, clashes with the new method, plural items with "is", the retry, time, cost)
 and sets the sides next to each other.
 
@@ -760,24 +760,39 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
     }
 
 
-def with_labelled_spans(content: Content, recipe: str, config: str) -> Content:
-    """`content` with the Hobbyist Method's spans as the labeller eval's `config` (run 1) found
-    them, stored as the Technique pass stores them."""
+def _with_jobs(span: Mapping[str, Any]) -> dict[str, Any]:
+    """A span as the chat reads it now: a run from before jobs named its tools only."""
+    tools = [t if isinstance(t, Mapping) else {"tool": str(t), "job": ""} for t in span.get("relies_on") or []]
+    return {**span, "relies_on": tools}
+
+
+def with_labelled_spans(content: Content, recipe: str, config: str, folder: Path = SPAN_RUNS) -> Content:
+    """`content` with the Hobbyist Method's spans as the labeller eval's `config` (run 1, in
+    `folder`) found them, stored as the Technique pass stores them."""
     from recipes_api.techniques import level_method, method_hash  # the branch only
 
-    labelled = json.loads((SPAN_RUNS / f"{recipe}--{config}--1.json").read_text())
+    labelled = json.loads((folder / f"{recipe}--{config}--1.json").read_text())
     entry = {
         "method_hash": method_hash(level_method(content, "hobbyist")),
         "model": labelled["model"],
         "effort": labelled["effort"],
-        "spans": labelled["spans"],
+        "spans": [_with_jobs(s) for s in labelled["spans"]],
     }
     return {**content, "techniques": {"hobbyist": entry}}
 
 
-def compare_run(ai_client: ChatAI, probes: Sequence[Probe], out: Path, version: str, runs: int, spans: str | None) -> list[str]:
-    """Each probe `runs` times into `out`, skipping runs already saved, two at a time. A run the
-    provider turned away (rate limit, credits) isn't saved, so the next `compare` runs it again."""
+def compare_run(
+    ai_client: ChatAI,
+    probes: Sequence[Probe],
+    out: Path,
+    version: str,
+    runs: int,
+    spans: str | None,
+    spans_dir: Path = SPAN_RUNS,
+) -> list[str]:
+    """Each probe `runs` times into `out`, skipping runs already saved, two at a time, with the
+    spans of labeller config `spans` from `spans_dir`. A run the provider turned away (rate
+    limit, credits) isn't saved, so the next `compare` runs it again."""
     out.mkdir(parents=True, exist_ok=True)
     todo = [(p, n) for p in probes for n in range(1, runs + 1) if not (out / f"{p.name}--{n}.json").exists()]
     gate = asyncio.Semaphore(2)
@@ -786,7 +801,7 @@ def compare_run(ai_client: ChatAI, probes: Sequence[Probe], out: Path, version: 
         async with gate:
             content = recipe_content(probe.recipe)
             if spans:
-                content = with_labelled_spans(content, probe.recipe, spans)
+                content = with_labelled_spans(content, probe.recipe, spans, spans_dir)
             try:
                 saved = await run_probe(ai_client, content, probe, version)
             except Exception as exc:
@@ -794,6 +809,7 @@ def compare_run(ai_client: ChatAI, probes: Sequence[Probe], out: Path, version: 
         if saved["stopped"] and re.match(r"AI(RateLimited|BudgetReached)", saved["stopped"]):
             return f"{probe.name} {n}: not saved, {saved['stopped']}"
         saved["spans_config"] = spans
+        saved["spans_dir"] = str(spans_dir) if spans else None
         saved["spans"] = content.get("techniques", {}).get("hobbyist", {}).get("spans")
         (out / f"{probe.name}--{n}.json").write_text(json.dumps(saved, indent=1, ensure_ascii=False))
         stopped = f", stopped: {saved['stopped']}" if saved["stopped"] else ""
@@ -940,18 +956,21 @@ def main(argv: Sequence[str]) -> None:
         (out / "review.html").write_text(review_page(saved, version))
         print("wrote", out / "review.html")
     elif command == "compare":
-        # compare <label> [--spans CONFIG] [--runs N] [probe ...]: the swap probes on the code checked out.
+        # compare <label> [--spans CONFIG [--spans-dir FOLDER]] [--runs N] [probe ...]: the swap
+        # probes on the code checked out.
         env = {**{k: v for k, v in dotenv_values(Path(__file__).parents[2] / ".env").items() if v}, **os.environ}
         label, rest = args[0], args[1:]
+        valued = ("--spans", "--spans-dir", "--runs")
         spans = rest[rest.index("--spans") + 1] if "--spans" in rest else None
+        spans_dir = Path(rest[rest.index("--spans-dir") + 1]) if "--spans-dir" in rest else SPAN_RUNS
         runs = int(rest[rest.index("--runs") + 1]) if "--runs" in rest else 3
-        names = [a for n, a in enumerate(rest) if not a.startswith("--") and (n == 0 or rest[n - 1] not in ("--spans", "--runs"))]
+        names = [a for n, a in enumerate(rest) if not a.startswith("--") and (n == 0 or rest[n - 1] not in valued)]
         known = {p.name: p for p in PROBES}
         client = OpenRouterChatAI.from_env(env)
         if client is None:
             raise SystemExit(f"No OpenRouter key: set {ai.API_KEY_ENV} in .env")
         probes = [known[n] for n in (names or list(COMPARED))]
-        for line in compare_run(client, probes, out / "compare" / label, version, runs, spans):
+        for line in compare_run(client, probes, out / "compare" / label, version, runs, spans, spans_dir):
             print(line, flush=True)
     elif command == "compare-report" and args:
         # compare-report <label>=<folder> ...: every side's runs, checked, into this version's compare/.

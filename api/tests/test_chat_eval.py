@@ -10,7 +10,7 @@ from typing import Any
 
 from chat_brownie import version_content
 from chat_fakes import CHAT_COST, FakeAsyncOpenRouter, answer_reply
-from test_chat_turn import DROP_SIEVE, KEEP_5, WHISK_STEP, answer, pieces
+from test_chat_turn import DROP_SIEVE, WHISK_STEP, answer, pieces
 
 from evals.chat_eval import (
     PROBES,
@@ -23,6 +23,7 @@ from evals.chat_eval import (
     review_page,
     run,
     run_probe,
+    with_labelled_spans,
 )
 from recipes_api.chat_api import MAX_MESSAGE
 from recipes_api.chat_prompt import SYSTEM
@@ -38,7 +39,7 @@ NO_SIEVE = Probe(
 def sieve_replies() -> list[Any]:
     return [
         answer_reply(pieces(answer(reply="No problem.", options=["Skip sifting", "Use a whisk instead"]))),
-        answer_reply(pieces(answer(reply="Done: whisk the flour in.", edits=[DROP_SIEVE, WHISK_STEP, KEEP_5]))),
+        answer_reply(pieces(answer(reply="Done: whisk the flour in.", edits=[DROP_SIEVE, WHISK_STEP]))),
     ]
 
 
@@ -103,7 +104,7 @@ def test_a_probe_runs_its_message_then_taps_the_matching_option() -> None:
     assert first["reply"] == "No problem." and first["applied"] is False
     assert (tap["kind"], tap["text"]) == ("tap", "Use a whisk instead")
     assert tap["applied"] is True and tap["findings"]["chosen"] == "first"
-    assert tap["edits"] == [DROP_SIEVE, WHISK_STEP, KEEP_5]
+    assert tap["edits"] == [DROP_SIEVE, WHISK_STEP]
     assert json.loads(tap["answer"])["reply"] == "Done: whisk the flour in."
     assert first["cost"] == CHAT_COST and saved["cost"] == 2 * CHAT_COST
     assert first["tokens"]["output"] > 0
@@ -218,6 +219,30 @@ def test_the_page_text_marks_only_what_the_chat_changed() -> None:
     assert "Mix." not in changes
     whole = page_text(page, changed_only=False)
     assert "8x8 pan" in whole and "1. Mix." in whole and "100 g flour" in whole
+
+
+# ---------- spans from a labeller run ----------
+
+
+def test_spans_are_read_from_the_labeller_run_folder_given(tmp_path: Path) -> None:
+    tools = [{"tool": "sieve", "job": "sifts the flour"}]
+    run_1 = {"model": "m", "effort": "low", "spans": [{"id": "t1", "name": "sift", "how": "", "places": ["5.1"], "relies_on": tools}]}
+    (tmp_path / "brownie--sonnet-low--1.json").write_text(json.dumps(run_1))
+
+    content = with_labelled_spans(CONTENT, "brownie", "sonnet-low", tmp_path)
+
+    from recipes_api.techniques import spans_at
+
+    assert spans_at(content, "hobbyist")[0]["relies_on"] == tools
+
+
+def test_spans_of_a_run_from_before_jobs_get_blank_jobs(tmp_path: Path) -> None:
+    run_1 = {"model": "m", "effort": "low", "spans": [{"id": "t1", "name": "sift", "how": "", "places": ["5.1"], "relies_on": ["sieve"]}]}
+    (tmp_path / "brownie--haiku-low--1.json").write_text(json.dumps(run_1))
+
+    content = with_labelled_spans(CONTENT, "brownie", "haiku-low", tmp_path)
+
+    assert content["techniques"]["hobbyist"]["spans"][0]["relies_on"] == [{"tool": "sieve", "job": ""}]
 
 
 # ---------- cost ----------

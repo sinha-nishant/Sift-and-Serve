@@ -15,12 +15,14 @@ Scale).
     label now appears there outside any placeholder;
   - `stale_words`: after a `change_line` that renames an item, or a `drop_line`, the old item's
     words (the line's item before the turn) outside placeholders anywhere in that Level's Steps;
-    and in each Technique span the turn names as affected, a tool it relies on that is gone (the
-    Reader named it in the chat, the answer says the change no longer uses it, or the turn
-    dropped the Equipment item) still written in one of the span's places;
-  - `coverage`: every place of an affected Technique span, and the rest of any Step the turn
-    edits (all a Version without spans has), needs an edit or a `keep`. "3.1 wasn't addressed:
-    edit it or keep it".
+    and in each Technique span the turn names as affected, a tool it relies on (its `tool`;
+    "pot or saucepan" is each alone) that is gone (the chat dropped its Equipment item, and no
+    item in use names it) still written in one of the span's places;
+  - `coverage`: every Sub-step of an affected Technique span, and every Sub-step of any Step the
+    turn edits (all a Version without spans has), needs a `step_text`, even one that writes it
+    out unchanged. A Step's own text ("5") needs one only when the span has no Sub-step place
+    (a Step without Sub-steps). "3.1 wasn't rewritten: write it out for the new way, even if it
+    stays the same".
 - Not used: `missing_links`, `invented_links`, `long_sentences`, `banned_words`,
   `microwave_outside_tip`.
 
@@ -42,8 +44,6 @@ Findings = dict[str, list[str]]
 Labels = Mapping[str, Mapping[str, Any]]
 
 HARD = ("blank_text", "undeclared_links")
-# Ops that address a place (`coverage`).
-ADDRESS_OPS = ("step_text", "keep")
 DIGITS = re.compile(r"[\d½⅓⅔¼¾⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]+(?:[.,/]\d+)?")
 _REFERENCE = re.compile(r"\{(r\d+)\}")
 
@@ -131,7 +131,7 @@ def _stale_words(
 @dataclass(frozen=True)
 class Techniques:
     """What the turn's Technique checks read: the Level's spans (`techniques.spans_at`: `id`,
-    `places`, `relies_on`...), the ids of the ones the answer named as affected, and the names of
+    `places`, `relies_on` as `[{tool, job}]`...), the ids of the ones the answer named as affected, and the names of
     the copy's Equipment items after the turn, dropped (in this chat, this turn's too) and still
     in use. A tool is gone when a dropped item's name says it and no item in use does: a tool the
     Reader only mentions (the replacement, say) is not."""
@@ -160,7 +160,7 @@ def _tool_pattern(tool: str) -> re.Pattern[str] | None:
 
 
 def _alternatives(tool: str) -> list[str]:
-    """"pot or saucepan" is two tools, each checked alone."""
+    """"pot or saucepan" (or "sieve/sifter") is two tools, each checked alone."""
     return [t.strip() for t in re.split(r"\s+or\s+|/", tool) if t.strip()]
 
 
@@ -169,10 +169,16 @@ def _mentioned(tool: str, texts: Sequence[str]) -> bool:
     return pattern is not None and any(pattern.search(text) for text in texts)
 
 
+def _tool_names(span: Mapping[str, Any]) -> list[str]:
+    """A span's tools by name (`relies_on`'s `tool`s)."""
+    raw = span.get("relies_on")
+    return [str(t["tool"]) for t in raw if isinstance(t, Mapping) and t.get("tool")] if isinstance(raw, list) else []
+
+
 def _span_stale_words(edited: Method, techniques: Techniques) -> list[str]:
     found = []
     for span in techniques.affected_spans():
-        tools = [t for tool in span.get("relies_on") or [] for t in _alternatives(str(tool))]
+        tools = [t for tool in _tool_names(span) for t in _alternatives(tool)]
         gone = [t for t in tools if techniques.gone(t)]
         for place in span.get("places") or []:
             text = _places(edited).get(f"step {place}")
@@ -193,21 +199,32 @@ def _document_order(method: Method) -> dict[str, int]:
     return {place: i for i, place in enumerate(places)}
 
 
+def _must_rewrite(places: set[str]) -> set[str]:
+    """Of a group of places, the ones a turn must write, Step by Step: a Step's Sub-steps in
+    the group, or its lead when the group has none of its Sub-steps (a lead only introduces
+    what its Sub-steps do)."""
+    by_step: dict[str, set[str]] = {}
+    for place in places:
+        by_step.setdefault(place.partition(".")[0], set()).add(place)
+    return {p for group in by_step.values() for p in ({q for q in group if "." in q} or group)}
+
+
 def coverage_findings(method: Method, ops: Sequence[Mapping[str, Any]], techniques: Techniques) -> list[str]:
-    """The places the turn had to address and didn't (§7.2): every place of each affected span,
-    and every place of each Step the turn's `step_text` ops write (the whole Step, its own text
-    and its Sub-steps). A place is addressed by a `step_text` or a `keep`."""
+    """The places the turn had to rewrite and didn't (§7.2): the Sub-steps of each affected
+    span, and of each Step the turn's `step_text` ops write, taken Step by Step (a Step with no
+    Sub-step there: its own text). A place is rewritten by a `step_text`, even one that leaves
+    its words as they were."""
     order = _document_order(method)
-    addressed = {str(o.get("place")) for o in ops if o.get("op") in ADDRESS_OPS}
+    written = {str(o.get("place")) for o in ops if o.get("op") == "step_text"}
     required: set[str] = set()
     for span in techniques.affected_spans():
-        required |= {str(p) for p in span.get("places") or []}
+        required |= _must_rewrite({str(p) for p in span.get("places") or [] if str(p) in order})
     for o in ops:
         if o.get("op") == "step_text":
             step = str(o.get("place", "")).partition(".")[0]
-            required |= {p for p in order if p.partition(".")[0] == step}
-    missing = sorted((p for p in required - addressed if p in order), key=order.__getitem__)
-    return [f"{place} wasn't addressed: edit it or keep it" for place in missing]
+            required |= _must_rewrite({p for p in order if p.partition(".")[0] == step})
+    missing = sorted((p for p in required - written if p in order), key=order.__getitem__)
+    return [f"{place} wasn't rewritten: write it out for the new way, even if it stays the same" for place in missing]
 
 
 def soft_findings(

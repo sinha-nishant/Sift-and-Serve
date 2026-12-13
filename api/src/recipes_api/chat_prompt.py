@@ -133,7 +133,7 @@ def edits_schema(ids: ChatIds) -> dict[str, Any]:
 
 
 def rewrite_schema(ids: ChatIds) -> dict[str, Any]:
-    """The Level rewrite (§6.8): Step ops only (no `keep`: the rewrite has no coverage check)."""
+    """The Level rewrite (§6.8): Step ops only."""
     return _object({"edits": _edits(ids, STEP_OPS), "new_refs": _new_refs_schema()})
 
 
@@ -156,7 +156,7 @@ How to answer:
 Your answer, in this order:
 - could_mean: the ids of the lines and Equipment items the Reader's message could be about.
 - reply: what the Reader reads.
-- techniques (when the recipe lists Techniques): the ids of the ones your change affects; empty when none.
+- techniques (when the recipe lists Techniques): the ids of the ones your change affects; empty when none. Each Technique lists the job each tool does in it; when your change alters how a technique is done, a tool's job may change with it, so write what the new way needs from that tool.
 - edits: the ops below; empty when nothing changes.
 - new_refs: new waits written in Step text; usually empty.
 - options: the options to tap; usually empty.
@@ -170,7 +170,7 @@ The ops, by the ids in the recipe:
 - restore_line / restore_equipment: undo an earlier change or drop, back to the recipe's own line or item.
 - step_text: the new full text of one Step or Sub-step at the Reader's Level. The place is "5" for Step 5's own text and "5.1" for its first Sub-step, numbered as in the recipe below. Keep every {rN} that still applies; a placeholder renders as the words in the table, so never write those words out. A brand-new wait is written as {nN} and declared in new_refs (kind duration, in minutes).
 - change_time: a new value for a time or temperature placeholder. Every Step, Level and Scale that uses it follows, so don't write the new value in Step text.
-- keep: a place you read and that needs no change. When you edit a Step, give each other place of that Step a step_text or a keep; when a Technique is affected, give each of its places one too.
+- When you edit a Step, give each of its Sub-steps a step_text; when a Technique is affected, give each of its Sub-steps one too (a Step's own text when it has no Sub-steps). Write a Sub-step out for the new way even when its words stay the same.
 - One op per line, item or place in a turn. Measures are at the Reader's Scale: weight in g, volume in cup, tbsp or tsp, count with unit "" or "large"; min equals max unless it's a range.
 
 The recipe below is the Original. Each Reader message comes with "Recipe now", the changes made so far in this chat. Build on them: an edit replaces an earlier edit to the same line, item or Step."""
@@ -255,13 +255,20 @@ def scales_text(content: Content) -> str:
     return "; ".join(out)
 
 
+def _tool_text(tool: Mapping[str, Any]) -> str:
+    job = str(tool.get("job") or "").strip()
+    return f"{tool['tool']} ({job})" if job else str(tool["tool"])
+
+
 def techniques_text(spans: Sequence[Mapping[str, Any]]) -> str:
-    """The Level's Technique spans, one a line: "t1: melt chocolate over a water bath; places 3,
-    3.1, 3.2; relies on saucepan, heat-proof bowl, stove"."""
+    """The Level's Technique spans, one a line, each tool with its job: "t1: melt chocolate over
+    a water bath; places 3, 3.1, 3.2; relies on: saucepan (holds the simmering water), heat-proof
+    bowl (sits over simmering water), stove (heats the water)". Only the model reads the jobs."""
     out = []
     for span in spans:
-        tools = ", ".join(str(t) for t in span.get("relies_on") or []) or "nothing listed"
-        out.append(f"{span['id']}: {span['name']}; places {', '.join(span['places'])}; relies on {tools}")
+        raw = span.get("relies_on") or []
+        tools = ", ".join(_tool_text(t) for t in raw if isinstance(t, Mapping) and t.get("tool")) or "nothing listed"
+        out.append(f"{span['id']}: {span['name']}; places {', '.join(span['places'])}; relies on: {tools}")
     return "\n".join(out)
 
 
@@ -306,7 +313,7 @@ def original_block(
     if spans is None:
         spans = spans_at(content, level)
     if spans:
-        out += ["", "Techniques (the places that carry out each one, and what it relies on):", techniques_text(spans)]
+        out += ["", "Techniques (the places that carry out each one, and the tools it relies on, each with its job):", techniques_text(spans)]
     out += ["", "Placeholders:", table_text(_labels(recipe, content, level, factor))]
     return "\n".join(out)
 

@@ -122,14 +122,18 @@ SPANS: list[dict[str, Any]] = [
         "name": "melt chocolate over a water bath",
         "how": "A heat-proof bowl sits over a saucepan of heating water on the stove.",
         "places": ["3", "3.1", "3.2", "3.3", "3.4", "3.5"],
-        "relies_on": ["heat-proof bowl", "saucepan", "stove"],
+        "relies_on": [
+            {"tool": "heat-proof bowl", "job": "sits over the simmering water"},
+            {"tool": "saucepan", "job": "holds the simmering water"},
+            {"tool": "stove", "job": "heats the water"},
+        ],
     },
     {
         "id": "t2",
         "name": "sift the flour",
         "how": "The flour is sifted into the bowl.",
         "places": ["5.1"],
-        "relies_on": ["sieve"],
+        "relies_on": [{"tool": "sieve", "job": "sifts the flour into the bowl"}],
     },
 ]
 

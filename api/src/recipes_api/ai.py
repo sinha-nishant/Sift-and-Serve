@@ -26,7 +26,8 @@ tokens for the 5.5 models) simply isn't cached. What was read and written is in 
 
 Every call: adaptive thinking, low effort (a Processing stage may ask for more: `effort`), a strict `output_config.format` JSON schema, no
 `temperature`, and the caller checks `stop_reason`. The streamed one also has summarized
-thinking display (so progress lines stream) and `max_tokens` ≥ 32k.
+thinking display (so progress lines stream) and `max_tokens` ≥ 32k, unless the caller asks for less
+(the Technique pass, whose answer is short).
 
 Failures (spec §6, Failures), one retry policy for every call (`with_retries`): timeouts,
 connection errors, 429 and 5xx (and the same errors arriving mid-stream as an SSE `error` event)
@@ -196,10 +197,11 @@ class AIClient(Protocol):
         on_text: Callable[[str], None],
         on_retry: Callable[[float], None] = ...,
         effort: Effort = ...,
+        max_tokens: int = ...,
     ) -> AIResult:
         """Stream one answer constrained to `schema`, calling back with each thinking-summary
-        and JSON text delta, and with the wait before each retry. `effort` defaults to EFFORT.
-        Raises AIError."""
+        and JSON text delta, and with the wait before each retry. `effort` defaults to EFFORT,
+        `max_tokens` to MAX_TOKENS. Raises AIError."""
         ...
 
 
@@ -368,9 +370,10 @@ class OpenRouterClient:
         on_text: Callable[[str], None],
         on_retry: Callable[[float], None] = _no_retry_listener,
         effort: Effort = EFFORT,
+        max_tokens: int = MAX_TOKENS,
     ) -> AIResult:
         return with_retries(
-            lambda: self._stream_once(system, user, schema, on_thinking, on_text, effort),
+            lambda: self._stream_once(system, user, schema, on_thinking, on_text, effort, max_tokens),
             label=self.model,
             on_retry=on_retry,
             sleep=self._sleep,
@@ -385,11 +388,12 @@ class OpenRouterClient:
         on_thinking: Callable[[str], None],
         on_text: Callable[[str], None],
         effort: Effort = EFFORT,
+        max_tokens: int = MAX_TOKENS,
     ) -> AIResult:
         final_usage: object = None
         with self._client.messages.stream(
             model=self.model,
-            max_tokens=MAX_TOKENS,
+            max_tokens=max_tokens,
             system=cached_system(system),
             messages=[{"role": "user", "content": user}],
             thinking={"type": "adaptive", "display": "summarized"},

@@ -85,9 +85,12 @@ def test_turn_schema_properties_in_streaming_order() -> None:
 
 def test_the_original_block_lists_the_levels_technique_spans() -> None:
     block = original_block(with_spans(CONTENT), IDS, "hobbyist", 1.0)
-    assert "Techniques (the places that carry out each one, and what it relies on):" in block
-    assert "t1: melt chocolate over a water bath; places 3, 3.1, 3.2, 3.3, 3.4, 3.5; relies on heat-proof bowl, saucepan, stove" in block
-    assert "t2: sift the flour; places 5.1; relies on sieve" in block
+    assert "Techniques (the places that carry out each one, and the tools it relies on, each with its job):" in block
+    assert (
+        "t1: melt chocolate over a water bath; places 3, 3.1, 3.2, 3.3, 3.4, 3.5; relies on: heat-proof bowl (sits over the"
+        " simmering water), saucepan (holds the simmering water), stove (heats the water)"
+    ) in block
+    assert "t2: sift the flour; places 5.1; relies on: sieve (sifts the flour into the bowl)" in block
     assert block.index("Techniques") < block.index("Placeholders:")
 
 
@@ -214,6 +217,12 @@ def test_block_shows_an_authors_pan_override() -> None:
     content["overrides"]["2.0"]["pan"] = {"name": "baking dish", "size": "9x13", "count": 1, "cups_used": None}
     content["scales"]["2.0"]["pan"] = {"name": "baking dish", "size": "9x13", "count": 1, "cups_used": None}
     assert '2× (switch_scale "2"): 9×13 baking dish' in original_block(content, IDS, "hobbyist", 1.0)
+
+
+def test_system_prompt_has_no_keep_op_and_asks_for_the_tools_new_jobs() -> None:
+    assert "- keep:" not in SYSTEM
+    assert "job each tool does" in SYSTEM and "write what the new way needs from that tool" in SYSTEM
+    assert "keep" not in turn_schema(IDS, offered_scales(CONTENT), SPANS)["properties"]["edits"]["items"].__repr__()
 
 
 def test_system_prompt_has_no_ids() -> None:

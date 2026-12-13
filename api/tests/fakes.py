@@ -17,7 +17,7 @@ import pytest
 import time_machine
 
 from recipes_api.auth import Author
-from recipes_api.ai import EFFORT, AIError, AIResult, Effort, OpenRouterClient
+from recipes_api.ai import EFFORT, MAX_TOKENS, AIError, AIResult, Effort, OpenRouterClient
 from recipes_api.db import Database
 from recipes_api.estimates import SYSTEM_PROMPT as ESTIMATES_PROMPT
 from recipes_api.revisions import ResearchResult
@@ -132,6 +132,7 @@ class FakeAI:
         # other stages needn't script it.
         self.estimates = list(estimates or [])
         self.calls: list[Call] = []
+        self.max_tokens: list[int] = []
         self.clock = clock or Clock()
         self.seconds_per_delta = seconds_per_delta
         self.on_delta: Callable[[], None] = lambda: None
@@ -146,8 +147,10 @@ class FakeAI:
         on_text: Callable[[str], None],
         on_retry: Callable[[float], None] = lambda _: None,
         effort: Effort = EFFORT,
+        max_tokens: int = MAX_TOKENS,
     ) -> AIResult:
         self.calls.append(Call(system, user, schema, effort))
+        self.max_tokens.append(max_tokens)
         if system == ESTIMATES_PROMPT:
             answer = self.estimates.pop(0) if self.estimates else no_estimates(schema)
         else:
