@@ -74,6 +74,7 @@ test('sign-in waits for a Turnstile token, sends it, and needs a new one for eac
 
   await waitFor(() => expect(turnstile.render).toHaveBeenCalledTimes(1))
   expect(widget!.sitekey).toBe('1x00000000000000000000AA')
+  expect(widget!.appearance).toBe('interaction-only')
   expect(signIn).toBeDisabled()
 
   await pass('token-1')
