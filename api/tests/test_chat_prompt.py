@@ -219,10 +219,20 @@ def test_block_shows_an_authors_pan_override() -> None:
     assert '2× (switch_scale "2"): 9×13 baking dish' in original_block(content, IDS, "hobbyist", 1.0)
 
 
-def test_system_prompt_has_no_keep_op_and_asks_for_the_tools_new_jobs() -> None:
-    assert "- keep:" not in SYSTEM
+def test_system_prompt_has_the_keep_op_and_asks_for_the_tools_new_jobs() -> None:
+    assert "- keep: a place you read that stays right for the change, as it is." in SYSTEM
+    assert "give each of its Sub-steps a step_text or a keep" in SYSTEM
+    # No whole-Step rule: only an affected Technique's places are asked for.
+    assert "When you edit a Step" not in SYSTEM and "even when its words stay the same" not in SYSTEM
     assert "job each tool does" in SYSTEM and "write what the new way needs from that tool" in SYSTEM
-    assert "keep" not in turn_schema(IDS, offered_scales(CONTENT), SPANS)["properties"]["edits"]["items"].__repr__()
+
+
+def test_keep_is_a_small_op_in_the_turn_and_retry_schemas_but_not_the_rewrite() -> None:
+    for schema in (turn_schema(IDS, offered_scales(CONTENT), SPANS), edits_schema(IDS)):
+        ops = {o["properties"]["op"]["const"]: o for o in schema["properties"]["edits"]["items"]["anyOf"]}
+        assert list(ops["keep"]["properties"]) == ["op", "place"]
+        assert ops["keep"]["properties"]["place"]["enum"] == ops["step_text"]["properties"]["place"]["enum"]
+    assert "keep" not in repr(rewrite_schema(IDS))
 
 
 def test_system_prompt_has_no_ids() -> None:

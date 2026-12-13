@@ -127,8 +127,10 @@ def test_op_schemas_are_strict_with_ids_as_enums() -> None:
         "restore_equipment",
         "step_text",
         "change_time",
+        "keep",
     }
     assert schemas["step_text"]["properties"]["place"]["enum"] == ChatIds.for_version(CONTENT).places
+    assert schemas["keep"]["properties"] == {"op": {"type": "string", "const": "keep"}, "place": schemas["step_text"]["properties"]["place"]}
     add = schemas["add_line"]
     assert add["additionalProperties"] is False
     assert add["required"] == list(add["properties"])
@@ -331,9 +333,31 @@ def test_two_ops_on_one_line_place_or_item_are_refused() -> None:
     )
 
 
-def test_there_is_no_keep_op() -> None:
-    with pytest.raises(ValidationError):
-        parse_ops([{"op": "keep", "place": "3.1"}])
+def test_keep_changes_nothing_but_says_the_place_was_read() -> None:
+    result = apply([{"op": "keep", "place": "3.1"}, {"op": "step_text", "place": "3.2", "text": "Add {r9} of water to a pot."}])
+    assert isinstance(result, Applied)
+    assert result.kept == ["3.1"] and result.places == ["3.2"]
+    assert result.copy["methods"]["hobbyist"][2]["substeps"][0] == CONTENT["recipe"]["method"][2]["substeps"][0]
+    only_keeps = apply([{"op": "keep", "place": "3"}])
+    assert isinstance(only_keeps, Applied) and only_keeps.copy == ready_copy()
+
+
+def test_keep_takes_a_place_at_the_turns_level_once() -> None:
+    assert "unknown_id" in refused([{"op": "keep", "place": "40"}])
+    assert "place_not_at_level" in refused([{"op": "keep", "place": "5.2"}])
+    assert "two_ops_on_one" in refused([{"op": "keep", "place": "7"}, {"op": "step_text", "place": "7", "text": "Preheat to {r19}."}])
+    assert "two_ops_on_one" in refused([{"op": "keep", "place": "7"}, {"op": "keep", "place": "7"}])
+
+
+def test_keeps_are_not_written_ops_and_change_no_level_state() -> None:
+    parsed = parse_ops([{"op": "keep", "place": "3.1"}, {"op": "keep", "place": "7"}, COCONUT_TO_BUTTER])
+    applied = apply_turn(ready_copy(), CONTENT, parsed, [], "hobbyist", 1.0)
+    assert isinstance(applied, Applied) and applied.kept == ["3.1", "7"]
+    written = written_ops(parsed, applied)
+    assert [o.op for o in written] == ["change_line"]
+    states = {**NONE, "beginner": "rewritten"}
+    assert next_level_states(states, "hobbyist", parsed) == states
+    assert edits_summary(parsed, "hobbyist") == edits_summary(written, "hobbyist")
 
 
 def test_a_step_text_may_write_a_place_out_word_for_word() -> None:

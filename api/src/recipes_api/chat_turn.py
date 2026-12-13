@@ -14,7 +14,7 @@ before the first byte is a JSON 503 or 429. Then `turn_parts` runs the rest, in 
    Technique spans the answer named as affected (`techniques`); any finding gets the one
    edits-only retry, an uncounted `chat_calls` row with `parent`, checked against the same
    affected spans; `chat_checks.better` picks the answer applied. Both failing hard applies
-   nothing, and the call is free.
+   nothing, and the call is free. An answer whose ops are all `keep` changes nothing.
 5. The turn kept (`Keeper`: the signed-in chat's rows, or an anonymous chat's new blob as a
    `data-chat-state` part), then `data-chat-edits` or `data-edits-failed`, the Keeper's parts,
    the corrected counts if the call turned out free (`message-metadata`), and `finish`.
@@ -690,7 +690,9 @@ async def _after_reply(
         chosen = better(first.checked, second.checked if second else None)
         findings["chosen"] = chosen
         picked = first if chosen == "first" else second if chosen == "retry" else None
-        if picked is not None and picked.applied is not None:
+        if picked is not None and picked.applied is not None and all(o.op == "keep" for o in picked.ops):
+            pass  # Only `keep`s: nothing on the page changes.
+        elif picked is not None and picked.applied is not None:
             new_copy = picked.applied.copy
             written = written_ops(picked.ops, picked.applied)
             new_states = next_level_states(state.level_states, ask.level, written)

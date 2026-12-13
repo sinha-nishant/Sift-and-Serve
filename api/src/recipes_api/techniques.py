@@ -27,7 +27,7 @@ Recipe chat reads them so that a change to how a technique is done reaches every
   a Publish never waits for it or fails with it); lazily when a chat opens on a Version without
   them (`TechniqueLabeller.ensure`); and by hand for published Versions from before:
   `uv run python -m recipes_api.techniques backfill` from `api/` (`--dry-run` lists them).
-  A Version whose pass failed simply has no spans; chat then falls back to whole Steps.
+  A Version whose pass failed simply has no spans; its chat turns then have no coverage check.
 """
 
 import argparse

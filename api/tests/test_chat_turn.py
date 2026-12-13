@@ -474,6 +474,7 @@ MICROWAVE = [
 ]
 # The water bath's other Sub-steps, written out word for word (the coverage check, §7.2).
 SAME = same("3.1", "3.4", "3.5")
+KEEPS = [{"op": "keep", "place": p} for p in ("3.1", "3.4", "3.5")]
 
 
 def spanned(turns: list[dict[str, Any]] | None = None) -> ChatState:
@@ -495,13 +496,43 @@ def test_a_place_of_an_affected_span_left_out_gets_the_retry_naming_it() -> None
     result = run([answer_reply(pieces(first)), answer_reply([retry_answer([*MICROWAVE, *SAME])])], NO_SAUCEPAN, spanned())
 
     retry_text = result.openrouter.bodies()[1]["messages"][-1]["content"][-1]["text"]
-    assert "- coverage: 3.1 wasn't rewritten: write it out for the new way, even if it stays the same" in retry_text
-    assert "- coverage: 3.5 wasn't rewritten: write it out for the new way, even if it stays the same" in retry_text
+    assert "- coverage: 3.1 wasn't addressed: edit it, or keep it if it stays right for the change" in retry_text
+    assert "- coverage: 3.5 wasn't addressed: edit it, or keep it if it stays right for the change" in retry_text
     assert "- coverage: 3 wasn't" not in retry_text
     record, chat_copy, _ = result.keeper.kept[-1]
     assert record.findings["first"]["coverage"] and record.findings["chosen"] == "retry"
     assert record.applied and chat_copy is not None
     assert chat_copy["methods"]["hobbyist"][2]["substeps"][1] == MICROWAVE[0]["text"]
+
+
+def test_keeps_for_the_spans_other_places_need_no_retry() -> None:
+    first = answer(reply="Use the microwave.", techniques=["t1"], edits=[*MICROWAVE, *KEEPS])
+    result = run([answer_reply(pieces(first))], NO_SAUCEPAN, spanned())
+
+    record, chat_copy, level_states = result.keeper.kept[-1]
+    assert "coverage" not in json.dumps(record.findings) and len(result.openrouter.bodies()) == 1
+    assert record.applied and chat_copy is not None and level_states is not None
+    assert chat_copy["methods"]["hobbyist"][2]["substeps"][0] == SPANNED["recipe"]["method"][2]["substeps"][0]
+    assert level_states["hobbyist"] == "own_edits"
+
+
+def test_an_edited_step_outside_the_named_spans_needs_no_retry() -> None:
+    # 3.3 alone, no span named: the rest of Step 3 is asked for nothing.
+    first = answer(reply="Use the microwave.", techniques=[], edits=MICROWAVE[1:])
+    result = run([answer_reply(pieces(first))], NO_SAUCEPAN, spanned())
+
+    record, _, _ = result.keeper.kept[-1]
+    assert "coverage" not in json.dumps(record.findings) and len(result.openrouter.bodies()) == 1
+    assert record.applied
+
+
+def test_an_answer_of_keeps_only_changes_nothing() -> None:
+    keeps = [{"op": "keep", "place": p} for p in ("3", "3.1", "3.2", "3.3", "3.4", "3.5")]
+    result = run([answer_reply(pieces(answer(reply="Your saucepan steps are fine.", techniques=[], edits=keeps)))], NO_SAUCEPAN, spanned())
+
+    assert "data-chat-edits" not in result.types and "data-edits-failed" not in result.types
+    record, chat_copy, level_states = result.keeper.kept[-1]
+    assert not record.applied and chat_copy is None and level_states is None
 
 
 NO_SIEVE = Ask("message", "I don't have a sieve.", "hobbyist", 1.0)

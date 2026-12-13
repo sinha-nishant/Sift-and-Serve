@@ -133,7 +133,7 @@ def edits_schema(ids: ChatIds) -> dict[str, Any]:
 
 
 def rewrite_schema(ids: ChatIds) -> dict[str, Any]:
-    """The Level rewrite (§6.8): Step ops only."""
+    """The Level rewrite (§6.8): Step ops only (no `keep`: the rewrite has no coverage check)."""
     return _object({"edits": _edits(ids, STEP_OPS), "new_refs": _new_refs_schema()})
 
 
@@ -170,7 +170,7 @@ The ops, by the ids in the recipe:
 - restore_line / restore_equipment: undo an earlier change or drop, back to the recipe's own line or item.
 - step_text: the new full text of one Step or Sub-step at the Reader's Level. The place is "5" for Step 5's own text and "5.1" for its first Sub-step, numbered as in the recipe below. Keep every {rN} that still applies; a placeholder renders as the words in the table, so never write those words out. A brand-new wait is written as {nN} and declared in new_refs (kind duration, in minutes).
 - change_time: a new value for a time or temperature placeholder. Every Step, Level and Scale that uses it follows, so don't write the new value in Step text.
-- When you edit a Step, give each of its Sub-steps a step_text; when a Technique is affected, give each of its Sub-steps one too (a Step's own text when it has no Sub-steps). Write a Sub-step out for the new way even when its words stay the same.
+- keep: a place you read that stays right for the change, as it is. When a Technique is affected, give each of its Sub-steps a step_text or a keep (a Step's own text when it has no Sub-steps).
 - One op per line, item or place in a turn. Measures are at the Reader's Scale: weight in g, volume in cup, tbsp or tsp, count with unit "" or "large"; min equals max unless it's a range.
 
 The recipe below is the Original. Each Reader message comes with "Recipe now", the changes made so far in this chat. Build on them: an edit replaces an earlier edit to the same line, item or Step."""

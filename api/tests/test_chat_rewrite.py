@@ -170,6 +170,8 @@ def test_keeping_a_dropped_items_reference_or_leaving_out_the_added_one_fails() 
 def test_a_rewrite_may_only_send_step_ops() -> None:
     tried = try_rewrite(chatted(), "beginner", "hobbyist", 1.0, [{"op": "drop_line", "line": "i41"}], [])
     assert "not_step_op" in tried.checked.hard
+    kept = try_rewrite(chatted(), "beginner", "hobbyist", 1.0, [{"op": "keep", "place": "3"}], [])
+    assert "not_step_op" in kept.checked.hard
 
 
 def test_the_rewrite_call_sends_the_rewrite_system_and_input_with_step_ops_only() -> None:

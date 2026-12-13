@@ -18,11 +18,11 @@ Scale).
     and in each Technique span the turn names as affected, a tool it relies on (its `tool`;
     "pot or saucepan" is each alone) that is gone (the chat dropped its Equipment item, and no
     item in use names it) still written in one of the span's places;
-  - `coverage`: every Sub-step of an affected Technique span, and every Sub-step of any Step the
-    turn edits (all a Version without spans has), needs a `step_text`, even one that writes it
-    out unchanged. A Step's own text ("5") needs one only when the span has no Sub-step place
-    (a Step without Sub-steps). "3.1 wasn't rewritten: write it out for the new way, even if it
-    stays the same".
+  - `coverage`: every Sub-step of an affected Technique span needs a `step_text` or a `keep`
+    (a `step_text` that writes it out unchanged counts too). A Step's own text ("5") needs one
+    only when the span has none of that Step's Sub-steps. Only the spans the answer names count:
+    with none (or a Version without spans) nothing is required. "3.1 wasn't addressed: edit it,
+    or keep it if it stays right for the change".
 - Not used: `missing_links`, `invented_links`, `long_sentences`, `banned_words`,
   `microwave_outside_tip`.
 
@@ -44,6 +44,8 @@ Findings = dict[str, list[str]]
 Labels = Mapping[str, Mapping[str, Any]]
 
 HARD = ("blank_text", "undeclared_links")
+# Ops that address a place (`coverage`).
+ADDRESS_OPS = ("step_text", "keep")
 DIGITS = re.compile(r"[\d½⅓⅔¼¾⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]+(?:[.,/]\d+)?")
 _REFERENCE = re.compile(r"\{(r\d+)\}")
 
@@ -200,7 +202,7 @@ def _document_order(method: Method) -> dict[str, int]:
 
 
 def _must_rewrite(places: set[str]) -> set[str]:
-    """Of a group of places, the ones a turn must write, Step by Step: a Step's Sub-steps in
+    """Of a group of places, the ones a turn must address, Step by Step: a Step's Sub-steps in
     the group, or its lead when the group has none of its Sub-steps (a lead only introduces
     what its Sub-steps do)."""
     by_step: dict[str, set[str]] = {}
@@ -210,21 +212,17 @@ def _must_rewrite(places: set[str]) -> set[str]:
 
 
 def coverage_findings(method: Method, ops: Sequence[Mapping[str, Any]], techniques: Techniques) -> list[str]:
-    """The places the turn had to rewrite and didn't (§7.2): the Sub-steps of each affected
-    span, and of each Step the turn's `step_text` ops write, taken Step by Step (a Step with no
-    Sub-step there: its own text). A place is rewritten by a `step_text`, even one that leaves
-    its words as they were."""
+    """The places the turn had to address and didn't (§7.2): the places of each affected span,
+    Step by Step (`_must_rewrite`: its Sub-steps there, or a Step's own text when the span has
+    none of them). A place is addressed by a `step_text` (even one that leaves its words as they
+    were) or a `keep`. Steps the turn edits outside the affected spans require nothing more."""
     order = _document_order(method)
-    written = {str(o.get("place")) for o in ops if o.get("op") == "step_text"}
+    addressed = {str(o.get("place")) for o in ops if o.get("op") in ADDRESS_OPS}
     required: set[str] = set()
     for span in techniques.affected_spans():
         required |= _must_rewrite({str(p) for p in span.get("places") or [] if str(p) in order})
-    for o in ops:
-        if o.get("op") == "step_text":
-            step = str(o.get("place", "")).partition(".")[0]
-            required |= _must_rewrite({p for p in order if p.partition(".")[0] == step})
-    missing = sorted((p for p in required - written if p in order), key=order.__getitem__)
-    return [f"{place} wasn't rewritten: write it out for the new way, even if it stays the same" for place in missing]
+    missing = sorted((p for p in required - addressed if p in order), key=order.__getitem__)
+    return [f"{place} wasn't addressed: edit it, or keep it if it stays right for the change" for place in missing]
 
 
 def soft_findings(

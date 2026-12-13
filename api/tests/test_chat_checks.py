@@ -151,39 +151,49 @@ def with_techniques(
 
 
 def unwritten(*places: str) -> list[str]:
-    return [f"{p} wasn't rewritten: write it out for the new way, even if it stays the same" for p in places]
+    return [f"{p} wasn't addressed: edit it, or keep it if it stays right for the change" for p in places]
 
 
-def test_every_substep_of_an_affected_span_must_be_rewritten_but_not_its_steps_own_text() -> None:
+def keep(*places: str) -> list[dict[str, Any]]:
+    return [{"op": "keep", "place": p} for p in places]
+
+
+def test_every_substep_of_an_affected_span_must_be_addressed_but_not_its_steps_own_text() -> None:
     ops = [step(p, t) for p, t in MICROWAVE.items()]
     assert with_techniques(ops, WATER_BATH)["coverage"] == unwritten("3.1", "3.4", "3.5")
-    # Written out word for word counts: the page shows no change there.
+    # A keep addresses a place.
+    assert "coverage" not in with_techniques([*ops, *keep("3.1", "3.4", "3.5")], WATER_BATH)
+    # So does one written out word for word: the page shows no change there.
     assert "coverage" not in with_techniques([*ops, *same("3.1", "3.4", "3.5")], WATER_BATH)
+    assert "coverage" not in with_techniques([*ops, *keep("3.1"), *same("3.4", "3.5")], WATER_BATH)
 
 
 def test_a_span_of_step_leads_only_needs_its_leads_rewritten() -> None:
     preheat = [{"id": "t3", "name": "preheat the oven", "how": "", "places": ["7"], "relies_on": [{"tool": "oven", "job": "heats"}]}]
-    assert with_techniques([step("3.2", MICROWAVE["3.2"]), *same("3.1", "3.3", "3.4", "3.5")], ["t3"], spans=preheat)["coverage"] == unwritten("7")
+    assert with_techniques([step("3.2", MICROWAVE["3.2"])], ["t3"], spans=preheat)["coverage"] == unwritten("7")
     assert "coverage" not in with_techniques([step("7", "Preheat the oven to {r19}.")], ["t3"], spans=preheat)
+    assert "coverage" not in with_techniques([step("3.2", MICROWAVE["3.2"]), *keep("7")], ["t3"], spans=preheat)
 
 
 def test_a_span_over_several_steps_takes_each_step_alone() -> None:
     # Step 2 has no Sub-steps; Step 3's own text leads its Sub-steps.
     mixed = [{"id": "t3", "name": "heat water and melt", "how": "", "places": ["2", "3", "3.2", "3.3"], "relies_on": [{"tool": "stove", "job": "heats the water"}]}]
-    ops = [*(step(p, t) for p, t in MICROWAVE.items()), *same("3.1", "3.4", "3.5")]
+    # Step 3's other Sub-steps are not in the span: the edited Step asks nothing more of them.
+    ops = [step(p, t) for p, t in MICROWAVE.items()]
     assert with_techniques(ops, ["t3"], spans=mixed)["coverage"] == unwritten("2")
     assert "coverage" not in with_techniques([*ops, step("2", "Heat up the water in the microwave.")], ["t3"], spans=mixed)
+    assert "coverage" not in with_techniques([*ops, *keep("2")], ["t3"], spans=mixed)
 
 
-def test_without_spans_every_substep_of_an_edited_step_must_be_rewritten() -> None:
+def test_an_edited_step_asks_nothing_of_its_other_places() -> None:
+    # Without spans, or with none named, nothing is required.
     chat_copy, as_dicts = turn([MIXTURE_FIXED])
-    found = coverage_findings(chat_copy["methods"]["hobbyist"], as_dicts, Techniques())
-    assert found == unwritten("3.1", "3.2", "3.4", "3.5")
-    assert coverage_findings(HOBBYIST, [step("7", "Preheat the oven to {r19}.")], Techniques()) == []
-    # A Step's own text alone needs its Sub-steps too.
-    assert coverage_findings(HOBBYIST, [step("5", "Add the dry ingredients.")], Techniques()) == unwritten(
-        *(f"5.{k}" for k in range(1, len(HOBBYIST[4]["substeps"]) + 1))
-    )
+    assert coverage_findings(chat_copy["methods"]["hobbyist"], as_dicts, Techniques()) == []
+    assert coverage_findings(HOBBYIST, [step("5", "Add the dry ingredients.")], Techniques()) == []
+    assert "coverage" not in with_techniques([MIXTURE_FIXED], [])
+    # A span named: only its places, not the rest of the edited Step.
+    preheat = [{"id": "t3", "name": "preheat the oven", "how": "", "places": ["7"], "relies_on": [{"tool": "oven", "job": "heats"}]}]
+    assert with_techniques([MIXTURE_FIXED], ["t3"], spans=preheat)["coverage"] == unwritten("7")
 
 
 def test_a_span_nobody_named_adds_no_places_and_unknown_ids_are_ignored() -> None:
