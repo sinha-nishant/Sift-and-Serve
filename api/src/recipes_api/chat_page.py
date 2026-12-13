@@ -235,8 +235,8 @@ def _match(after: Sequence[Atom], befores: Sequence[Sequence[Atom]], same: int |
     """The Original text of the Step that `after` (the text at index `same` of the Step's texts,
     its own text first) is diffed against: one it is word for word (the same place first);
     else the closest, if it is at MIN_MATCH or more and closer than the same place's by
-    MATCH_MARGIN; else the same place's; a place the Original Step lacks, none (all of it
-    changed)."""
+    MATCH_MARGIN; else the same place's, if it is at half MIN_MATCH or more; else (or for a
+    place the Original Step lacks) none: all of it changed."""
     keys = [a[0] for a in after]
     exact = [i for i, b in enumerate(befores) if [a[0] for a in b] == keys]
     if exact:
@@ -251,7 +251,9 @@ def _match(after: Sequence[Atom], befores: Sequence[Sequence[Atom]], same: int |
     best = max(scores, key=lambda i: (scores[i], i == same), default=None)
     if best is not None and scores[best] >= MIN_MATCH and (same is None or scores[best] >= scores[same] + MATCH_MARGIN):
         return befores[best]
-    return befores[same] if same is not None else []
+    # The same place's only if it is somewhat alike: a brand-new text shares a few small words
+    # with any, and would show only the rest as changed.
+    return befores[same] if same is not None and scores[same] >= MIN_MATCH / 2 else []
 
 
 def marked_text(before: str, after: str) -> list[Part]:

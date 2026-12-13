@@ -469,8 +469,21 @@ def test_a_placeholder_moved_to_another_sub_step_renders_there() -> None:
     moved = whole3([subs[0], "Heat the water and set the bowl on top, then add the {r9} of water.", *subs[2:]])
     found = page(applied([moved]))
     parts = place(found, "3.2")
-    assert {"text": "1–2 cups", "kind": "fixed_amount"} in parts
+    # Too little like any Sub-step before (a fifth of its words at its own place), it is new: marked whole.
+    assert {"text": "1–2 cups", "kind": "fixed_amount", "changed": True} in parts
     assert text_of(parts) == "Heat the water and set the bowl on top, then add the 1–2 cups of water."
+
+
+def test_a_brand_new_sub_step_at_an_old_place_is_marked_whole() -> None:
+    subs = STEP3["substeps"]
+    new = "Microwave the bowl in short bursts, stirring between each."
+    found = page(applied([whole3([subs[0], new, *subs[2:]])]))
+    # It shares "the bowl" with the old 3.2, but that doesn't make it an edit of it.
+    assert place(found, "3.2") == [{"text": new, "changed": True}]
+    # A Sub-step edited in place is still diffed against its old self.
+    edited = subs[3].replace("take the bowl off the heat", "take the bowl out of the microwave")
+    kept = page(applied([whole3([*subs[:3], edited, subs[4]])]))
+    assert changed_text(place(kept, "3.4")) == ["out of", "microwave"]
 
 
 def test_a_whole_step_edit_round_trips_through_storage_and_the_signed_blob() -> None:

@@ -15,7 +15,8 @@ that rewrites a target Level's Steps to follow the changes a chat made at anothe
   (`chat_checks.hard_findings`) and the Revision checks adapted to the chat (`expected_refs`):
   every expected Reference kept (`missing_links`), none outside it (`invented_links`). The
   expected set is the target's Original References, plus the chat-added References the source
-  Level's edited Steps use, minus those of dropped lines and Equipment; a Beginner Revision's
+  Level's edited Steps use, minus those of dropped lines and Equipment and those the source
+  Level's edits left out on purpose (in its Original's Method, not its edited one); a Beginner Revision's
   own References stay allowed. Computed here rather than through `check_revision`, which reads
   invented links against its `hobbyist` argument only.
 - **The stream** (`rewrite_parts`, inside `chat_turn.turn_parts`): `start`, then no text parts.
@@ -136,11 +137,15 @@ def _chat_added_refs(content: Content, chat_copy: Copy) -> set[str]:
 def expected_refs(content: Content, chat_copy: Copy, target: str, source: str) -> set[str]:
     """The References the target Level's rewritten Method must use (§6.8): its Original's, plus
     the chat-added ones the source Level's edited Steps use, minus those of dropped lines and
-    Equipment."""
+    Equipment, and minus those the source Level's own edits left out on purpose (in its
+    Original, not in its edited Method: the water of a water bath the chat swapped for a
+    microwave). Any other loss still counts."""
     want = placeholders(original_method(content, target))
-    source_method = chat_copy["methods"].get(source) or original_method(content, source)
+    source_original = original_method(content, source)
+    source_method = chat_copy["methods"].get(source) or source_original
     used_added = placeholders(source_method) & _chat_added_refs(content, chat_copy)
-    return (want | used_added) - _dropped_refs(chat_copy)
+    left_out = placeholders(source_original) - placeholders(source_method)
+    return (want | used_added) - _dropped_refs(chat_copy) - left_out
 
 
 def link_findings(content: Content, chat_copy: Copy, edited: Sequence[Mapping[str, Any]], target: str, source: str) -> Findings:

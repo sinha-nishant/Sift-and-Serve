@@ -116,6 +116,16 @@ def test_an_ingredients_amount_is_not_placed_and_stays_a_finding() -> None:
     assert "2 eggs" in REVIEW_SYSTEM
 
 
+def test_an_ingredients_amount_judged_not_an_amount_still_stays_a_finding() -> None:
+    # "beat in 2 eggs" judged {is_amount: false, kind: ingredient_amount}: the kind wins, so
+    # the number is not taken as words and the retry still sees it.
+    edits = [step("4", "Beat in 2 eggs.")]
+    numbers = [Flagged("step 4", "4", "2")]
+    judged = {**verdict(1, "ingredient_amount", 0, 0, "", ""), "is_amount": False}
+    out = apply_review(edits, [], numbers, [judged], {})
+    assert out.amounts == ["step 4: “2”"] and out.as_text == {} and out.words == []
+
+
 def test_a_reused_reference_must_have_the_numbers_value() -> None:
     # Fix C: r19 is 375°F; a review naming it for 400°F gets a new {nN}. The °C the page writes
     # for it (190°C) is its value too.

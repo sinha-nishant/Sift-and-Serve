@@ -2,10 +2,13 @@
 
 from typing import Any
 
+import pytest
+
 from chat_brownie import LINE, SPANS, ready_copy, version_content
 from recipes_api.chat_checks import (
     INGREDIENT_AMOUNTS,
     Checked,
+    RecipeRefs,
     Techniques,
     better,
     coverage_findings,
@@ -252,7 +255,7 @@ def test_a_tool_is_gone_only_when_dropped_equipment_names_it_and_no_item_in_use_
 
 
 def test_tool_words_match_any_case_hyphen_and_plural_but_not_inside_other_words() -> None:
-    ops = [whole("5", substeps=["Whisk the {r17} with a fork; no Sieves needed."])]
+    ops = [whole("5", substeps=["Whisk the {r17} with a fork, then shake it through the Sieves."])]
     assert with_techniques(ops, ["t2"], dropped=("sieve",))["stale_words"] == [
         "step 5.1: still says “sieve”, which this change no longer uses"
     ]
@@ -263,9 +266,36 @@ def test_tool_words_match_any_case_hyphen_and_plural_but_not_inside_other_words(
 
 def test_a_tool_named_with_alternatives_is_each_alone() -> None:
     span = [{**SPANS[1], "relies_on": [{"tool": "sieve or sifter", "job": "sifts"}, {"tool": "fine-mesh strainer/sieve", "job": "x"}]}]
-    ops = [whole("5", substeps=["Whisk the {r17}; no sifter needed, no strainer."])]
+    ops = [whole("5", substeps=["Whisk the {r17}, then tap it through the sifter and the strainer."])]
     found = with_techniques(ops, ["t2"], ("sifter", "fine-mesh strainer"), spans=span)
     assert found["stale_words"] == ["step 5.1: still says “sifter”, which this change no longer uses"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Whisk the {r17} without a sieve.",
+        "If you don't have a sieve, whisk the {r17} well.",
+        "Whisk the {r17}; no sieve needed.",
+        "Whisk the {r17} with a fork instead of a sieve.",
+        "Whisk the {r17}: the fork does the job a sifter would do.",
+        "Whisk in the {r17} rather than sifting it.",
+        "Use a fork in place of the sieve to loosen the {r17}.",
+        "Whisk the {r17} well, just like sifting would.",
+    ],
+)
+def test_a_tool_the_text_says_is_absent_or_replaced_is_not_stale(text: str) -> None:
+    span = [{**SPANS[1], "relies_on": [{"tool": "sieve or sifter", "job": "sifts the flour"}, {"tool": "sifting", "job": "x"}]}]
+    assert "stale_words" not in with_techniques([whole("5", substeps=[text])], ["t2"], ("sieve", "sifter", "sifting"), spans=span)
+
+
+def test_a_tool_still_used_is_stale_though_another_mention_sets_it_aside() -> None:
+    found = with_techniques([whole("5", substeps=["Sift the {r17} through the sieve."])], ["t2"], ("sieve",))
+    assert found["stale_words"] == ["step 5.1: still says “sieve”, which this change no longer uses"]
+    both = "Without a whisk, sift the {r17} through the sieve."
+    assert "stale_words" in with_techniques([whole("5", substeps=[both])], ["t2"], ("sieve",))
+    # A bare negation is still the old way's instruction.
+    assert "stale_words" in with_techniques([whole("5", substeps=["Do not press the {r17} through the sieve."])], ["t2"], ("sieve",))
 
 
 def test_a_reordered_step_finds_no_new_numbers_in_its_moved_sub_steps() -> None:
@@ -351,3 +381,46 @@ def test_new_numbers_are_the_new_ones_as_written_with_their_ranges_in_text_order
     # The same number written twice is asked about twice.
     assert new_numbers("Microwave for 30 seconds, stir, then 30 seconds more.", "") == ["30", "30"]
     assert number_tokens("20 to 30") == ["20", "30"] and number_tokens("Two  Minutes") == ["two minutes"]
+
+
+# ---------- References a step op lost ----------
+
+
+def with_lost(ops: list[dict[str, Any]]) -> dict[str, list[str]]:
+    chat_copy, as_dicts = turn(ops)
+    edited = chat_copy["methods"].get("hobbyist", HOBBYIST)
+    return soft_findings(
+        "hobbyist", edited, HOBBYIST, labels(chat_copy), as_dicts, ORIGINAL_LINES, recipe=RecipeRefs.of(chat_copy)
+    )
+
+
+def test_a_microwave_step_may_lose_what_only_the_water_bath_used() -> None:
+    # The water's amount ({r9}) and the glass-bowl time ({r10}) go with the water bath.
+    assert "lost_refs" not in with_lost([MICROWAVED])
+    # So may every Sub-step at all, when nothing the Reader buys is lost.
+    one_line = whole("3", "Make the {r6}: microwave the {r7} and {r8} in short bursts until smooth.", substeps=[])
+    assert "lost_refs" not in with_lost([one_line])
+
+
+def test_a_step_op_that_loses_an_ingredient_still_in_the_recipe_is_found() -> None:
+    # The coconut oil ({r8}) is in no other Step; the chocolate ({r7}) is still in Step 4.
+    one_line = whole("3", "Make the {r6} in the microwave.", substeps=[])
+    assert with_lost([one_line])["lost_refs"] == ["Step 3 lost {r8} (cold-pressed coconut oil): keep it, or drop what it belongs to"]
+    # Dropped in the same turn, it may go.
+    assert "lost_refs" not in with_lost([{"op": "drop_line", "line": LINE["coconut_oil"]}, one_line])
+
+
+def test_a_step_cut_down_losing_every_sub_steps_reference_is_found() -> None:
+    # Step 5 without its Sub-step, the flour's line dropped: the sieve ({r16}) was all the
+    # Sub-step held still in the recipe, and it is gone, though it is no ingredient.
+    cut = [{"op": "drop_line", "line": LINE["flour"]}, whole("5", substeps=[])]
+    assert with_lost(cut)["lost_refs"] == ["Step 5 lost {r16} (sieve): keep it, or drop what it belongs to"]
+    # With the flour kept elsewhere (Step 10), the Sub-step's References aren't all lost.
+    assert "lost_refs" not in with_lost([whole("5", substeps=[])])
+    # Every one of Step 3's: the times and the thermometer are named with the ingredients.
+    four = step("4", "While the {r6} is warm, add your {r13} and the {r14}. Mix to combine.")
+    found = with_lost([whole("3", "Make the {r6} in the microwave.", substeps=[]), four])["lost_refs"]
+    assert found == [
+        "Step 3 lost {r7} (dark chocolate), {r8} (cold-pressed coconut oil), {r9} (1–2 cups), {r10} (1–2 minutes),"
+        " {r12} (food thermometer), {r11} (95–115°F (35–46°C)): keep them, or drop what they belong to"
+    ]

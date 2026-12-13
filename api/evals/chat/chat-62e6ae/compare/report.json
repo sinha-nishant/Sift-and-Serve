@@ -2320,10 +2320,10 @@
    "after-fixes-medium": {
     "summary": {
      "runs": 3,
-     "leftover_runs": 1,
+     "leftover_runs": 0,
      "contradiction_runs": 0,
      "grammar_runs": 0,
-     "any_problem_runs": 1,
+     "any_problem_runs": 0,
      "not_applied_runs": 0,
      "tapped_other_runs": 0,
      "retry_rate_taps": "0/3",
@@ -2450,11 +2450,7 @@
       "applied": true,
       "notes": [],
       "errors": [],
-      "leftover": {
-       "5": [
-        "sift"
-       ]
-      },
+      "leftover": {},
       "contradictions": [],
       "grammar": [],
       "elsewhere": {},
@@ -2501,10 +2497,10 @@
    "whole-steps-low": {
     "summary": {
      "runs": 3,
-     "leftover_runs": 1,
+     "leftover_runs": 0,
      "contradiction_runs": 0,
      "grammar_runs": 0,
-     "any_problem_runs": 1,
+     "any_problem_runs": 0,
      "not_applied_runs": 0,
      "tapped_other_runs": 0,
      "retry_rate_taps": "0/3",
@@ -2584,11 +2580,7 @@
       "applied": true,
       "notes": [],
       "errors": [],
-      "leftover": {
-       "5": [
-        "sift"
-       ]
-      },
+      "leftover": {},
       "contradictions": [],
       "grammar": [],
       "elsewhere": {},
@@ -4661,10 +4653,10 @@
   },
   "after-fixes-medium": {
    "runs": 10,
-   "leftover_runs": 2,
+   "leftover_runs": 1,
    "contradiction_runs": 1,
    "grammar_runs": 0,
-   "any_problem_runs": 2,
+   "any_problem_runs": 1,
    "not_applied_runs": 0,
    "tapped_other_runs": 0,
    "retry_rate_taps": "0/10",
@@ -4689,10 +4681,10 @@
   },
   "whole-steps-low": {
    "runs": 10,
-   "leftover_runs": 1,
+   "leftover_runs": 0,
    "contradiction_runs": 0,
    "grammar_runs": 0,
-   "any_problem_runs": 1,
+   "any_problem_runs": 0,
    "not_applied_runs": 0,
    "tapped_other_runs": 0,
    "retry_rate_taps": "1/10",

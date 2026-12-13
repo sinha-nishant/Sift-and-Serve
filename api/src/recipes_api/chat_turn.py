@@ -58,6 +58,7 @@ from recipes_api.chat_checks import (
     INGREDIENT_AMOUNTS,
     AsText,
     Checked,
+    RecipeRefs,
     Techniques,
     baselines,
     better,
@@ -477,6 +478,7 @@ def try_edits(
         lines,
         techniques,
         as_text,
+        RecipeRefs.of(result.copy),
     )
     return Tried(Checked(hard=hard_findings(level, edited, original), soft=soft), ops, result)
 

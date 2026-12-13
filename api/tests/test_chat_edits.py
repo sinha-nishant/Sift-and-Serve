@@ -606,6 +606,18 @@ def test_a_step_op_as_the_model_writes_it_has_the_whole_step_one_line_each() -> 
     assert isinstance(result, Applied) and result.copy["methods"]["hobbyist"][2]["substeps"][1] == "Microwave in short bursts."
 
 
+def test_a_step_op_drops_numbers_and_bullets_copied_in_front_of_its_lines() -> None:
+    lines = "Step 3: Make the {r6}.\n3.1: Combine the {r7} and {r8}.\n3.2) Microwave it.\n3. Stir.\n- Rest it.\n* Cool it."
+    assert whole_step({"op": "step", "place": "3", "text": lines}) == {
+        "op": "step", "place": "3", "text": "Make the {r6}.",
+        "substeps": ["Combine the {r7} and {r8}.", "Microwave it.", "Stir.", "Rest it.", "Cool it."],
+    }  # fmt: skip
+    # A number that is the text's own stays: an amount, a decimal, a ratio, a time.
+    kept = "2 eggs go in.\n1.5 cups of milk.\n2:1 flour to sugar.\n350 degrees."
+    assert whole_step({"op": "step", "place": "3", "text": kept})["substeps"] == ["1.5 cups of milk.", "2:1 flour to sugar.", "350 degrees."]
+    assert whole_step({"op": "step", "place": "3", "text": kept})["text"] == "2 eggs go in."
+
+
 def test_a_step_op_may_add_and_reorder_sub_steps_or_leave_none() -> None:
     subs = STEP3["substeps"]
     reordered = applied([{"op": "step", "place": "3", "text": STEP3["text"], "substeps": [subs[1], subs[0], *subs[2:], "Stir well."]}])

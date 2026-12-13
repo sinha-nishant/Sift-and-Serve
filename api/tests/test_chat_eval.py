@@ -306,3 +306,22 @@ def test_the_swap_checks_read_each_technique_step_whole_whatever_its_sub_steps()
         "3.2": "Take it off the stove when melted.",
     }  # fmt: skip
     assert found["changed"] == ["3", "3.1"] and found["elsewhere"] == {}
+
+
+def test_the_swap_checks_skip_a_tool_the_text_sets_aside_as_the_app_does() -> None:
+    def step5(*texts: str) -> dict[str, Any]:
+        subs = [{"number": f"5.{n}", "parts": _parts(t, True)} for n, t in enumerate(texts, 1)]
+        return {"number": 5, "parts": _parts("In a separate bowl, mix the dry ingredients.", False), "substeps": subs}
+
+    def leftover(*texts: str) -> dict[str, list[str]]:
+        page = {"method": [step5(*texts)], "equipment": [], "equipment_chat": []}
+        found: dict[str, list[str]] = check_run({"page": page, "turns": []}, CONTENT, COMPARED["no_sieve"], "whisk")["leftover"]
+        return found
+
+    assert leftover(
+        "Whisk the flour well: the whisk does the job a sifter would do.",
+        "If you don't have a sieve, whisk instead.",
+        "Whisk rather than sifting, just like sifting would.",
+        "Use a fork in place of the sieve; no strainer needed.",
+    ) == {}
+    assert leftover("Sift the flour through the sieve.") == {"5": ["sieve", "sift"]}

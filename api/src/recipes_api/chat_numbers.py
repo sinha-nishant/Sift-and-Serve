@@ -227,12 +227,14 @@ def apply_review(
         done.add(int(n))
         number = numbers[int(n) - 1]
         label = number.label()
+        # An ingredient's amount first: judged `is_amount: false` too, it is still one ("beat in
+        # 2 eggs"), so it keeps its finding and the retry.
+        if v.get("kind") == INGREDIENT_AMOUNT:
+            out.amounts.append(label)
+            continue
         if not v.get("is_amount"):
             out.as_text.setdefault(number.where, []).extend(number_tokens(number.words))
             out.words.append(label)
-            continue
-        if v.get("kind") == INGREDIENT_AMOUNT:
-            out.amounts.append(label)
             continue
         lo, hi, unit = float(v.get("min") or 0), float(v.get("max") or 0), str(v.get("unit", ""))
         value = number_ref(str(v.get("kind")), lo, hi, unit) if lo > 0 else None

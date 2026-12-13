@@ -23,13 +23,19 @@ Scale).
     words (the line's item before the turn) outside placeholders anywhere in that Level's Steps;
     and in each affected Technique span (`Techniques.affected_spans`), a tool it relies on (its `tool`;
     "pot or saucepan" is each alone) that is gone (the chat dropped its Equipment item, and no
-    item in use names it) still written in one of the span's places;
+    item in use names it) still written in one of the span's places, unless where it is written
+    sets it aside (`set_aside`: "without a sieve", "instead of sifting", "a sifter would do");
   - `coverage`: every Step of an affected Technique span (its places are whole Steps) needs a
     `step` op or a `keep` at the Step (a `step` that writes it out unchanged counts too). A span
     is affected when the answer names it, or when one of its Steps really changes in this turn
     (`Applied.places`, by Step); a turn that names none and changes none of a span's Steps (or a
     Version without spans) requires nothing. "Step 3 wasn't addressed: rewrite it whole with a
     step op, or keep it if it stays right for the change".
+  - `lost_refs`: a `step` op that lost a Reference the Step had, now nowhere in the Level's
+    Method: an ingredient's or group's whose line is still in the recipe, or every Reference
+    its Sub-steps held ("Step 3 lost {r8} (coconut oil): keep it, or drop what it belongs to").
+    A time, temperature, amount or tool that only served the replaced way of doing it may go,
+    and so may one whose line or Equipment item the chat dropped (`lost_refs_findings`).
 - Not used: `missing_links`, `invented_links`, `long_sentences`, `banned_words`,
   `microwave_outside_tip`.
 
@@ -262,6 +268,51 @@ def _tool_names(span: Mapping[str, Any]) -> list[str]:
     return [str(t["tool"]) for t in raw if isinstance(t, Mapping) and t.get("tool")] if isinstance(raw, list) else []
 
 
+# A clause's ends: a sentence's or clause's punctuation (not a decimal point), a dash between
+# spaces, "but".
+_CLAUSE_END = re.compile(r"[.;:!?](?=\s|$)|[,()\n]|\s[—–-]\s|\bbut\b", re.I)
+# Before the word in its clause: the tool is absent ("without", "don't have", "not using",
+# "missing") or replaced ("instead of", "rather than", "in place of", "skip"). A bare "not"
+# doesn't count: "don't let the bowl touch the water" is still the old way's instruction; only
+# having, needing or using is negated.
+_ASIDE_BEFORE = re.compile(
+    r"\b(?:without|instead\s+of|rather\s+than|in\s+place\s+of|skip|skipping|lack|lacking|missing)\b"
+    r"|(?:\bnot\b|n['’]t\b)\s+(?:\w+\s+)?(?:have|has|had|need|needs|needed|own|use|using|require|required)\b",
+    re.I,
+)
+# Close before the word (three words at most): "no" ("no sieve", "no need for a sieve"), or a
+# comparison ("than a sieve", "just like sifting"). Further off they belong to something else:
+# "no water left in the saucepan".
+_ASIDE_NEAR = re.compile(r"\b(?:no|than|like)\s+(?:[\w'’-]+\s+){0,3}$", re.I)
+# Right after the word: what it "would do" ("a sifter would do"), or that it isn't needed.
+_ASIDE_AFTER = re.compile(
+    r"^\W*(?:(?:would|could)\s+(?:do|have)|(?:is|are)?\s*(?:not|n['’]t)\s+(?:needed|necessary|required)|(?:is\s+)?(?:unnecessary|optional))\b",
+    re.I,
+)
+
+
+def set_aside(text: str, start: int, end: int) -> bool:
+    """Whether the words at `text[start:end]` (a tool, or a way of doing it) are set aside, not
+    used: in their clause, a word before says the thing is absent or replaced ("without a
+    sieve", "don't have a sieve", "instead of sifting"), or "no" or a comparison stands close
+    before it ("no sieve", "just like sifting would"), or the words right after say what it would do or that it isn't needed ("a sifter
+    would do", "the sieve isn't needed"). The app's stale tools (`_span_stale_words`) and the
+    eval's leftovers (`evals/chat_eval.check_run`) both read it."""
+    before = text[:start]
+    cut = max((m.end() for m in _CLAUSE_END.finditer(before)), default=0)
+    after = re.sub(r"^\w+", "", text[end:])  # the rest of a word matched in part ("sift" of "sifter")
+    stop = _CLAUSE_END.search(after)
+    clause = before[cut:]
+    return bool(
+        _ASIDE_BEFORE.search(clause) or _ASIDE_NEAR.search(clause) or _ASIDE_AFTER.search(after[: stop.start() if stop else len(after)])
+    )
+
+
+def _still_used(pattern: re.Pattern[str], text: str) -> bool:
+    """Whether `text` names the tool anywhere but where it sets it aside (`set_aside`)."""
+    return any(not set_aside(text, m.start(), m.end()) for m in pattern.finditer(text))
+
+
 def _span_stale_words(edited: Method, techniques: Techniques) -> list[str]:
     found = []
     places = _places(edited)
@@ -275,9 +326,72 @@ def _span_stale_words(edited: Method, techniques: Techniques) -> list[str]:
             place = where.removeprefix("step ")
             for tool in gone:
                 pattern = _tool_pattern(tool)
-                if pattern is not None and pattern.search(_plain(text)):
+                if pattern is not None and _still_used(pattern, _plain(text)):
                     found.append(f"step {place}: still says “{tool}”, which this change no longer uses")
                     break
+    return found
+
+
+@dataclass(frozen=True)
+class RecipeRefs:
+    """What the lost-References check reads of the copy after the turn: each Reference's `kind`
+    and `target` by id, the lines and Equipment items dropped (in this chat, this turn's too),
+    and each group's line ids."""
+
+    refs: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+    dropped: Collection[str] = ()
+    groups: Mapping[str, Collection[str]] = field(default_factory=dict)
+
+    @classmethod
+    def of(cls, chat_copy: Mapping[str, Any]) -> "RecipeRefs":
+        return cls(
+            {str(r["id"]): (str(r["kind"]), str(r.get("target", ""))) for r in chat_copy["refs"]},
+            {*chat_copy["dropped"]["lines"], *chat_copy["dropped"]["equipment"]},
+            {str(g["id"]): [str(line["id"]) for line in g["lines"]] for g in chat_copy["groups"]},
+        )
+
+    def in_recipe(self, ref: str) -> bool:
+        """Whether what a Reference points at is still in the recipe: its line or Equipment item
+        not dropped, a group with a line left. A time, temperature or amount always is."""
+        kind, target = self.refs.get(ref, ("", ""))
+        if kind == "group":
+            return any(line not in self.dropped for line in self.groups.get(target, [target]))
+        return target not in self.dropped
+
+
+def _refs_in(texts: Sequence[str]) -> list[str]:
+    return list(dict.fromkeys(r for text in texts for r in _REFERENCE.findall(text)))
+
+
+def lost_refs_findings(edited: Method, original: Method, ops: Sequence[Mapping[str, Any]], labels: Labels, recipe: RecipeRefs) -> list[str]:
+    """The References a `step` op lost by mistake (§7.2). A Reference is lost when the Step had
+    it before the turn and it is now nowhere in the Level's Method (another Reference to the
+    same line counts as it). A lost one counts when:
+    - it is an ingredient's or a group's whose line is still in the recipe (the Reader would be
+      told to buy what no Step uses), or
+    - the Step had Sub-steps and every Reference they held is lost (the Step was cut down,
+      not rewritten).
+    A duration, temperature, fixed amount or tool that only served the way of doing it the turn
+    replaced may go (the water of a water bath swapped for the microwave), and so may one whose
+    line or Equipment item the chat dropped."""
+    found = []
+    after = _refs_in([t for step in edited for t in (step["text"], *step["substeps"])])
+    kept_targets = {recipe.refs[r][1] for r in after if r in recipe.refs and recipe.refs[r][1]}
+    for step in sorted(whole_steps(ops) & {str(n) for n in range(1, min(len(edited), len(original)) + 1)}, key=int):
+        was = original[int(step) - 1]
+        lost = [
+            r for r in _refs_in([was["text"], *was["substeps"]])
+            if r not in after and recipe.in_recipe(r) and recipe.refs.get(r, ("", ""))[1] not in kept_targets
+        ]  # fmt: skip
+        named = [r for r in lost if recipe.refs.get(r, ("", ""))[0] in ("ingredient", "group")]
+        held = [r for r in _refs_in(list(was["substeps"])) if recipe.in_recipe(r)]
+        if held and all(r in lost for r in held):
+            named = [r for r in lost if r in named or r in held]
+        if not named:
+            continue
+        words = ", ".join(f"{{{r}}} ({labels[r]['label']})" if labels.get(r, {}).get("label") else f"{{{r}}}" for r in named)
+        keep, belong = ("it", "it belongs") if len(named) == 1 else ("them", "they belong")
+        found.append(f"Step {step} lost {words}: keep {keep}, or drop what {belong} to")
     return found
 
 
@@ -318,6 +432,7 @@ def soft_findings(
     original_lines: Mapping[str, Mapping[str, Any]],
     techniques: Techniques | None = None,
     as_text: AsText | None = None,
+    recipe: RecipeRefs | None = None,
 ) -> Findings:
     """The new problems the turn's Step edits brought in, by check name (empty lists dropped).
     `edited` is the Level's whole Method after the turn, `original` the same Method before it
@@ -325,7 +440,8 @@ def soft_findings(
     checked (in a Step a `step` op rewrote, against the whole Step before: `baselines`); `original_lines` the copy's lines by id before the turn, so a renamed line's old
     item is the name this turn replaced (a line added in the chat too). With `techniques`, the
     coverage check and the spans' stale tools too. `as_text`: numbers the number review judged
-    words, by place, never found again."""
+    words, by place, never found again. With `recipe` (the copy's References after the turn),
+    the References a `step` op lost (`lost_refs_findings`)."""
     del level  # Every check here reads the same at each Level.
     whole = whole_steps(ops)
     after, before = _places(edited), baselines(edited, original, whole)
@@ -343,6 +459,8 @@ def soft_findings(
     if techniques is not None:
         found["stale_words"] += _span_stale_words(edited, techniques)
         found["coverage"] = coverage_findings(edited, ops, techniques)
+    if recipe is not None:
+        found["lost_refs"] = lost_refs_findings(edited, original, ops, labels, recipe)
     return {name: items for name, items in found.items() if items}
 
 

@@ -50,6 +50,7 @@ from recipes_api import ai, chat_prompt
 from recipes_api.ai import AIBudgetReached
 from recipes_api.chat_ai import MAX_TOKENS, ChatAI, ChatEvent, ChatResult, ChatStream, OpenRouterChatAI
 from recipes_api.chat_api import MAX_MESSAGE
+from recipes_api.chat_checks import set_aside
 from recipes_api.chat_edits import ChatIds, Content, Copy, has_edits, new_copy, new_level_states
 from recipes_api.chat_page import chat_page
 from recipes_api.chat_prompt import SYSTEM, offered_scales, turn_schema
@@ -630,9 +631,6 @@ a.download='chat-ratings-%VERSION%.json';a.click()};
 # `evals/techniques/gold.json`), edited or not, with whatever Sub-steps the chat left in it.
 
 SPAN_RUNS = Path(__file__).parent / "techniques" / "techniques-8053dd"
-SET_ASIDE = re.compile(
-    r"(rather than|instead of|skip|\bno\b|won't need|don't need|no need for|without|than with|no longer)[^.;]*$", re.I
-)
 
 
 @dataclass(frozen=True)
@@ -706,8 +704,9 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
     gone = re.compile(swap.gone, re.I)
 
     def stale(text: str) -> list[str]:
-        # A word the text sets aside ("rather than sifting", "skip the saucepan") isn't left over.
-        words = {m.group(0).lower() for m in gone.finditer(text) if not SET_ASIDE.search(text[max(0, m.start() - 30) : m.start()])}
+        # A word the text sets aside ("rather than sifting", "a sifter would do") isn't left
+        # over: the app's stale-tool check reads it the same way (`chat_checks.set_aside`).
+        words = {m.group(0).lower() for m in gone.finditer(text) if not set_aside(text, m.start(), m.end())}
         if swap.excused and swap.new and re.search(swap.new, text, re.I):
             words = {w for w in words if not re.fullmatch(swap.excused, w, re.I)}
         return sorted(words)

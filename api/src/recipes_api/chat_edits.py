@@ -184,15 +184,27 @@ class StepWhole(_Op):
         return whole_step(data) if isinstance(data, Mapping) else data
 
 
+# A number or bullet a line copied from the page's layout: "Step 3:", "3.", "3.1:", "3.1)", "- ",
+# "* ". A number needs its mark and a space ("3. Stir"), so "2 eggs" or "1.5 cups" stays.
+LINE_NUMBER = re.compile(r"^\s*(?:step\s+\d+(?:\.\d+)*\s*[:.)\-–]?\s*|\d+(?:\.\d+)*\s*[:.)]\s+|\d+(?:\.\d+)*[:)](?!\d)|[-*•]\s+)", re.I)
+
+
+def _unnumbered(line: str) -> str:
+    """A line of a `step` op without a number or bullet copied in front of it."""
+    return LINE_NUMBER.sub("", line, count=1).strip()
+
+
 def whole_step(raw: Mapping[str, Any]) -> dict[str, Any]:
     """A `step` op as the model writes it, `{op, place, text}` with the whole Step in `text` (its
     own text on the first line, then each Sub-step on its own line, in order), as the op is kept:
-    `{op, place, text, substeps}`. Blank lines are dropped. One with `substeps` already is as it
-    is; any other op too."""
+    `{op, place, text, substeps}`. Blank lines are dropped, and a number or bullet copied in
+    front of a line ("Step 3:", "3.1:", "- ") is taken off (`LINE_NUMBER`). One with `substeps`
+    already is as it is; any other op too."""
     out = dict(raw)
     if out.get("op") != "step" or "substeps" in out or not isinstance(out.get("text"), str):
         return out
-    lines = [line.strip() for line in out["text"].split("\n") if line.strip()]
+    lines = [_unnumbered(line) for line in out["text"].split("\n")]
+    lines = [line for line in lines if line]
     return {**out, "text": lines[0] if lines else "", "substeps": lines[1:]}
 
 

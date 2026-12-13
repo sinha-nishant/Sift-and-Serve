@@ -311,3 +311,25 @@ def test_a_level_rewrite_after_a_whole_step_edit_may_rewrite_the_step_whole_or_b
     # step_text needs no Technique rule here: the rewrite works on any place of the target.
     by_place = [{"op": "step_text", "place": "5.1", "text": f"Use a {{{WHISK_REF}}} to stir in the {{r17}}."}]
     assert try_rewrite(chat, "beginner", "hobbyist", 1.0, by_place, []).checked.passed
+
+
+def _microwave_three(level: str) -> dict[str, Any]:
+    """Step 3 at `level` with its water Sub-steps (the pot of water, {r9}; the glass-bowl
+    time, {r10}) swapped for the microwave."""
+    subs = CONTENT["revisions"][level]["method"][2]["substeps"] if level != "hobbyist" else CONTENT["recipe"]["method"][2]["substeps"]
+    melt = "Microwave the bowl in short bursts, stirring between each, until the {r7} has melted."
+    return {"op": "step", "place": "3", "text": "Make the {r6}.", "substeps": [subs[0], melt, subs[4]]}
+
+
+def test_references_the_source_left_out_on_purpose_are_not_expected_at_the_target() -> None:
+    # Hobbyist drops the water Sub-steps of Step 3: {r9} and {r10} go on purpose.
+    chat = chatted(ops=[_microwave_three("hobbyist")])
+    want = expected_refs(CONTENT, chat.copy, "beginner", "hobbyist")
+    assert "r9" not in want and "r10" not in want and {"r11", "r12", "r27"} <= want
+    for target in ("beginner", "expert"):
+        tried = try_rewrite(chat, target, "hobbyist", 1.0, [_microwave_three(target)], [])
+        assert tried.checked.passed, (target, tried.checked.as_dict())
+    # Any other loss still fails: the thermometer's Sub-step ({r12}, {r11}) dropped too.
+    no_thermometer = {**_microwave_three("expert"), "substeps": _microwave_three("expert")["substeps"][:2]}
+    lost = try_rewrite(chat, "expert", "hobbyist", 1.0, [no_thermometer], [])
+    assert lost.checked.hard == {"missing_links": ["{r11} must stay in the steps", "{r12} must stay in the steps"]}

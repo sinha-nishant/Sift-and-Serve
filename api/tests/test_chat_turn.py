@@ -774,7 +774,7 @@ NO_SIEVE = Ask("message", "I don't have a sieve.", "hobbyist", 1.0)
 
 
 def test_a_dropped_tool_left_in_the_span_is_a_soft_finding_applied_anyway_after_the_retry() -> None:
-    stale = {"op": "step", "place": "5", "text": STEP5["text"], "substeps": ["Skip the sieve and stir in the {r17}."]}
+    stale = {"op": "step", "place": "5", "text": STEP5["text"], "substeps": ["Press the {r17} through the sieve and stir it in."]}
     first = answer(reply="Stir it in.", techniques=["t2"], edits=[DROP_SIEVE, stale])
     result = run([answer_reply(pieces(first)), answer_reply([retry_answer([DROP_SIEVE, stale])])], NO_SIEVE, spanned())
 
