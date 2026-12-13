@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { routes } from '../routes'
-import { TURNSTILE_SCRIPT, type TurnstileApi } from './Turnstile'
+import { Turnstile, TURNSTILE_SCRIPT, type TurnstileApi } from './Turnstile'
 
 // The sign-in and forgot-password forms with Supabase Auth's CAPTCHA on: a Turnstile site key
 // from /recipes/api/auth-config, and a fake `window.turnstile` standing in for Cloudflare's.
@@ -179,4 +179,17 @@ test('with no site key there is no widget, no script and no token', async () => 
     }),
   )
   expect(document.querySelector('script[src*="challenges.cloudflare.com"]')).toBeNull()
+})
+
+test("a failed check's message takes the classes it is given (Recipe chat's corner card pads it)", async () => {
+  delete window.turnstile
+  render(<Turnstile siteKey="site-key" onToken={() => {}} problemClassName="px-4" />)
+  const script = await waitFor(() => {
+    const found = document.head.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SCRIPT}"]`)
+    expect(found).not.toBeNull()
+    return found!
+  })
+  act(() => script.dispatchEvent(new Event('error')))
+  const message = await screen.findByText("The check that you're not a bot didn't load.")
+  expect(message.parentElement).toHaveClass('px-4')
 })

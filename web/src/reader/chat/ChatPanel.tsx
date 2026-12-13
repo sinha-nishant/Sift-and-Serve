@@ -310,9 +310,15 @@ export function ChatPanel({
           <>
             {chat.needsTurnstile && config?.siteKey && (
               // The widget is 300 px wide when Cloudflare draws it; the card's content is 270 px, so
-              // in the corner it takes the padding too (302 px inside the border), centred.
+              // in the corner it takes the padding too (302 px inside the border), centred; a failed
+              // check's message keeps the padding.
               <div className={sheet ? 'mb-2' : '-mx-4 mb-2 flex justify-center'} data-testid="turnstile-slot">
-                <Turnstile ref={turnstile} siteKey={config.siteKey} onToken={chat.setTurnstile} />
+                <Turnstile
+                  ref={turnstile}
+                  siteKey={config.siteKey}
+                  onToken={chat.setTurnstile}
+                  problemClassName={sheet ? '' : 'px-4'}
+                />
               </div>
             )}
             <form

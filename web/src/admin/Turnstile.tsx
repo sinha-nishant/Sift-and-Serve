@@ -71,8 +71,12 @@ export function Turnstile({
   siteKey,
   onToken,
   ref,
+  problemClassName = '',
 }: {
   siteKey: string
+  // Extra classes for the message and Try again shown when the check fails (Recipe chat's corner
+  // card gives them back the side padding the widget takes).
+  problemClassName?: string
   // A fresh token, or undefined when there is none to send (expired, failed or used).
   onToken: (token: string | undefined) => void
   ref?: Ref<TurnstileHandle>
@@ -139,7 +143,7 @@ export function Turnstile({
     <div>
       <div ref={container} />
       {problem && (
-        <div className="text-sm text-warn">
+        <div className={`text-sm text-warn ${problemClassName}`}>
           <p>{messages[problem]}</p>
           <button
             type="button"
