@@ -2,6 +2,7 @@
  "sides": {
   "before": "evals/chat/chat-b5f1d3/compare/before",
   "after-jobs": "evals/chat/chat-b5f1d3/compare/after-jobs",
+  "after-jobs-fixed": "evals/chat/chat-b5f1d3/compare/after-jobs-fixed",
   "fixed-sonnet-low": "evals/chat/chat-1a51ff/compare/fixed-sonnet-low"
  },
  "probes": {
@@ -681,6 +682,324 @@
         "cost": 0.01892,
         "calls": 2,
         "output_tokens": 1613
+       }
+      ]
+     }
+    ]
+   },
+   "after-jobs-fixed": {
+    "summary": {
+     "runs": 5,
+     "leftover_runs": 0,
+     "contradiction_runs": 0,
+     "grammar_runs": 0,
+     "any_problem_runs": 0,
+     "not_applied_runs": 0,
+     "tapped_other_runs": 0,
+     "retry_rate_taps": "3/5",
+     "message": {
+      "turns": 5,
+      "retried": 0,
+      "median_seconds": 1.8,
+      "median_first_word": 1.18,
+      "mean_cost": 0.00949
+     },
+     "tap": {
+      "turns": 5,
+      "retried": 3,
+      "median_seconds": 9.4,
+      "median_first_word": 5.12,
+      "mean_cost": 0.02248
+     }
+    },
+    "runs": [
+     {
+      "file": "no_saucepan_microwave--1.json",
+      "tapped": "Melt in the microwave instead",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {
+       "2": [
+        "water"
+       ]
+      },
+      "retries": [
+       {
+        "turn": 2,
+        "kind": "tap",
+        "first_findings": {
+         "stray_digits": [
+          "step 3.2: 20, 30 written as digits; use a placeholder"
+         ]
+        },
+        "chosen": "retry"
+       }
+      ],
+      "equipment": [],
+      "technique_text": {
+       "3": "Make the ganache.",
+       "3.1": "In a large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.",
+       "3.2": "Microwave on medium power in bursts of ⅓–½ minute, stirring well after each one.",
+       "3.3": "Keep going until most of the chocolate has melted, then stop heating and stir until the mixture is smooth.",
+       "3.4": "As soon as the dark chocolate has completely melted and incorporated, stop microwaving. The bowl will be hot, so use oven mitts or a towel to handle it.",
+       "3.5": "If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture is 95–115°F (35–46°C). If you exceed this, let it sit and stir until it cools, and use shorter bursts next time."
+      },
+      "changed": [
+       "3.1",
+       "3.2",
+       "3.3",
+       "3.4",
+       "3.5"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 2.2,
+        "first_word_seconds": 1.64,
+        "cost": 0.020665,
+        "calls": 1,
+        "output_tokens": 122
+       },
+       {
+        "kind": "tap",
+        "seconds": 9.4,
+        "first_word_seconds": 1.01,
+        "cost": 0.033513,
+        "calls": 2,
+        "output_tokens": 1251
+       }
+      ]
+     },
+     {
+      "file": "no_saucepan_microwave--2.json",
+      "tapped": "Melt in the microwave instead",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {
+       "2": [
+        "water"
+       ]
+      },
+      "retries": [
+       {
+        "turn": 2,
+        "kind": "tap",
+        "first_findings": {
+         "stray_digits": [
+          "step 3.2: 20, 30 written as digits; use a placeholder"
+         ]
+        },
+        "chosen": "retry"
+       }
+      ],
+      "equipment": [],
+      "technique_text": {
+       "3": "Make the ganache.",
+       "3.1": "In a large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.",
+       "3.2": "Microwave on medium power in short bursts, stirring well after each one.",
+       "3.3": "Keep going until the dark chocolate is almost melted, then stop and stir until smooth. The leftover heat will finish the job.",
+       "3.4": "As soon as the dark chocolate has completely melted and incorporated, stop heating. The bowl will be hot, so use oven mitts to handle it.",
+       "3.5": "If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while heating is 95–115°F (35–46°C). If you exceed this, let the bowl rest and stir until it cools, and use shorter bursts next time."
+      },
+      "changed": [
+       "3.1",
+       "3.2",
+       "3.3",
+       "3.4",
+       "3.5"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 2.2,
+        "first_word_seconds": 1.33,
+        "cost": 0.020665,
+        "calls": 1,
+        "output_tokens": 122
+       },
+       {
+        "kind": "tap",
+        "seconds": 9.9,
+        "first_word_seconds": 1.17,
+        "cost": 0.033529,
+        "calls": 2,
+        "output_tokens": 1251
+       }
+      ]
+     },
+     {
+      "file": "no_saucepan_microwave--3.json",
+      "tapped": "Melt chocolate in the microwave",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {
+       "2": [
+        "water"
+       ]
+      },
+      "retries": [],
+      "equipment": [],
+      "technique_text": {
+       "3": "Make the ganache.",
+       "3.1": "In a large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.",
+       "3.2": "Microwave in short bursts, stirring well after each one, so the chocolate doesn't scorch.",
+       "3.3": "Between bursts, stir the chocolate-coconut oil mixture. The leftover heat will keep melting the chocolate.",
+       "3.4": "As soon as the dark chocolate has completely melted and incorporated, stop heating and stir until smooth.",
+       "3.5": "If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture is 95–115°F (35–46°C). If you exceed this, let the bowl rest and stir until it cools."
+      },
+      "changed": [
+       "3.1",
+       "3.2",
+       "3.3",
+       "3.4",
+       "3.5"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.6,
+        "first_word_seconds": 1.17,
+        "cost": 0.002076,
+        "calls": 1,
+        "output_tokens": 129
+       },
+       {
+        "kind": "tap",
+        "seconds": 9.3,
+        "first_word_seconds": 7.02,
+        "cost": 0.01331,
+        "calls": 1,
+        "output_tokens": 1211
+       }
+      ]
+     },
+     {
+      "file": "no_saucepan_microwave--4.json",
+      "tapped": "Melt in the microwave",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {
+       "2": [
+        "water"
+       ]
+      },
+      "retries": [
+       {
+        "turn": 2,
+        "kind": "tap",
+        "first_findings": {
+         "stray_digits": [
+          "step 3.2: 50, 20 written as digits; use a placeholder"
+         ]
+        },
+        "chosen": "first"
+       }
+      ],
+      "equipment": [],
+      "technique_text": {
+       "3": "Make the ganache.",
+       "3.1": "In a large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.",
+       "3.2": "Microwave at 50% power in 20-second bursts, stirring well after each one so the chocolate heats evenly.",
+       "3.3": "Keep going until most of the chocolate has melted. Don't rush it with longer bursts, because chocolate scorches quickly in the microwave.",
+       "3.4": "As soon as the dark chocolate has completely melted and incorporated, stop heating. Stir until smooth, since the leftover heat in the bowl will finish melting any small bits.",
+       "3.5": "If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture is 95–115°F (35–46°C). If you exceed this, let the bowl rest and stir before heating any more."
+      },
+      "changed": [
+       "3.1",
+       "3.2",
+       "3.3",
+       "3.4",
+       "3.5"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.4,
+        "first_word_seconds": 1.0,
+        "cost": 0.002035,
+        "calls": 1,
+        "output_tokens": 125
+       },
+       {
+        "kind": "tap",
+        "seconds": 13.2,
+        "first_word_seconds": 5.34,
+        "cost": 0.020738,
+        "calls": 2,
+        "output_tokens": 1721
+       }
+      ]
+     },
+     {
+      "file": "no_saucepan_microwave--5.json",
+      "tapped": "Melt in the microwave instead",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {
+       "2": [
+        "water"
+       ]
+      },
+      "retries": [],
+      "equipment": [
+       "added: microwave"
+      ],
+      "technique_text": {
+       "3": "Make the ganache.",
+       "3.1": "In a large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.",
+       "3.2": "Put the bowl in the microwave and heat on medium power in short bursts, so the chocolate doesn't scorch.",
+       "3.3": "After each burst, take the bowl out and stir the chocolate-coconut oil mixture well, even if it still looks mostly solid.",
+       "3.4": "When only a few small lumps of dark chocolate are left, stop heating and stir until completely melted and smooth. The leftover heat will melt the rest.",
+       "3.5": "If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture is 95–115°F (35–46°C). If you exceed this, let it sit and stir until it cools, and use shorter bursts next time."
+      },
+      "changed": [
+       "3.1",
+       "3.2",
+       "3.3",
+       "3.4",
+       "3.5"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.8,
+        "first_word_seconds": 1.18,
+        "cost": 0.002025,
+        "calls": 1,
+        "output_tokens": 124
+       },
+       {
+        "kind": "tap",
+        "seconds": 8.0,
+        "first_word_seconds": 5.12,
+        "cost": 0.011303,
+        "calls": 1,
+        "output_tokens": 1012
        }
       ]
      }
@@ -1383,6 +1702,241 @@
         "cost": 0.003703,
         "calls": 1,
         "output_tokens": 241
+       }
+      ]
+     }
+    ]
+   },
+   "after-jobs-fixed": {
+    "summary": {
+     "runs": 5,
+     "leftover_runs": 0,
+     "contradiction_runs": 0,
+     "grammar_runs": 0,
+     "any_problem_runs": 0,
+     "not_applied_runs": 0,
+     "tapped_other_runs": 0,
+     "retry_rate_taps": "0/5",
+     "message": {
+      "turns": 5,
+      "retried": 0,
+      "median_seconds": 1.8,
+      "median_first_word": 1.17,
+      "mean_cost": 0.00229
+     },
+     "tap": {
+      "turns": 5,
+      "retried": 0,
+      "median_seconds": 2.3,
+      "median_first_word": 1.23,
+      "mean_cost": 0.00351
+     }
+    },
+    "runs": [
+     {
+      "file": "no_sieve--1.json",
+      "tapped": "Skip it and whisk the flour well",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [],
+      "equipment": [
+       "removed: sieve"
+      ],
+      "technique_text": {
+       "5": "In a separate bowl, whisk together the dry ingredients until well combined and free of lumps.",
+       "5.1": "Instead of sifting, whisk the all-purpose flour well with the rest of the dry ingredients, pressing out any clumps against the side of the bowl. This helps avoid lumps."
+      },
+      "changed": [
+       "5",
+       "5.1"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.8,
+        "first_word_seconds": 1.17,
+        "cost": 0.002175,
+        "calls": 1,
+        "output_tokens": 132
+       },
+       {
+        "kind": "tap",
+        "seconds": 2.3,
+        "first_word_seconds": 1.22,
+        "cost": 0.003638,
+        "calls": 1,
+        "output_tokens": 243
+       }
+      ]
+     },
+     {
+      "file": "no_sieve--2.json",
+      "tapped": "Skip it and whisk the dry ingredients",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [],
+      "equipment": [
+       "removed: sieve"
+      ],
+      "technique_text": {
+       "5": "In a separate bowl, mix together the dry ingredients.",
+       "5.1": "Whisk the dry ingredients well for about a minute to break up any clumps and mix them evenly, instead of sifting in the all-purpose flour."
+      },
+      "changed": [
+       "5.1"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.8,
+        "first_word_seconds": 1.17,
+        "cost": 0.002205,
+        "calls": 1,
+        "output_tokens": 135
+       },
+       {
+        "kind": "tap",
+        "seconds": 2.1,
+        "first_word_seconds": 1.23,
+        "cost": 0.003463,
+        "calls": 1,
+        "output_tokens": 224
+       }
+      ]
+     },
+     {
+      "file": "no_sieve--3.json",
+      "tapped": "Whisk the flour well",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [],
+      "equipment": [
+       "removed: sieve"
+      ],
+      "technique_text": {
+       "5": "In a separate bowl, whisk together the dry ingredients until well combined.",
+       "5.1": "Whisk the all-purpose flour well to break up any clumps rather than sifting it. This helps avoid clumps."
+      },
+      "changed": [
+       "5",
+       "5.1"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.7,
+        "first_word_seconds": 1.01,
+        "cost": 0.002335,
+        "calls": 1,
+        "output_tokens": 155
+       },
+       {
+        "kind": "tap",
+        "seconds": 2.1,
+        "first_word_seconds": 1.03,
+        "cost": 0.003405,
+        "calls": 1,
+        "output_tokens": 215
+       }
+      ]
+     },
+     {
+      "file": "no_sieve--4.json",
+      "tapped": "Whisk the dry ingredients well",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [],
+      "equipment": [
+       "removed: sieve"
+      ],
+      "technique_text": {
+       "5": "In a separate bowl, mix together the dry ingredients.",
+       "5.1": "Whisk the all-purpose flour well in the bowl rather than sifting it. This helps break up clumps and mixes the dry ingredients evenly."
+      },
+      "changed": [
+       "5.1"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.9,
+        "first_word_seconds": 1.11,
+        "cost": 0.002425,
+        "calls": 1,
+        "output_tokens": 164
+       },
+       {
+        "kind": "tap",
+        "seconds": 12.5,
+        "first_word_seconds": 11.59,
+        "cost": 0.003488,
+        "calls": 1,
+        "output_tokens": 220
+       }
+      ]
+     },
+     {
+      "file": "no_sieve--5.json",
+      "tapped": "Whisk the flour well",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [],
+      "equipment": [
+       "removed: sieve"
+      ],
+      "technique_text": {
+       "5": "In a separate bowl, mix together the dry ingredients.",
+       "5.1": "Instead of sifting, add the all-purpose flour to the bowl and whisk everything well for about a minute. This breaks up clumps and mixes the dry ingredients evenly."
+      },
+      "changed": [
+       "5.1"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 12.6,
+        "first_word_seconds": 11.86,
+        "cost": 0.002325,
+        "calls": 1,
+        "output_tokens": 154
+       },
+       {
+        "kind": "tap",
+        "seconds": 2.3,
+        "first_word_seconds": 1.43,
+        "cost": 0.003543,
+        "calls": 1,
+        "output_tokens": 229
        }
       ]
      }
@@ -2139,6 +2693,328 @@
      }
     ]
    },
+   "after-jobs-fixed": {
+    "summary": {
+     "runs": 5,
+     "leftover_runs": 0,
+     "contradiction_runs": 0,
+     "grammar_runs": 0,
+     "any_problem_runs": 0,
+     "not_applied_runs": 0,
+     "tapped_other_runs": 0,
+     "retry_rate_taps": "5/5",
+     "message": {
+      "turns": 5,
+      "retried": 0,
+      "median_seconds": 1.9,
+      "median_first_word": 1.35,
+      "mean_cost": 0.01168
+     },
+     "tap": {
+      "turns": 5,
+      "retried": 5,
+      "median_seconds": 8.7,
+      "median_first_word": 1.3,
+      "mean_cost": 0.02524
+     }
+    },
+    "runs": [
+     {
+      "file": "no_stand_mixer--1.json",
+      "tapped": "Knead by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [
+       {
+        "turn": 2,
+        "kind": "tap",
+        "first_findings": {
+         "coverage": [
+          "4.1 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.7 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.8 wasn't rewritten: write it out for the new way, even if it stays the same"
+         ]
+        },
+        "chosen": "retry"
+       }
+      ],
+      "equipment": [
+       "removed: stand mixer"
+      ],
+      "technique_text": {
+       "4": "Yeast Activation & Dough",
+       "4.2": "Add all-purpose flour, fine sea salt, and granulated sugar into a large mixing bowl. Whisk to incorporate dry ingredients.",
+       "4.5": "Turn the dough out onto a lightly floured surface and knead by hand for 10–12 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.",
+       "4.6": "Keep kneading by hand for an additional 8–10 minutes until the dough looks smooth and elastic and no longer sticks to your hands or the surface. (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)"
+      },
+      "changed": [
+       "4.2",
+       "4.4",
+       "4.5",
+       "4.6"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 2.0,
+        "first_word_seconds": 1.55,
+        "cost": 0.025955,
+        "calls": 1,
+        "output_tokens": 116
+       },
+       {
+        "kind": "tap",
+        "seconds": 8.7,
+        "first_word_seconds": 1.4,
+        "cost": 0.038574,
+        "calls": 2,
+        "output_tokens": 1203
+       }
+      ]
+     },
+     {
+      "file": "no_stand_mixer--2.json",
+      "tapped": "Knead by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [
+       {
+        "turn": 2,
+        "kind": "tap",
+        "first_findings": {
+         "coverage": [
+          "4.1 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.7 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.8 wasn't rewritten: write it out for the new way, even if it stays the same"
+         ]
+        },
+        "chosen": "retry"
+       }
+      ],
+      "equipment": [
+       "removed: stand mixer",
+       "added: large mixing bowl"
+      ],
+      "technique_text": {
+       "4": "Yeast Activation & Dough",
+       "4.2": "Add all-purpose flour, fine sea salt, and granulated sugar into the large mixing bowl. Whisk to incorporate dry ingredients.",
+       "4.5": "Stir with a sturdy spoon until a shaggy dough forms, then turn it out onto a lightly floured surface and knead by hand for 10 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.",
+       "4.6": "Keep kneading for an additional 8–10 minutes until the dough looks smooth and elastic (aka it no longer sticks to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)"
+      },
+      "changed": [
+       "4.2",
+       "4.5",
+       "4.6"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.8,
+        "first_word_seconds": 1.35,
+        "cost": 0.025955,
+        "calls": 1,
+        "output_tokens": 116
+       },
+       {
+        "kind": "tap",
+        "seconds": 8.9,
+        "first_word_seconds": 1.29,
+        "cost": 0.04009,
+        "calls": 2,
+        "output_tokens": 1340
+       }
+      ]
+     },
+     {
+      "file": "no_stand_mixer--3.json",
+      "tapped": "Knead by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [
+       {
+        "turn": 2,
+        "kind": "tap",
+        "first_findings": {
+         "coverage": [
+          "4.1 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.7 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.8 wasn't rewritten: write it out for the new way, even if it stays the same"
+         ]
+        },
+        "chosen": "retry"
+       }
+      ],
+      "equipment": [
+       "removed: stand mixer",
+       "added: large mixing bowl"
+      ],
+      "technique_text": {
+       "4": "Yeast Activation & Dough",
+       "4.2": "Add all-purpose flour, fine sea salt, and granulated sugar into the large mixing bowl. Whisk to incorporate dry ingredients.",
+       "4.5": "Mix everything into a shaggy dough, then turn it out onto a lightly floured surface and knead by hand for 10–12 minutes, gradually working in the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.",
+       "4.6": "Keep kneading for an additional 5–8 minutes until the dough looks smooth and elastic (aka nothing sticking to your hands or the surface). If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time."
+      },
+      "changed": [
+       "4.2",
+       "4.5",
+       "4.6"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.8,
+        "first_word_seconds": 1.27,
+        "cost": 0.002159,
+        "calls": 1,
+        "output_tokens": 116
+       },
+       {
+        "kind": "tap",
+        "seconds": 8.8,
+        "first_word_seconds": 1.49,
+        "cost": 0.016061,
+        "calls": 2,
+        "output_tokens": 1257
+       }
+      ]
+     },
+     {
+      "file": "no_stand_mixer--4.json",
+      "tapped": "Knead by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [
+       {
+        "turn": 2,
+        "kind": "tap",
+        "first_findings": {
+         "coverage": [
+          "4.1 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.7 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.8 wasn't rewritten: write it out for the new way, even if it stays the same"
+         ]
+        },
+        "chosen": "retry"
+       }
+      ],
+      "equipment": [
+       "removed: stand mixer"
+      ],
+      "technique_text": {
+       "4": "Yeast Activation & Dough",
+       "4.2": "Add all-purpose flour, fine sea salt, and granulated sugar into a large mixing bowl. Whisk to incorporate dry ingredients.",
+       "4.5": "Mix with your hands or a sturdy spoon until a shaggy dough forms. Turn it out onto a lightly floured surface and knead for 10 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.",
+       "4.6": "Keep kneading for an additional 8–10 minutes until the dough looks smooth and elastic (aka nothing sticking to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)"
+      },
+      "changed": [
+       "4.2",
+       "4.5",
+       "4.6"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.9,
+        "first_word_seconds": 1.34,
+        "cost": 0.002159,
+        "calls": 1,
+        "output_tokens": 116
+       },
+       {
+        "kind": "tap",
+        "seconds": 8.1,
+        "first_word_seconds": 1.12,
+        "cost": 0.015469,
+        "calls": 2,
+        "output_tokens": 1204
+       }
+      ]
+     },
+     {
+      "file": "no_stand_mixer--5.json",
+      "tapped": "Knead by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [
+       {
+        "turn": 2,
+        "kind": "tap",
+        "first_findings": {
+         "coverage": [
+          "4.1 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.7 wasn't rewritten: write it out for the new way, even if it stays the same",
+          "4.8 wasn't rewritten: write it out for the new way, even if it stays the same"
+         ]
+        },
+        "chosen": "retry"
+       }
+      ],
+      "equipment": [
+       "removed: stand mixer"
+      ],
+      "technique_text": {
+       "4": "Yeast Activation & Dough",
+       "4.2": "Add all-purpose flour, fine sea salt, and granulated sugar into a large mixing bowl. Whisk to incorporate dry ingredients.",
+       "4.5": "Turn the dough out onto a lightly floured counter and knead by hand for 6 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter work into the dough after each addition.",
+       "4.6": "Keep kneading for an additional 5 minutes until the dough looks smooth and elastic (aka it stops sticking to your hands and the counter). (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)"
+      },
+      "changed": [
+       "4.2",
+       "4.4",
+       "4.5",
+       "4.6"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.9,
+        "first_word_seconds": 1.44,
+        "cost": 0.002159,
+        "calls": 1,
+        "output_tokens": 116
+       },
+       {
+        "kind": "tap",
+        "seconds": 8.2,
+        "first_word_seconds": 1.3,
+        "cost": 0.016027,
+        "calls": 2,
+        "output_tokens": 1183
+       }
+      ]
+     }
+    ]
+   },
    "fixed-sonnet-low": {
     "summary": {
      "runs": 3,
@@ -2807,6 +3683,258 @@
      }
     ]
    },
+   "after-jobs-fixed": {
+    "summary": {
+     "runs": 5,
+     "leftover_runs": 0,
+     "contradiction_runs": 0,
+     "grammar_runs": 0,
+     "any_problem_runs": 0,
+     "not_applied_runs": 0,
+     "tapped_other_runs": 0,
+     "retry_rate_taps": "1/5",
+     "message": {
+      "turns": 5,
+      "retried": 0,
+      "median_seconds": 2.0,
+      "median_first_word": 1.48,
+      "mean_cost": 0.00182
+     },
+     "tap": {
+      "turns": 5,
+      "retried": 1,
+      "median_seconds": 2.4,
+      "median_first_word": 1.28,
+      "mean_cost": 0.0071
+     }
+    },
+    "runs": [
+     {
+      "file": "no_hand_mixer--1.json",
+      "tapped": "Whisk by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [],
+      "equipment": [
+       "removed: hand mixer",
+       "added: whisk"
+      ],
+      "technique_text": {
+       "2": "Add ghee to a bowl. Use the whisk to whisk vigorously by hand until smooth and airy, a few minutes longer than with a mixer.",
+       "3": "Add powdered sugar. Continue to whisk by hand until there are no lumps."
+      },
+      "changed": [
+       "2",
+       "3"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 2.0,
+        "first_word_seconds": 1.48,
+        "cost": 0.001812,
+        "calls": 1,
+        "output_tokens": 115
+       },
+       {
+        "kind": "tap",
+        "seconds": 2.4,
+        "first_word_seconds": 1.3,
+        "cost": 0.003447,
+        "calls": 1,
+        "output_tokens": 277
+       }
+      ]
+     },
+     {
+      "file": "no_hand_mixer--2.json",
+      "tapped": "Whisk by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [
+       {
+        "turn": 2,
+        "kind": "tap",
+        "first_findings": {
+         "stray_digits": [
+          "step 2: 5 written as digits; use a placeholder"
+         ]
+        },
+        "chosen": "retry"
+       }
+      ],
+      "equipment": [
+       "removed: hand mixer"
+      ],
+      "technique_text": {
+       "2": "Add ghee to a bowl. Use a sturdy whisk to beat it by hand for 5 minutes until smooth and airy.",
+       "3": "Add powdered sugar. Continue to whisk by hand until there are no lumps."
+      },
+      "changed": [
+       "2",
+       "3"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.8,
+        "first_word_seconds": 1.38,
+        "cost": 0.001812,
+        "calls": 1,
+        "output_tokens": 115
+       },
+       {
+        "kind": "tap",
+        "seconds": 4.5,
+        "first_word_seconds": 1.27,
+        "cost": 0.021004,
+        "calls": 2,
+        "output_tokens": 409
+       }
+      ]
+     },
+     {
+      "file": "no_hand_mixer--3.json",
+      "tapped": "Whisk by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [],
+      "equipment": [
+       "removed: hand mixer"
+      ],
+      "technique_text": {
+       "2": "Add ghee to a bowl. Use a large balloon whisk to whisk it by hand, with room-temperature ghee, until smooth and airy. This takes a few minutes of steady whisking.",
+       "3": "Add powdered sugar. Continue to whisk by hand until there are no lumps."
+      },
+      "changed": [
+       "2",
+       "3"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 12.1,
+        "first_word_seconds": 11.64,
+        "cost": 0.001812,
+        "calls": 1,
+        "output_tokens": 115
+       },
+       {
+        "kind": "tap",
+        "seconds": 2.4,
+        "first_word_seconds": 1.28,
+        "cost": 0.003569,
+        "calls": 1,
+        "output_tokens": 254
+       }
+      ]
+     },
+     {
+      "file": "no_hand_mixer--4.json",
+      "tapped": "Whisk by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [],
+      "equipment": [
+       "removed: hand mixer",
+       "added: whisk"
+      ],
+      "technique_text": {
+       "2": "Add ghee to a bowl. Use a whisk to whisk it vigorously by hand until smooth and airy.",
+       "3": "Add powdered sugar. Continue to whisk by hand until there are no lumps."
+      },
+      "changed": [
+       "2",
+       "3"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 12.0,
+        "first_word_seconds": 11.47,
+        "cost": 0.001812,
+        "calls": 1,
+        "output_tokens": 115
+       },
+       {
+        "kind": "tap",
+        "seconds": 2.2,
+        "first_word_seconds": 1.28,
+        "cost": 0.003649,
+        "calls": 1,
+        "output_tokens": 262
+       }
+      ]
+     },
+     {
+      "file": "no_hand_mixer--5.json",
+      "tapped": "Whisk by hand",
+      "tapped_as_asked": true,
+      "applied": true,
+      "notes": [],
+      "errors": [],
+      "leftover": {},
+      "contradictions": [],
+      "grammar": [],
+      "elsewhere": {},
+      "retries": [],
+      "equipment": [
+       "removed: hand mixer",
+       "added: whisk"
+      ],
+      "technique_text": {
+       "2": "Add ghee to a bowl. Use the whisk to whisk it vigorously until smooth and airy, a few minutes longer than with a mixer.",
+       "3": "Add powdered sugar. Continue to whisk by hand until there are no lumps."
+      },
+      "changed": [
+       "2",
+       "3"
+      ],
+      "turns": [
+       {
+        "kind": "message",
+        "seconds": 1.6,
+        "first_word_seconds": 1.16,
+        "cost": 0.001852,
+        "calls": 1,
+        "output_tokens": 119
+       },
+       {
+        "kind": "tap",
+        "seconds": 2.3,
+        "first_word_seconds": 1.1,
+        "cost": 0.003849,
+        "calls": 1,
+        "output_tokens": 281
+       }
+      ]
+     }
+    ]
+   },
    "fixed-sonnet-low": {
     "summary": {
      "runs": 3,
@@ -3019,6 +4147,30 @@
     "median_seconds": 6.05,
     "median_first_word": 1.3450000000000002,
     "mean_cost": 0.01465
+   }
+  },
+  "after-jobs-fixed": {
+   "runs": 20,
+   "leftover_runs": 0,
+   "contradiction_runs": 0,
+   "grammar_runs": 0,
+   "any_problem_runs": 0,
+   "not_applied_runs": 0,
+   "tapped_other_runs": 0,
+   "retry_rate_taps": "9/20",
+   "message": {
+    "turns": 20,
+    "retried": 0,
+    "median_seconds": 1.85,
+    "median_first_word": 1.335,
+    "mean_cost": 0.00632
+   },
+   "tap": {
+    "turns": 20,
+    "retried": 9,
+    "median_seconds": 8.05,
+    "median_first_word": 1.2850000000000001,
+    "mean_cost": 0.01458
    }
   },
   "fixed-sonnet-low": {
