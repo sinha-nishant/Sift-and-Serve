@@ -2,10 +2,14 @@
 Failures), against a fake OpenRouter (an HTTP transport): no network, no spend, no sleeping."""
 
 import json
+import logging
 
 import httpx2
 import pytest
 from fakes import (
+    CREDITS,
+    IN_FLIGHT,
+    KEY_LIMIT,
     TEST_KEY,
     FakeOpenRouter,
     answer_response,
@@ -171,6 +175,102 @@ def test_running_out_of_credits_mid_stream_is_the_budget_too() -> None:
         call(openrouter.client())
 
     assert len(openrouter.requests) == 1 and openrouter.waits == []
+
+
+# ---------- OpenRouter's in-flight hold: a 402 that isn't the credits ----------
+
+
+def test_an_in_flight_402_is_retried_after_its_retry_after_then_succeeds() -> None:
+    openrouter = FakeOpenRouter(
+        [status_response(402, {"retry-after": "3"}, IN_FLIGHT), answer_response('{"title": "Brownies"}')]
+    )
+    retries: list[float] = []
+
+    result = call(openrouter.client(), retries)
+
+    assert result.text == '{"title": "Brownies"}'
+    assert openrouter.waits == [3.0]
+    assert retries == [3.0, 0.0]
+
+
+def test_an_in_flight_402_without_retry_after_uses_the_usual_backoff_and_a_long_one_is_capped() -> None:
+    openrouter = FakeOpenRouter(
+        [
+            status_response(402, None, IN_FLIGHT),
+            status_response(402, {"retry-after": "600"}, IN_FLIGHT),
+            answer_response("{}"),
+        ]
+    )
+    call(openrouter.client())
+    assert openrouter.waits == [2.0, MAX_RETRY_AFTER]
+
+
+def test_an_in_flight_402_known_only_by_its_reason_is_retried_too() -> None:
+    reason_only = {"reason": "in_flight_budget_exhausted"}
+    openrouter = FakeOpenRouter([status_response(402, None, reason_only), answer_response("{}")])
+    call(openrouter.client())
+    assert openrouter.waits == [2.0]
+
+
+def test_an_in_flight_402_that_persists_is_the_ai_service_unavailable_not_the_credits() -> None:
+    openrouter = FakeOpenRouter([status_response(402, None, IN_FLIGHT)] * 3)
+
+    with pytest.raises(AIUnavailable) as raised:
+        call(openrouter.client())
+
+    assert raised.value.message == UNAVAILABLE
+    assert len(openrouter.requests) == 3 and openrouter.waits == [2.0, 8.0]
+
+
+def test_an_in_flight_hold_mid_stream_is_retried() -> None:
+    openrouter = FakeOpenRouter([stream_error_response("billing_error", IN_FLIGHT), answer_response("{}")])
+    call(openrouter.client())
+    assert openrouter.waits == [2.0]
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [CREDITS, KEY_LIMIT, None, {}, {"limit_source": 7}, {"limit_source": "openrouter_credits", "reason": "in_flight_budget_exhausted"}],
+    ids=["credits", "key limit", "no metadata", "empty metadata", "odd limit_source", "credits, in-flight reason"],
+)
+def test_every_other_402_is_still_the_budget_and_never_retried(metadata: dict[str, object] | None) -> None:
+    openrouter = FakeOpenRouter([status_response(402, {"retry-after": "3"}, metadata)])
+
+    with pytest.raises(AIBudgetReached):
+        call(openrouter.client())
+
+    assert len(openrouter.requests) == 1 and openrouter.waits == []
+
+
+def test_a_402_whose_body_isnt_json_is_still_the_budget() -> None:
+    openrouter = FakeOpenRouter([httpx2.Response(402, text="Payment Required")])
+    with pytest.raises(AIBudgetReached):
+        call(openrouter.client())
+
+
+def test_a_failure_is_logged_with_who_set_the_limit_and_no_secrets(caplog: pytest.LogCaptureFixture) -> None:
+    metadata = {**IN_FLIGHT, "provider_code": "rate_limited"}
+    headers = {"retry-after": "0", "x-ratelimit-limit": "20", "x-ratelimit-remaining": "0"}
+    openrouter = FakeOpenRouter([status_response(402, headers, metadata), answer_response("{}")])
+
+    with caplog.at_level(logging.WARNING, logger="uvicorn.error"):
+        call(openrouter.client())
+
+    [line] = [r.getMessage() for r in caplog.records if "answered 402" in r.getMessage()]
+    assert "limit_source=openrouter_in_flight_budget" in line
+    assert "reason=in_flight_budget_exhausted" in line
+    assert "provider_code=rate_limited" in line
+    assert "x-ratelimit-headers=yes" in line
+    assert TEST_KEY not in caplog.text and "authorization" not in caplog.text.lower()
+
+
+def test_a_failure_without_metadata_or_rate_limit_headers_says_so(caplog: pytest.LogCaptureFixture) -> None:
+    openrouter = FakeOpenRouter([status_response(429), answer_response("{}")])
+    with caplog.at_level(logging.WARNING, logger="uvicorn.error"):
+        call(openrouter.client())
+    [line] = [r.getMessage() for r in caplog.records if "answered 429" in r.getMessage()]
+    assert "no-metadata" in line and "x-ratelimit-headers=no" in line
+    assert "['x']" in line  # the error type, as before
 
 
 @pytest.mark.parametrize("status", [400, 401, 404, 413])

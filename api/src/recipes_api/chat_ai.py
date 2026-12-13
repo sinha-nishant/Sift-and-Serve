@@ -23,7 +23,9 @@ out a 429 is `AIRateLimited` ("The chat is busy"), anything else `AIUnavailable`
 
 A 402 (or a `billing_error` / `payment_required` event) is `ai.AIBudgetReached`, never retried,
 and remembered for 5 minutes in this process: `resting()` is true meanwhile, so the route answers
-503 at once without calling OpenRouter.
+503 at once without calling OpenRouter. Except OpenRouter's in-flight hold
+(`ai.is_in_flight_budget`: a 402 whose `limit_source` is "openrouter_in_flight_budget"), which is
+retried like a 429 and, once the retries run out, is `AIRateLimited`: never resting, no email.
 
 What a call used: `ChatStream.cost` is OpenRouter's `usage.cost` from the last `message_delta`
 (None until it arrives, so None for an aborted call), and `ChatStream.output_tokens` the output
@@ -65,6 +67,9 @@ def chat_effort(env: Mapping[str, str]) -> ai.Effort:
 
 
 CHAT_EFFORT = chat_effort(os.environ)
+# Spec-reader-chat §6.1: largest Sonnet output in the prototype runs 2,325 tokens (about 300 Sonnet
+# samples); about 2x would be 5,000, left at 8,000 until production chat_calls.output_tokens
+# confirm it. OpenRouter holds input plus this much output against the balance while a call runs.
 MAX_TOKENS = 8_000
 # How long a 402 is remembered (spec §10.4).
 BUDGET_MEMORY = 5 * 60.0
@@ -304,6 +309,9 @@ class OpenRouterChatAI:
     def _sorted(self, exc: anthropic.APIStatusError) -> Exception:
         """A failed attempt, sorted: the credits (remembered), worth retrying, or refused."""
         ai.log_status_error(self.model, exc)
+        if ai.is_in_flight_budget(exc):
+            # OpenRouter's in-flight hold, not the credits: busy, never resting, no email.
+            return _Retry(AIRateLimited(), ai.retry_after(exc.response.headers))
         if ai.is_budget_error(exc):
             self.budget_reached_until = self._clock() + BUDGET_MEMORY
             return AIBudgetReached()

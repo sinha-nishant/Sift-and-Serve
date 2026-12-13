@@ -76,8 +76,11 @@ def answer_events(
     ]
 
 
-def error_event(error_type: str = "overloaded_error") -> dict[str, Any]:
-    return {"type": "error", "error": {"type": error_type, "message": "no"}}
+def error_event(error_type: str = "overloaded_error", metadata: dict[str, Any] | None = None) -> dict[str, Any]:
+    error: dict[str, Any] = {"type": error_type, "message": "no"}
+    if metadata is not None:
+        error["metadata"] = metadata
+    return {"type": "error", "error": error}
 
 
 class RecordingStream(httpx2.AsyncByteStream):
@@ -106,15 +109,22 @@ def answer_reply(texts: list[str], **kwargs: Any) -> httpx2.Response:
     return stream_reply(answer_events(texts, **kwargs))
 
 
-def failing_stream_reply(texts: list[str], error_type: str = "overloaded_error") -> httpx2.Response:
+def failing_stream_reply(
+    texts: list[str], error_type: str = "overloaded_error", metadata: dict[str, Any] | None = None
+) -> httpx2.Response:
     """A 200 stream that sends `texts` (maybe none), then an error event."""
-    return stream_reply([message_start(), *thinking_events(), *(text_events(texts) if texts else []), error_event(error_type)])
-
-
-def status_reply(status: int, headers: dict[str, str] | None = None, error_type: str = "x") -> httpx2.Response:
-    return httpx2.Response(
-        status, json={"type": "error", "error": {"type": error_type, "message": "no"}}, headers=headers or {}
+    return stream_reply(
+        [message_start(), *thinking_events(), *(text_events(texts) if texts else []), error_event(error_type, metadata)]
     )
+
+
+def status_reply(
+    status: int, headers: dict[str, str] | None = None, error_type: str = "x", metadata: dict[str, Any] | None = None
+) -> httpx2.Response:
+    error: dict[str, Any] = {"type": error_type, "message": "no"}
+    if metadata is not None:
+        error["metadata"] = metadata
+    return httpx2.Response(status, json={"type": "error", "error": error}, headers=headers or {})
 
 
 Reply = httpx2.Response | Exception

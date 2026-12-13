@@ -236,15 +236,29 @@ def answer_response(text: str, thinking: list[str] | None = None, stop_reason: s
     return stream_response(streamed_answer(thinking if thinking is not None else ["Reading. "], chunks, stop_reason))
 
 
-def status_response(status: int, headers: dict[str, str] | None = None) -> httpx2.Response:
-    return httpx2.Response(
-        status, json={"type": "error", "error": {"type": "x", "message": "no"}}, headers=headers or {}
-    )
+def status_response(
+    status: int, headers: dict[str, str] | None = None, metadata: dict[str, Any] | None = None
+) -> httpx2.Response:
+    error: dict[str, Any] = {"type": "x", "message": "no"}
+    if metadata is not None:
+        error["metadata"] = metadata
+    return httpx2.Response(status, json={"type": "error", "error": error}, headers=headers or {})
 
 
-def stream_error_response(error_type: str = "overloaded_error") -> httpx2.Response:
+# OpenRouter's 402 `error.metadata` (https://openrouter.ai/docs/api-reference/limits): the
+# in-flight hold (transient), the credits used up, and the key's own limit reached.
+IN_FLIGHT = {"reason": "in_flight_budget_exhausted", "limit_source": "openrouter_in_flight_budget"}
+CREDITS = {"reason": "weight_exceeds_budget", "limit_source": "openrouter_credits"}
+KEY_LIMIT = {"limit_source": "openrouter_key_limit"}
+
+
+def stream_error_response(
+    error_type: str = "overloaded_error", metadata: dict[str, Any] | None = None
+) -> httpx2.Response:
     """A 200 stream that starts thinking, then fails with an error event."""
-    error = {"type": "error", "error": {"type": error_type, "message": "Overloaded"}}
+    error: dict[str, Any] = {"type": "error", "error": {"type": error_type, "message": "Overloaded"}}
+    if metadata is not None:
+        error["error"]["metadata"] = metadata
     return stream_response(sse(_message_start(), *_thinking_events(["Reading the "]), error))
 
 

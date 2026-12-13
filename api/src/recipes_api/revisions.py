@@ -113,6 +113,8 @@ RESEARCHING = "Looking up common beginner mistakes for this recipe…"
 # this often, so it never looks stuck (60 s without an update).
 HEARTBEAT_SECONDS = 5.0
 RESEARCH_TIMEOUT = 120.0
+# Left as is, pending evidence: the research's output tokens aren't recorded anywhere outside
+# production. OpenRouter holds input plus this much output against the balance while it runs.
 RESEARCH_MAX_TOKENS = 16_000
 # OpenRouter's web search server tool on Parallel (its default mode), in place of the deprecated
 # web plugin (#78). Opus rejects a forced `tool_choice`, so the model decides (auto).

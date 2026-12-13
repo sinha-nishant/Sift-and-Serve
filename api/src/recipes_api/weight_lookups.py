@@ -227,6 +227,8 @@ SEARCH_SCHEMA: dict[str, Any] = {
 }
 # USDA's own entry pages, either the current form or the older `fdc-app.html#/...` one.
 USDA_ENTRY_URL = re.compile(r"https?://fdc\.nal\.usda\.gov/\S*food-details/\d+")
+# Left as is, pending evidence: the search's output tokens aren't recorded (only its cost, in the
+# logs). OpenRouter holds input plus this much output against the balance while it runs.
 SEARCH_MAX_TOKENS = 32_000
 # The whole stage: once past this, the remaining lines are left for the Author (Review lists
 # them), so slow AI calls can't hold a background worker for long.

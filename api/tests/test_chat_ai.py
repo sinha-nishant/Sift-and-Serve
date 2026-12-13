@@ -206,6 +206,54 @@ def test_running_out_of_credits_is_the_budget_never_retried_and_rests_for_5_minu
     assert not client.resting()
 
 
+# ---------- OpenRouter's in-flight hold: a 402 that isn't the credits ----------
+
+IN_FLIGHT = {"reason": "in_flight_budget_exhausted", "limit_source": "openrouter_in_flight_budget"}
+
+
+def test_an_in_flight_402_before_any_delta_is_retried_after_its_retry_after() -> None:
+    openrouter = FakeAsyncOpenRouter([status_reply(402, {"retry-after": "3"}, metadata=IN_FLIGHT), answer_reply(["{}"])])
+    client = openrouter.client()
+    texts, result = run(client)
+    assert texts == ["{}"] and result is not None
+    assert openrouter.waits == [3.0]
+    assert not client.resting()
+
+
+def test_an_in_flight_402_that_persists_is_busy_and_never_resting() -> None:
+    openrouter = FakeAsyncOpenRouter([status_reply(402, metadata=IN_FLIGHT)] * 3)
+    client = openrouter.client()
+    _, error = fails(client)
+    assert type(error) is AIRateLimited and error.message == BUSY
+    assert openrouter.waits == list(ai.RETRY_DELAYS)
+    assert not client.resting()
+
+
+def test_an_in_flight_hold_mid_stream_is_retried_before_any_delta_and_busy_after_one() -> None:
+    before = FakeAsyncOpenRouter([failing_stream_reply([], "billing_error", IN_FLIGHT), answer_reply(["{}"])])
+    texts, _ = run(before.client())
+    assert texts == ["{}"] and before.waits == [2.0]
+
+    after = FakeAsyncOpenRouter([failing_stream_reply(['{"could_mean": ['], "billing_error", IN_FLIGHT)])
+    client = after.client()
+    _, error = fails(client)
+    assert type(error) is AIRateLimited and after.waits == []
+    assert not client.resting()
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [{"reason": "weight_exceeds_budget", "limit_source": "openrouter_credits"}, {"limit_source": "openrouter_key_limit"}, None],
+    ids=["credits", "key limit", "no metadata"],
+)
+def test_every_other_402_still_rests(metadata: dict[str, str] | None) -> None:
+    openrouter = FakeAsyncOpenRouter([status_reply(402, metadata=metadata)])
+    client = openrouter.client()
+    _, error = fails(client)
+    assert type(error) is AIBudgetReached
+    assert openrouter.waits == [] and client.resting()
+
+
 # ---------- the stop reason ----------
 
 

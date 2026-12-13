@@ -36,7 +36,12 @@ sends one (capped at 30 s). The SDK's own retries are off; `on_retry` hears abou
 delay) and each new attempt (0), so the stage shows the wait and its last-progress time keeps
 moving. When every attempt fails: "Couldn't reach the AI service." A 402 (or a `billing_error`
 mid-stream) means the OpenRouter credits are used up: never retried, and the stage says so, with
-a link to OpenRouter's credits page.
+a link to OpenRouter's credits page. Except OpenRouter's in-flight hold (`is_in_flight_budget`):
+it holds each running request's estimated cost (input plus up to `max_tokens`) against the
+balance, and a request that doesn't fit beside the ones already running gets a 402 whose
+`error.metadata.limit_source` is "openrouter_in_flight_budget", even with credits left. That one
+is transient: retried like a 429 (after its `retry-after`), and when it persists it is the AI
+service unavailable, never "out of credits" (no credits link, no Admin email).
 
 The key (OPENROUTER_KEY) stays on the server: it is only ever given to the SDK, never logged, and
 never sent to the browser.
@@ -64,6 +69,10 @@ PROCESSING_MODEL = "anthropic/claude-haiku-5.5"
 # The Revisions (spec §4.3): Opus writes Beginner (and does its web search), Sonnet Expert.
 BEGINNER_MODEL = "anthropic/claude-opus-5.5"
 EXPERT_MODEL = "anthropic/claude-sonnet-5.5"
+# Left as is, pending evidence: no recorded output-token count for a real Processing stage or
+# Expert Revision outside production (the counts are only in the API's logs); the longest fixture's
+# JSON alone (pecan sticky buns) is about 6k tokens before thinking, and higher-effort stages think
+# more. OpenRouter holds input plus this much output against the balance while a call runs.
 MAX_TOKENS = 48_000
 Effort = Literal["low", "medium", "high"]
 EFFORT: Effort = "low"
@@ -84,6 +93,11 @@ BUDGET_REACHED = "Out of AI credits: add credits on OpenRouter."
 _RETRYABLE_STREAM_ERRORS = {"overloaded_error", "api_error", "rate_limit_error", "timeout_error"}
 # Running out of credits: Anthropic's name for it, and OpenRouter's own `error_type`.
 _BILLING_ERRORS = {"billing_error", "payment_required"}
+# OpenRouter's in-flight hold (a 402's `error.metadata`): the running requests' held cost leaves
+# no room for this one yet. Its other `limit_source`s ("openrouter_credits",
+# "openrouter_key_limit") are the credits really used up.
+IN_FLIGHT_LIMIT_SOURCE = "openrouter_in_flight_budget"
+IN_FLIGHT_REASON = "in_flight_budget_exhausted"
 
 T = TypeVar("T")
 
@@ -238,9 +252,36 @@ def error_types(exc: anthropic.APIStatusError) -> set[str]:
     return set()
 
 
+def error_metadata(exc: anthropic.APIStatusError) -> Mapping[str, Any]:
+    """OpenRouter's `error.metadata` (e.g. `limit_source`, `reason`, `provider_code`), or empty
+    when the body has none or isn't the usual shape."""
+    body = exc.body
+    if isinstance(body, dict) and isinstance(body.get("error"), dict):
+        metadata = body["error"].get("metadata")
+        if isinstance(metadata, dict):
+            return metadata
+    return {}
+
+
+def is_in_flight_budget(exc: anthropic.APIStatusError) -> bool:
+    """Whether a failure is OpenRouter's in-flight hold, not the credits: a 402 (or an error event
+    mid-stream) whose `error.metadata.limit_source` is "openrouter_in_flight_budget", or, with no
+    `limit_source`, whose `reason` is "in_flight_budget_exhausted". Transient: worth retrying."""
+    if exc.status_code != 402 and exc.status_code >= 400:
+        return False
+    metadata = error_metadata(exc)
+    source = metadata.get("limit_source")
+    if isinstance(source, str):
+        return source == IN_FLIGHT_LIMIT_SOURCE
+    return metadata.get("reason") == IN_FLIGHT_REASON
+
+
 def is_budget_error(exc: anthropic.APIStatusError) -> bool:
     """Whether a failure means the OpenRouter credits are used up: a 402, or a `billing_error` /
-    `payment_required` (also mid-stream). Shared by `with_retries` and Recipe chat's async path."""
+    `payment_required` (also mid-stream), but not the in-flight hold (`is_in_flight_budget`).
+    Shared by `with_retries` and Recipe chat's async path."""
+    if is_in_flight_budget(exc):
+        return False
     return exc.status_code == 402 or bool(error_types(exc) & _BILLING_ERRORS)
 
 
@@ -250,11 +291,27 @@ def is_retryable_stream_error(exc: anthropic.APIStatusError) -> bool:
     return exc.status_code < 400 and bool(error_types(exc) & _RETRYABLE_STREAM_ERRORS)
 
 
+# What `log_status_error` reports from `error.metadata`, when sent: who set the limit (OpenRouter's
+# credits, the key's limit, the in-flight hold) and why, and the upstream provider's own code.
+_LOGGED_METADATA = ("limit_source", "reason", "provider_code", "error_type")
+
+
 def log_status_error(label: str, exc: anthropic.APIStatusError) -> None:
-    """Logs a failed call: status and error type only, never the request (its headers hold the
-    key)."""
+    """Logs a failed call: status, error types, `error.metadata`'s `limit_source`, `reason` and
+    `provider_code`, and whether the response had OpenRouter's own `X-RateLimit-*` headers (so a
+    429 or 402 shows who sent it). Never the request (its headers hold the key), and of the
+    response's headers only whether those were there."""
+    metadata = error_metadata(exc)
+    details = [f"{name}={str(metadata[name])[:100]}" for name in _LOGGED_METADATA if metadata.get(name) is not None]
+    rate_limit_headers = any(name.lower().startswith("x-ratelimit-") for name in exc.response.headers)
     logger.warning(
-        "%s: OpenRouter answered %s %s: %.300s", label, exc.status_code, sorted(error_types(exc)), exc.message
+        "%s: OpenRouter answered %s %s %s x-ratelimit-headers=%s: %.300s",
+        label,
+        exc.status_code,
+        sorted(error_types(exc)),
+        " ".join(details) or "no-metadata",
+        "yes" if rate_limit_headers else "no",
+        exc.message,
     )
 
 
@@ -298,6 +355,9 @@ def _attempt_once(attempt: Callable[[], T], label: str) -> T:
         return attempt()
     except anthropic.APIStatusError as exc:
         log_status_error(label, exc)
+        if is_in_flight_budget(exc):
+            # OpenRouter's in-flight hold, not the credits: wait as it says, then try again.
+            raise _Retryable(retry_after(exc.response.headers)) from None
         if is_budget_error(exc):
             raise AIBudgetReached() from None
         if exc.status_code == 429 or exc.status_code >= 500:

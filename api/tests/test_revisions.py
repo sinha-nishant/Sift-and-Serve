@@ -243,6 +243,19 @@ def test_the_research_retries_a_429_and_a_402_is_the_budget() -> None:
     assert waits == [2.0]
 
 
+def test_the_research_retries_openrouters_in_flight_hold() -> None:
+    waits: list[float] = []
+    hold = {"error": {"message": "no", "metadata": {"limit_source": "openrouter_in_flight_budget"}}}
+    research, _ = research_with(
+        httpx2.Response(402, json=hold, headers={"retry-after": "4"}),
+        httpx2.Response(200, json=research_message(NOTES, RESULTS)),
+        waits=waits,
+    )
+
+    assert research.notes("Recipe: Brownies").notes == NOTES
+    assert waits == [4.0]
+
+
 def test_research_that_isnt_notes_fails() -> None:
     research, _ = research_with(httpx2.Response(200, json=research_message(NOTES, RESULTS, text="no")))
     with pytest.raises(ResearchFailed):

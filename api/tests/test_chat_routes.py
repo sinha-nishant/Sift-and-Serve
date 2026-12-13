@@ -397,6 +397,42 @@ def test_a_402_before_the_first_byte_is_a_json_503_free_then_resting(signed_in: 
     assert len(signed_in.openrouter.requests) == 1
 
 
+IN_FLIGHT = {"reason": "in_flight_budget_exhausted", "limit_source": "openrouter_in_flight_budget"}
+
+
+def test_an_in_flight_402_is_retried_and_never_emails_or_rests(signed_in: Chat) -> None:
+    signed_in.reply(status_reply(402, metadata=IN_FLIGHT), say())
+    stream = signed_in.turn(turnstile=TOKEN)
+    assert stream.done and signed_in.openrouter.waits == [2.0]
+    assert signed_in.announcements.out_of_credits_calls == 0
+
+
+def test_an_in_flight_402_that_persists_is_a_json_429_busy_without_an_email(signed_in: Chat) -> None:
+    signed_in.reply(*[status_reply(402, metadata=IN_FLIGHT)] * 3)
+
+    response = signed_in.post(turnstile=TOKEN)
+
+    assert (response.status_code, response.json()["detail"]) == (429, "The chat is busy. Try again in a minute.")
+    assert signed_in.announcements.out_of_credits_calls == 0
+    assert [(c["outcome"], c["counted"]) for c in signed_in.calls()] == [("failed", False)]
+    signed_in.reply(say())
+    assert signed_in.turn(turnstile=TOKEN).done  # not resting: the next message calls OpenRouter
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [{"reason": "weight_exceeds_budget", "limit_source": "openrouter_credits"}, {"limit_source": "openrouter_key_limit"}],
+    ids=["credits", "key limit"],
+)
+def test_a_credits_or_key_limit_402_still_rests_and_emails_once(signed_in: Chat, metadata: dict[str, str]) -> None:
+    signed_in.reply(status_reply(402, metadata=metadata))
+    response = signed_in.post(turnstile=TOKEN)
+    assert (response.status_code, response.json()["detail"]) == (503, RESTING)
+    assert signed_in.announcements.out_of_credits_calls == 1
+    assert signed_in.post(turnstile=TOKEN).status_code == 503
+    assert len(signed_in.openrouter.requests) == 1
+
+
 def test_an_exhausted_429_before_the_first_byte_is_a_json_429_free(signed_in: Chat) -> None:
     signed_in.reply(status_reply(429), status_reply(429), status_reply(429))
 

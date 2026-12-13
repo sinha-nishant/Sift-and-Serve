@@ -10,6 +10,8 @@ import json
 
 import httpx2
 from fakes import (
+    CREDITS,
+    IN_FLIGHT,
     admin_id,
     Answer,
     Clock,
@@ -425,6 +427,19 @@ def test_running_out_of_credits_calls_the_hook_once(conn: Conn) -> None:
     processing.start("Brownies", admin_id(conn))
 
     assert len(told) == 1
+
+
+@pytest.mark.parametrize(("metadata", "calls"), [(IN_FLIGHT, 0), (CREDITS, 1)], ids=["in-flight hold", "credits"])
+def test_only_a_402_that_is_the_credits_calls_the_hook(conn: Conn, metadata: dict[str, str], calls: int) -> None:
+    told: list[None] = []
+    openrouter = FakeOpenRouter([status_response(402, None, metadata)] * 3)
+    processing = Processing(OneConnectionDatabase(conn), openrouter.client(), submit=lambda task: task())
+    processing.on_out_of_credits = lambda: told.append(None)
+
+    processing.start("Brownies", admin_id(conn))
+
+    assert len(told) == calls
+    assert len(openrouter.requests) == (3 if calls == 0 else 1)  # the hold was retried
 
 
 def test_other_ai_failures_dont_call_the_credit_hook(conn: Conn) -> None:
