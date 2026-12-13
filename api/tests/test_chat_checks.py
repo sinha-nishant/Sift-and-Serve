@@ -321,6 +321,14 @@ USED = [
     "You won't need the sieve until Step 5.",
     "Don't use the sieve yet.",
     "Don't use the sieve for the sugar.",
+    # How or when to use it, after a negated use; an imperative "replace" puts a thing back.
+    "Don't use the saucepan on high heat.",
+    "You won't need the sieve before Step 4.",
+    "Don't have the saucepan too hot when the eggs go in.",
+    "Do not use the sieve on the wet batter until it is mixed.",
+    "Replace the saucepan's lid and simmer 5 minutes.",
+    "Replace the thermometer in the saucepan and keep heating.",
+    "Don't forget the sieve.",
 ]
 ASIDE = [
     "Whisk the {r17} without a sieve.",
@@ -355,6 +363,18 @@ ASIDE = [
     "This stands in for the double boiler.",
     "Skip the saucepan and water bath. Microwave it instead.",
     "Microwave it instead of melting it over a pot of water.",
+    "You don't need a sieve for this recipe.",
+    "You won't need a pot of water for this method.",
+    "You don't need to sift the flour.",
+    "You don't need to sift the cocoa powder here.",
+    "Unlike with a mixer, this takes a while.",
+    "Forget the sieve; whisk it well.",
+    "There's no call for a thermometer.",
+    "This saves you from using a double boiler.",
+    "Instead of reaching for the sieve, whisk the flour.",
+    "Rather than dragging out the mixer, knead by hand.",
+    "Microwave it instead of setting up a water bath.",
+    "A thermometer is not essential.",
 ]
 
 

@@ -312,35 +312,73 @@ _CONNECTOR = (
     r"(?:using|use|with|by|in|into|on|over|through|"
     r"\w+ing\s+(?:it|them|this|that|everything)\s+(?:through|into|in|over|on))"
 )
+# After "instead of", "rather than", "in place of" or "in lieu of" the replaced way may also be any
+# "-ing" verb, with a particle: "instead of reaching for the rolling pin", "rather than dragging
+# out the food processor", "instead of setting up a water bath".
+_REPLACED_WAY = r"(?:" + _CONNECTOR + r"|\w+ing(?:\s+(?:for|out|up|on|off))?)"
 # Right before the tool's phrase (its own determiners and adjectives between at most): the tool
-# is absent ("without", "no", "no need for", "no need to", "skip", "missing") or replaced
-# ("instead of", "rather than", "in place of", "replaces", "stands in for"), a replacement
-# taking one connector too ("instead of using a double boiler"). A bare "than" compares only
-# with a connector ("longer than with a mixer"): "wider than the saucepan" uses the saucepan.
+# is absent ("without", "no", "no need for", "no need to", "no call for", "skip", "missing",
+# "forget" but not "don't forget", "saves you from using") or replaced ("instead of", "rather
+# than", "in place of", "replaces", "stands in for", "unlike with"), a replacement taking one
+# connector too ("instead of using a double boiler"). A bare "than" compares only with a
+# connector ("longer than with a mixer"): "wider than the saucepan" uses the saucepan. The
+# imperative "replace" puts a thing back ("Replace the saucepan's lid"), so only "replaces",
+# "replaced" and "replacing" count.
 _ASIDE_BEFORE = re.compile(
-    r"(?:\b(?:without|instead\s+of|rather\s+than|in\s+place\s+of|in\s+lieu\s+of|replaces?|replaced|replacing|"
+    r"(?:\b(?:instead\s+of|rather\s+than|in\s+place\s+of|in\s+lieu\s+of)(?:\s+" + _REPLACED_WAY + r")?|"
+    r"\b(?:without|replaces|replaced|replacing|unlike|"
     r"stands?\s+in\s+for|standing\s+in\s+for|stood\s+in\s+for)(?:\s+" + _CONNECTOR + r")?|"
-    r"\b(?:skip|skipping|lack|lacking|missing|no|no\s+need\s+(?:for|of|to(?:\s+(?:use|have))?))|"
+    r"\b(?:skip|skipping|lack|lacking|missing|no|no\s+(?:need|call)\s+(?:for|of|to(?:\s+(?:use|have))?)|"
+    r"saves?\s+you(?:\s+from)?(?:\s+(?:using|having|needing))?)|"
+    r"(?<!n['’]t\s)(?<!not\s)\bforget|"
     r"\bthan\s+" + _CONNECTOR + r")"
     rf"\s+{_TOOL_PHRASE}$",
     re.I,
 )
 # Having, needing or using negated ("don't have a sieve", "not having a thermometer", "you won't
 # need a pot"). A bare "not" doesn't count: "don't let the bowl touch the water" is still the old
-# way's instruction. Nor one put off till later: "you won't need the sieve until Step 5", "don't
-# use the sieve yet" or "for the sugar" (`_LATER`).
+# way's instruction. Only when nothing follows in its clause but filler ("for this recipe", "this
+# way", another tool set aside with it) or, for a verb, its object ("you don't need to sift the
+# flour") (`_IDLE_REST`): "don't use the sieve yet", "for the sugar", "until Step 5", "on high
+# speed" or "too hot" is how or when to use it.
 _NEGATED_BEFORE = re.compile(
     r"(?:\bnot\b|n['’]t\b)\s+(?:\w+\s+)?(?:have|has|had|having|need|needs|needed|own|use|using|require|requires|required)"
     rf"(?:\s+to(?:\s+(?:use|have))?)?\s+{_TOOL_PHRASE}$",
     re.I,
 )
-_LATER = re.compile(r"^\s*(?:until|till|yet|later|for\s+the|in\s+step)\b", re.I)
+_IDLE_REST = re.compile(
+    rf"^(?:\s+(?:or|nor|of|and)\s+{_NOUN_WORDS}[\w-]+)*"
+    r"(?:\s+(?:here|now|either|anymore|any\s+more|at\s+all|today|this\s+(?:time|way)|"
+    r"for\s+(?:this|it|that)(?:\s+(?:recipe|step|one|part|method|version|batch))?))*\s*$",
+    re.I,
+)
+
+def _idle(clause: str, rest: str) -> bool:
+    """Whether `rest`, after a negated tool, says nothing of how or when it's used (`_IDLE_REST`);
+    after a verb ("don't need to sift"), its object first."""
+    if _IDLE_REST.match(rest):
+        return True
+    if re.search(r"\bto\s+$", clause):
+        return any(_IDLE_REST.match(rest[m.end() :]) for m in _verb_objects(rest))
+    return False
+
+
+def _verb_objects(rest: str) -> list[re.Match[str]]:
+    """The ways `rest` may start with a verb's object: "the flour", "the cocoa powder"."""
+    found = []
+    for words in (1, 2):
+        m = re.match(
+            rf"^\s+(?:it|them|{_DETERMINER}(?:\s+[\w-]+){{{words}}})(?=\W|$)", rest, re.I
+        )
+        if m:
+            found.append(m)
+    return found
 # A way of doing it (a word in "-ing") right after "like", "than" or "not": "just like sifting",
 # "longer than sifting", "since you're not sifting". "like the saucepan" compares nothing away.
 _DOING_BEFORE = re.compile(r"\b(?:like|than|not|n['’]t)\s+$", re.I)
 # Right after the tool's phrase: that it isn't needed ("the sieve isn't needed").
 _ASIDE_AFTER = re.compile(
-    r"^\s*(?:(?:is|are)?\s*(?:not|n['’]t)\s+(?:needed|necessary|required)|(?:is\s+|are\s+)?(?:unnecessary|optional))\b",
+    r"^\s*(?:(?:is|are)?\s*(?:not|n['’]t)\s+(?:needed|necessary|required|essential)|(?:is\s+|are\s+)?(?:unnecessary|optional))\b",
     re.I,
 )
 # What it "would do", only as a comparison: the job or work it would do ("the job a sifter
@@ -377,7 +415,7 @@ def set_aside(text: str, start: int, end: int) -> bool:
     clause, rest = before[cut:], after[: stop.start() if stop else len(after)]
     return bool(
         _ASIDE_BEFORE.search(clause)
-        or (_NEGATED_BEFORE.search(clause) and not _LATER.search(rest))
+        or (_NEGATED_BEFORE.search(clause) and _idle(clause, rest))
         or (doing and _DOING_BEFORE.search(clause))
         or _ASIDE_AFTER.search(rest)
         or (_WOULD_AFTER.search(rest) and _WOULD_BEFORE.search(clause))
