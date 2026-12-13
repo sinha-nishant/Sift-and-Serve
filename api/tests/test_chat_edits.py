@@ -336,7 +336,7 @@ def test_two_ops_on_one_line_place_or_item_are_refused() -> None:
 def test_keep_changes_nothing_but_says_the_place_was_read() -> None:
     result = apply([{"op": "keep", "place": "3.1"}, {"op": "step_text", "place": "3.2", "text": "Add {r9} of water to a pot."}])
     assert isinstance(result, Applied)
-    assert result.kept == ["3.1"] and result.places == ["3.2"]
+    assert result.places == ["3.2"]
     assert result.copy["methods"]["hobbyist"][2]["substeps"][0] == CONTENT["recipe"]["method"][2]["substeps"][0]
     only_keeps = apply([{"op": "keep", "place": "3"}])
     assert isinstance(only_keeps, Applied) and only_keeps.copy == ready_copy()
@@ -352,12 +352,21 @@ def test_keep_takes_a_place_at_the_turns_level_once() -> None:
 def test_keeps_are_not_written_ops_and_change_no_level_state() -> None:
     parsed = parse_ops([{"op": "keep", "place": "3.1"}, {"op": "keep", "place": "7"}, COCONUT_TO_BUTTER])
     applied = apply_turn(ready_copy(), CONTENT, parsed, [], "hobbyist", 1.0)
-    assert isinstance(applied, Applied) and applied.kept == ["3.1", "7"]
+    assert isinstance(applied, Applied) and applied.places == []
     written = written_ops(parsed, applied)
     assert [o.op for o in written] == ["change_line"]
     states = {**NONE, "beginner": "rewritten"}
     assert next_level_states(states, "hobbyist", parsed) == states
     assert edits_summary(parsed, "hobbyist") == edits_summary(written, "hobbyist")
+
+
+def test_keeps_and_word_for_word_step_texts_are_no_written_ops() -> None:
+    # Fix I: such a turn changes nothing, so it shows no edits and its Level isn't edited.
+    same = {"op": "step_text", "place": "3.2", "text": CONTENT["recipe"]["method"][2]["substeps"][1]}
+    parsed = parse_ops([{"op": "keep", "place": "3.1"}, same])
+    applied = apply_turn(ready_copy(), CONTENT, parsed, [], "hobbyist", 1.0)
+    assert isinstance(applied, Applied) and applied.places == []
+    assert written_ops(parsed, applied) == []
 
 
 def test_a_step_text_may_write_a_place_out_word_for_word() -> None:

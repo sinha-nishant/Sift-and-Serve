@@ -8,10 +8,16 @@ chat's number review (`chat_numbers`, spec-reader-chat §7.6).
   chat's `existing`, `fixed_text`).
 - `number_ref`: a judged amount as the Recipe stores it: durations in minutes (seconds, hours and
   days converted), sizes in inches, temperatures in °F (°C converted).
-- `fill`: a judgement's `fixed_text`, its `{new}` slot filled, only when it is the text exactly
-  with the number's words in the slot.
+- `slot_span`: where a judgement's `{new}` slot falls in the text, only when its `fixed_text` is
+  the text exactly with the number's words in the slot. `fill_all` puts placeholders in at several
+  such spans of one text, each matched against the text as written, right to left, so a second
+  number in the same Step still matches; `fill` is one of them.
+- `unit_follows`: a time, temperature or size unit right after a slot ("{new} seconds",
+  "{new}-second"), which the placeholder already renders: such a fix is not made (the chat's).
 """
 
+import re
+from collections.abc import Sequence
 from typing import Any
 
 MINUTES = {"min": 1.0, "mins": 1.0, "minute": 1.0, "minutes": 1.0, "h": 60.0, "hr": 60.0, "hrs": 60.0, "hour": 60.0,
@@ -23,6 +29,13 @@ CELSIUS = ("c", "°c", "celsius")
 # The slot in `fixed_text`, and the longest words it may take the place of.
 SLOT = "{new}"
 LONGEST_SLOT = 40
+# A unit word right after a slot: a placeholder renders its own unit ("30 seconds"), so a slot
+# must take the unit in too. ("in" alone is not one: "30 seconds in the microwave".)
+UNIT_AFTER = re.compile(
+    r"[\s-]*(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|days?|inch(?:es)?|cm|mm|centimet(?:er|re)s?"
+    r"|degrees?|fahrenheit|celsius|°\s*[fc]?)(?!\w)|\"",
+    re.I,
+)
 
 # Processing's review: the kinds it judges, and how it says them.
 IMPORT_KINDS = ("duration", "size", "fixed_amount", "scaled_amount")
@@ -97,15 +110,46 @@ def number_ref(kind: str, low: float, high: float, unit: str) -> dict[str, Any] 
     return {"kind": kind, "target": "", "fraction": 0, "min": low, "max": high, "unit": unit, "convection": 0}
 
 
-def fill(text: str, words: str, fixed_text: str, placeholder: str) -> str | None:
-    """`fixed_text` with its slot as `placeholder`, when it is `text` exactly with the slot in
-    place of at most 40 characters that hold `words` (any case); None otherwise."""
+Span = tuple[int, int]
+
+
+def slot_span(text: str, words: str, fixed_text: str) -> Span | None:
+    """Where `fixed_text`'s one slot falls in `text` (start, end), when `fixed_text` is `text`
+    exactly with the slot in place of at most 40 characters that hold `words` (any case); None
+    otherwise."""
     if fixed_text.count(SLOT) != 1:
         return None
     before, _, after = fixed_text.partition(SLOT)
     if len(before) + len(after) > len(text) or not (text.startswith(before) and text.endswith(after)):
         return None
-    middle = text[len(before) : len(text) - len(after)]
+    start, end = len(before), len(text) - len(after)
+    middle = text[start:end]
     if words.lower() not in middle.lower() or len(middle) > LONGEST_SLOT:
         return None
-    return before + placeholder + after
+    return start, end
+
+
+def overlaps(span: Span, spans: Sequence[Span]) -> bool:
+    """Whether `span` shares a character with any of `spans`."""
+    return any(span[0] < end and start < span[1] for start, end in spans)
+
+
+def unit_follows(text: str, end: int) -> bool:
+    """A unit word ("seconds", "-minute", "°C", "inch") right after a slot ending at `end`."""
+    return UNIT_AFTER.match(text, end) is not None
+
+
+def fill_all(text: str, fills: Sequence[tuple[Span, str]]) -> str:
+    """`text` with each span's placeholder in its place, right to left so each span holds as it
+    was matched against `text` as written. The spans must not overlap (`overlaps`)."""
+    out = text
+    for (start, end), placeholder in sorted(fills, key=lambda f: f[0][0], reverse=True):
+        out = out[:start] + placeholder + out[end:]
+    return out
+
+
+def fill(text: str, words: str, fixed_text: str, placeholder: str) -> str | None:
+    """`fixed_text` with its slot as `placeholder`, when it is `text` exactly with the slot in
+    place of at most 40 characters that hold `words` (any case); None otherwise."""
+    span = slot_span(text, words, fixed_text)
+    return None if span is None else fill_all(text, [(span, placeholder)])

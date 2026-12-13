@@ -409,6 +409,36 @@ def test_a_number_word_left_plain_becomes_a_reference_in_minutes() -> None:
     assert outcome.failed_checks == []
 
 
+def test_two_numbers_in_one_step_are_both_made_references() -> None:
+    # Each fix is matched against the Step as written: the second still holds after the first.
+    answers = stage_answers("pao-de-queijo")
+    step = answers["method"]["method"][-1]
+    step["text"] += " Rest for half an hour, then bake for two hours."
+    text = step["text"]
+    review = {
+        **mixtures("pao-de-queijo"),
+        "numbers": [
+            {"n": 1, "is_amount": True, "kind": "duration", "min": 0.5, "max": 0.5, "unit": "h",
+             "fixed_text": text.replace("half an hour", "{new}")},
+            {"n": 2, "is_amount": True, "kind": "duration", "min": 2, "max": 2, "unit": "hours",
+             "fixed_text": text.replace("two hours", "{new}")},
+        ],
+    }  # fmt: skip
+    ai = StageAI({
+        "basics": [Answer.of(answers["basics"])],
+        "ingredients": [Answer.of(answers["ingredients"])],
+        "method": [Answer.of(answers["method"])],
+        "review": [Answer.of(review)],
+    })  # fmt: skip
+    outcome = run(ai, "pao-de-queijo")
+    last = outcome.recipe["method"][-1]["text"]
+    first, second = re.findall(r"\{(r\d+)\}", last)[-2:]
+    assert last.endswith(f"Rest for {{{first}}}, then bake for {{{second}}}.")
+    refs = {r["id"]: r for r in outcome.recipe["refs"]}
+    assert (refs[first]["min"], refs[second]["min"]) == (30, 120)
+    assert int(second[1:]) == int(first[1:]) + 1
+
+
 def test_unused_lines_go_to_the_review_and_its_answer_is_kept() -> None:
     answers = stage_answers("pao-de-queijo")
     # Step 3 no longer adds the oregano.

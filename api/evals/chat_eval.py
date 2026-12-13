@@ -729,14 +729,11 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
     turns = saved["turns"]
     taps = [t for t in turns if t["kind"] == "tap"]
     tapped = taps[0]["text"] if taps else None
-    # A turn's calls past the first are its number reviews and its retry: a retry is the one
-    # with findings of its own (or, from before the number review, any second call).
     retries = [
         {"turn": n, "kind": t["kind"], "first_findings": (t.get("findings") or {}).get("first"),
          "chosen": (t.get("findings") or {}).get("chosen")}
         for n, t in enumerate(turns, 1)
-        if (t.get("findings") or {}).get("retry") is not None
-        or ("numbers" not in (t.get("findings") or {}) and t["calls"] > 1)
+        if retried(t)
     ]  # fmt: skip
     number_reviews = [
         {"turn": n, "answer": which, **review}
@@ -766,10 +763,31 @@ def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) 
             {"kind": t["kind"], "seconds": t["seconds"], "first_word_seconds": t["first_word_seconds"],
              "cost": t["cost"], "calls": t["calls"], "output_tokens": t["tokens"]["output"],
              "retried": any(r["turn"] == n for r in retries),
-             "number_reviews": sum(1 for r in number_reviews if r["turn"] == n)}
+             "number_reviews": sum(1 for r in number_reviews if r["turn"] == n),
+             "unit_outside_slot": unit_outside_slot(t)}
             for n, t in enumerate(turns, 1)
         ],  # fmt: skip
     }
+
+
+def retried(turn: Mapping[str, Any]) -> bool:
+    """Whether a saved turn asked for the edits-only retry, even one that failed to answer. A
+    turn's calls past the first are its number reviews and its retry; from before `retried` was
+    kept, a retry is a call past the reviews (or, from before the number review, any second call)."""
+    findings = turn.get("findings") or {}
+    if "retried" in findings:
+        return bool(findings["retried"])
+    if "numbers" not in findings:
+        return bool(turn["calls"] > 1)
+    reviews = [r for r in (findings.get("numbers") or {}).values() if r]
+    return findings.get("retry") is not None or turn["calls"] > 1 + len(reviews)
+
+
+def unit_outside_slot(turn: Mapping[str, Any]) -> int:
+    """How many numbers the number review left as written because its slot left the unit word
+    out ("{new} seconds", "{new}-second"): the placeholder renders its own unit."""
+    reviews = ((turn.get("findings") or {}).get("numbers") or {}).values()
+    return sum(1 for r in reviews if r for kept in r.get("kept") or [] if kept.endswith("its unit is outside the slot"))
 
 
 def _with_jobs(span: Mapping[str, Any]) -> dict[str, Any]:
@@ -852,6 +870,7 @@ def side_summary(checked: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             "turns": len(ts),
             "retried": sum(1 for t in ts if t.get("retried", t["calls"] > 1)),
             "number_reviews": sum(t.get("number_reviews", 0) for t in ts),
+            "unit_outside_slot": sum(t.get("unit_outside_slot", 0) for t in ts),
             "median_seconds": _median([t["seconds"] for t in ts]),
             "median_first_word": _median([t["first_word_seconds"] for t in ts if t["first_word_seconds"] is not None]),
             "mean_cost": round(sum(t["cost"] for t in ts) / len(ts), 5) if ts else None,
@@ -907,9 +926,9 @@ def compare_html(report: Mapping[str, Any]) -> str:
             for k in keys
         )
         for kind in ("message", "tap"):
-            for k in ("median_seconds", "median_first_word", "mean_cost"):
+            for k in ("number_reviews", "unit_outside_slot", "median_seconds", "median_first_word", "mean_cost"):
                 rows += f"<tr><td>{kind} {k}</td>" + "".join(
-                    f"<td>{by_side[label][kind][k]}</td>" for label in labels
+                    f"<td>{by_side[label][kind].get(k)}</td>" for label in labels
                 ) + "</tr>"
         body.append(f"<h2>{html.escape(name)}</h2><table><tr><th></th>{head}</tr>{rows}</table>")
         if name == "overall":

@@ -11,20 +11,22 @@ Scale).
   Original's, unless an earlier turn edited it):
   - new `stray_digits` and `number_words` (`check_revision` reports every one, with no
     baseline; the chat keeps only the new). These never cause the retry: the number review
-    (`chat_numbers`, §7.6) makes each amount a placeholder, and a number it judged words
-    (`as_text`) isn't found again;
+    (`chat_numbers`, §7.6) makes each amount of time, temperature or size a placeholder, and a
+    number it judged words (`as_text`) isn't found again. One it judged an ingredient's amount
+    ("2 eggs") stays, and the review adds `ingredient_amounts`, which does get the retry;
   - `placeholder_written_out`: a `{rN}` of the Original text gone from the edited text while its
     label now appears there outside any placeholder;
   - `stale_words`: after a `change_line` that renames an item, or a `drop_line`, the old item's
     words (the line's item before the turn) outside placeholders anywhere in that Level's Steps;
-    and in each Technique span the turn names as affected, a tool it relies on (its `tool`;
+    and in each affected Technique span (`Techniques.affected_spans`), a tool it relies on (its `tool`;
     "pot or saucepan" is each alone) that is gone (the chat dropped its Equipment item, and no
     item in use names it) still written in one of the span's places;
   - `coverage`: every Sub-step of an affected Technique span needs a `step_text` or a `keep`
     (a `step_text` that writes it out unchanged counts too). A Step's own text ("5") needs one
-    only when the span has none of that Step's Sub-steps. Only the spans the answer names count:
-    with none (or a Version without spans) nothing is required. "3.1 wasn't addressed: edit it,
-    or keep it if it stays right for the change".
+    only when the span has none of that Step's Sub-steps. A span is affected when the answer
+    names it, or when one of its places really changes in this turn (`Applied.places`); a turn
+    that names none and changes none of a span's places (or a Version without spans) requires
+    nothing. "3.1 wasn't addressed: edit it, or keep it if it stays right for the change".
 - Not used: `missing_links`, `invented_links`, `long_sentences`, `banned_words`,
   `microwave_outside_tip`.
 
@@ -49,6 +51,8 @@ Labels = Mapping[str, Mapping[str, Any]]
 HARD = ("blank_text", "undeclared_links")
 # The checks on numbers left plain: the number review handles them (§7.6), never the retry.
 NUMBER_CHECKS = ("stray_digits", "number_words")
+# The number review's own finding: a number it judged an ingredient's amount (§7.6), for the retry.
+INGREDIENT_AMOUNTS = "ingredient_amounts"
 # Ops that address a place (`coverage`).
 ADDRESS_OPS = ("step_text", "keep")
 DIGITS = re.compile(r"[\d½⅓⅔¼¾⅛⅜⅝⅞⅕⅖⅗⅘⅙⅚]+(?:[.,/]\d+)?")
@@ -113,12 +117,13 @@ def _new_number_words(where: str, edited: str, original: str, as_text: Collectio
 def new_numbers(edited: str, original: str, as_text: Collection[str] = ()) -> list[str]:
     """The numbers a place's edit brought in, as written there, for the number review (§7.6):
     digits with the rest of their range ("20-30"), and number words before a unit ("a minute"),
-    in text order, each once; less those already judged words (`as_text`)."""
+    in text order, each time it is written ("30 seconds, stir, then 30 seconds more" asks about
+    both); less those already judged words (`as_text`)."""
     digits, words = set(_digits(edited, original, as_text)), set(_number_words(edited, original, as_text))
     plain = _plain(edited)
     found = [(m.start(), m[0]) for m in NUMBER_PHRASE.finditer(plain) if digits & set(DIGITS.findall(m[0]))]
     found += [(m.start(), m[0]) for m in NUMBER_WORDS.finditer(plain) if " ".join(m[0].lower().split()) in words]
-    return list(dict.fromkeys(phrase for _, phrase in sorted(found)))
+    return [phrase for _, phrase in sorted(found)]
 
 
 def _written_out(where: str, edited: str, original: str, labels: Labels) -> list[str]:
@@ -166,20 +171,28 @@ def _stale_words(
 @dataclass(frozen=True)
 class Techniques:
     """What the turn's Technique checks read: the Level's spans (`techniques.spans_at`: `id`,
-    `places`, `relies_on` as `[{tool, job}]`...), the ids of the ones the answer named as affected, and the names of
-    the copy's Equipment items after the turn, dropped (in this chat, this turn's too) and still
-    in use. A tool is gone when a dropped item's name says it and no item in use does: a tool the
-    Reader only mentions (the replacement, say) is not."""
+    `places`, `relies_on` as `[{tool, job}]`...), the ids of the ones the answer named as
+    affected, the names of the copy's Equipment items after the turn, dropped (in this chat,
+    this turn's too) and still in use, and the places the turn's Step edits really changed
+    (`Applied.places`). A tool is gone when a dropped item's name says it and no item in use
+    does: a tool the Reader only mentions (the replacement, say) is not."""
 
     spans: Sequence[Mapping[str, Any]] = ()
     affected: Sequence[str] = ()
     dropped: Sequence[str] = ()
     in_use: Sequence[str] = ()
+    changed: Sequence[str] = ()
 
     def affected_spans(self) -> list[Mapping[str, Any]]:
-        """Each affected span in span order, once; ids that aren't a span are ignored."""
+        """Each affected span in span order, once: one the answer named (ids that aren't a span
+        are ignored), or one with a place the turn changed."""
         named = {str(i) for i in self.affected}
-        return [span for span in self.spans if span.get("id") in named]
+        changed = {str(p) for p in self.changed}
+        return [
+            span
+            for span in self.spans
+            if span.get("id") in named or changed & {str(p) for p in span.get("places") or []}
+        ]
 
     def gone(self, tool: str) -> bool:
         return _mentioned(tool, self.dropped) and not _mentioned(tool, self.in_use)

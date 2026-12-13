@@ -11,13 +11,15 @@ before the first byte is a JSON 503 or 429. Then `turn_parts` runs the rest, in 
 3. The whole answer, checked for shape. `data-options` (labels through the id filter) and
    `data-switch-scale` (only for a Scale the Version offers, other than the Reader's).
 4. Edits: applied on the copy (`chat_edits.apply_turn`) and checked (`chat_checks`), with the
-   Technique spans the answer named as affected (`techniques`). New numbers left plain in Step
-   text go to the number review (`chat_numbers`, §7.6), an uncounted `chat_calls` row with
-   `parent`: code makes each amount it judges a placeholder, and the checks run again. Any other
-   finding (`Checked.needs_retry`) gets the one edits-only retry, its own uncounted row, its
-   numbers through the number review too, checked against the same affected spans;
+   Technique spans the answer named as affected (`techniques`) and those whose places it changed.
+   New numbers left plain in Step text go to the number review (`chat_numbers`, §7.6), an
+   uncounted `chat_calls` row with `parent`: code makes each time, temperature or size it judges
+   a placeholder, and the checks run again; an ingredient's amount it finds becomes a finding.
+   Any other finding (`Checked.needs_retry`) gets the one edits-only retry, its own uncounted
+   row, its numbers through the number review too, checked against the same named spans;
    `chat_checks.better` picks the answer applied. Both failing hard applies nothing, and the
-   call is free. An answer whose ops are all `keep` changes nothing.
+   call is free. An answer whose ops change nothing (`keep`s, `step_text`s written out word for
+   word) shows no edits and leaves the Level states as they were.
 5. The turn kept (`Keeper`: the signed-in chat's rows, or an anonymous chat's new blob as a
    `data-chat-state` part), then `data-chat-edits` or `data-edits-failed`, the Keeper's parts,
    the corrected counts if the call turned out free (`message-metadata`), and `finish`.
@@ -50,8 +52,9 @@ from recipes_api import chat_blob, chat_limits
 from recipes_api import chat_stream as ui
 from recipes_api.ai import AIBudgetReached, AIError
 from recipes_api.chat_ai import BUSY, MAX_TOKENS, AIRateLimited, ChatAI, ChatEvent, ChatResult, ChatStream, TextDelta, collect
-from recipes_api.chat_checks import AsText, Checked, Techniques, better, hard_findings, soft_findings
+from recipes_api.chat_checks import INGREDIENT_AMOUNTS, AsText, Checked, Techniques, better, hard_findings, soft_findings
 from recipes_api.chat_edits import (
+    NEW_REF_KINDS,
     Applied,
     ChatIds,
     Content,
@@ -68,7 +71,16 @@ from recipes_api.chat_edits import (
     written_ops,
 )
 from recipes_api.chat_limits import Caller, Counts
-from recipes_api.chat_numbers import REVIEW_MAX_TOKENS, REVIEW_SYSTEM, apply_review, flagged, review_schema, review_user, reusable
+from recipes_api.chat_numbers import (
+    REVIEW_MAX_TOKENS,
+    REVIEW_SYSTEM,
+    amount_findings,
+    apply_review,
+    flagged,
+    review_schema,
+    review_user,
+    reusable,
+)
 from recipes_api.chat_page import copy_recipe, copy_scale, version_recipe
 from recipes_api.chat_prompt import (
     FAILED_NOTE,
@@ -260,9 +272,10 @@ class DatabaseLedger:
 class TurnRecord:
     """One completed turn, for `chat_turns` or an anonymous chat's blob. `findings` is
     `{"first": ..., "retry": ..., "chosen": "first" | "retry" | None}`, and for a turn with
-    edits `numbers`: what the number review did for each answer (`{asked, failed, placed, words,
-    kept}`, or None when it wasn't asked). `edits` and `retry_edits` are as applied, the number
-    review's placeholders in."""
+    edits `retried` (whether the retry was asked, even if it failed to answer) and `numbers`:
+    what the number review did for each answer (`{asked, failed, placed, words, kept, amounts}`,
+    or None when it wasn't asked). `edits` and `retry_edits` are as applied, the number review's
+    placeholders in."""
 
     kind: str
     level: str
@@ -363,6 +376,26 @@ def page_labels(content: Content, chat_copy: Copy, level: str, factor: float) ->
     return labels_at(copy_recipe(version.recipe, chat_copy), copy_scale(version, chat_copy, factor), added=added)
 
 
+def page_values(content: Content, chat_copy: Copy, level: str, factor: float) -> dict[str, tuple[str, float, float]]:
+    """Each time, temperature and size Reference's value at the turn's Level and Scale, from the
+    copy, in the units the Recipe stores (minutes, °F, inches): what a number the review reuses
+    it for must be (§7.6)."""
+    version = version_recipe(content)
+    revision = content["revisions"].get(level) if level != "hobbyist" else None
+    added = list(revision.get("new_refs", [])) if revision else []
+    scale = copy_scale(version, chat_copy, factor)
+    out: dict[str, tuple[str, float, float]] = {}
+    for ref in copy_recipe(version.recipe, chat_copy)["refs"]:
+        if ref["kind"] in NEW_REF_KINDS:
+            value = scale.references.get(ref["id"], {}).get("")
+            low, high = (value.min, value.max) if value is not None else (ref["min"], ref["max"])
+            out[ref["id"]] = (ref["kind"], float(low), float(high or low))
+    for ref in added:  # a Revision's own, which never scale
+        if ref["kind"] in NEW_REF_KINDS:
+            out[ref["id"]] = (ref["kind"], float(ref["min"]), float(ref["max"] or ref["min"]))
+    return out
+
+
 def id_words(content: Content, chat_copy: Copy, level: str, factor: float) -> dict[str, str]:
     """What the id filter writes for each id the Reader might see mentioned: a placeholder's
     label, a line's item, an Equipment item's or group's name (dropped ones too)."""
@@ -399,7 +432,8 @@ def try_edits(
     its Original's). The soft checks compare with the copy before this turn, so what earlier
     turns applied anyway isn't found again, and the stale words are the names this turn
     replaced. `affected` is the answer's `techniques` (the ids of the Technique spans it named):
-    the coverage and span checks read them, with the Equipment the chat has dropped so far.
+    the coverage and span checks read them, and the spans whose places the edits changed, with
+    the Equipment the chat has dropped so far.
     `as_text`: the numbers the number review judged words (§7.6), not found again."""
     try:
         ops = parse_ops(raw_edits)
@@ -416,7 +450,7 @@ def try_edits(
     out = set(result.copy["dropped"]["equipment"])
     dropped = [str(item["name"]) for item in result.copy["equipment"] if item["id"] in out]
     in_use = [str(item["name"]) for item in result.copy["equipment"] if item["id"] not in out]
-    techniques = Techniques(chat_spans(state, level), affected, dropped, in_use)
+    techniques = Techniques(chat_spans(state, level), affected, dropped, in_use, result.places)
     soft = soft_findings(
         level,
         edited,
@@ -528,9 +562,11 @@ async def _side_call(
     messages: list[MessageParam],
     schema: dict[str, Any],
     max_tokens: int = MAX_TOKENS,
+    form: type[BaseModel] | None = None,
 ) -> dict[str, Any] | None:
     """One more call for the turn (the edits retry, the number review): its own uncounted row
-    with `parent`. Its answer as JSON, or None when it failed to answer (logged)."""
+    with `parent`. Its answer as JSON, or None when it failed to answer or (with `form`) isn't
+    in that form: the row then ends `failed` (logged)."""
     call_id = await turn.ledger.start_retry(turn.call_id)
     call = turn.ai.stream(system, messages, schema, max_tokens)
     try:
@@ -541,6 +577,8 @@ async def _side_call(
         answer = json.loads(result.text)
         if not isinstance(answer, dict):
             raise ValueError(f"the {what} isn't an object")
+        if form is not None:
+            form.model_validate(answer)
     except anyio.get_cancelled_exc_class():
         with anyio.CancelScope(shield=True):
             await turn.ledger.end_call(call_id, "aborted", counted=False, cost=None, output_tokens=call.output_tokens)
@@ -569,7 +607,8 @@ async def _numbers(turn: Turn, raw_edits: Sequence[Any], raw_new_refs: Sequence[
     """An answer's edits applied and checked, its new numbers through the number review (§7.6)
     first when the checks find any: the review's fixes made (`chat_numbers.apply_review`), and
     the checks run again. A review that fails, or a fix that can't be made, leaves the text as
-    written (logged); it never causes the retry."""
+    written (logged) and never causes the retry; a number the review judged an ingredient's
+    amount becomes an `ingredient_amounts` finding, which does."""
     state, ask = turn.state, turn.ask
     tried = try_edits(state, ask.level, ask.factor, raw_edits, raw_new_refs, affected)
     edits, new_refs = _ops_json(raw_edits), _ops_json(raw_new_refs)
@@ -581,7 +620,8 @@ async def _numbers(turn: Turn, raw_edits: Sequence[Any], raw_new_refs: Sequence[
     if not numbers:
         return Answered(tried, edits)
     existing = reusable(page_labels(state.content, before_copy, ask.level, ask.factor))
-    log: dict[str, Any] = {"asked": [f"{f.where}: “{f.words}”" for f in numbers], "failed": False}
+    values = page_values(state.content, before_copy, ask.level, ask.factor)
+    log: dict[str, Any] = {"asked": [f.label() for f in numbers], "failed": False}
     messages: list[MessageParam] = [{"role": "user", "content": [{"type": "text", "text": review_user(edits, numbers, existing)}]}]
     system: list[TextBlockParam] = [{"type": "text", "text": REVIEW_SYSTEM}]
     answer = await _side_call(turn, "number review", system, messages, review_schema(list(existing)), REVIEW_MAX_TOKENS)
@@ -590,7 +630,9 @@ async def _numbers(turn: Turn, raw_edits: Sequence[Any], raw_new_refs: Sequence[
         log["failed"] = True
         logger.info("Chat call %s: numbers left as written, the review failed: %s", turn.call_id, "; ".join(log["asked"]))
         return Answered(tried, edits, log)
-    reviewed = apply_review(edits, new_refs, numbers, [v for v in verdicts if isinstance(v, Mapping)], list(existing))
+    reviewed = apply_review(
+        edits, new_refs, numbers, [v for v in verdicts if isinstance(v, Mapping)], {r: values[r] for r in existing if r in values}
+    )
     again = try_edits(state, ask.level, ask.factor, reviewed.edits, reviewed.new_refs, affected, reviewed.as_text)
     if again.applied is None or (tried.checked.passed and not again.checked.passed):
         # A fix that breaks the edits (it never should): the text as written, words still cleared.
@@ -598,9 +640,12 @@ async def _numbers(turn: Turn, raw_edits: Sequence[Any], raw_new_refs: Sequence[
         reviewed.kept += reviewed.placed
         reviewed.placed, reviewed.edits = [], edits
         again = try_edits(state, ask.level, ask.factor, edits, new_refs, affected, reviewed.as_text)
-    log |= {"placed": reviewed.placed, "words": reviewed.words, "kept": reviewed.kept}
+    log |= {"placed": reviewed.placed, "words": reviewed.words, "kept": reviewed.kept, "amounts": reviewed.amounts}
     if reviewed.kept:
         logger.info("Chat call %s: numbers left as written: %s", turn.call_id, "; ".join(reviewed.kept))
+    if reviewed.amounts:
+        # An ingredient's amount isn't the review's to place: a finding, for the retry.
+        again.checked.soft[INGREDIENT_AMOUNTS] = amount_findings(reviewed.amounts)
     return Answered(again, reviewed.edits, log)
 
 
@@ -609,14 +654,10 @@ async def _retry(turn: Turn, answer_text: str, first: Checked, affected: Sequenc
     the number review too, checked against the Technique spans the first answer named. A retry
     that fails to answer counts as no retry."""
     messages = retry_messages(turn.prompt.messages, answer_text, first.for_retry())
-    raw = await _side_call(turn, "edits retry", turn.prompt.system, messages, edits_schema(turn.prompt.ids))
+    raw = await _side_call(turn, "edits retry", turn.prompt.system, messages, edits_schema(turn.prompt.ids), form=RetryAnswer)
     if raw is None:
         return None
-    try:
-        answer = RetryAnswer.model_validate(raw)
-    except ValidationError:
-        logger.warning("Chat call %s: the edits retry wasn't in its form", turn.call_id)
-        return None
+    answer = RetryAnswer.model_validate(raw)
     return await _numbers(turn, answer.edits, answer.new_refs, affected)
 
 
@@ -765,6 +806,7 @@ async def _after_reply(
         findings["first"] = first.checked.as_dict()
         findings["numbers"] = {"first": answered.numbers, "retry": None}
         second: Tried | None = None
+        findings["retried"] = first.checked.needs_retry
         if first.checked.needs_retry:
             retried = await _retry(turn, result.text, first.checked, affected)
             if retried is not None:
@@ -774,11 +816,11 @@ async def _after_reply(
         chosen = better(first.checked, second.checked if second else None)
         findings["chosen"] = chosen
         picked = first if chosen == "first" else second if chosen == "retry" else None
-        if picked is not None and picked.applied is not None and all(o.op == "keep" for o in picked.ops):
-            pass  # Only `keep`s: nothing on the page changes.
+        written = written_ops(picked.ops, picked.applied) if picked is not None and picked.applied is not None else []
+        if picked is not None and picked.applied is not None and not written:
+            pass  # Only `keep`s and Steps written out word for word: nothing on the page changes.
         elif picked is not None and picked.applied is not None:
             new_copy = picked.applied.copy
-            written = written_ops(picked.ops, picked.applied)
             new_states = next_level_states(state.level_states, ask.level, written)
             step_edits = bool(picked.applied.places)
             after.append(ui.data("chat-edits", edits_summary(written, ask.level)))

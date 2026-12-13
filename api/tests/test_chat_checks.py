@@ -4,6 +4,7 @@ from typing import Any
 
 from chat_brownie import LINE, SPANS, ready_copy, version_content
 from recipes_api.chat_checks import (
+    INGREDIENT_AMOUNTS,
     Checked,
     Techniques,
     better,
@@ -152,10 +153,11 @@ def with_techniques(
     dropped: tuple[str, ...] = (),
     in_use: tuple[str, ...] = (),
     spans: list[dict[str, Any]] = SPANS,
+    changed: tuple[str, ...] = (),
 ) -> dict[str, list[str]]:
     chat_copy, as_dicts = turn(ops)
     edited = chat_copy["methods"].get("hobbyist", HOBBYIST)
-    techniques = Techniques(spans, affected, dropped, in_use)
+    techniques = Techniques(spans, affected, dropped, in_use, changed)
     return soft_findings("hobbyist", edited, HOBBYIST, labels(chat_copy), as_dicts, ORIGINAL_LINES, techniques)
 
 
@@ -203,6 +205,23 @@ def test_an_edited_step_asks_nothing_of_its_other_places() -> None:
     # A span named: only its places, not the rest of the edited Step.
     preheat = [{"id": "t3", "name": "preheat the oven", "how": "", "places": ["7"], "relies_on": [{"tool": "oven", "job": "heats"}]}]
     assert with_techniques([MIXTURE_FIXED], ["t3"], spans=preheat)["coverage"] == unwritten("7")
+
+
+def test_a_span_whose_place_the_turn_changes_is_affected_though_unnamed() -> None:
+    # Fix H: 3.2 really changes, so the water bath is affected: its other Sub-steps need a
+    # step_text or a keep, and its gone tools are looked for, as if it were named.
+    ops = [step("3.2", MICROWAVE["3.2"])]
+    assert with_techniques(ops, [], changed=("3.2",))["coverage"] == unwritten("3.1", "3.3", "3.4", "3.5")
+    assert "coverage" not in with_techniques([*ops, *keep("3.1", "3.3", "3.4", "3.5")], [], changed=("3.2",))
+    stale = [step("3.2", "Set the bowl over the saucepan and microwave it."), *keep("3.1", "3.3", "3.4", "3.5")]
+    assert with_techniques(stale, [], dropped=("saucepan",), changed=("3.2",))["stale_words"] == [
+        "step 3.2: still says “saucepan”, which this change no longer uses",
+        "step 3.3: still says “saucepan”, which this change no longer uses",
+    ]
+    # A place written out word for word or kept is no change: the span asks nothing.
+    assert with_techniques(keep("3.2"), []) == {}
+    assert Techniques(SPANS, [], changed=("3.2",)).affected_spans() == [SPANS[0]]
+    assert Techniques(SPANS, ["t2"], changed=("7",)).affected_spans() == [SPANS[1]]
 
 
 def test_a_span_nobody_named_adds_no_places_and_unknown_ids_are_ignored() -> None:
@@ -297,6 +316,12 @@ def test_numbers_left_plain_never_cause_the_retry_but_other_findings_do() -> Non
     assert HARD.needs_retry and not CLEAN.needs_retry
 
 
+def test_an_ingredients_amount_the_review_found_causes_the_retry() -> None:
+    # Fix B: the number review adds `ingredient_amounts`, which the retry is asked about.
+    amounts = Checked(soft={"stray_digits": ["step 4: 2 written as digits; use a placeholder"], INGREDIENT_AMOUNTS: ["step 4: “2” is an ingredient's amount"]})
+    assert amounts.needs_retry and amounts.for_retry() == {INGREDIENT_AMOUNTS: ["step 4: “2” is an ingredient's amount"]}
+
+
 def test_a_number_judged_words_is_not_found_again_at_its_place() -> None:
     chat_copy, as_dicts = turn([step("3.2", "Microwave at 50% power in 3 batches, two minutes each.")])
     edited = chat_copy["methods"]["hobbyist"]
@@ -316,4 +341,6 @@ def test_new_numbers_are_the_new_ones_as_written_with_their_ranges_in_text_order
     text = "Microwave in 20-30 second bursts at 50% power for {r10}, then rest two minutes and cut 16."
     assert new_numbers(text, "Cut 16 squares.") == ["20-30", "50", "two minutes"]
     assert new_numbers(text, "Cut 16 squares.", ["20", "30", "two minutes"]) == ["50"]
+    # The same number written twice is asked about twice.
+    assert new_numbers("Microwave for 30 seconds, stir, then 30 seconds more.", "") == ["30", "30"]
     assert number_tokens("20 to 30") == ["20", "30"] and number_tokens("Two  Minutes") == ["two minutes"]

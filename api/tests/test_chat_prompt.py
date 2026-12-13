@@ -380,5 +380,8 @@ def test_rewrite_input() -> None:
     assert "Step 5.1 before: If you have a {r16} or sifter" in text
     assert "Step 5.1 after: Whisk the {r17} well so there are no clumps." in text
     assert "step_text" in REWRITE_SYSTEM
+    # Fix F: a new time, temperature or size, as the chat's prompt says it.
+    new_values = "A brand-new time, temperature or size is written as {nN} and declared in new_refs (a duration in min, a temperature in F, a size in inch)."
+    assert new_values in REWRITE_SYSTEM and new_values in SYSTEM and "wait" not in REWRITE_SYSTEM
     with pytest.raises(ValueError):
         rewrite_input(CONTENT, chat_copy, "hobbyist", "hobbyist", 1.0)

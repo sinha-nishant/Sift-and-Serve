@@ -14,7 +14,8 @@ joined by code (spec §4.1). On when PROCESSING_PIPELINE=split; otherwise Proces
   answer is kept.
 - review, only when code finds lines no Step uses, ingredient words left plain
   (`unreferenced_names`) or number words left plain (`plain_numbers`): the model judges each, and
-  code applies a fix only when its text matches the Step exactly (`number_refs.fill`; the numbers'
+  code applies a fix only when its text matches the Step as written exactly, several in one Step
+  together (`number_refs.slot_span`, `fill_all`; the numbers'
   part of the review is shared with Recipe chat's number review).
 
 A stage whose answer can't be used (cut off, not the form) is asked again once; a review that
@@ -32,7 +33,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from recipes_api.ai import AIClient, AIError, AIResult, Effort
-from recipes_api.number_refs import fill
+from recipes_api.number_refs import Span, fill_all, overlaps, slot_span
 from recipes_api.number_refs import number_ref as number_ref  # re-exported for its tests
 from recipes_api.parse_checks import (
     RawRecipe,
@@ -471,6 +472,10 @@ class _Split:
         line_ids = {x["id"] for x in lines}
         next_id = 1 + max((int(r["id"][1:]) for r in recipe["refs"]), default=0)
 
+        # Each fix is matched against its Step as written, and they are made together, right to
+        # left, so two in the same Step both hold; a fix overlapping an earlier one is not made.
+        fills: dict[str, list[tuple[Span, str]]] = {}
+
         def apply(where: str, word: str, fixed_text: str, ref: dict[str, Any]) -> None:
             nonlocal next_id
             place = texts.get(where)
@@ -478,16 +483,13 @@ class _Split:
                 return
             step, j = place
             old = step["text"] if j is None else step["substeps"][j]
-            rid = f"r{next_id}"
-            fixed = fill(old, word, fixed_text, "{" + rid + "}")
-            if fixed is None:
+            span = slot_span(old, word, fixed_text)
+            if span is None or overlaps(span, [s for s, _ in fills.get(where, [])]):
                 return
+            rid = f"r{next_id}"
             next_id += 1
             recipe["refs"].append({"id": rid, **ref})
-            if j is None:
-                step["text"] = fixed
-            else:
-                step["substeps"][j] = fixed
+            fills.setdefault(where, []).append((span, "{" + rid + "}"))
 
         def found_at(items: list[str], n: float) -> str | None:
             return items[int(n) - 1] if float(n).is_integer() and 1 <= n <= len(items) else None
@@ -503,6 +505,12 @@ class _Split:
                 where, _, words = number.partition(": ")
                 if (value := number_ref(v["kind"], v["min"], v["max"], v["unit"])) is not None:
                     apply(where, words.strip("“”").split()[0], v["fixed_text"], value)
+        for where, spans in fills.items():
+            step, j = texts[where]
+            if j is None:
+                step["text"] = fill_all(step["text"], spans)
+            else:
+                step["substeps"][j] = fill_all(step["substeps"][j], spans)
         # Mentions judged a mixture or something else: cleared in their text as it now stands.
         now = dict(all_texts(recipe))
         recipe["cleared_mentions"] = [

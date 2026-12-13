@@ -13,6 +13,8 @@ from chat_fakes import CHAT_COST, FakeAsyncOpenRouter, answer_reply
 from test_chat_turn import DROP_SIEVE, WHISK_STEP, answer, pieces
 
 from evals.chat_eval import (
+    retried,
+    unit_outside_slot,
     PROBES,
     Probe,
     Say,
@@ -259,3 +261,14 @@ def test_the_cost_lines_give_the_total_and_the_average_per_message() -> None:
     assert lines[0] == "3 turns, $0.0160 in all, $0.0053 a turn"
     assert any(line.startswith("message: 2, $0.0030 on average") for line in lines)
     assert any(line.startswith("tap: 1, $0.0100 on average") for line in lines)
+
+
+def test_a_retry_that_was_asked_counts_though_it_failed() -> None:
+    # Fix G: `retried` says so; older runs are read from their calls past the number reviews.
+    review = {"asked": ["step 3.2: “30”"], "failed": False, "placed": [], "words": [], "kept": ["step 3.2: “30”: its unit is outside the slot"]}
+    assert retried({"calls": 2, "findings": {"retried": True, "retry": None, "numbers": {"first": None, "retry": None}}})
+    assert not retried({"calls": 2, "findings": {"retried": False, "retry": None, "numbers": {"first": review, "retry": None}}})
+    assert retried({"calls": 3, "findings": {"retry": None, "numbers": {"first": review, "retry": None}}})
+    assert not retried({"calls": 2, "findings": {"retry": None, "numbers": {"first": review, "retry": None}}})
+    assert retried({"calls": 2, "findings": {"retry": None}})
+    assert unit_outside_slot({"calls": 2, "findings": {"numbers": {"first": review, "retry": None}}}) == 1

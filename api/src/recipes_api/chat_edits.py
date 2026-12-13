@@ -424,13 +424,13 @@ def next_level_states(
 
 @dataclass
 class Applied:
-    """A turn that applied: the new copy, the places its Step edits wrote at the turn's Level,
-    the new References it numbered (`{nN}` → `rK`), and the places it kept as they were."""
+    """A turn that applied: the new copy, the places its Step edits really changed at the turn's
+    Level (not a `keep`, nor a `step_text` written out word for word), and the new References it
+    numbered (`{nN}` → `rK`)."""
 
     copy: Copy
     places: list[str] = field(default_factory=list)
     numbered: dict[str, str] = field(default_factory=dict)
-    kept: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -459,7 +459,6 @@ class _Turn:
     factor: float
     touched: set[str] = field(default_factory=set)
     places: list[str] = field(default_factory=list)
-    kept: list[str] = field(default_factory=list)
     declared: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     @property
@@ -666,8 +665,8 @@ def _known_place(turn: _Turn, op: str, place: str) -> None:
 
 
 def _keep(turn: _Turn, o: Keep) -> None:
+    """A place that stays as it is (it addresses the place for coverage, §7.2): no Step edit."""
     _known_place(turn, o.op, o.place)
-    turn.kept.append(o.place)
 
 
 def _step_text(turn: _Turn, o: StepText) -> None:
@@ -808,12 +807,13 @@ def apply_turn(
     if findings:
         return Refused(findings)
     numbered = _number_new_refs(turn, new_refs)
-    return Applied(turn.copy, turn.places, numbered, turn.kept)
+    return Applied(turn.copy, turn.places, numbered)
 
 
 def written_ops(ops: Sequence[Op], applied: Applied) -> list[Op]:
     """The ops of an applied turn less its `keep`s and its `step_text`s that wrote a place out
-    word for word: the ops that changed the copy, for the Level states and `data-chat-edits`."""
+    word for word: the ops that changed the copy, for the Level states and `data-chat-edits`.
+    None at all: the turn changed nothing (§7.4)."""
     return [o for o in ops if not isinstance(o, Keep) and (not isinstance(o, StepText) or o.place in applied.places)]
 
 

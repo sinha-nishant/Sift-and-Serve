@@ -407,6 +407,54 @@ def test_a_retry_that_fails_to_answer_leaves_the_first_answers_findings() -> Non
 
     assert "data-edits-failed" in result.types
     assert result.ledger.ended[0][:3] == (101, "failed", False)
+    # Fix G: it was asked, though it failed.
+    assert result.record.findings["retried"] is True and result.record.findings["retry"] is None
+
+
+def test_a_retry_answer_not_in_its_form_ends_its_row_failed() -> None:
+    # Fix E: JSON, but not the retry's form.
+    result = run([answer_reply(pieces(answer(reply="Done.", edits=[DROP_PAN]))), answer_reply([json.dumps({"edits": []})])])
+
+    assert result.ledger.ended[0][:3] == (101, "failed", False)
+    assert "data-edits-failed" in result.types and result.record.findings["retried"] is True
+
+
+def test_an_ingredients_amount_the_review_finds_gets_the_retry() -> None:
+    # Fix B: "2 eggs" isn't placed or taken as words: it stays, and the retry is asked about it.
+    text = "Beat in 2 eggs, one at a time."
+    fixed = step("3.2", "Beat in the eggs, one at a time.")
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Beat them in.", edits=[step("3.2", text)]))),
+            answer_reply([judged({**amount(1, "ingredient_amount", 2, 2, "", ""), "fixed_text": ""})]),
+            answer_reply([retry_answer([fixed])]),
+        ]
+    )
+
+    assert result.ledger.retries == [CALL_ID, CALL_ID]
+    record, chat_copy, _ = result.keeper.kept[-1]
+    assert record.findings["first"]["ingredient_amounts"] == [
+        "step 3.2: “2” is an ingredient's amount written out; use its line's placeholder instead"
+    ]
+    assert record.findings["numbers"]["first"]["amounts"] == ["step 3.2: “2”"]
+    assert "ingredient_amounts" in result.openrouter.bodies()[2]["messages"][-1]["content"][0]["text"]
+    assert record.findings["chosen"] == "retry" and substep(chat_copy, "3.2") == fixed["text"]
+
+
+def test_a_reused_reference_with_another_value_becomes_a_new_one() -> None:
+    # Fix C: the melt temperature is 95–115°F; a review reusing it for 120°F isn't taken.
+    text = "Heat until the mixture reads 120°F on the thermometer."
+    fixed = "Heat until the mixture reads {new} on the thermometer."
+    result = run(
+        [
+            answer_reply(pieces(answer(reply="Done.", edits=[step("3.2", text)]))),
+            answer_reply([judged(amount(1, "temperature", 120, 120, "F", fixed, existing=REF["melt_temperature"]))]),
+        ]
+    )
+
+    _, chat_copy, _ = result.keeper.kept[-1]
+    assert substep(chat_copy, "3.2") == "Heat until the mixture reads {r28} on the thermometer."
+    assert chat_copy is not None and chat_copy["refs"][-1]["min"] == 120
 
 
 # ---------- switch_scale (§9.3) ----------
@@ -657,14 +705,26 @@ def test_keeps_for_the_spans_other_places_need_no_retry() -> None:
     assert level_states["hobbyist"] == "own_edits"
 
 
-def test_an_edited_step_outside_the_named_spans_needs_no_retry() -> None:
-    # 3.3 alone, no span named: the rest of Step 3 is asked for nothing.
-    first = answer(reply="Use the microwave.", techniques=[], edits=MICROWAVE[1:])
+def test_an_edited_step_outside_every_span_needs_no_retry() -> None:
+    # Step 7 is in no span, and no span is named: nothing more is asked.
+    first = answer(reply="Preheat.", techniques=[], edits=[step("7", "Preheat the oven to {r19} now.")])
     result = run([answer_reply(pieces(first))], NO_SAUCEPAN, spanned())
 
     record, _, _ = result.keeper.kept[-1]
     assert "coverage" not in json.dumps(record.findings) and len(result.openrouter.bodies()) == 1
-    assert record.applied
+    assert record.applied and record.findings["retried"] is False
+
+
+def test_a_changed_place_makes_its_span_affected_though_the_answer_named_none() -> None:
+    # Fix H: 3.3 really changes, so the water bath's other Sub-steps are asked for.
+    first = answer(reply="Use the microwave.", techniques=[], edits=MICROWAVE[1:])
+    result = run([answer_reply(pieces(first)), answer_reply([retry_answer([*MICROWAVE, *KEEPS])])], NO_SAUCEPAN, spanned())
+
+    record, _, _ = result.keeper.kept[-1]
+    assert record.findings["first"]["coverage"] == [
+        f"{p} wasn't addressed: edit it, or keep it if it stays right for the change" for p in ("3.1", "3.2", "3.4", "3.5")
+    ]
+    assert record.findings["chosen"] == "retry" and record.findings["retry"] == {}
 
 
 def test_an_answer_of_keeps_only_changes_nothing() -> None:
@@ -674,6 +734,16 @@ def test_an_answer_of_keeps_only_changes_nothing() -> None:
     assert "data-chat-edits" not in result.types and "data-edits-failed" not in result.types
     record, chat_copy, level_states = result.keeper.kept[-1]
     assert not record.applied and chat_copy is None and level_states is None
+
+
+def test_keeps_and_steps_written_out_word_for_word_change_nothing() -> None:
+    # Fix I: no op changed anything, so no edits landed and the Level stays as it was.
+    edits = [*KEEPS[:1], *same("3.2", "3.3"), *KEEPS[1:]]
+    result = run([answer_reply(pieces(answer(reply="Your steps are fine.", techniques=["t1"], edits=edits)))], NO_SAUCEPAN, spanned())
+
+    assert "data-chat-edits" not in result.types and "data-edits-failed" not in result.types
+    record, chat_copy, level_states = result.keeper.kept[-1]
+    assert not record.applied and not record.step_edits and chat_copy is None and level_states is None
 
 
 NO_SIEVE = Ask("message", "I don't have a sieve.", "hobbyist", 1.0)

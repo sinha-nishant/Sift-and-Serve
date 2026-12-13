@@ -3,7 +3,7 @@
 
 import pytest
 
-from recipes_api.number_refs import IMPORT_KINDS, fill, number_ref, number_schema, numbers_rule
+from recipes_api.number_refs import IMPORT_KINDS, fill, fill_all, number_ref, number_schema, numbers_rule, overlaps, slot_span, unit_follows
 
 
 @pytest.mark.parametrize(
@@ -53,3 +53,31 @@ def test_processings_review_takes_its_kinds_and_the_chat_adds_existing() -> None
     assert chat["properties"]["existing"] == {"type": "string", "enum": ["", "r10"]}
     assert list(chat["properties"])[-1] == "fixed_text" and chat["required"] == list(chat["properties"])
     assert numbers_rule().startswith("NUMBERS LEFT PLAIN\nCode found number words in Steps")
+
+
+def test_several_slots_in_one_text_are_matched_as_written_and_filled_right_to_left() -> None:
+    text = "Bake at 180°C for 20 minutes."
+    first = slot_span(text, "180", "Bake at {new} for 20 minutes.")
+    second = slot_span(text, "20", "Bake at 180°C for {new}.")
+    assert first == (8, 13) and second == (18, 28)
+    assert not overlaps(second, [first]) and overlaps((10, 20), [first])
+    assert fill_all(text, [(first, "{r1}"), (second, "{r2}")]) == "Bake at {r1} for {r2}."
+    assert fill_all(text, [(second, "{r2}"), (first, "{r1}")]) == "Bake at {r1} for {r2}."
+
+
+@pytest.mark.parametrize(
+    ("text", "end", "follows"),
+    [
+        ("in 30 seconds", 5, True),
+        ("in 30-second bursts", 5, True),
+        ("at 180 °C", 6, True),
+        ('an 8" pan', 4, True),
+        ("for 2 hrs", 5, True),
+        ("for {r1} in the microwave", 8, False),
+        ("for {r1}, stirring", 8, False),
+        ("in 3 batches", 4, False),
+        ("2 minced cloves", 1, False),
+    ],
+)
+def test_a_unit_word_right_after_a_slot_is_found(text: str, end: int, follows: bool) -> None:
+    assert unit_follows(text, end) is follows
