@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from chat_brownie import version_content
 from chat_fakes import CHAT_COST, FakeAsyncOpenRouter, answer_reply
 from test_chat_turn import DROP_SIEVE, WHISK_STEP, answer, pieces
@@ -325,3 +327,33 @@ def test_the_swap_checks_skip_a_tool_the_text_sets_aside_as_the_app_does() -> No
         "Use a fork in place of the sieve; no strainer needed.",
     ) == {}
     assert leftover("Sift the flour through the sieve.") == {"5": ["sieve", "sift"]}
+    assert leftover(
+        "This does the job a sifter would do.",
+        "If you don't have a fine-mesh sieve, whisk the flour well.",
+        "Whisk the flour and cocoa, pressing out any clumps of flour and cocoa, rather than sifting.",
+        "Whisk without a sieve; you don't have a sieve, no sieve, instead of a sieve.",
+    ) == {}
+    # The marker binds to the tool's own phrase: other words between, or the tool doing the
+    # work, leave it used.
+    assert leftover("Rather than stirring use the sieve to smooth it.") == {"5": ["sieve"]}
+    assert leftover("Make sure there are no lumps in the sieve.") == {"5": ["sieve"]}
+    assert leftover("Stir the batter, then the sieve would do the rest.") == {"5": ["sieve"]}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Let it melt without stirring over the saucepan of simmering water.",
+        "Skip the stirring and leave the bowl over the saucepan.",
+        "You don't need to grease the saucepan.",
+        "Don't use high heat under the saucepan.",
+        "Cook no longer than 10 minutes over the pot of water.",
+        "Heat no more than 10 minutes in the saucepan, stirring.",
+        "Simmer until it looks like syrup in the saucepan.",
+    ],
+)
+def test_the_swap_checks_find_a_saucepan_the_text_still_uses(text: str) -> None:
+    step3 = {"number": 3, "parts": _parts(text, True), "substeps": []}
+    page = {"method": [step3], "equipment": [], "equipment_chat": []}
+    found = check_run({"page": page, "turns": []}, CONTENT, COMPARED["no_saucepan_microwave"], "microwave")["leftover"]
+    assert "saucepan" in found.get("3", []) or "pot" in found.get("3", [])

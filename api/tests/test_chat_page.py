@@ -11,7 +11,7 @@ from pydantic import TypeAdapter
 from chat_brownie import EQUIPMENT, GROUP, LINE, REF, SPARE_EQUIPMENT, SPARE_LINES, ready_copy, version_content
 from recipes_api import chat_blob
 from recipes_api.chat_edits import Applied, Copy, apply_turn, new_copy, new_level_states, parse_new_refs, parse_ops
-from recipes_api.chat_page import chat_page, copy_scale, marked_text, version_recipe
+from recipes_api.chat_page import chat_page, copy_scale, marked_text, named_removed, version_recipe
 from recipes_api.publish import _plain
 from recipes_api.reader import line_amount
 from recipes_api.replies import ChatRecipe
@@ -226,6 +226,26 @@ def test_a_rewritten_level_diffs_against_its_own_revision() -> None:
     stale = page(chat_copy, level="beginner", states={**states, "beginner": "stale"})
     assert no_marks(stale)
     assert "Mix to combine." in text_of(place(stale, "4"))
+
+
+def test_a_dropped_items_reference_never_renders_an_empty_name() -> None:
+    refs = [
+        {"id": "r15", "kind": "equipment", "target": "e2"},
+        {"id": "r16", "kind": "equipment", "target": "e9"},
+        {"id": "r17", "kind": "ingredient", "target": "i3"},
+        {"id": "r18", "kind": "equipment", "target": "e7"},
+    ]
+    labels = {"r15": {"kind": "equipment", "label": ""}, "r18": {"kind": "equipment", "label": "rolling pin"}}
+    original = {"e2": "stand mixer", "i3": ""}
+    in_copy = {"e9": "hand mixer", "i3": "Bread Flour"}
+    found = named_removed(labels, refs, original, in_copy)
+    # Blank or missing: the Original's name, else the copy's; a good label stays.
+    assert found["r15"] == {"kind": "equipment", "label": "stand mixer"}
+    assert found["r16"] == {"kind": "equipment", "label": "hand mixer"}
+    assert found["r17"] == {"kind": "ingredient", "label": "bread flour"}
+    assert found["r18"] == {"kind": "equipment", "label": "rolling pin"}
+    # Nothing named anywhere: the word for it, never an id or nothing.
+    assert named_removed({}, refs[:1], {}, {})["r15"]["label"] == "item"
 
 
 def test_a_reference_to_a_dropped_item_keeps_its_original_label_struck() -> None:

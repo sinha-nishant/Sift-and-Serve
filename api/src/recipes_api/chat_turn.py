@@ -469,18 +469,20 @@ def try_edits(
     dropped = [str(item["name"]) for item in result.copy["equipment"] if item["id"] in out]
     in_use = [str(item["name"]) for item in result.copy["equipment"] if item["id"] not in out]
     techniques = Techniques(spans, affected, dropped, in_use, result.places)
+    op_dicts = [o.model_dump() for o in ops]
+    recipe = RecipeRefs.of(result.copy)
     soft = soft_findings(
         level,
         edited,
         before["methods"].get(level, original),
         page_labels(state.content, result.copy, level, factor),
-        [o.model_dump() for o in ops],
+        op_dicts,
         lines,
         techniques,
         as_text,
-        RecipeRefs.of(result.copy),
+        recipe,
     )
-    return Tried(Checked(hard=hard_findings(level, edited, original), soft=soft), ops, result)
+    return Tried(Checked(hard=hard_findings(level, edited, original, None, op_dicts, recipe), soft=soft), ops, result)
 
 
 def _ops_json(raw: Sequence[Any]) -> list[dict[str, Any]]:

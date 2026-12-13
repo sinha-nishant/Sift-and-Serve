@@ -616,6 +616,11 @@ def test_a_step_op_drops_numbers_and_bullets_copied_in_front_of_its_lines() -> N
     kept = "2 eggs go in.\n1.5 cups of milk.\n2:1 flour to sugar.\n350 degrees."
     assert whole_step({"op": "step", "place": "3", "text": kept})["substeps"] == ["1.5 cups of milk.", "2:1 flour to sugar.", "350 degrees."]
     assert whole_step({"op": "step", "place": "3", "text": kept})["text"] == "2 eggs go in."
+    # "Step N" goes only with its mark or alone on its line.
+    words = "Step 3 and 4 merge here.\nStep 2 minutes later stir.\nStep 4\nStep 5 - Rest it."
+    assert whole_step({"op": "step", "place": "3", "text": words}) == {
+        "op": "step", "place": "3", "text": "Step 3 and 4 merge here.", "substeps": ["Step 2 minutes later stir.", "Rest it."],
+    }  # fmt: skip
 
 
 def test_a_step_op_may_add_and_reorder_sub_steps_or_leave_none() -> None:

@@ -374,7 +374,27 @@ def _removed_labels(
         "equipment": [x for x in items if x["id"] in gone],
         "refs": refs,
     }
-    return labels_at(dropped, stored, grams), {r["id"] for r in refs}
+    names = {x["id"]: str(x.get("item") or "") for x in lines} | {x["id"]: str(x.get("name") or "") for x in items}
+    copy_names = {x["id"]: str(x.get("item") or "") for g in chat_copy["groups"] for x in g["lines"]}
+    copy_names |= {x["id"]: str(x.get("name") or "") for x in chat_copy["equipment"]}
+    return named_removed(labels_at(dropped, stored, grams), refs, names, copy_names), {r["id"] for r in refs}
+
+
+def named_removed(
+    labels: Mapping[str, Mapping[str, Any]], refs: Sequence[Mapping[str, Any]], *names: Mapping[str, str]
+) -> Labels:
+    """A safety net: a dropped line's or item's Reference never renders as an empty name. One
+    with no label, or a blank one, takes the first name found for its target: the Original's,
+    then the copy's, else the word for what it is ("ingredient", "item"), never an id."""
+    out: dict[str, Any] = dict(labels)
+    for ref in refs:
+        label = out.get(ref["id"])
+        if label is not None and str(label.get("label") or "").strip():
+            continue
+        name = next((n[ref["target"]] for n in names if (n.get(ref["target"]) or "").strip()), "")
+        name = name or ("ingredient" if ref["kind"] == "ingredient" else "item")
+        out[ref["id"]] = {**(label or {}), "kind": ref["kind"], "label": name.lower() if ref["kind"] == "ingredient" else name}
+    return out
 
 
 def _changed_page(

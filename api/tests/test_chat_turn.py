@@ -16,7 +16,7 @@ from chat_fakes import CHAT_COST, CHAT_OUTPUT_TOKENS, FakeAsyncOpenRouter, answe
 from recipes_api import chat_blob
 from recipes_api.ai import AIBudgetReached
 from recipes_api.chat_ai import AIRateLimited
-from recipes_api.chat_edits import Applied, Copy, apply_turn, new_level_states, original_method, parse_new_refs, parse_ops, place_text
+from recipes_api.chat_edits import Applied, Copy, apply_turn, new_copy, new_level_states, original_method, parse_new_refs, parse_ops, place_text
 from recipes_api.chat_prompt import FAILED_NOTE
 from recipes_api.chat_turn import (
     INTERRUPTED,
@@ -920,3 +920,71 @@ def test_a_step_op_written_one_line_each_is_applied_and_kept_with_its_sub_steps(
     record, chat_copy, _ = result.keeper.kept[-1]
     assert record.applied and record.edits == [MICROWAVE]
     assert chat_copy is not None and chat_copy["methods"]["hobbyist"][2]["substeps"] == MICROWAVE["substeps"]
+
+
+# ---------- a dropped item's Reference left in a Step ----------
+
+# The live turns (whole-steps-fixed-low): the stand mixer dropped with Step 4 kept (it still uses
+# the mixer's Reference), and the water bath's thermometer dropped with Step 3 rewritten for the
+# microwave without it.
+STAND_MIXER_SPAN = {
+    "id": "t3", "name": "knead dough with a stand mixer", "how": "Mix with the dough hook.", "places": ["4"],
+    "relies_on": [{"tool": "stand mixer", "job": "kneads the dough"}],
+}  # fmt: skip
+NO_STAND_MIXER = [
+    {"op": "drop_equipment", "equipment": "e2"},
+    {"op": "add_equipment", "equipment": "e5", "name": "hand mixer with dough hooks", "ref": "n1"},
+    {"op": "keep", "place": "4"},
+]
+MICROWAVE_NO_THERMOMETER = [
+    {"op": "drop_equipment", "equipment": "e23"},
+    {
+        "op": "step",
+        "place": "3",
+        "text": "Make the {r6}.\nIn a large microwave-safe bowl, combine the {r7} and {r8}.\nMicrowave in short bursts, stirring well after each one.\n"
+        "Stop as soon as the {r7} has completely melted and the mixture is smooth.\nIf you see a layer of oil pool on the surface, stop heating right away.",
+    },
+    {"op": "keep", "place": "4"},
+]
+
+
+def sticky_buns() -> ChatState:
+    from evals.chat_eval import recipe_content
+
+    content = with_spans(dict(recipe_content("pecan-sticky-buns")), [STAND_MIXER_SPAN])
+    return ChatState(11, content, new_copy(content), new_level_states(), [])
+
+
+def test_a_dropped_items_reference_left_in_a_kept_step_is_a_hard_finding_naming_the_step() -> None:
+    tried = try_edits(sticky_buns(), "hobbyist", 1.0, NO_STAND_MIXER, [], ["t3"])
+
+    assert not tried.checked.passed and tried.checked.needs_retry
+    assert tried.checked.hard["dropped_refs"] == [
+        "Step 4 still uses {r15} (stand mixer), which is dropped: rewrite Step 4 with a step op, or don't drop it"
+    ]
+    # The keep doesn't address Step 4 for the span either.
+    assert tried.checked.soft["coverage"] == [
+        "Step 4 wasn't addressed: rewrite it whole with a step op, or keep it if it stays right for the change"
+    ]
+
+
+def test_a_step_op_that_takes_the_dropped_items_reference_out_has_no_finding() -> None:
+    tried = try_edits(spanned(), "hobbyist", 1.0, MICROWAVE_NO_THERMOMETER, [], ["t1"])
+
+    assert tried.checked.passed and "dropped_refs" not in tried.checked.hard
+    assert "coverage" not in tried.checked.soft
+    # Left in the rewritten Step, it is found.
+    kept = [MICROWAVE_NO_THERMOMETER[0], {**MICROWAVE_NO_THERMOMETER[1], "text": MICROWAVE_NO_THERMOMETER[1]["text"] + "\nCheck it with the {r12}."}]
+    found = try_edits(spanned(), "hobbyist", 1.0, kept, [], ["t1"]).checked.hard
+    assert found["dropped_refs"] == ["Step 3 still uses {r12} (food thermometer), which is dropped: rewrite Step 3 with a step op, or don't drop it"]
+
+
+def test_an_item_dropped_earlier_counts_only_in_a_step_the_turn_wrote_or_kept() -> None:
+    earlier = applied(ready_copy(), [{"op": "drop_equipment", "equipment": EQUIPMENT["thermometer"]}])
+    chat = ChatState(11, CONTENT, earlier, new_level_states(), [])
+    # Step 3 still names the thermometer, at a Level the chat hasn't rewritten: a turn on Step 7 isn't held to it.
+    assert "dropped_refs" not in try_edits(chat, "hobbyist", 1.0, [{"op": "step_text", "place": "7", "text": "Bake well."}], []).checked.hard
+    kept = try_edits(chat, "hobbyist", 1.0, [{"op": "step_text", "place": "3.1", "text": "Combine the {r7} and {r8} in a bowl."}], [])
+    assert kept.checked.hard["dropped_refs"] == [
+        "Step 3 still uses {r12} (food thermometer), which is dropped: rewrite Step 3 with a step op, or don't drop it"
+    ]

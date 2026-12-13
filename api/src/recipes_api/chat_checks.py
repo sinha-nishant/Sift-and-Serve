@@ -5,7 +5,11 @@ Scale).
 
 - **Hard** (`hard_findings`): the applier's refusals (`chat_edits.Refused.findings`), plus
   `revision_checks.check_revision`'s `blank_text` and `undeclared_links` on the edited Method,
-  after the turn's new References are numbered. Any hard finding refuses the turn's edits.
+  after the turn's new References are numbered; and `dropped_refs`, a Step of the turn's Level
+  that still uses the Reference of a line or Equipment item the chat dropped ("Step 4 still uses
+  {r20} (stand mixer), which is dropped: rewrite Step 4 with a step op, or don't drop it"; one
+  dropped earlier only in a Step the turn wrote or kept: `dropped_refs_findings`). Any hard
+  finding refuses the turn's edits (and gets the edits-only retry).
 - **Soft** (`soft_findings`): feed the one retry, and are applied anyway if the retry does no
   better. "New" means in the edited text of a place but not in its text before the turn (the
   Original's, unless an earlier turn edited it). In a Step a `step` op rewrote whole, a place's
@@ -26,7 +30,8 @@ Scale).
     item in use names it) still written in one of the span's places, unless where it is written
     sets it aside (`set_aside`: "without a sieve", "instead of sifting", "a sifter would do");
   - `coverage`: every Step of an affected Technique span (its places are whole Steps) needs a
-    `step` op or a `keep` at the Step (a `step` that writes it out unchanged counts too). A span
+    `step` op or a `keep` at the Step (a `step` that writes it out unchanged counts too; a `keep`
+    of a Step still holding a dropped item's Reference doesn't). A span
     is affected when the answer names it, or when one of its Steps really changes in this turn
     (`Applied.places`, by Step); a turn that names none and changes none of a span's Steps (or a
     Version without spans) requires nothing. "Step 3 wasn't addressed: rewrite it whole with a
@@ -120,11 +125,22 @@ def _phrase(words: str) -> re.Pattern[str]:
     return re.compile(rf"(?<!\w){re.escape(words)}(?!\w)", re.I)
 
 
-def hard_findings(level: str, edited: Method, original: Method, refusals: Findings | None = None) -> Findings:
-    """The applier's refusals and the edited Method's blank texts and undeclared `{nN}`."""
+def hard_findings(
+    level: str,
+    edited: Method,
+    original: Method,
+    refusals: Findings | None = None,
+    ops: Sequence[Mapping[str, Any]] = (),
+    recipe: "RecipeRefs | None" = None,
+) -> Findings:
+    """The applier's refusals and the edited Method's blank texts and undeclared `{nN}`; with
+    `recipe` (the copy's References after the turn), the Steps still using a dropped line's or
+    item's Reference (`dropped_refs`, `dropped_refs_findings`)."""
     found = {name: list(items) for name, items in (refusals or {}).items() if items}
     checks = check_revision(level, [dict(s) for s in edited], [dict(s) for s in original], {})
     found |= {name: checks[name] for name in HARD if checks[name]}
+    if recipe is not None and (dropped := dropped_refs_findings(edited, ops, recipe)):
+        found["dropped_refs"] = dropped
     return found
 
 
@@ -271,40 +287,62 @@ def _tool_names(span: Mapping[str, Any]) -> list[str]:
 # A clause's ends: a sentence's or clause's punctuation (not a decimal point), a dash between
 # spaces, "but".
 _CLAUSE_END = re.compile(r"[.;:!?](?=\s|$)|[,()\n]|\s[—–-]\s|\bbut\b", re.I)
-# Before the word in its clause: the tool is absent ("without", "don't have", "not using",
-# "missing") or replaced ("instead of", "rather than", "in place of", "skip"). A bare "not"
-# doesn't count: "don't let the bowl touch the water" is still the old way's instruction; only
-# having, needing or using is negated.
+# The words a tool's own noun phrase may have before it: determiners, possessives and the
+# adjectives tools take ("a fine-mesh sieve", "your stand mixer"). Nothing else: "without
+# stirring over the saucepan" doesn't set the saucepan aside.
+_TOOL_WORDS = (
+    r"(?:a|an|the|your|my|any|one|some|this|that|another|separate|proper|real|dedicated|regular|"
+    r"fine|fine-mesh|mesh|wire|metal|large|small|big|medium|deep|heavy|heavy-bottomed|"
+    r"heat-?proof|electric|stand|hand|hot|warm|simmering|boiling)"
+)
+# The tool's phrase may follow another set aside with it: "no pot or water", "no pot of water".
+_TOOL_PHRASE = rf"(?:{_TOOL_WORDS}\s+){{0,3}}(?:[\w-]+\s+(?:or|and|nor|of)\s+(?:{_TOOL_WORDS}\s+){{0,3}}){{0,2}}"
+# Right before the tool's phrase (its own determiners and adjectives between at most): the tool
+# is absent ("without", "no", "no need for", "don't have", "not using", "missing") or replaced
+# ("instead of", "rather than", "in place of", "skip"), or compared ("than a sieve", "just like
+# sifting"). "rather than", "instead of" and "like" take a way of doing it straight too
+# ("rather than sifting"): it's the matched word itself. A bare "not" doesn't count: "don't let
+# the bowl touch the water" is still the old way's instruction; only having, needing or using
+# is negated.
 _ASIDE_BEFORE = re.compile(
-    r"\b(?:without|instead\s+of|rather\s+than|in\s+place\s+of|skip|skipping|lack|lacking|missing)\b"
-    r"|(?:\bnot\b|n['’]t\b)\s+(?:\w+\s+)?(?:have|has|had|need|needs|needed|own|use|using|require|required)\b",
+    r"(?:\b(?:without|instead\s+of|rather\s+than|in\s+place\s+of|skip|skipping|lack|lacking|missing|"
+    r"no|no\s+need\s+(?:for|of)|than|like)|"
+    r"(?:\bnot\b|n['’]t\b)\s+(?:\w+\s+)?(?:have|has|had|need|needs|needed|own|use|using|require|requires|required)"
+    r"(?:\s+to(?:\s+(?:use|have))?)?)"
+    rf"\s+{_TOOL_PHRASE}$",
     re.I,
 )
-# Close before the word (three words at most): "no" ("no sieve", "no need for a sieve"), or a
-# comparison ("than a sieve", "just like sifting"). Further off they belong to something else:
-# "no water left in the saucepan".
-_ASIDE_NEAR = re.compile(r"\b(?:no|than|like)\s+(?:[\w'’-]+\s+){0,3}$", re.I)
-# Right after the word: what it "would do" ("a sifter would do"), or that it isn't needed.
+# Right after the tool's phrase: that it isn't needed ("the sieve isn't needed").
 _ASIDE_AFTER = re.compile(
-    r"^\W*(?:(?:would|could)\s+(?:do|have)|(?:is|are)?\s*(?:not|n['’]t)\s+(?:needed|necessary|required)|(?:is\s+)?(?:unnecessary|optional))\b",
+    r"^\s*(?:(?:is|are)?\s*(?:not|n['’]t)\s+(?:needed|necessary|required)|(?:is\s+|are\s+)?(?:unnecessary|optional))\b",
     re.I,
 )
+# What it "would do", only as a comparison: the job or work it would do ("the job a sifter
+# would do", "what a sieve would do", "as a sieve would"). "then the sieve would do the rest"
+# uses it.
+_WOULD_AFTER = re.compile(r"^\s*(?:would|could)\b", re.I)
+_WOULD_BEFORE = re.compile(rf"\b(?:job|work|what|as)\s+(?:{_TOOL_WORDS}\s+){{0,3}}$", re.I)
 
 
 def set_aside(text: str, start: int, end: int) -> bool:
     """Whether the words at `text[start:end]` (a tool, or a way of doing it) are set aside, not
-    used: in their clause, a word before says the thing is absent or replaced ("without a
-    sieve", "don't have a sieve", "instead of sifting"), or "no" or a comparison stands close
-    before it ("no sieve", "just like sifting would"), or the words right after say what it would do or that it isn't needed ("a sifter
-    would do", "the sieve isn't needed"). The app's stale tools (`_span_stale_words`) and the
-    eval's leftovers (`evals/chat_eval.check_run`) both read it."""
+    used, read on the tool's own phrase in its clause: right before it (its determiners and
+    adjectives between at most, or another tool set aside with it: "no pot or water") a word says it's absent, replaced or compared ("without a
+    sieve", "don't have a fine-mesh sieve", "no sieve", "instead of sifting", "just like
+    sifting"), or right after it, that it isn't needed ("the sieve isn't needed"), or what it
+    would do in a comparison ("the job a sifter would do"). A placeholder reads as a word
+    (`{r10}` in "no longer than {r10} over the pot" is no tool phrase). The app's stale tools
+    (`_span_stale_words`) and the eval's leftovers (`evals/chat_eval.check_run`) both read it."""
+    text = ANY_PLACEHOLDER.sub(lambda m: "X" * len(m.group(0)), text)  # same length: start and end hold
     before = text[:start]
     cut = max((m.end() for m in _CLAUSE_END.finditer(before)), default=0)
     after = re.sub(r"^\w+", "", text[end:])  # the rest of a word matched in part ("sift" of "sifter")
     stop = _CLAUSE_END.search(after)
-    clause = before[cut:]
+    clause, rest = before[cut:], after[: stop.start() if stop else len(after)]
     return bool(
-        _ASIDE_BEFORE.search(clause) or _ASIDE_NEAR.search(clause) or _ASIDE_AFTER.search(after[: stop.start() if stop else len(after)])
+        _ASIDE_BEFORE.search(clause)
+        or _ASIDE_AFTER.search(rest)
+        or (_WOULD_AFTER.search(rest) and _WOULD_BEFORE.search(clause))
     )
 
 
@@ -326,7 +364,7 @@ def _span_stale_words(edited: Method, techniques: Techniques) -> list[str]:
             place = where.removeprefix("step ")
             for tool in gone:
                 pattern = _tool_pattern(tool)
-                if pattern is not None and _still_used(pattern, _plain(text)):
+                if pattern is not None and _still_used(pattern, text):
                     found.append(f"step {place}: still says “{tool}”, which this change no longer uses")
                     break
     return found
@@ -341,13 +379,19 @@ class RecipeRefs:
     refs: Mapping[str, tuple[str, str]] = field(default_factory=dict)
     dropped: Collection[str] = ()
     groups: Mapping[str, Collection[str]] = field(default_factory=dict)
+    names: Mapping[str, str] = field(default_factory=dict)  # each line's item, item's and group's name, by id
 
     @classmethod
     def of(cls, chat_copy: Mapping[str, Any]) -> "RecipeRefs":
+        names = {str(e["id"]): str(e.get("name") or "") for e in chat_copy["equipment"]}
+        for g in chat_copy["groups"]:
+            names[str(g["id"])] = str(g.get("name") or "")
+            names |= {str(line["id"]): str(line.get("item") or "") for line in g["lines"]}
         return cls(
             {str(r["id"]): (str(r["kind"]), str(r.get("target", ""))) for r in chat_copy["refs"]},
             {*chat_copy["dropped"]["lines"], *chat_copy["dropped"]["equipment"]},
             {str(g["id"]): [str(line["id"]) for line in g["lines"]] for g in chat_copy["groups"]},
+            names,
         )
 
     def in_recipe(self, ref: str) -> bool:
@@ -395,6 +439,43 @@ def lost_refs_findings(edited: Method, original: Method, ops: Sequence[Mapping[s
     return found
 
 
+def _dropped_targets(ref: str, recipe: RecipeRefs) -> list[str]:
+    """What a Reference points at that the chat dropped: its line or Equipment item, or a
+    group's lines once every one is dropped. A time, temperature or amount points at nothing."""
+    if recipe.in_recipe(ref):
+        return []
+    kind, target = recipe.refs.get(ref, ("", ""))
+    if kind == "group":
+        return list(recipe.groups.get(target, [target]))
+    return [target] if kind in ("ingredient", "equipment") else []
+
+
+def _held_dropped(step: Mapping[str, Any], recipe: RecipeRefs) -> list[str]:
+    """The References a Step (its own text and every Sub-step) holds to something dropped."""
+    return [r for r in _refs_in([step["text"], *step["substeps"]]) if _dropped_targets(r, recipe)]
+
+
+def dropped_refs_findings(edited: Method, ops: Sequence[Mapping[str, Any]], recipe: RecipeRefs) -> list[str]:
+    """The Steps of the turn's Level that still use a dropped line's or Equipment item's
+    Reference after the turn (a hard finding, §7.2): the page would show it struck through, and
+    with the struck words hidden the Step reads "into the  bowl". One dropped this turn counts in
+    any Step; one dropped earlier only in a Step this turn wrote or kept (`step`, `step_text`,
+    `keep`), so a turn at a Level the chat hasn't rewritten yet (its Original Steps, with the
+    rewrite bar for them, §9.2) isn't held to the earlier drop. A `keep` never excuses it."""
+    now = {str(o.get("line") or o.get("equipment")) for o in ops if o.get("op") in ("drop_line", "drop_equipment")}
+    touched = {_step(str(o.get("place"))) for o in ops if o.get("op") in ("step", "step_text", "keep")}
+    found = []
+    for n, step in enumerate(edited, 1):
+        for ref in _held_dropped(step, recipe):
+            targets = _dropped_targets(ref, recipe)
+            if str(n) not in touched and not now & set(targets):
+                continue
+            name = recipe.names.get(recipe.refs[ref][1], "")
+            words = f"{{{ref}}} ({name})" if name else f"{{{ref}}}"
+            found.append(f"Step {n} still uses {words}, which is dropped: rewrite Step {n} with a step op, or don't drop it")
+    return found
+
+
 def _document_order(method: Method) -> dict[str, int]:
     places = []
     for n, step in enumerate(method, 1):
@@ -402,17 +483,31 @@ def _document_order(method: Method) -> dict[str, int]:
     return {place: i for i, place in enumerate(places)}
 
 
+def _keeps_dropped(method: Method, place: str, recipe: RecipeRefs | None) -> bool:
+    """Whether a `keep` at `place` keeps a Step that still holds a dropped item's Reference."""
+    if recipe is None or not place.isdigit() or not 1 <= int(place) <= len(method):
+        return False
+    return bool(_held_dropped(method[int(place) - 1], recipe))
+
+
 def _must_rewrite(places: set[str]) -> set[str]:
     """Of a group of places, the ones a turn must address: their whole Steps ("3.2" is "3")."""
     return {_step(p) for p in places}
 
 
-def coverage_findings(method: Method, ops: Sequence[Mapping[str, Any]], techniques: Techniques) -> list[str]:
+def coverage_findings(
+    method: Method, ops: Sequence[Mapping[str, Any]], techniques: Techniques, recipe: RecipeRefs | None = None
+) -> list[str]:
     """The Steps the turn had to address and didn't (§7.2): each Step of each affected span. A
     Step is addressed by a `step` op (even one that leaves it as it was) or a `keep` at the
-    Step. Steps the turn edits outside the affected spans require nothing more."""
+    Step, but with `recipe`, a `keep` doesn't address a Step that still holds a dropped line's
+    or item's Reference (`dropped_refs_findings`). Steps the turn edits outside the affected
+    spans require nothing more."""
     order = _document_order(method)
-    addressed = {str(o.get("place")) for o in ops if o.get("op") in ADDRESS_OPS}
+    addressed = {
+        str(o.get("place")) for o in ops
+        if o.get("op") == "step" or (o.get("op") == "keep" and not _keeps_dropped(method, str(o.get("place")), recipe))
+    }  # fmt: skip
     required: set[str] = set()
     for span in techniques.affected_spans():
         required |= _must_rewrite({p for p in span_steps(span) if p in order})
@@ -458,7 +553,7 @@ def soft_findings(
     found["stale_words"] = _stale_words(edited, ops, original_lines)
     if techniques is not None:
         found["stale_words"] += _span_stale_words(edited, techniques)
-        found["coverage"] = coverage_findings(edited, ops, techniques)
+        found["coverage"] = coverage_findings(edited, ops, techniques, recipe)
     if recipe is not None:
         found["lost_refs"] = lost_refs_findings(edited, original, ops, labels, recipe)
     return {name: items for name, items in found.items() if items}

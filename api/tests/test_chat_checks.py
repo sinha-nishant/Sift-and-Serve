@@ -1,5 +1,6 @@
 """Checks on Chat edits, on the brownie (spec-reader-chat §7, §14.1 Checks)."""
 
+import re
 from typing import Any
 
 import pytest
@@ -15,6 +16,7 @@ from recipes_api.chat_checks import (
     hard_findings,
     new_numbers,
     number_tokens,
+    set_aside,
     soft_findings,
 )
 from recipes_api.chat_edits import Applied, Copy, Refused, apply_turn, original_method, parse_new_refs, parse_ops, place_text
@@ -296,6 +298,58 @@ def test_a_tool_still_used_is_stale_though_another_mention_sets_it_aside() -> No
     assert "stale_words" in with_techniques([whole("5", substeps=[both])], ["t2"], ("sieve",))
     # A bare negation is still the old way's instruction.
     assert "stale_words" in with_techniques([whole("5", substeps=["Do not press the {r17} through the sieve."])], ["t2"], ("sieve",))
+
+
+TOOLS = re.compile(r"sauce ?pan|\bpot\b|\bwater\b|sieve|sifter|\bsift", re.I)
+
+USED = [
+    "Let it melt without stirring over the saucepan of simmering water.",
+    "Skip the stirring and leave the bowl over the saucepan.",
+    "You don't need to grease the saucepan.",
+    "Don't use high heat under the saucepan.",
+    "Rather than stirring use the sieve to smooth it.",
+    "Cook no longer than {r10} over the pot of water.",
+    "Heat no more than {r10} in the saucepan, stirring.",
+    "Make sure there are no lumps in the sieve.",
+    "Simmer until it looks like syrup in the saucepan.",
+    "Stir the batter, then the sieve would do the rest.",
+]
+ASIDE = [
+    "Whisk the {r17} without a sieve.",
+    "If you don't have a sieve, whisk the {r17} well.",
+    "Whisk the {r17}; no sieve needed.",
+    "Whisk the {r17} with a fork instead of a sieve.",
+    "This does the job a sifter would do.",
+    "Whisk in the {r17} rather than sifting it.",
+    "Use a fork in place of the sieve to loosen the {r17}.",
+    "Whisk the {r17} well, just like sifting would.",
+    "If you don't have a fine-mesh sieve, whisk the {r17} well.",
+    "Whisk the {r17}, pressing out any clumps of flour and cocoa, rather than sifting.",
+    "Whisk the {r17}: the sieve isn't needed.",
+    "This breaks up clumps, so you don't need to sift.",
+    "Place the bowl in the microwave. You don't need a pot or any water for this.",
+    "You won't need a pot of water this way.",
+]
+
+
+@pytest.mark.parametrize("text", USED)
+def test_a_tool_the_text_still_uses_is_not_set_aside(text: str) -> None:
+    # The marker binds to the tool's own phrase: other words between ("without stirring over
+    # the saucepan"), a placeholder ("than {r10} over the pot") or the tool doing the work ("the
+    # sieve would do the rest") leave it used.
+    assert any(not set_aside(text, m.start(), m.end()) for m in TOOLS.finditer(text))
+
+
+@pytest.mark.parametrize("text", ASIDE)
+def test_a_tool_the_text_sets_aside_is_set_aside(text: str) -> None:
+    assert all(set_aside(text, m.start(), m.end()) for m in TOOLS.finditer(text))
+
+
+@pytest.mark.parametrize("text", USED)
+def test_a_leftover_the_text_still_uses_is_stale(text: str) -> None:
+    span = [{**SPANS[1], "relies_on": [{"tool": "saucepan", "job": "x"}, {"tool": "pot", "job": "x"}, {"tool": "sieve", "job": "x"}]}]
+    found = with_techniques([whole("5", substeps=[text])], ["t2"], ("saucepan", "pot", "sieve"), spans=span)
+    assert "stale_words" in found
 
 
 def test_a_reordered_step_finds_no_new_numbers_in_its_moved_sub_steps() -> None:
