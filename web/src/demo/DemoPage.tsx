@@ -22,6 +22,7 @@ import {
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { fetchShowcase } from '../reader/home'
 import { BeforeAfter } from './BeforeAfter'
+import { ChatDemo } from './ChatDemo'
 
 // `/recipes/demo` (spec §6 Demo mode): anyone pastes a recipe and watches it processed, then
 // rewritten for a Beginner and an Expert, and edits the processed recipe in the Author's own
@@ -29,7 +30,7 @@ import { BeforeAfter } from './BeforeAfter'
 // edited recipe. No sign-in and no photo; nothing is saved, and the page says so. Each run, and
 // each rewrite, needs Turnstile's check, and an address gets 5 a day: the page says how many
 // are used. While a stage runs, the page checks the run every 2 s (well under the Reader API's
-// 60 a minute).
+// 60 a minute). While Recipe chat is on (the config's `chat`), a second drawing shows it at work.
 
 const POLL_MS = 2000
 const MAX_CHARACTERS = 50_000
@@ -115,6 +116,16 @@ export function DemoView({
             </p>
           )}
         </section>
+        {config.kind === 'loaded' && config.config.chat && (
+          <section aria-label="What chat does" className="flex flex-col gap-4 pt-6 pb-4">
+            <h2 className="font-display text-title">Missing something? Ask the recipe</h2>
+            <p className="text-body max-w-2xl text-muted">
+              On a published Recipe, a Reader can say what they don’t have. The chat answers, and
+              changes the Recipe to match, in sage green.
+            </p>
+            <ChatDemo />
+          </section>
+        )}
         {config.kind === 'loading' && <p className="text-body text-muted">Loading…</p>}
         {config.kind === 'failed' && <p className="text-body" role="alert">{config.message}</p>}
         {config.kind === 'loaded' && !config.config.available && (

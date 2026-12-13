@@ -1438,6 +1438,8 @@ export interface components {
             used: number;
             /** Limit */
             limit: number;
+            /** Chat */
+            chat: boolean;
         };
         /** DemoRecipe */
         DemoRecipe: {

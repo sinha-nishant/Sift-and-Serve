@@ -654,8 +654,9 @@ function hostOf(url: string) {
 
 // ---------- the Reader's controls ----------
 
-// A row of choices on a soft track, the chosen one raised in white: Measurements.
-function Segmented<T extends string | number | boolean>({
+// A row of choices on a soft track, the chosen one raised in white: Measurements. The Demo's
+// chat graphic draws the Recipe toggle with it too.
+export function Segmented<T extends string | number | boolean>({
   label,
   options,
   value,
