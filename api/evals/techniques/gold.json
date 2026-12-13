@@ -1,0 +1,381 @@
+{
+  "README": "Blind gold key for the technique pass, written by reading the five parsed fixtures (api/tests/fixtures/parsed/<recipe>.json) without any labeller output or technique prompt. Places are the chat's place ids (chat_edits.places_of over the Hobbyist Method, the recipe's own `method`): \"5\" is Step 5's lead text, \"5.1\" its first Sub-step. Each recipe lists `techniques`: groups of places that together carry out one technique where a missing tool or appliance would force a different method. Fields per technique: `id` (gold-local), `name` (free text, for humans; not scored), `required` (true: a careful labeller must find it; false: fine to find or to skip, never penalised either way), `must_places` (a predicted span matched to this technique must cover all of them), `optional_places` (fine inside or outside the span), `must_not_places` (a matched span covering any of them is wrong, e.g. the brownie's Step 4 bloom is not part of the melt), `tools` (each entry is one tool the technique relies on: `name` plus `synonyms`; a predicted tool counts as that tool if it matches the name or a synonym, case-insensitive, singular or plural; `must` true means the span must list it, false means listing it is fine but not needed). Any place not named in a technique is outside it, so a matched span reaching such a place counts as over-reach but is scored more softly than a must_not place. Suggested matching: a predicted span matches the gold technique whose must_places it overlaps most (ties: fewest extra places); one predicted span per gold technique. Predicted spans that match no gold technique are extras: report them, but they are not wrong by themselves, since a labeller may reasonably mark extra minor techniques (whisking, bowls) not in this key.",
+  "recipes": {
+    "brownie": {
+      "fixture": "api/tests/fixtures/parsed/brownie.json",
+      "techniques": [
+        {
+          "id": "t1",
+          "name": "melt chocolate and coconut oil over a water bath (double boiler)",
+          "required": true,
+          "must_places": ["3", "3.1", "3.2", "3.3", "3.4", "3.5"],
+          "optional_places": [],
+          "must_not_places": ["2", "4", "9"],
+          "tools": [
+            {"name": "saucepan", "synonyms": ["pot", "pan", "small saucepan"], "must": true},
+            {"name": "heat-proof bowl", "synonyms": ["heatproof bowl", "bowl", "glass bowl", "metal bowl", "steel bowl", "mixing bowl"], "must": true},
+            {"name": "stove", "synonyms": ["stovetop", "hob", "cooktop", "burner", "range"], "must": true},
+            {"name": "food thermometer", "synonyms": ["thermometer", "instant-read thermometer", "probe thermometer"], "must": false},
+            {"name": "spatula", "synonyms": ["spoon", "whisk", "silicone spatula"], "must": false}
+          ]
+        },
+        {
+          "id": "t2",
+          "name": "sift dry ingredients",
+          "required": true,
+          "must_places": ["5.1"],
+          "optional_places": ["5"],
+          "must_not_places": ["6", "10"],
+          "tools": [
+            {"name": "sieve", "synonyms": ["sifter", "fine-mesh sieve", "fine mesh strainer", "strainer", "flour sifter"], "must": true},
+            {"name": "bowl", "synonyms": ["mixing bowl"], "must": false}
+          ]
+        },
+        {
+          "id": "t3",
+          "name": "bake in a lined square pan",
+          "required": true,
+          "must_places": ["7", "11"],
+          "optional_places": ["1", "12"],
+          "must_not_places": ["3", "9"],
+          "tools": [
+            {"name": "oven", "synonyms": [], "must": true},
+            {"name": "square pan", "synonyms": ["baking pan", "brownie pan", "square baking pan", "baking tin", "8x8 pan", "9x9 pan"], "must": false},
+            {"name": "parchment paper", "synonyms": ["baking paper", "parchment"], "must": false}
+          ]
+        },
+        {
+          "id": "t4",
+          "name": "line the pan with parchment",
+          "required": false,
+          "must_places": ["1"],
+          "optional_places": [],
+          "must_not_places": ["11"],
+          "tools": [
+            {"name": "parchment paper", "synonyms": ["baking paper", "parchment"], "must": true},
+            {"name": "square pan", "synonyms": ["baking pan", "brownie pan", "square baking pan", "baking tin"], "must": false}
+          ]
+        },
+        {
+          "id": "t5",
+          "name": "heat water to dissolve the espresso powder",
+          "required": false,
+          "must_places": ["2"],
+          "optional_places": ["4"],
+          "must_not_places": ["3.2", "3.3"],
+          "tools": [
+            {"name": "kettle", "synonyms": ["microwave", "stove", "saucepan", "pot"], "must": false},
+            {"name": "small bowl", "synonyms": ["bowl", "cup", "mug", "small cup"], "must": false}
+          ]
+        },
+        {
+          "id": "t6",
+          "name": "cool on a rack",
+          "required": false,
+          "must_places": ["12"],
+          "optional_places": [],
+          "must_not_places": ["9"],
+          "tools": [
+            {"name": "cooling rack", "synonyms": ["wire rack", "rack"], "must": true}
+          ]
+        }
+      ]
+    },
+    "gajar-ka-halwa": {
+      "fixture": "api/tests/fixtures/parsed/gajar-ka-halwa.json",
+      "techniques": [
+        {
+          "id": "t1",
+          "name": "grate the carrots",
+          "required": true,
+          "must_places": ["1"],
+          "optional_places": [],
+          "must_not_places": ["5"],
+          "tools": [
+            {"name": "grater", "synonyms": ["box grater", "coarse grater", "food processor with grating disc", "food processor"], "must": true},
+            {"name": "peeler", "synonyms": ["vegetable peeler", "knife"], "must": false}
+          ]
+        },
+        {
+          "id": "t2",
+          "name": "toast the nuts in ghee in a pan",
+          "required": true,
+          "must_places": ["2"],
+          "optional_places": ["7"],
+          "must_not_places": ["3", "4", "5"],
+          "tools": [
+            {"name": "pan", "synonyms": ["frying pan", "skillet", "kadai", "kadhai", "small pan", "saute pan", "tadka pan"], "must": true},
+            {"name": "stove", "synonyms": ["stovetop", "hob", "cooktop", "burner", "gas"], "must": true}
+          ]
+        },
+        {
+          "id": "t3",
+          "name": "simmer carrots in milk down to a thick halwa in a heavy-bottomed pot",
+          "required": true,
+          "must_places": ["3", "4", "5", "6"],
+          "optional_places": ["7", "10"],
+          "must_not_places": ["1", "2", "8"],
+          "tools": [
+            {"name": "heavy-bottomed pot", "synonyms": ["pot", "deep pot", "heavy pot", "kadai", "kadhai", "dutch oven", "saucepan", "heavy-bottomed pan", "deep pan"], "must": true},
+            {"name": "stove", "synonyms": ["stovetop", "hob", "cooktop", "burner", "gas"], "must": true},
+            {"name": "spatula", "synonyms": ["spoon", "wooden spoon", "ladle"], "must": false}
+          ]
+        },
+        {
+          "id": "t4",
+          "name": "grind or chop the pistachios for garnish",
+          "required": false,
+          "must_places": ["8"],
+          "optional_places": ["9"],
+          "must_not_places": ["2"],
+          "tools": [
+            {"name": "grinder", "synonyms": ["spice grinder", "food processor", "mortar and pestle", "knife", "blender"], "must": false}
+          ]
+        }
+      ]
+    },
+    "nankhatai": {
+      "fixture": "api/tests/fixtures/parsed/nankhatai.json",
+      "techniques": [
+        {
+          "id": "t1",
+          "name": "grind cardamom seeds with pistachios in a food processor",
+          "required": true,
+          "must_places": ["1"],
+          "optional_places": ["5"],
+          "must_not_places": ["2", "6"],
+          "tools": [
+            {"name": "food processor", "synonyms": ["spice grinder", "grinder", "blender", "mini chopper", "coffee grinder"], "must": true}
+          ]
+        },
+        {
+          "id": "t2",
+          "name": "whip ghee and sugar with a hand mixer",
+          "required": true,
+          "must_places": ["2", "3"],
+          "optional_places": [],
+          "must_not_places": ["4", "8"],
+          "tools": [
+            {"name": "hand mixer", "synonyms": ["electric mixer", "electric hand mixer", "mixer", "stand mixer", "beater"], "must": true},
+            {"name": "bowl", "synonyms": ["mixing bowl"], "must": false}
+          ]
+        },
+        {
+          "id": "t3",
+          "name": "sift the flours",
+          "required": true,
+          "must_places": ["4"],
+          "optional_places": ["5"],
+          "must_not_places": ["2", "8"],
+          "tools": [
+            {"name": "sieve", "synonyms": ["sifter", "fine-mesh sieve", "strainer", "flour sifter"], "must": true},
+            {"name": "bowl", "synonyms": ["mixing bowl"], "must": false}
+          ]
+        },
+        {
+          "id": "t4",
+          "name": "bake on a sheet pan",
+          "required": true,
+          "must_places": ["7", "12"],
+          "optional_places": ["10", "11"],
+          "must_not_places": ["1", "9"],
+          "tools": [
+            {"name": "oven", "synonyms": [], "must": true},
+            {"name": "half sheet pan", "synonyms": ["sheet pan", "baking sheet", "baking tray", "cookie sheet", "tray"], "must": false}
+          ]
+        },
+        {
+          "id": "t5",
+          "name": "chill the dough",
+          "required": false,
+          "must_places": ["9"],
+          "optional_places": [],
+          "must_not_places": ["12"],
+          "tools": [
+            {"name": "refrigerator", "synonyms": ["fridge"], "must": true},
+            {"name": "airtight container", "synonyms": ["plastic wrap", "cling film", "container"], "must": false}
+          ]
+        },
+        {
+          "id": "t6",
+          "name": "finely chop the pistachios",
+          "required": false,
+          "must_places": ["6"],
+          "optional_places": ["11"],
+          "must_not_places": ["1"],
+          "tools": [
+            {"name": "knife", "synonyms": ["chef's knife", "food processor", "chopper"], "must": true}
+          ]
+        }
+      ]
+    },
+    "pao-de-queijo": {
+      "fixture": "api/tests/fixtures/parsed/pao-de-queijo.json",
+      "techniques": [
+        {
+          "id": "t1",
+          "name": "scald milk, oil and garlic and pour over the tapioca flour",
+          "required": true,
+          "must_places": ["4"],
+          "optional_places": ["3", "5"],
+          "must_not_places": ["1", "7"],
+          "tools": [
+            {"name": "saucepan", "synonyms": ["pan", "pot", "small saucepan", "small pot"], "must": true},
+            {"name": "stove", "synonyms": ["stovetop", "hob", "cooktop", "burner"], "must": true},
+            {"name": "large bowl", "synonyms": ["bowl", "mixing bowl"], "must": false}
+          ]
+        },
+        {
+          "id": "t2",
+          "name": "grate the cheeses",
+          "required": true,
+          "must_places": ["2"],
+          "optional_places": [],
+          "must_not_places": ["5"],
+          "tools": [
+            {"name": "grater", "synonyms": ["box grater", "microplane", "rasp grater", "food processor"], "must": true}
+          ]
+        },
+        {
+          "id": "t3",
+          "name": "bake on a lined sheet pan",
+          "required": true,
+          "must_places": ["1", "7"],
+          "optional_places": ["6", "8"],
+          "must_not_places": ["4"],
+          "tools": [
+            {"name": "oven", "synonyms": [], "must": true},
+            {"name": "half sheet pan", "synonyms": ["sheet pan", "baking sheet", "baking tray", "cookie sheet", "tray"], "must": false},
+            {"name": "parchment paper", "synonyms": ["baking paper", "parchment", "silicone mat", "silpat"], "must": false}
+          ]
+        },
+        {
+          "id": "t4",
+          "name": "portion with a scoop and egg-wash",
+          "required": false,
+          "must_places": ["6"],
+          "optional_places": ["5"],
+          "must_not_places": ["4"],
+          "tools": [
+            {"name": "scoop", "synonyms": ["cookie scoop", "1 tbsp scoop", "tablespoon scoop", "ice cream scoop"], "must": false},
+            {"name": "pastry brush", "synonyms": ["brush", "basting brush"], "must": false}
+          ]
+        }
+      ]
+    },
+    "pecan-sticky-buns": {
+      "fixture": "api/tests/fixtures/parsed/pecan-sticky-buns.json",
+      "techniques": [
+        {
+          "id": "t1",
+          "name": "toast the pecans in the oven on a sheet pan",
+          "required": true,
+          "must_places": ["1"],
+          "optional_places": ["2"],
+          "must_not_places": ["8.4", "9.2"],
+          "tools": [
+            {"name": "oven", "synonyms": [], "must": true},
+            {"name": "half sheet pan", "synonyms": ["sheet pan", "baking sheet", "baking tray", "tray"], "must": true}
+          ]
+        },
+        {
+          "id": "t2",
+          "name": "cook the tangzhong paste in a saucepan",
+          "required": true,
+          "must_places": ["3"],
+          "optional_places": ["4.3"],
+          "must_not_places": ["4.1", "5.1"],
+          "tools": [
+            {"name": "saucepan", "synonyms": ["medium saucepan", "pot", "pan", "small pot"], "must": true},
+            {"name": "stove", "synonyms": ["stovetop", "hob", "cooktop", "burner"], "must": true},
+            {"name": "whisk", "synonyms": ["balloon whisk"], "must": false}
+          ]
+        },
+        {
+          "id": "t3",
+          "name": "mix and knead the dough in a stand mixer with a dough hook",
+          "required": true,
+          "must_places": ["4.2", "4.5", "4.6"],
+          "optional_places": ["4", "4.3", "4.4", "4.7"],
+          "must_not_places": ["3", "4.8", "6.3"],
+          "tools": [
+            {"name": "stand mixer", "synonyms": ["mixer", "stand mixer bowl", "kitchenaid"], "must": true},
+            {"name": "dough hook", "synonyms": ["hook"], "must": true},
+            {"name": "whisk", "synonyms": ["balloon whisk"], "must": false}
+          ]
+        },
+        {
+          "id": "t4",
+          "name": "cook the caramel glaze in a pot",
+          "required": true,
+          "must_places": ["5.1", "5.2", "5.3"],
+          "optional_places": ["5", "8.3"],
+          "must_not_places": ["3", "9.6"],
+          "tools": [
+            {"name": "small pot", "synonyms": ["pot", "saucepan", "small saucepan", "pan"], "must": true},
+            {"name": "stove", "synonyms": ["stovetop", "hob", "cooktop", "burner"], "must": true},
+            {"name": "spoon", "synonyms": ["spatula", "wooden spoon", "whisk"], "must": false}
+          ]
+        },
+        {
+          "id": "t5",
+          "name": "roll the dough out into a rectangle",
+          "required": true,
+          "must_places": ["6.3"],
+          "optional_places": ["6", "6.1", "6.2"],
+          "must_not_places": ["8.1", "8.2"],
+          "tools": [
+            {"name": "rolling pin", "synonyms": ["pin"], "must": true}
+          ]
+        },
+        {
+          "id": "t6",
+          "name": "cut the log into rolls with a serrated knife",
+          "required": true,
+          "must_places": ["8.2"],
+          "optional_places": ["8", "8.1"],
+          "must_not_places": ["6.3", "8.5"],
+          "tools": [
+            {"name": "serrated knife", "synonyms": ["bread knife", "knife"], "must": true}
+          ]
+        },
+        {
+          "id": "t7",
+          "name": "bake in the square pan over the glaze and invert",
+          "required": true,
+          "must_places": ["9.1", "9.2"],
+          "optional_places": ["2", "8.3", "8.4", "8.5", "9", "9.3", "9.4", "9.5", "9.6"],
+          "must_not_places": ["1", "5.1"],
+          "tools": [
+            {"name": "oven", "synonyms": [], "must": true},
+            {"name": "square pan", "synonyms": ["9x9 pan", "baking pan", "square baking pan", "baking dish", "cake pan"], "must": true},
+            {"name": "serving tray", "synonyms": ["serving plate", "platter", "plate", "tray"], "must": false}
+          ]
+        },
+        {
+          "id": "t8",
+          "name": "brush the dough with melted butter",
+          "required": false,
+          "must_places": ["6.5"],
+          "optional_places": [],
+          "must_not_places": ["9.6"],
+          "tools": [
+            {"name": "pastry brush", "synonyms": ["brush", "basting brush"], "must": false}
+          ]
+        },
+        {
+          "id": "t9",
+          "name": "cover and proof the dough",
+          "required": false,
+          "must_places": ["4.8"],
+          "optional_places": ["6.2", "8.6"],
+          "must_not_places": ["4.5"],
+          "tools": [
+            {"name": "plastic wrap", "synonyms": ["cling film", "damp kitchen towel", "kitchen towel", "towel"], "must": false},
+            {"name": "bowl", "synonyms": ["greased bowl", "mixing bowl"], "must": false}
+          ]
+        }
+      ]
+    }
+  }
+}
