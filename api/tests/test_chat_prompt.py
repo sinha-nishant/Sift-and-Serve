@@ -104,12 +104,16 @@ def test_a_level_without_technique_spans_has_no_techniques_field() -> None:
     assert tuple(schema["properties"]) == ("could_mean", "reply", "edits", "new_refs", "options", "switch_scale")
 
 
-def test_the_techniques_field_names_the_levels_span_ids_and_their_tools() -> None:
+def test_the_techniques_field_is_a_plain_list_of_the_levels_span_ids() -> None:
+    # An array of objects here made the compiled grammar too large: the provider refused every
+    # turn (evals/chat/chat-44cec2/compare/after-haiku-low).
     field = turn_schema(IDS, offered_scales(CONTENT), SPANS)["properties"]["techniques"]
-    item = field["items"]
-    assert item["required"] == ["id", "no_longer_uses"] and item["additionalProperties"] is False
-    assert item["properties"]["id"]["enum"] == ["t1", "t2"]
-    assert item["properties"]["no_longer_uses"]["items"]["enum"] == ["heat-proof bowl", "saucepan", "sieve", "stove"]
+    assert field == {"type": "array", "items": {"type": "string", "enum": ["t1", "t2"]}}
+
+
+def test_the_original_block_takes_the_spans_the_chat_uses() -> None:
+    assert "Techniques" not in original_block(with_spans(CONTENT), IDS, "hobbyist", 1.0, [])
+    assert "t2: sift the flour" in original_block(CONTENT, IDS, "hobbyist", 1.0, SPANS)
 
 
 @pytest.mark.parametrize(

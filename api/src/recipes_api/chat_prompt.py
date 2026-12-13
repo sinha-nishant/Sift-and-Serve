@@ -101,20 +101,10 @@ def _edits(ids: ChatIds, only: Sequence[str] | None = None) -> dict[str, Any]:
 
 
 def techniques_schema(spans: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    """The Technique spans the turn's change affects (§6.2): each by id (an enum of the Level's
-    span ids), with the tools it relies on that the change no longer uses (an enum of their
-    tools)."""
-    tools = sorted({str(t) for span in spans for t in span.get("relies_on") or []})
-    tool: dict[str, Any] = {"type": "string", "enum": tools} if tools else {"type": "string"}
-    return {
-        "type": "array",
-        "items": _object(
-            {
-                "id": {"type": "string", "enum": [str(span["id"]) for span in spans]},
-                "no_longer_uses": {"type": "array", "items": tool},
-            }
-        ),
-    }
+    """The Technique spans the turn's change affects (§6.2), by id: an enum of the Level's span
+    ids. A plain list, not objects: an array of objects with its own enums here makes the
+    compiled grammar too large, and the provider refuses every turn."""
+    return {"type": "array", "items": {"type": "string", "enum": [str(span["id"]) for span in spans]}}
 
 
 def turn_schema(ids: ChatIds, scales: Sequence[float], spans: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
@@ -166,7 +156,7 @@ How to answer:
 Your answer, in this order:
 - could_mean: the ids of the lines and Equipment items the Reader's message could be about.
 - reply: what the Reader reads.
-- techniques (when the recipe lists Techniques): the ones your change affects, each with the tools it relies on that your change no longer uses; empty when none.
+- techniques (when the recipe lists Techniques): the ids of the ones your change affects; empty when none.
 - edits: the ops below; empty when nothing changes.
 - new_refs: new waits written in Step text; usually empty.
 - options: the options to tap; usually empty.
@@ -275,11 +265,14 @@ def techniques_text(spans: Sequence[Mapping[str, Any]]) -> str:
     return "\n".join(out)
 
 
-def original_block(content: Content, ids: ChatIds, level: str, factor: float) -> str:
+def original_block(
+    content: Content, ids: ChatIds, level: str, factor: float, spans: Sequence[Mapping[str, Any]] | None = None
+) -> str:
     """The Original Recipe as the model reads it, at the Reader's Level and Scale (§6.5): groups
     and lines with their ids and the Author's substitution notes, Equipment with ids, the Base
-    pan, the Scales, the Method with places, its Technique spans (when the Version has them for
-    this Level's Method) and the placeholder table."""
+    pan, the Scales, the Method with places, its Technique spans and the placeholder table.
+    `spans` are the ones the chat uses (`chat_turn.chat_spans`); by default the Version's for
+    this Level's Method."""
     if level not in LEVELS or factor not in FACTORS:
         raise ValueError(f"no Level {level!r} or Scale {factor!r}")
     recipe = content["recipe"]
@@ -310,7 +303,8 @@ def original_block(content: Content, ids: ChatIds, level: str, factor: float) ->
         f"Method ({level.capitalize()} Level):",
         method_text(original_method(content, level)),
     ]
-    spans = spans_at(content, level)
+    if spans is None:
+        spans = spans_at(content, level)
     if spans:
         out += ["", "Techniques (the places that carry out each one, and what it relies on):", techniques_text(spans)]
     out += ["", "Placeholders:", table_text(_labels(recipe, content, level, factor))]

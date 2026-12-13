@@ -129,17 +129,20 @@ def keep(*places: str) -> list[dict[str, Any]]:
     return [{"op": "keep", "place": p} for p in places]
 
 
-WATER_BATH = [{"id": "t1", "no_longer_uses": []}]
+WATER_BATH = ["t1"]
 MICROWAVE = {
     "3.2": "Microwave the bowl in short bursts, stirring between each.",
     "3.3": "Stir the {r7} and {r8} until smooth.",
 }
 
 
-def with_techniques(ops: list[dict[str, Any]], affected: list[dict[str, Any]], said: tuple[str, ...] = ()) -> dict[str, list[str]]:
+def with_techniques(
+    ops: list[dict[str, Any]], affected: list[str], dropped: tuple[str, ...] = (), in_use: tuple[str, ...] = ()
+) -> dict[str, list[str]]:
     chat_copy, as_dicts = turn(ops)
     edited = chat_copy["methods"].get("hobbyist", HOBBYIST)
-    return soft_findings("hobbyist", edited, HOBBYIST, labels(chat_copy), as_dicts, ORIGINAL_LINES, Techniques(SPANS, affected, said))
+    techniques = Techniques(SPANS, affected, dropped, in_use)
+    return soft_findings("hobbyist", edited, HOBBYIST, labels(chat_copy), as_dicts, ORIGINAL_LINES, techniques)
 
 
 def test_every_place_of_an_affected_span_needs_an_edit_or_a_keep() -> None:
@@ -162,14 +165,13 @@ def test_without_spans_the_rest_of_an_edited_step_needs_an_edit_or_a_keep() -> N
 
 def test_a_span_nobody_named_adds_no_places_and_unknown_ids_are_ignored() -> None:
     assert with_techniques([step("7", "Preheat the oven to {r19}.")], []) == {}
-    assert with_techniques([step("7", "Preheat the oven to {r19}.")], [{"id": "t9", "no_longer_uses": []}]) == {}
+    assert with_techniques([step("7", "Preheat the oven to {r19}.")], ["t9"]) == {}
 
 
-def test_tools_the_change_no_longer_uses_must_leave_the_spans_places() -> None:
+def test_tools_of_dropped_equipment_must_leave_the_spans_places() -> None:
     # 3.2 and 3.3 rewritten for a microwave; 3.4 and 3.5 kept, and they still say "stove".
     ops = [*(step(p, t) for p, t in MICROWAVE.items()), *keep("3", "3.1", "3.4", "3.5")]
-    no_stove = [{"id": "t1", "no_longer_uses": ["saucepan", "stove"]}]
-    assert with_techniques(ops, no_stove) == {
+    assert with_techniques(ops, WATER_BATH, dropped=("small saucepan", "stove")) == {
         "stale_words": [
             "step 3.4: still says “stove”, which this change no longer uses",
             "step 3.5: still says “stove”, which this change no longer uses",
@@ -177,29 +179,30 @@ def test_tools_the_change_no_longer_uses_must_leave_the_spans_places() -> None:
     }
 
 
-def test_a_tool_the_reader_said_they_lack_counts_as_gone() -> None:
-    ops = [step("3.3", "Put the bowl over the pot of hot water and stir the {r7} and {r8}."), *keep("3", "3.1", "3.4", "3.5")]
-    ops.append(step("3.2", "Add {r9} of water to a pot, the bowl should sit on top of it."))
-    found = with_techniques(ops, WATER_BATH, ("I don't have a saucepan",))
-    assert found == {}
+def test_a_tool_is_gone_only_when_dropped_equipment_names_it_and_no_item_in_use_does() -> None:
     left = [step("3.3", "Put the saucepan of water on the stove; set the bowl on top and stir."), *keep("3", "3.1", "3.2", "3.4", "3.5")]
-    assert with_techniques(left, WATER_BATH, ("I don't have a saucepan",)) == {
+    assert with_techniques(left, WATER_BATH, dropped=("saucepan",)) == {
         "stale_words": [
             "step 3.2: still says “saucepan”, which this change no longer uses",
             "step 3.3: still says “saucepan”, which this change no longer uses",
         ]
     }
+    # Another saucepan is still in the copy: the word is right.
+    assert with_techniques(left, WATER_BATH, dropped=("small saucepan",), in_use=("large saucepan",)) == {}
+    # Nothing dropped: whatever the Reader said, no tool is gone (the one they name may be the
+    # replacement, or one they found again).
+    assert with_techniques(left, WATER_BATH) == {}
 
 
 def test_tool_words_match_any_case_hyphen_and_plural_but_not_inside_other_words() -> None:
     ops = [step("5.1", "Whisk the {r17} with a fork; no Sieves needed."), *keep("5")]
-    assert with_techniques(ops, [{"id": "t2", "no_longer_uses": ["sieve"]}])["stale_words"] == [
+    assert with_techniques(ops, ["t2"], dropped=("sieve",))["stale_words"] == [
         "step 5.1: still says “sieve”, which this change no longer uses"
     ]
     span = [{**SPANS[0], "relies_on": ["pan"]}]
     chat_copy, as_dicts = turn([step("3.3", "Put the saucepan on the stove."), *keep("3", "3.1", "3.2", "3.4", "3.5")])
     edited = chat_copy["methods"]["hobbyist"]
-    found = soft_findings("hobbyist", edited, HOBBYIST, labels(chat_copy), as_dicts, ORIGINAL_LINES, Techniques(span, WATER_BATH, ("no pan",)))
+    found = soft_findings("hobbyist", edited, HOBBYIST, labels(chat_copy), as_dicts, ORIGINAL_LINES, Techniques(span, WATER_BATH, ("pan",)))
     assert found == {}
 
 

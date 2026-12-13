@@ -6,7 +6,7 @@ Run from `api/` (needs OPENROUTER_KEY in the repo's `.env`; a run costs a few ce
     .venv/bin/python -m evals.chat_eval run [probe ...]       # every probe not saved yet (or these)
     .venv/bin/python -m evals.chat_eval review                # the review page
     .venv/bin/python -m evals.chat_eval score <ratings.json>  # the Author's ratings, summed up
-    .venv/bin/python -m evals.chat_eval compare <label> [--spans CONFIG] [--ids-only] [--runs 3] [probe ...]
+    .venv/bin/python -m evals.chat_eval compare <label> [--spans CONFIG] [--runs 3] [probe ...]
     .venv/bin/python -m evals.chat_eval compare-report <label>=<folder> ...
 
 `compare` runs the equipment-swap probes (`COMPARED`) several times on the code checked out, with
@@ -775,30 +775,6 @@ def with_labelled_spans(content: Content, recipe: str, config: str) -> Content:
     return {**content, "techniques": {"hobbyist": entry}}
 
 
-def ids_only_techniques() -> None:
-    """An experiment, in this process only: the turn schema's `techniques` as a plain list of span
-    ids (no `no_longer_uses`), each read back as `{id, no_longer_uses: []}`. The shipped field (an
-    array of objects) makes OpenRouter refuse every turn with "The compiled grammar is too large";
-    this shows what the design does once the schema fits. Gone tools then come only from the
-    Reader's words and dropped Equipment."""
-    from recipes_api import chat_turn  # the branch only
-
-    def ids(spans: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-        return {"type": "array", "items": {"type": "string", "enum": [str(span["id"]) for span in spans]}}
-
-    chat_prompt.techniques_schema = ids
-    answer = chat_turn.Answer
-    validate = answer.model_validate
-
-    def read(obj: Any, *args: Any, **kwargs: Any) -> Any:
-        if isinstance(obj, dict) and isinstance(obj.get("techniques"), list):
-            named = [{"id": t, "no_longer_uses": []} if isinstance(t, str) else t for t in obj["techniques"]]
-            obj = {**obj, "techniques": named}
-        return validate(obj, *args, **kwargs)
-
-    answer.model_validate = read  # type: ignore[method-assign]
-
-
 def compare_run(ai_client: ChatAI, probes: Sequence[Probe], out: Path, version: str, runs: int, spans: str | None) -> list[str]:
     """Each probe `runs` times into `out`, skipping runs already saved, two at a time. A run the
     provider turned away (rate limit, credits) isn't saved, so the next `compare` runs it again."""
@@ -969,8 +945,6 @@ def main(argv: Sequence[str]) -> None:
         label, rest = args[0], args[1:]
         spans = rest[rest.index("--spans") + 1] if "--spans" in rest else None
         runs = int(rest[rest.index("--runs") + 1]) if "--runs" in rest else 3
-        if "--ids-only" in rest:
-            ids_only_techniques()
         names = [a for n, a in enumerate(rest) if not a.startswith("--") and (n == 0 or rest[n - 1] not in ("--spans", "--runs"))]
         known = {p.name: p for p in PROBES}
         client = OpenRouterChatAI.from_env(env)

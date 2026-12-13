@@ -153,16 +153,33 @@ class Prompt:
     user: UserTurn
 
 
+def chat_spans(state: ChatState, level: str) -> list[dict[str, Any]]:
+    """The Technique spans this chat uses at `level` (§6.2): the Version's, if it had them when
+    the chat began. A Version labelled during the chat (`TechniqueLabeller.ensure`) keeps its
+    chat as it started, so the schema and the cached Original block stay the same for the whole
+    chat. The first answer says which: it has `techniques` only if its schema did."""
+    first = next((t for t in state.turns if t.get("kind") in ("message", "tap")), None)
+    if first is not None:
+        try:
+            began_with = "techniques" in json.loads(str(first.get("answer") or ""))
+        except ValueError:
+            began_with = False
+        if not began_with:
+            return []
+    return spans_at(state.content, level)
+
+
 def prompt(state: ChatState, ask: Ask) -> Prompt:
     """The call's system blocks, messages and schema (`chat_prompt`)."""
     ids = ChatIds.for_version(state.content)
     now = recipe_now(state.content, shown_copy(state.copy, state.level_states), ask.level, ask.factor)
     user = UserTurn(ask.kind, ask.text, now)
+    spans = chat_spans(state, ask.level)
     return Prompt(
         ids=ids,
-        system=system_blocks(original_block(state.content, ids, ask.level, ask.factor)),
+        system=system_blocks(original_block(state.content, ids, ask.level, ask.factor, spans)),
         messages=messages(history(state.turns), user),
-        schema=turn_schema(ids, offered_scales(state.content), spans_at(state.content, ask.level)),
+        schema=turn_schema(ids, offered_scales(state.content), spans),
         user=user,
     )
 
@@ -359,27 +376,20 @@ class Tried:
     applied: Applied | None
 
 
-def reader_texts(turns: Sequence[Mapping[str, Any]], ask_text: str = "") -> list[str]:
-    """What the Reader said in the chat, typed or tapped, this turn's too."""
-    said = [str(t.get("text", "")) for t in turns if t.get("kind") in ("message", "tap")]
-    return [*said, ask_text] if ask_text else said
-
-
 def try_edits(
     state: ChatState,
     level: str,
     factor: float,
     raw_edits: Sequence[Any],
     raw_new_refs: Sequence[Any],
-    affected: Sequence[Mapping[str, Any]] = (),
-    said: Sequence[str] = (),
+    affected: Sequence[str] = (),
 ) -> Tried:
     """Apply an answer's edits on the copy and check them (§7.1, §7.2). Nothing is kept here.
     The edits apply to the copy as the page shows it (`shown_copy`: a stale Level's Steps are
     its Original's). The soft checks compare with the copy before this turn, so what earlier
     turns applied anyway isn't found again, and the stale words are the names this turn
-    replaced. `affected` is the answer's `techniques` (the Technique spans it named), `said`
-    the Reader's words in the chat (`reader_texts`): the coverage and span checks read them."""
+    replaced. `affected` is the answer's `techniques` (the ids of the Technique spans it named):
+    the coverage and span checks read them, with the Equipment the chat has dropped so far."""
     try:
         ops = parse_ops(raw_edits)
         new_refs = parse_new_refs(raw_new_refs)
@@ -392,9 +402,10 @@ def try_edits(
         return Tried(Checked(hard=hard_findings(level, original, original, result.findings)), ops, None)
     edited = result.copy["methods"].get(level, original)
     lines = {line["id"]: line for g in before["groups"] for line in g["lines"]}
-    names = {item["id"]: str(item["name"]) for item in before["equipment"]}
-    dropped = [names.get(o.equipment, "") for o in ops if o.op == "drop_equipment"]
-    techniques = Techniques(spans_at(state.content, level), affected, [*said, *dropped])
+    out = set(result.copy["dropped"]["equipment"])
+    dropped = [str(item["name"]) for item in result.copy["equipment"] if item["id"] in out]
+    in_use = [str(item["name"]) for item in result.copy["equipment"] if item["id"] not in out]
+    techniques = Techniques(chat_spans(state, level), affected, dropped, in_use)
     soft = soft_findings(
         level,
         edited,
@@ -438,14 +449,6 @@ class _Option(BaseModel):
     label: str
 
 
-class _Affected(BaseModel):
-    """A Technique span the answer says its change affects (§6.2)."""
-
-    model_config = ConfigDict(extra="forbid")
-    id: str
-    no_longer_uses: list[str]
-
-
 class Answer(BaseModel):
     """A turn's answer (§6.2), checked for shape again on arrival."""
 
@@ -453,7 +456,7 @@ class Answer(BaseModel):
     could_mean: list[str]
     reply: str
     # Only in the schema when the Level has Technique spans.
-    techniques: list[_Affected] = Field(default_factory=list)
+    techniques: list[str] = Field(default_factory=list)
     edits: list[Any]
     new_refs: list[Any]
     options: list[_Option]
@@ -507,7 +510,7 @@ async def _events(opened: Opened) -> AsyncIterator[ChatEvent]:
 
 
 async def _retry(
-    turn: Turn, answer_text: str, first: Checked, affected: Sequence[Mapping[str, Any]] = ()
+    turn: Turn, answer_text: str, first: Checked, affected: Sequence[str] = ()
 ) -> tuple[Tried | None, list[dict[str, Any]] | None]:
     """The one edits-only retry (§7.5): its own uncounted row with `parent`, checked against the
     Technique spans the first answer named. A retry that fails to answer counts as no retry."""
@@ -534,8 +537,7 @@ async def _retry(
         await turn.ledger.end_call(retry_id, "failed", counted=False, cost=call.cost, output_tokens=call.output_tokens)
         return None, None
     await turn.ledger.end_call(retry_id, "done", counted=False, cost=call.cost, output_tokens=call.output_tokens)
-    said = reader_texts(turn.state.turns, turn.ask.text)
-    tried = try_edits(turn.state, turn.ask.level, turn.ask.factor, answer.edits, answer.new_refs, affected, said)
+    tried = try_edits(turn.state, turn.ask.level, turn.ask.factor, answer.edits, answer.new_refs, affected)
     return tried, _ops_json(answer.edits)
 
 
@@ -677,9 +679,8 @@ async def _after_reply(
     after: list[Part] = []
     note: str | None = None
     if answer.edits or answer.new_refs:
-        affected = [a.model_dump() for a in answer.techniques]
-        said = reader_texts(state.turns, ask.text)
-        first = try_edits(state, ask.level, ask.factor, answer.edits, answer.new_refs, affected, said)
+        affected = answer.techniques
+        first = try_edits(state, ask.level, ask.factor, answer.edits, answer.new_refs, affected)
         findings["first"] = first.checked.as_dict()
         second: Tried | None = None
         if not first.checked.clean:

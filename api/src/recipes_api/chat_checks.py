@@ -131,22 +131,23 @@ def _stale_words(
 @dataclass(frozen=True)
 class Techniques:
     """What the turn's Technique checks read: the Level's spans (`techniques.spans_at`: `id`,
-    `places`, `relies_on`...), the ones the answer named as affected (`[{id, no_longer_uses}]`),
-    and the texts whose tool words count as gone (the Reader's messages and taps in the chat, the
-    names of the Equipment items the turn drops)."""
+    `places`, `relies_on`...), the ids of the ones the answer named as affected, and the names of
+    the copy's Equipment items after the turn, dropped (in this chat, this turn's too) and still
+    in use. A tool is gone when a dropped item's name says it and no item in use does: a tool the
+    Reader only mentions (the replacement, say) is not."""
 
     spans: Sequence[Mapping[str, Any]] = ()
-    affected: Sequence[Mapping[str, Any]] = ()
-    gone_texts: Sequence[str] = ()
+    affected: Sequence[str] = ()
+    dropped: Sequence[str] = ()
+    in_use: Sequence[str] = ()
 
-    def affected_spans(self) -> list[tuple[Mapping[str, Any], list[str]]]:
-        """Each affected span with the tools it says the change no longer uses, in span order,
-        once each; ids that aren't a span are ignored."""
-        named: dict[str, list[str]] = {}
-        for entry in self.affected:
-            if isinstance(entry.get("id"), str):
-                named.setdefault(entry["id"], []).extend(str(t) for t in entry.get("no_longer_uses") or [])
-        return [(span, named[span["id"]]) for span in self.spans if span.get("id") in named]
+    def affected_spans(self) -> list[Mapping[str, Any]]:
+        """Each affected span in span order, once; ids that aren't a span are ignored."""
+        named = {str(i) for i in self.affected}
+        return [span for span in self.spans if span.get("id") in named]
+
+    def gone(self, tool: str) -> bool:
+        return _mentioned(tool, self.dropped) and not _mentioned(tool, self.in_use)
 
 
 def _tool_pattern(tool: str) -> re.Pattern[str] | None:
@@ -170,9 +171,9 @@ def _mentioned(tool: str, texts: Sequence[str]) -> bool:
 
 def _span_stale_words(edited: Method, techniques: Techniques) -> list[str]:
     found = []
-    for span, no_longer in techniques.affected_spans():
+    for span in techniques.affected_spans():
         tools = [t for tool in span.get("relies_on") or [] for t in _alternatives(str(tool))]
-        gone = [t for t in tools if _mentioned(t, techniques.gone_texts) or _mentioned(t, no_longer)]
+        gone = [t for t in tools if techniques.gone(t)]
         for place in span.get("places") or []:
             text = _places(edited).get(f"step {place}")
             if text is None:
@@ -199,7 +200,7 @@ def coverage_findings(method: Method, ops: Sequence[Mapping[str, Any]], techniqu
     order = _document_order(method)
     addressed = {str(o.get("place")) for o in ops if o.get("op") in ADDRESS_OPS}
     required: set[str] = set()
-    for span, _ in techniques.affected_spans():
+    for span in techniques.affected_spans():
         required |= {str(p) for p in span.get("places") or []}
     for o in ops:
         if o.get("op") == "step_text":
