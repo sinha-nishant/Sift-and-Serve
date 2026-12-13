@@ -1,0 +1,128 @@
+{
+ "probe": "no_hand_mixer",
+ "recipe": "nankhatai",
+ "expect": "Tapping the whisk-by-hand Option rewrites Steps 2 and 3, where the hand mixer whips the ghee: no mixer left.",
+ "version": "chat-44cec2",
+ "model": "anthropic/claude-sonnet-5.5",
+ "turns": [
+  {
+   "kind": "message",
+   "text": "I don't have a hand mixer.",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "",
+   "options": [],
+   "switch_scale": null,
+   "answer": null,
+   "reply_raw": null,
+   "could_mean": [],
+   "edits": [],
+   "retry_edits": null,
+   "findings": null,
+   "applied": false,
+   "note": null,
+   "error": "The reply was interrupted.",
+   "cost": 0,
+   "tokens": {
+    "input": 0,
+    "output": 0,
+    "cache_read": 0,
+    "cache_write": 0
+   },
+   "calls": 0,
+   "seconds": 10.5,
+   "first_word_seconds": null
+  }
+ ],
+ "stopped": "The reply was interrupted.",
+ "cost": 0,
+ "page": null,
+ "spans_config": "sonnet-low",
+ "spans": [
+  {
+   "id": "t1",
+   "name": "powder pistachios and spices in food processor",
+   "how": "Pulse reserved pistachios with cardamom and salt in the food processor until powdered.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "food processor"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "whisk ghee and sugar with hand mixer",
+   "how": "Whisk ghee with the hand mixer until airy, then keep mixing in powdered sugar until lump-free.",
+   "places": [
+    "2",
+    "3"
+   ],
+   "relies_on": [
+    "hand mixer",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "sift flours",
+   "how": "Sift all-purpose flour and almond flour into a separate bowl.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "sieve",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "chop pistachios by knife",
+   "how": "Finely chop the remaining pistachios with a knife.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "preheat and bake in oven",
+   "how": "Preheat the oven to 160°C, then bake the cookies on the half sheet pan until lightly golden.",
+   "places": [
+    "7",
+    "12"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "chill dough airtight in refrigerator",
+   "how": "Cover the dough airtight and refrigerate for 10 minutes.",
+   "places": [
+    "9"
+   ],
+   "relies_on": [
+    "refrigerator",
+    "airtight container or wrap"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "score and top dough balls",
+   "how": "Score a plus sign on each ball with a knife and press chopped pistachios on top.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    "knife"
+   ]
+  }
+ ]
+}

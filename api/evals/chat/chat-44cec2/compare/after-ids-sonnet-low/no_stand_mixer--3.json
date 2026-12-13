@@ -1,0 +1,1672 @@
+{
+ "probe": "no_stand_mixer",
+ "recipe": "pecan-sticky-buns",
+ "expect": "Tapping the by-hand Option rewrites every place the stand mixer works (4.2, 4.5, 4.6): no stand mixer, dough hook or mixer speed left in Step 4.",
+ "version": "chat-44cec2",
+ "model": "anthropic/claude-sonnet-5.5",
+ "turns": [
+  {
+   "kind": "message",
+   "text": "I don't have a stand mixer.",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "No problem, you can knead this dough without a stand mixer. It's a very soft, sticky, enriched dough, so which way would you like to go?",
+   "options": [
+    "Knead by hand",
+    "Use a hand mixer with dough hooks"
+   ],
+   "switch_scale": null,
+   "answer": "{\"could_mean\":[\"e2\"],\"reply\":\"No problem, you can knead this dough without a stand mixer. It's a very soft, sticky, enriched dough, so which way would you like to go?\",\"techniques\":[],\"edits\":[],\"new_refs\":[],\"options\":[{\"label\":\"Knead by hand\"},{\"label\":\"Use a hand mixer with dough hooks\"}],\"switch_scale\":\"none\"}",
+   "reply_raw": "No problem, you can knead this dough without a stand mixer. It's a very soft, sticky, enriched dough, so which way would you like to go?",
+   "could_mean": [
+    "e2"
+   ],
+   "edits": [],
+   "retry_edits": null,
+   "findings": {
+    "first": null,
+    "retry": null,
+    "chosen": null
+   },
+   "applied": false,
+   "note": null,
+   "error": null,
+   "cost": 0.026168,
+   "tokens": {
+    "input": 4,
+    "output": 135,
+    "cache_read": 0,
+    "cache_write": 9924
+   },
+   "calls": 1,
+   "seconds": 4.7,
+   "first_word_seconds": 4.06
+  },
+  {
+   "kind": "tap",
+   "text": "Knead by hand",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "Hand kneading works well here. The dough is sticky and soft, so use a bowl and a sturdy spatula at first, then knead on a lightly floured surface. Expect it to take longer than the mixer, so I've lengthened the kneading times. Keep adding the butter bit by bit and work it in fully each time.",
+   "options": [],
+   "switch_scale": null,
+   "answer": "{\"could_mean\":[\"e2\"],\"reply\":\"Hand kneading works well here. The dough is sticky and soft, so use a bowl and a sturdy spatula at first, then knead on a lightly floured surface. Expect it to take longer than the mixer, so I've lengthened the kneading times. Keep adding the butter bit by bit and work it in fully each time.\",\"techniques\":[\"t4\"],\"edits\":[{\"op\":\"drop_equipment\",\"equipment\":\"e2\"},{\"op\":\"step_text\",\"place\":\"4\",\"text\":\"Yeast Activation & Dough\"},{\"op\":\"keep\",\"place\":\"4.1\"},{\"op\":\"step_text\",\"place\":\"4.2\",\"text\":\"Add {r12}, {r13}, and {r14} into a large mixing bowl. Whisk to incorporate dry ingredients.\"},{\"op\":\"step_text\",\"place\":\"4.3\",\"text\":\"Add the bloomed {r9}, {r16}, and the thickened mixture of {r5}.\"},{\"op\":\"step_text\",\"place\":\"4.4\",\"text\":\"Add the {r17}.\"},{\"op\":\"step_text\",\"place\":\"4.5\",\"text\":\"Stir with a sturdy spatula until a shaggy dough forms, then turn it out onto a lightly floured surface and knead by hand for {r18} while gradually adding the {r19}, {r20} at a time, letting {r19} incorporate after each addition.\"},{\"op\":\"step_text\",\"place\":\"4.6\",\"text\":\"Keep kneading for an additional {r21} until the dough looks smooth and elastic (aka nothing sticking to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of {r16}, no more than {r22} total, at a time.)\"},{\"op\":\"change_time\",\"ref\":\"r18\",\"min\":12,\"max\":15},{\"op\":\"change_time\",\"ref\":\"r21\",\"min\":8,\"max\":10},{\"op\":\"keep\",\"place\":\"4.7\"},{\"op\":\"keep\",\"place\":\"4.8\"}],\"new_refs\":[],\"options\":[],\"switch_scale\":\"none\"}",
+   "reply_raw": "Hand kneading works well here. The dough is sticky and soft, so use a bowl and a sturdy spatula at first, then knead on a lightly floured surface. Expect it to take longer than the mixer, so I've lengthened the kneading times. Keep adding the butter bit by bit and work it in fully each time.",
+   "could_mean": [
+    "e2"
+   ],
+   "edits": [
+    {
+     "op": "drop_equipment",
+     "equipment": "e2"
+    },
+    {
+     "op": "step_text",
+     "place": "4",
+     "text": "Yeast Activation & Dough"
+    },
+    {
+     "op": "keep",
+     "place": "4.1"
+    },
+    {
+     "op": "step_text",
+     "place": "4.2",
+     "text": "Add {r12}, {r13}, and {r14} into a large mixing bowl. Whisk to incorporate dry ingredients."
+    },
+    {
+     "op": "step_text",
+     "place": "4.3",
+     "text": "Add the bloomed {r9}, {r16}, and the thickened mixture of {r5}."
+    },
+    {
+     "op": "step_text",
+     "place": "4.4",
+     "text": "Add the {r17}."
+    },
+    {
+     "op": "step_text",
+     "place": "4.5",
+     "text": "Stir with a sturdy spatula until a shaggy dough forms, then turn it out onto a lightly floured surface and knead by hand for {r18} while gradually adding the {r19}, {r20} at a time, letting {r19} incorporate after each addition."
+    },
+    {
+     "op": "step_text",
+     "place": "4.6",
+     "text": "Keep kneading for an additional {r21} until the dough looks smooth and elastic (aka nothing sticking to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of {r16}, no more than {r22} total, at a time.)"
+    },
+    {
+     "op": "change_time",
+     "ref": "r18",
+     "min": 12,
+     "max": 15
+    },
+    {
+     "op": "change_time",
+     "ref": "r21",
+     "min": 8,
+     "max": 10
+    },
+    {
+     "op": "keep",
+     "place": "4.7"
+    },
+    {
+     "op": "keep",
+     "place": "4.8"
+    }
+   ],
+   "retry_edits": null,
+   "findings": {
+    "first": {},
+    "retry": null,
+    "chosen": "first"
+   },
+   "applied": true,
+   "note": null,
+   "error": null,
+   "cost": 0.008025,
+   "tokens": {
+    "input": 4,
+    "output": 661,
+    "cache_read": 9924,
+    "cache_write": 166
+   },
+   "calls": 1,
+   "seconds": 4.7,
+   "first_word_seconds": 1.27
+  }
+ ],
+ "stopped": null,
+ "cost": 0.034193,
+ "page": {
+  "slug": "pecan-sticky-buns",
+  "level": "hobbyist",
+  "factor": 1.0,
+  "grams": true,
+  "title": "Pecan Sticky Buns",
+  "headnote": "",
+  "photo": null,
+  "makes": "18 servings",
+  "time": "",
+  "category": "Breads",
+  "pan": "9×9 square pan",
+  "equipment": [
+   "13×18 half sheet pan",
+   "stand mixer",
+   "rolling pin",
+   "9×9 square pan"
+  ],
+  "groups": [
+   {
+    "name": "Tangzhong",
+    "lines": [
+     {
+      "amount": "3 tbsp",
+      "item": "All-purpose flour",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "3 tbsp",
+      "item": "Milk",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "3 tbsp",
+      "item": "Water",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   },
+   {
+    "name": "Dough",
+    "lines": [
+     {
+      "amount": "5 tsp",
+      "item": "Instant dry yeast",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "1 cup",
+      "item": "Milk",
+      "brand": "",
+      "prep_note": "lukewarm (around 98°F (37°C))",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "916 g (6¼ cups)",
+      "item": "All-purpose flour",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "88 g",
+      "item": "Granulated sugar",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "1½ tsp",
+      "item": "Fine sea salt",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "5 tbsp",
+      "item": "Water",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "4 whole",
+      "item": "Eggs",
+      "brand": "",
+      "prep_note": "room temperature",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "100 g",
+      "item": "Unsalted butter",
+      "brand": "",
+      "prep_note": "softened. Add gradually.",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   },
+   {
+    "name": "Filling/Cinnamon sugar",
+    "lines": [
+     {
+      "amount": "140 g",
+      "item": "Butter",
+      "brand": "",
+      "prep_note": "gently melted",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "200 g",
+      "item": "Dark brown sugar",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "5 tsp",
+      "item": "Cinnamon",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "2 tsp",
+      "item": "Vanilla extract",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "½ tsp",
+      "item": "Salt",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   },
+   {
+    "name": "Glaze",
+    "lines": [
+     {
+      "amount": "250 g",
+      "item": "Unsalted butter",
+      "brand": "",
+      "prep_note": "browned",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "200 g",
+      "item": "Brown sugar",
+      "brand": "",
+      "prep_note": "packed",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "4 large",
+      "item": "Peaches",
+      "brand": "",
+      "prep_note": "ripe, peeled and sliced (approximately 4 heaping cups)",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "3 tbsp",
+      "item": "Honey",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "2 tbsp",
+      "item": "Water",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "1 tbsp",
+      "item": "Lemon juice",
+      "brand": "",
+      "prep_note": "fresh",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "1 tsp",
+      "item": "Cinnamon",
+      "brand": "",
+      "prep_note": "",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     },
+     {
+      "amount": "280 g (2½ cups)",
+      "item": "Pecans",
+      "brand": "",
+      "prep_note": "toasted, crushed",
+      "substitution_note": "",
+      "optional": false,
+      "looked_up": false,
+      "chat": null,
+      "marks": null
+     }
+    ]
+   }
+  ],
+  "sources": [],
+  "untested_warning": "",
+  "method_sources": [],
+  "opening_note": "",
+  "method": [
+   {
+    "number": 1,
+    "of": 9,
+    "parts": [
+     {
+      "text": "Toast the "
+     },
+     {
+      "text": "pecans",
+      "kind": "ingredient"
+     },
+     {
+      "text": " on a "
+     },
+     {
+      "text": "half sheet pan",
+      "kind": "equipment"
+     },
+     {
+      "text": " for "
+     },
+     {
+      "text": "10 minutes",
+      "kind": "duration",
+      "timer": {
+       "min": 10,
+       "max": 10
+      }
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "280 g (2½ cups)",
+      "item": "pecans",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 2,
+    "of": 9,
+    "parts": [
+     {
+      "text": "Preheat oven to "
+     },
+     {
+      "text": "350°F (180°C)",
+      "kind": "temperature"
+     },
+     {
+      "text": "."
+     }
+    ],
+    "substeps": [],
+    "needs": []
+   },
+   {
+    "number": 3,
+    "of": 9,
+    "parts": [
+     {
+      "text": "Whisk together the "
+     },
+     {
+      "text": "tangzhong",
+      "kind": "group"
+     },
+     {
+      "text": " ("
+     },
+     {
+      "text": "milk",
+      "kind": "ingredient"
+     },
+     {
+      "text": ", "
+     },
+     {
+      "text": "water",
+      "kind": "ingredient"
+     },
+     {
+      "text": ", "
+     },
+     {
+      "text": "all-purpose flour",
+      "kind": "ingredient"
+     },
+     {
+      "text": ") in a medium saucepan until it thickens into a gelatinous paste."
+     }
+    ],
+    "substeps": [],
+    "needs": [
+     {
+      "amount": "3 tbsp",
+      "item": "milk",
+      "chat": null
+     },
+     {
+      "amount": "3 tbsp",
+      "item": "water",
+      "chat": null
+     },
+     {
+      "amount": "3 tbsp",
+      "item": "all-purpose flour",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 4,
+    "of": 9,
+    "parts": [
+     {
+      "text": "Yeast Activation & Dough"
+     }
+    ],
+    "substeps": [
+     {
+      "number": "4.1",
+      "parts": [
+       {
+        "text": "Combine "
+       },
+       {
+        "text": "instant dry yeast",
+        "kind": "ingredient"
+       },
+       {
+        "text": " and warm "
+       },
+       {
+        "text": "milk",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", and let stand for "
+       },
+       {
+        "text": "10 minutes",
+        "kind": "duration",
+        "timer": {
+         "min": 10,
+         "max": 10
+        }
+       },
+       {
+        "text": " until foam begins to form (blooming the "
+       },
+       {
+        "text": "instant dry yeast",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", showing that the "
+       },
+       {
+        "text": "instant dry yeast",
+        "kind": "ingredient"
+       },
+       {
+        "text": " is alive and active)."
+       }
+      ]
+     },
+     {
+      "number": "4.2",
+      "parts": [
+       {
+        "text": "Add "
+       },
+       {
+        "text": "all-purpose flour",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", "
+       },
+       {
+        "text": "fine sea salt",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", and "
+       },
+       {
+        "text": "granulated sugar",
+        "kind": "ingredient"
+       },
+       {
+        "text": " into "
+       },
+       {
+        "text": "a",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "large mixing",
+        "changed": true
+       },
+       {
+        "text": " bowl. Whisk to incorporate dry ingredients."
+       }
+      ]
+     },
+     {
+      "number": "4.3",
+      "parts": [
+       {
+        "text": "Add the bloomed "
+       },
+       {
+        "text": "instant dry yeast",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", "
+       },
+       {
+        "text": "water",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", and the thickened mixture of "
+       },
+       {
+        "text": "tangzhong",
+        "kind": "group"
+       },
+       {
+        "text": "."
+       }
+      ]
+     },
+     {
+      "number": "4.4",
+      "parts": [
+       {
+        "text": "Add the "
+       },
+       {
+        "text": "eggs",
+        "kind": "ingredient"
+       },
+       {
+        "text": "."
+       }
+      ]
+     },
+     {
+      "number": "4.5",
+      "parts": [
+       {
+        "text": "Stir",
+        "changed": true
+       },
+       {
+        "text": " with "
+       },
+       {
+        "text": "a",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "sturdy",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "spatula until a shaggy",
+        "changed": true
+       },
+       {
+        "text": " dough "
+       },
+       {
+        "text": "forms, then turn it out onto a lightly floured surface and knead by hand ",
+        "changed": true
+       },
+       {
+        "text": "for "
+       },
+       {
+        "text": "12–15 minutes",
+        "kind": "duration",
+        "timer": {
+         "min": 12.0,
+         "max": 15.0
+        },
+        "changed": true
+       },
+       {
+        "text": " while gradually adding the "
+       },
+       {
+        "text": "unsalted butter",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", "
+       },
+       {
+        "text": "1 tbsp",
+        "kind": "fixed_amount"
+       },
+       {
+        "text": " at a time, letting "
+       },
+       {
+        "text": "unsalted butter",
+        "kind": "ingredient"
+       },
+       {
+        "text": " incorporate after each addition."
+       }
+      ]
+     },
+     {
+      "number": "4.6",
+      "parts": [
+       {
+        "text": "Keep",
+        "changed": true
+       },
+       {
+        "text": " "
+       },
+       {
+        "text": "kneading",
+        "changed": true
+       },
+       {
+        "text": " for an additional "
+       },
+       {
+        "text": "8–10 minutes",
+        "kind": "duration",
+        "timer": {
+         "min": 8.0,
+         "max": 10.0
+        },
+        "changed": true
+       },
+       {
+        "text": " until the dough looks smooth and elastic (aka nothing sticking "
+       },
+       {
+        "text": "to your hands or",
+        "changed": true
+       },
+       {
+        "text": " the "
+       },
+       {
+        "text": "surface",
+        "changed": true
+       },
+       {
+        "text": ") (If dough still looks too dry, you can add a tiny amount of "
+       },
+       {
+        "text": "water",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", no more than "
+       },
+       {
+        "text": "1 tbsp",
+        "kind": "fixed_amount"
+       },
+       {
+        "text": " total, at a time.)"
+       }
+      ]
+     },
+     {
+      "number": "4.7",
+      "parts": [
+       {
+        "text": "Gently shape the dough into a ball."
+       }
+      ]
+     },
+     {
+      "number": "4.8",
+      "parts": [
+       {
+        "text": "Lightly grease a bowl with pan spray, and set dough ball inside. Cover the dough with plastic wrap, or a damp kitchen towel, and let the dough rise for "
+       },
+       {
+        "text": "1½ hours",
+        "kind": "duration",
+        "timer": {
+         "min": 90,
+         "max": 90
+        }
+       },
+       {
+        "text": " until doubled in size."
+       }
+      ]
+     }
+    ],
+    "needs": [
+     {
+      "amount": "5 tsp",
+      "item": "instant dry yeast",
+      "chat": null
+     },
+     {
+      "amount": "1 cup",
+      "item": "milk",
+      "chat": null
+     },
+     {
+      "amount": "916 g (6¼ cups)",
+      "item": "all-purpose flour",
+      "chat": null
+     },
+     {
+      "amount": "1½ tsp",
+      "item": "fine sea salt",
+      "chat": null
+     },
+     {
+      "amount": "88 g",
+      "item": "granulated sugar",
+      "chat": null
+     },
+     {
+      "amount": "5 tbsp",
+      "item": "water",
+      "chat": null
+     },
+     {
+      "amount": "4 whole",
+      "item": "eggs",
+      "chat": null
+     },
+     {
+      "amount": "100 g",
+      "item": "unsalted butter",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 5,
+    "of": 9,
+    "parts": [
+     {
+      "text": "Glaze"
+     }
+    ],
+    "substeps": [
+     {
+      "number": "5.1",
+      "parts": [
+       {
+        "text": "In a small pot, combine "
+       },
+       {
+        "text": "unsalted butter",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", "
+       },
+       {
+        "text": "brown sugar",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", and "
+       },
+       {
+        "text": "honey",
+        "kind": "ingredient"
+       },
+       {
+        "text": ". Place on stove over medium heat, and stir until thoroughly combined."
+       }
+      ]
+     },
+     {
+      "number": "5.2",
+      "parts": [
+       {
+        "text": "Stir continuously to avoid splitting (separation)."
+       }
+      ]
+     },
+     {
+      "number": "5.3",
+      "parts": [
+       {
+        "text": "Take the pot off of the heat once the mixture is completely combined, and put it aside to cool down."
+       }
+      ]
+     }
+    ],
+    "needs": [
+     {
+      "amount": "250 g",
+      "item": "unsalted butter",
+      "chat": null
+     },
+     {
+      "amount": "200 g",
+      "item": "brown sugar",
+      "chat": null
+     },
+     {
+      "amount": "3 tbsp",
+      "item": "honey",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 6,
+    "of": 9,
+    "parts": [
+     {
+      "text": "Dough Shaping"
+     }
+    ],
+    "substeps": [
+     {
+      "number": "6.1",
+      "parts": [
+       {
+        "text": "Deflate your dough, and lightly flour a surface to work with."
+       }
+      ]
+     },
+     {
+      "number": "6.2",
+      "parts": [
+       {
+        "text": "Cover and rest for another "
+       },
+       {
+        "text": "10 minutes",
+        "kind": "duration",
+        "timer": {
+         "min": 10,
+         "max": 10
+        }
+       },
+       {
+        "text": "."
+       }
+      ]
+     },
+     {
+      "number": "6.3",
+      "parts": [
+       {
+        "text": "Flatten and roll the dough out into a rectangle using the "
+       },
+       {
+        "text": "rolling pin",
+        "kind": "equipment"
+       },
+       {
+        "text": " - the dough rectangle should form a "
+       },
+       {
+        "text": "20″",
+        "kind": "size"
+       },
+       {
+        "text": " long, "
+       },
+       {
+        "text": "¼″",
+        "kind": "size"
+       },
+       {
+        "text": " thick rectangle."
+       }
+      ]
+     },
+     {
+      "number": "6.4",
+      "parts": [
+       {
+        "text": "Do not mix "
+       },
+       {
+        "text": "butter",
+        "kind": "ingredient"
+       },
+       {
+        "text": " with the "
+       },
+       {
+        "text": "dark brown sugar",
+        "kind": "ingredient"
+       },
+       {
+        "text": " and "
+       },
+       {
+        "text": "cinnamon",
+        "kind": "ingredient"
+       },
+       {
+        "text": " yet! "
+       },
+       {
+        "text": "butter",
+        "kind": "ingredient"
+       },
+       {
+        "text": " is used separately, but the dry ingredients can be combined."
+       }
+      ]
+     },
+     {
+      "number": "6.5",
+      "parts": [
+       {
+        "text": "Brush the surface of your dough rectangle with "
+       },
+       {
+        "text": "butter (70 g (⅓ cup))",
+        "kind": "ingredient"
+       },
+       {
+        "text": ". Make sure "
+       },
+       {
+        "text": "butter",
+        "kind": "ingredient"
+       },
+       {
+        "text": " is warm but NOT HOT, excessive temperatures will kill your "
+       },
+       {
+        "text": "instant dry yeast",
+        "kind": "ingredient"
+       },
+       {
+        "text": " and inhibit its rise."
+       }
+      ]
+     }
+    ],
+    "needs": [
+     {
+      "amount": "140 g",
+      "item": "butter",
+      "chat": null
+     },
+     {
+      "amount": "200 g",
+      "item": "dark brown sugar",
+      "chat": null
+     },
+     {
+      "amount": "5 tsp",
+      "item": "cinnamon",
+      "chat": null
+     },
+     {
+      "amount": "70 g (⅓ cup)",
+      "item": "butter",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 7,
+    "of": 9,
+    "parts": [
+     {
+      "text": "Cinnamon Sugar"
+     }
+    ],
+    "substeps": [
+     {
+      "number": "7.1",
+      "parts": [
+       {
+        "text": "Mix your "
+       },
+       {
+        "text": "dark brown sugar",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", "
+       },
+       {
+        "text": "cinnamon",
+        "kind": "ingredient"
+       },
+       {
+        "text": ", and "
+       },
+       {
+        "text": "salt",
+        "kind": "ingredient"
+       },
+       {
+        "text": "."
+       }
+      ]
+     },
+     {
+      "number": "7.2",
+      "parts": [
+       {
+        "text": "Sprinkle the cinnamon sugar mixture onto the buttered dough, edge to edge, but leave "
+       },
+       {
+        "text": "¼″",
+        "kind": "size"
+       },
+       {
+        "text": " around the borders un-sugared."
+       }
+      ]
+     }
+    ],
+    "needs": [
+     {
+      "amount": "½ tsp",
+      "item": "salt",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 8,
+    "of": 9,
+    "parts": [
+     {
+      "text": "Roll Shaping and Assembly"
+     }
+    ],
+    "substeps": [
+     {
+      "number": "8.1",
+      "parts": [
+       {
+        "text": "After spreading the cinnamon sugar mixture, roll the dough rectangle up the “long way”. Trim "
+       },
+       {
+        "text": "½″",
+        "kind": "size"
+       },
+       {
+        "text": " off of the ends of the log if you desire a neater appearance."
+       }
+      ]
+     },
+     {
+      "number": "8.2",
+      "parts": [
+       {
+        "text": "Using a sharp, serrated knife, cut the log of dough into "
+       },
+       {
+        "text": "2″",
+        "kind": "size"
+       },
+       {
+        "text": " rolls to create a total of "
+       },
+       {
+        "text": "9",
+        "kind": "scaled_amount"
+       },
+       {
+        "text": " equal-sized buns. (A serrated knife allows you to use a sawing motion so that you aren’t squishing or pinching the dough when you push a non-serrated knife down to slice.)"
+       }
+      ]
+     },
+     {
+      "number": "8.3",
+      "parts": [
+       {
+        "text": "In the "
+       },
+       {
+        "text": "square pan",
+        "kind": "equipment"
+       },
+       {
+        "text": ", add the sticky caramel glaze at the bottom of the pan."
+       }
+      ]
+     },
+     {
+      "number": "8.4",
+      "parts": [
+       {
+        "text": "Sprinkle "
+       },
+       {
+        "text": "pecans (140 g (1¼ cups))",
+        "kind": "ingredient"
+       },
+       {
+        "text": " on top of the glaze at the bottom of your "
+       },
+       {
+        "text": "square pan",
+        "kind": "equipment"
+       },
+       {
+        "text": "."
+       }
+      ]
+     },
+     {
+      "number": "8.5",
+      "parts": [
+       {
+        "text": "Arrange your rolls in rows of "
+       },
+       {
+        "text": "3",
+        "kind": "fixed_amount"
+       },
+       {
+        "text": " on top of the glaze and nuts, equally spacing the rolls around "
+       },
+       {
+        "text": "3″",
+        "kind": "size"
+       },
+       {
+        "text": " apart."
+       }
+      ]
+     },
+     {
+      "number": "8.6",
+      "parts": [
+       {
+        "text": "Cover your rolls with plastic wrap or a damp towel and let them rise at room temperature for "
+       },
+       {
+        "text": "45–60 minutes",
+        "kind": "duration",
+        "timer": {
+         "min": 45,
+         "max": 60
+        }
+       },
+       {
+        "text": " or until the rolls have doubled in size."
+       }
+      ]
+     }
+    ],
+    "needs": [
+     {
+      "amount": "140 g (1¼ cups)",
+      "item": "pecans",
+      "chat": null
+     }
+    ]
+   },
+   {
+    "number": 9,
+    "of": 9,
+    "parts": [
+     {
+      "text": "Bake"
+     }
+    ],
+    "substeps": [
+     {
+      "number": "9.1",
+      "parts": [
+       {
+        "text": "Uncover rolls, and preheat oven to "
+       },
+       {
+        "text": "350°F (180°C)",
+        "kind": "temperature"
+       },
+       {
+        "text": " if you haven’t done so yet."
+       }
+      ]
+     },
+     {
+      "number": "9.2",
+      "parts": [
+       {
+        "text": "Place rolls in preheated oven on the middle rack at "
+       },
+       {
+        "text": "350°F (180°C)",
+        "kind": "temperature"
+       },
+       {
+        "text": " for "
+       },
+       {
+        "text": "30–35 minutes",
+        "kind": "duration",
+        "timer": {
+         "min": 30,
+         "max": 35
+        }
+       },
+       {
+        "text": "."
+       }
+      ]
+     },
+     {
+      "number": "9.3",
+      "parts": [
+       {
+        "text": "Rolls should be a toasty golden-brown color, and fragrant with caramel bubbling at the bottom."
+       }
+      ]
+     },
+     {
+      "number": "9.4",
+      "parts": [
+       {
+        "text": "Take rolls out of the oven and let them sit at room temp for "
+       },
+       {
+        "text": "5–7 minutes",
+        "kind": "duration",
+        "timer": {
+         "min": 5,
+         "max": 7
+        }
+       },
+       {
+        "text": " to cool down and set."
+       }
+      ]
+     },
+     {
+      "number": "9.5",
+      "parts": [
+       {
+        "text": "If needed, gently loosen any buns that have stuck to the edges of your "
+       },
+       {
+        "text": "square pan",
+        "kind": "equipment"
+       },
+       {
+        "text": "."
+       }
+      ]
+     },
+     {
+      "number": "9.6",
+      "parts": [
+       {
+        "text": "Invert them onto a serving tray, committing to one fluid motion! Caramel and nuts should now glisten on top of your rolls."
+       }
+      ]
+     }
+    ],
+    "needs": []
+   }
+  ],
+  "equipment_chat": [
+   null,
+   "removed",
+   null,
+   null
+  ],
+  "scales": [
+   {
+    "factor": 0.5,
+    "label": "½×",
+    "available": false,
+    "reason": "No standard pan fits half this recipe",
+    "makes": "9 servings",
+    "pan": null,
+    "bake_time": "30–35 minutes"
+   },
+   {
+    "factor": 1.0,
+    "label": "1×",
+    "available": true,
+    "reason": "",
+    "makes": "18 servings",
+    "pan": "9×9 square pan",
+    "bake_time": "30–35 minutes"
+   },
+   {
+    "factor": 2.0,
+    "label": "2×",
+    "available": true,
+    "reason": "",
+    "makes": "36 servings",
+    "pan": "two 9×9 square pans",
+    "bake_time": "30–35 minutes"
+   }
+  ],
+  "levels": [
+   "hobbyist"
+  ],
+  "byline": "",
+  "version": {
+   "number": 1,
+   "published_at": ""
+  },
+  "live_version": {
+   "number": 1,
+   "published_at": ""
+  },
+  "has_edits": true,
+  "level_states": {
+   "hobbyist": "own_edits",
+   "beginner": "none",
+   "expert": "none"
+  }
+ },
+ "spans_config": "sonnet-low",
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a sheet pan in the oven",
+   "how": "Pecans are toasted on a half sheet pan in the oven for 10 minutes.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "preheat and bake in the oven",
+   "how": "The oven is preheated to 350°F, then the rolls bake on the middle rack until golden and bubbling.",
+   "places": [
+    "2",
+    "9",
+    "9.1",
+    "9.2",
+    "9.3",
+    "9.4"
+   ],
+   "relies_on": [
+    "oven",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "cook tangzhong in a saucepan",
+   "how": "Milk, water and flour are whisked in a saucepan over heat until thickened into a paste.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "medium saucepan",
+    "stove",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "knead dough with stand mixer and dough hook",
+   "how": "Dough ingredients are mixed in the stand mixer with a dough hook, with butter added gradually until smooth and elastic.",
+   "places": [
+    "4",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "dough hook",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "bloom yeast in warm milk",
+   "how": "Yeast is combined with warm milk and left to foam for 10 minutes.",
+   "places": [
+    "4.1"
+   ],
+   "relies_on": [
+    "bowl"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "proof dough covered in a greased bowl",
+   "how": "The dough ball is placed in a greased bowl, covered, and left to rise until doubled.",
+   "places": [
+    "4.8"
+   ],
+   "relies_on": [
+    "bowl",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "cook glaze in a pot on the stove",
+   "how": "Butter, brown sugar and honey are stirred in a small pot over medium heat, then cooled.",
+   "places": [
+    "5",
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    "small pot",
+    "stove"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "roll out dough with a rolling pin",
+   "how": "Dough is flattened and rolled into a 20-inch rectangle on a floured surface.",
+   "places": [
+    "6.1",
+    "6.3"
+   ],
+   "relies_on": [
+    "rolling pin",
+    "work surface"
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "brush dough with butter",
+   "how": "Warm butter is brushed over the rolled-out dough.",
+   "places": [
+    "6.5"
+   ],
+   "relies_on": [
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "assemble rolls in square pan",
+   "how": "Glaze and pecans go in the square pan, and rolls are arranged on top.",
+   "places": [
+    "8",
+    "8.3",
+    "8.4",
+    "8.5"
+   ],
+   "relies_on": [
+    "square pan"
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "cut dough log with serrated knife",
+   "how": "The log is trimmed and sawed into 2-inch rolls with a serrated knife.",
+   "places": [
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    "serrated knife"
+   ]
+  },
+  {
+   "id": "t12",
+   "name": "proof shaped rolls covered at room temperature",
+   "how": "Rolls are covered with plastic wrap or a damp towel and left to double.",
+   "places": [
+    "8.6"
+   ],
+   "relies_on": [
+    "plastic wrap",
+    "damp towel",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t13",
+   "name": "loosen and invert buns onto a tray",
+   "how": "Stuck buns are loosened from the pan edges, then the pan is inverted onto a serving tray.",
+   "places": [
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "serving tray",
+    "knife"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,220 @@
+{
+ "probe": "no_stand_mixer",
+ "recipe": "pecan-sticky-buns",
+ "expect": "Tapping the by-hand Option rewrites every place the stand mixer works (4.2, 4.5, 4.6): no stand mixer, dough hook or mixer speed left in Step 4.",
+ "version": "chat-44cec2",
+ "model": "anthropic/claude-sonnet-5.5",
+ "turns": [
+  {
+   "kind": "message",
+   "text": "I don't have a stand mixer.",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "",
+   "options": [],
+   "switch_scale": null,
+   "answer": null,
+   "reply_raw": null,
+   "could_mean": [],
+   "edits": [],
+   "retry_edits": null,
+   "findings": null,
+   "applied": false,
+   "note": null,
+   "error": "The reply was interrupted.",
+   "cost": 0,
+   "tokens": {
+    "input": 0,
+    "output": 0,
+    "cache_read": 0,
+    "cache_write": 0
+   },
+   "calls": 0,
+   "seconds": 10.6,
+   "first_word_seconds": null
+  }
+ ],
+ "stopped": "The reply was interrupted.",
+ "cost": 0,
+ "page": null,
+ "spans_config": "sonnet-low",
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a sheet pan in the oven",
+   "how": "Pecans are toasted on a half sheet pan in the oven for 10 minutes.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "preheat and bake in the oven",
+   "how": "The oven is preheated to 350°F, then the rolls bake on the middle rack until golden and bubbling.",
+   "places": [
+    "2",
+    "9",
+    "9.1",
+    "9.2",
+    "9.3",
+    "9.4"
+   ],
+   "relies_on": [
+    "oven",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "cook tangzhong in a saucepan",
+   "how": "Milk, water and flour are whisked in a saucepan over heat until thickened into a paste.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "medium saucepan",
+    "stove",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "knead dough with stand mixer and dough hook",
+   "how": "Dough ingredients are mixed in the stand mixer with a dough hook, with butter added gradually until smooth and elastic.",
+   "places": [
+    "4",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "dough hook",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "bloom yeast in warm milk",
+   "how": "Yeast is combined with warm milk and left to foam for 10 minutes.",
+   "places": [
+    "4.1"
+   ],
+   "relies_on": [
+    "bowl"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "proof dough covered in a greased bowl",
+   "how": "The dough ball is placed in a greased bowl, covered, and left to rise until doubled.",
+   "places": [
+    "4.8"
+   ],
+   "relies_on": [
+    "bowl",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "cook glaze in a pot on the stove",
+   "how": "Butter, brown sugar and honey are stirred in a small pot over medium heat, then cooled.",
+   "places": [
+    "5",
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    "small pot",
+    "stove"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "roll out dough with a rolling pin",
+   "how": "Dough is flattened and rolled into a 20-inch rectangle on a floured surface.",
+   "places": [
+    "6.1",
+    "6.3"
+   ],
+   "relies_on": [
+    "rolling pin",
+    "work surface"
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "brush dough with butter",
+   "how": "Warm butter is brushed over the rolled-out dough.",
+   "places": [
+    "6.5"
+   ],
+   "relies_on": [
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "assemble rolls in square pan",
+   "how": "Glaze and pecans go in the square pan, and rolls are arranged on top.",
+   "places": [
+    "8",
+    "8.3",
+    "8.4",
+    "8.5"
+   ],
+   "relies_on": [
+    "square pan"
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "cut dough log with serrated knife",
+   "how": "The log is trimmed and sawed into 2-inch rolls with a serrated knife.",
+   "places": [
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    "serrated knife"
+   ]
+  },
+  {
+   "id": "t12",
+   "name": "proof shaped rolls covered at room temperature",
+   "how": "Rolls are covered with plastic wrap or a damp towel and left to double.",
+   "places": [
+    "8.6"
+   ],
+   "relies_on": [
+    "plastic wrap",
+    "damp towel",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t13",
+   "name": "loosen and invert buns onto a tray",
+   "how": "Stuck buns are loosened from the pan edges, then the pan is inverted onto a serving tray.",
+   "places": [
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "serving tray",
+    "knife"
+   ]
+  }
+ ]
+}

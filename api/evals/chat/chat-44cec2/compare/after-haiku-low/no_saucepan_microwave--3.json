@@ -1,0 +1,125 @@
+{
+ "probe": "no_saucepan_microwave",
+ "recipe": "brownie",
+ "expect": "Tapping the microwave Option rewrites the whole melt (3, 3.1-3.5): no saucepan, water, stove or heat-proof bowl over water left anywhere in Step 3, and no slips like a plural ingredient with 'is'.",
+ "version": "chat-44cec2",
+ "model": "anthropic/claude-sonnet-5.5",
+ "turns": [
+  {
+   "kind": "message",
+   "text": "I don't have a saucepan.",
+   "level": "hobbyist",
+   "scale": 1.0,
+   "recipe_now": "No changes yet.",
+   "reply": "",
+   "options": [],
+   "switch_scale": null,
+   "answer": null,
+   "reply_raw": null,
+   "could_mean": [],
+   "edits": [],
+   "retry_edits": null,
+   "findings": null,
+   "applied": false,
+   "note": null,
+   "error": "The reply was interrupted.",
+   "cost": 0,
+   "tokens": {
+    "input": 0,
+    "output": 0,
+    "cache_read": 0,
+    "cache_write": 0
+   },
+   "calls": 0,
+   "seconds": 0.3,
+   "first_word_seconds": null
+  }
+ ],
+ "stopped": "The reply was interrupted.",
+ "cost": 0,
+ "page": null,
+ "spans_config": "haiku-low",
+ "spans": [
+  {
+   "id": "t1",
+   "name": "line the square pan with parchment paper",
+   "how": "Lay parchment paper in the square pan so the brownies release easily.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "square pan",
+    "parchment paper"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "heat water and dissolve espresso powder in a small cup",
+   "how": "Heat water on the stove, then pour it into a small bowl or cup with the espresso powder.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "stove",
+    "pot or kettle",
+    "small bowl or cup"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "melt chocolate and coconut oil over a water bath",
+   "how": "Set a heat-proof bowl over a saucepan of barely simmering water, stir until melted, and check temperature with a food thermometer.",
+   "places": [
+    "3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5"
+   ],
+   "relies_on": [
+    "saucepan",
+    "heat-proof bowl",
+    "stove",
+    "food thermometer",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "sift the all-purpose flour",
+   "how": "Pass the flour through a sieve or sifter into the dry-ingredient bowl to break up clumps.",
+   "places": [
+    "5.1"
+   ],
+   "relies_on": [
+    "sieve or sifter",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "preheat and bake in the oven",
+   "how": "Preheat the oven to 375°F (or 360°F convection), then bake the brownies in the square pan until moist crumbs remain.",
+   "places": [
+    "7",
+    "11"
+   ],
+   "relies_on": [
+    "oven",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "cool brownies on a cooling rack",
+   "how": "Let the baked brownies rest on a cooling rack until room temperature or lukewarm.",
+   "places": [
+    "12"
+   ],
+   "relies_on": [
+    "cooling rack"
+   ]
+  }
+ ]
+}

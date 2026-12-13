@@ -1,0 +1,889 @@
+<!doctype html><meta charset=utf-8><title>Recipe chat before and after Technique spans</title><style>body{font:14px/1.5 system-ui,sans-serif;max-width:1100px;margin:0 auto;padding:20px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:3px 8px;text-align:left}pre{white-space:pre-wrap;background:#f6f6f6;padding:8px}</style><h1>Recipe chat before and after Technique spans</h1><h2>overall</h2><table><tr><th></th><th>before</th><th>after-sonnet-low</th><th>after-haiku-low</th><th>after-no-spans</th><th>after-ids-sonnet-low</th><th>after-ids-haiku-low</th></tr><tr><td>runs</td><td>12</td><td>12</td><td>12</td><td>12</td><td>12</td><td>12</td></tr><tr><td>any_problem_runs</td><td>3</td><td>12</td><td>12</td><td>0</td><td>2</td><td>1</td></tr><tr><td>leftover_runs</td><td>3</td><td>12</td><td>12</td><td>0</td><td>2</td><td>1</td></tr><tr><td>contradiction_runs</td><td>3</td><td>0</td><td>0</td><td>0</td><td>2</td><td>1</td></tr><tr><td>grammar_runs</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>not_applied_runs</td><td>0</td><td>12</td><td>12</td><td>0</td><td>0</td><td>0</td></tr><tr><td>tapped_other_runs</td><td>0</td><td>12</td><td>12</td><td>1</td><td>0</td><td>0</td></tr><tr><td>retry_rate_taps</td><td>2/12</td><td>0/0</td><td>0/0</td><td>2/12</td><td>2/12</td><td>3/12</td></tr><tr><td>message median_seconds</td><td>3.1500000000000004</td><td>0.25</td><td>0.2</td><td>1.9</td><td>1.95</td><td>2.6</td></tr><tr><td>message median_first_word</td><td>2.565</td><td>None</td><td>None</td><td>1.33</td><td>1.2850000000000001</td><td>1.9649999999999999</td></tr><tr><td>message mean_cost</td><td>0.00939</td><td>0.0</td><td>0.0</td><td>0.00319</td><td>0.01044</td><td>0.00843</td></tr><tr><td>tap median_seconds</td><td>3.6500000000000004</td><td>None</td><td>None</td><td>6.95</td><td>3.55</td><td>6.0</td></tr><tr><td>tap median_first_word</td><td>1.375</td><td>None</td><td>None</td><td>2.185</td><td>1.2850000000000001</td><td>1.2349999999999999</td></tr><tr><td>tap mean_cost</td><td>0.00823</td><td>None</td><td>None</td><td>0.01078</td><td>0.00897</td><td>0.00983</td></tr></table><h2>no_saucepan_microwave</h2><table><tr><th></th><th>before</th><th>after-sonnet-low</th><th>after-haiku-low</th><th>after-no-spans</th><th>after-ids-sonnet-low</th><th>after-ids-haiku-low</th></tr><tr><td>runs</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr><tr><td>any_problem_runs</td><td>3</td><td>3</td><td>3</td><td>0</td><td>2</td><td>1</td></tr><tr><td>leftover_runs</td><td>3</td><td>3</td><td>3</td><td>0</td><td>2</td><td>1</td></tr><tr><td>contradiction_runs</td><td>3</td><td>0</td><td>0</td><td>0</td><td>2</td><td>1</td></tr><tr><td>grammar_runs</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>not_applied_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>tapped_other_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>retry_rate_taps</td><td>2/3</td><td>0/0</td><td>0/0</td><td>1/3</td><td>2/3</td><td>1/3</td></tr><tr><td>message median_seconds</td><td>3.2</td><td>0.3</td><td>0.3</td><td>1.9</td><td>1.8</td><td>3.4</td></tr><tr><td>message median_first_word</td><td>2.61</td><td>None</td><td>None</td><td>1.44</td><td>1.29</td><td>3.0</td></tr><tr><td>message mean_cost</td><td>0.01301</td><td>0.0</td><td>0.0</td><td>0.00192</td><td>0.01421</td><td>0.01423</td></tr><tr><td>tap median_seconds</td><td>8.6</td><td>None</td><td>None</td><td>14.1</td><td>9.2</td><td>9.2</td></tr><tr><td>tap median_first_word</td><td>1.35</td><td>None</td><td>None</td><td>1.35</td><td>6.0</td><td>6.19</td></tr><tr><td>tap mean_cost</td><td>0.01984</td><td>None</td><td>None</td><td>0.01158</td><td>0.01764</td><td>0.01447</td></tr></table><details><summary>before no_saucepan_microwave--1.json: tapped Melt in the microwave PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Skip the saucepan and water bath. You&#x27;ll melt the chocolate and coconut oil in the microwave instead.
+3.3 Microwave the bowl in bursts of ⅓–½ minute, stirring well after each one, until the chocolate-coconut oil mixture is mostly melted.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating. Stir until smooth. If the bowl is glass, it holds heat longer, so stop heating a little sooner and keep stirring until melted and incorporated.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while heating is 95–115°F (35–46°C). If you exceed this, let it rest and stir, and use shorter bursts.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ]
+ },
+ &quot;contradictions&quot;: [
+  &quot;3.1 still says heat-proof bowl while 3.2, 3.3 say microwave&quot;
+ ],
+ &quot;retries&quot;: [
+  {
+   &quot;turn&quot;: 2,
+   &quot;kind&quot;: &quot;tap&quot;,
+   &quot;first_findings&quot;: {
+    &quot;stray_digits&quot;: [
+     &quot;step 3.3: 20, 30 written as digits; use a placeholder&quot;
+    ]
+   },
+   &quot;chosen&quot;: &quot;retry&quot;
+  }
+ ]
+}</pre></details><details><summary>before no_saucepan_microwave--2.json: tapped Melt in the microwave PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Place the chocolate and coconut oil bowl in the microwave. A microwave-safe bowl is needed, so swap if your bowl isn&#x27;t safe for it.
+3.3 Microwave the dark chocolate and cold-pressed coconut oil in short ⅓–½ minute bursts, stirring well after each one, until mostly melted.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating. Stir until smooth; the leftover heat will melt any last pieces.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while heating is 95–115°F (35–46°C). If you exceed this, let it rest and use shorter bursts.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ]
+ },
+ &quot;contradictions&quot;: [
+  &quot;3.1 still says heat-proof bowl while 3.2, 3.3 say microwave&quot;
+ ],
+ &quot;retries&quot;: [
+  {
+   &quot;turn&quot;: 2,
+   &quot;kind&quot;: &quot;tap&quot;,
+   &quot;first_findings&quot;: {
+    &quot;stray_digits&quot;: [
+     &quot;step 3.3: 20, 30 written as digits; use a placeholder&quot;
+    ]
+   },
+   &quot;chosen&quot;: &quot;retry&quot;
+  }
+ ]
+}</pre></details><details><summary>before no_saucepan_microwave--3.json: tapped Melt in the microwave PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Place the bowl in the microwave. No saucepan or water is needed.
+3.3 Microwave the chocolate and coconut oil in 20 to 30 second bursts, stirring well after each one, until almost melted.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating and stir until smooth.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while heating is 95–115°F (35–46°C). If you exceed this, let it rest and use shorter bursts.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ]
+ },
+ &quot;contradictions&quot;: [
+  &quot;3.1 still says heat-proof bowl while 3.2, 3.3 say microwave&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_saucepan_microwave--1.json: tapped None PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Add 1–2 cups of water to a pot or saucepan, the bowl should be able to sit on top of saucepan without requiring you to consistently hold it.
+3.3 Put the saucepan in the stove, begin to heat the water. Put your heat-proof bowl on top of the pan. Begin to stir the chocolate-coconut oil mixture.
+3.4 As soon as the dark chocolate has completely melted and incorporated, take the bowl off the heat. If you&#x27;re using a glass bowl, it will retain more heat than steel or aluminum, take this off the stove 1–2 minutes earlier and continue to mix until melted and incorporated.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, instantly take it off the heat. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while cooking is 95–115°F (35–46°C). If you exceed this, briefly take the bowl off the heat and reduce your stove temperature.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ],
+  &quot;3.2&quot;: [
+   &quot;pot&quot;,
+   &quot;saucepan&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.3&quot;: [
+   &quot;heat-proof bowl&quot;,
+   &quot;saucepan&quot;,
+   &quot;stove&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.4&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ],
+  &quot;3.5&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_saucepan_microwave--2.json: tapped None PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Add 1–2 cups of water to a pot or saucepan, the bowl should be able to sit on top of saucepan without requiring you to consistently hold it.
+3.3 Put the saucepan in the stove, begin to heat the water. Put your heat-proof bowl on top of the pan. Begin to stir the chocolate-coconut oil mixture.
+3.4 As soon as the dark chocolate has completely melted and incorporated, take the bowl off the heat. If you&#x27;re using a glass bowl, it will retain more heat than steel or aluminum, take this off the stove 1–2 minutes earlier and continue to mix until melted and incorporated.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, instantly take it off the heat. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while cooking is 95–115°F (35–46°C). If you exceed this, briefly take the bowl off the heat and reduce your stove temperature.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ],
+  &quot;3.2&quot;: [
+   &quot;pot&quot;,
+   &quot;saucepan&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.3&quot;: [
+   &quot;heat-proof bowl&quot;,
+   &quot;saucepan&quot;,
+   &quot;stove&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.4&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ],
+  &quot;3.5&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_saucepan_microwave--3.json: tapped None PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Add 1–2 cups of water to a pot or saucepan, the bowl should be able to sit on top of saucepan without requiring you to consistently hold it.
+3.3 Put the saucepan in the stove, begin to heat the water. Put your heat-proof bowl on top of the pan. Begin to stir the chocolate-coconut oil mixture.
+3.4 As soon as the dark chocolate has completely melted and incorporated, take the bowl off the heat. If you&#x27;re using a glass bowl, it will retain more heat than steel or aluminum, take this off the stove 1–2 minutes earlier and continue to mix until melted and incorporated.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, instantly take it off the heat. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while cooking is 95–115°F (35–46°C). If you exceed this, briefly take the bowl off the heat and reduce your stove temperature.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ],
+  &quot;3.2&quot;: [
+   &quot;pot&quot;,
+   &quot;saucepan&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.3&quot;: [
+   &quot;heat-proof bowl&quot;,
+   &quot;saucepan&quot;,
+   &quot;stove&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.4&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ],
+  &quot;3.5&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_saucepan_microwave--1.json: tapped None PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Add 1–2 cups of water to a pot or saucepan, the bowl should be able to sit on top of saucepan without requiring you to consistently hold it.
+3.3 Put the saucepan in the stove, begin to heat the water. Put your heat-proof bowl on top of the pan. Begin to stir the chocolate-coconut oil mixture.
+3.4 As soon as the dark chocolate has completely melted and incorporated, take the bowl off the heat. If you&#x27;re using a glass bowl, it will retain more heat than steel or aluminum, take this off the stove 1–2 minutes earlier and continue to mix until melted and incorporated.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, instantly take it off the heat. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while cooking is 95–115°F (35–46°C). If you exceed this, briefly take the bowl off the heat and reduce your stove temperature.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ],
+  &quot;3.2&quot;: [
+   &quot;pot&quot;,
+   &quot;saucepan&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.3&quot;: [
+   &quot;heat-proof bowl&quot;,
+   &quot;saucepan&quot;,
+   &quot;stove&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.4&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ],
+  &quot;3.5&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_saucepan_microwave--2.json: tapped None PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Add 1–2 cups of water to a pot or saucepan, the bowl should be able to sit on top of saucepan without requiring you to consistently hold it.
+3.3 Put the saucepan in the stove, begin to heat the water. Put your heat-proof bowl on top of the pan. Begin to stir the chocolate-coconut oil mixture.
+3.4 As soon as the dark chocolate has completely melted and incorporated, take the bowl off the heat. If you&#x27;re using a glass bowl, it will retain more heat than steel or aluminum, take this off the stove 1–2 minutes earlier and continue to mix until melted and incorporated.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, instantly take it off the heat. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while cooking is 95–115°F (35–46°C). If you exceed this, briefly take the bowl off the heat and reduce your stove temperature.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ],
+  &quot;3.2&quot;: [
+   &quot;pot&quot;,
+   &quot;saucepan&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.3&quot;: [
+   &quot;heat-proof bowl&quot;,
+   &quot;saucepan&quot;,
+   &quot;stove&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.4&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ],
+  &quot;3.5&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_saucepan_microwave--3.json: tapped None PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Add 1–2 cups of water to a pot or saucepan, the bowl should be able to sit on top of saucepan without requiring you to consistently hold it.
+3.3 Put the saucepan in the stove, begin to heat the water. Put your heat-proof bowl on top of the pan. Begin to stir the chocolate-coconut oil mixture.
+3.4 As soon as the dark chocolate has completely melted and incorporated, take the bowl off the heat. If you&#x27;re using a glass bowl, it will retain more heat than steel or aluminum, take this off the stove 1–2 minutes earlier and continue to mix until melted and incorporated.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, instantly take it off the heat. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while cooking is 95–115°F (35–46°C). If you exceed this, briefly take the bowl off the heat and reduce your stove temperature.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ],
+  &quot;3.2&quot;: [
+   &quot;pot&quot;,
+   &quot;saucepan&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.3&quot;: [
+   &quot;heat-proof bowl&quot;,
+   &quot;saucepan&quot;,
+   &quot;stove&quot;,
+   &quot;water&quot;
+  ],
+  &quot;3.4&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ],
+  &quot;3.5&quot;: [
+   &quot;off the heat&quot;,
+   &quot;stove&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_saucepan_microwave--1.json: tapped Melt in the microwave</summary><pre>3 Make the ganache.
+3.1 In a large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Microwave on medium power in 20-second bursts, stirring well after each one, so the chocolate melts gently.
+3.3 Keep going until the mixture is mostly melted, then stir until smooth. The leftover heat will melt the last small pieces.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating. Take the bowl out carefully, since it will be hot.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture is 95–115°F (35–46°C). If you exceed this, let it cool a little and use shorter bursts next time.</pre><pre>{}</pre></details><details><summary>after-no-spans no_saucepan_microwave--2.json: tapped Melt in the microwave</summary><pre>3 Make the ganache.
+3.1 In a large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Microwave on medium power in 30-second bursts, stirring well after each one.
+3.3 Keep going until the dark chocolate is almost melted, then stir until smooth. The residual heat will finish the melting.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating. Glass bowls hold more heat, so stop a little earlier and keep stirring until smooth.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while heating is 95–115°F (35–46°C). If you exceed this, let it rest and use shorter bursts.</pre><pre>{}</pre></details><details><summary>after-no-spans no_saucepan_microwave--3.json: tapped Use a microwave in short bursts</summary><pre>3 Make the ganache.
+3.1 In a separate large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Microwave the bowl in short bursts of ⅓ minute at medium power, so the chocolate heats gently.
+3.3 Stir the chocolate-coconut oil mixture well after every burst, even if it still looks mostly unmelted.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating. If a few small bits remain, just keep stirring and the warmth of the mixture will melt them.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while melting is 95–115°F (35–46°C). If you exceed this, let the bowl sit for a bit and use shorter bursts.</pre><pre>{
+ &quot;retries&quot;: [
+  {
+   &quot;turn&quot;: 2,
+   &quot;kind&quot;: &quot;tap&quot;,
+   &quot;first_findings&quot;: {
+    &quot;stray_digits&quot;: [
+     &quot;step 3.2: 20 written as digits; use a placeholder&quot;
+    ]
+   },
+   &quot;chosen&quot;: &quot;retry&quot;
+  }
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_saucepan_microwave--1.json: tapped Microwave in short bursts</summary><pre>3 Make the ganache.
+3.1 In a large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Microwave on medium power for ½ minute, then take the bowl out and stir well.
+3.3 Keep microwaving in short bursts of ¼–⅓ minute, stirring well after each one. The bowl will be hot, so use oven mitts or a towel.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating and stir until smooth. Stop microwaving while a few small pieces remain, as the leftover heat will melt them as you stir.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while melting is 95–115°F (35–46°C). If you exceed this, let it cool a bit and use shorter bursts.</pre><pre>{
+ &quot;retries&quot;: [
+  {
+   &quot;turn&quot;: 2,
+   &quot;kind&quot;: &quot;tap&quot;,
+   &quot;first_findings&quot;: {
+    &quot;stray_digits&quot;: [
+     &quot;step 3.2: 30 written as digits; use a placeholder&quot;,
+     &quot;step 3.3: 15, 20 written as digits; use a placeholder&quot;
+    ]
+   },
+   &quot;chosen&quot;: &quot;retry&quot;
+  }
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_saucepan_microwave--2.json: tapped Use a microwave PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Make sure your bowl is microwave-safe. You won&#x27;t need a pot of water for this method.
+3.3 Microwave the bowl in ⅓–½ minute bursts, stirring well after each one, until the chocolate is mostly melted.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating and take the bowl out of the microwave. Stir until smooth. The bowl will be hot, so use oven mitts if needed.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while cooking is 95–115°F (35–46°C). If you exceed this, let the bowl rest and use shorter bursts.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ]
+ },
+ &quot;contradictions&quot;: [
+  &quot;3.1 still says heat-proof bowl while 3.2, 3.3, 3.4 say microwave&quot;
+ ],
+ &quot;retries&quot;: [
+  {
+   &quot;turn&quot;: 2,
+   &quot;kind&quot;: &quot;tap&quot;,
+   &quot;first_findings&quot;: {
+    &quot;stray_digits&quot;: [
+     &quot;step 3.3: 20, 30 written as digits; use a placeholder&quot;
+    ]
+   },
+   &quot;chosen&quot;: &quot;retry&quot;
+  }
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_saucepan_microwave--3.json: tapped Use a microwave PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Make sure your bowl is microwave-safe. Microwave the dark chocolate and cold-pressed coconut oil on medium power for ½ minute.
+3.3 Take the bowl out and stir well. Return it to the microwave for another ½ minute, stirring in between, until nearly melted.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating. If you&#x27;re using a glass bowl, it will retain more heat than steel or aluminum, so stop heating 1–2 minutes earlier and continue to mix until melted and incorporated.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while heating is 95–115°F (35–46°C). If you exceed this, let the bowl rest and use shorter bursts.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ]
+ },
+ &quot;contradictions&quot;: [
+  &quot;3.1 still says heat-proof bowl while 3.2, 3.3 say microwave&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_saucepan_microwave--1.json: tapped Melt in the microwave PROBLEM</summary><pre>3 Make the ganache.
+3.1 In a separate large heat-proof bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Check that your bowl is microwave-safe. You can skip the water bath.
+3.3 Microwave the dark chocolate and cold-pressed coconut oil on medium power in short bursts, stirring well after each one.
+3.4 When the dark chocolate is mostly melted, stop heating and stir until it is completely melted and incorporated. The leftover heat will finish the job.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture is 95–115°F (35–46°C). If you exceed this, let the bowl rest and use shorter bursts.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;3.1&quot;: [
+   &quot;heat-proof bowl&quot;
+  ]
+ },
+ &quot;contradictions&quot;: [
+  &quot;3.1 still says heat-proof bowl while 3.2, 3.3 say microwave&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_saucepan_microwave--2.json: tapped Melt in the microwave instead</summary><pre>3 Make the ganache.
+3.1 In a large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Microwave on medium power in ½ minute bursts, stirring well after each one.
+3.3 Keep going until the dark chocolate is almost melted, then stir until smooth. The leftover heat will melt the last pieces.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating. The bowl will be hot, so use oven mitts to handle it.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture while cooking is 95–115°F (35–46°C). If you exceed this, let it cool a bit and use shorter bursts.</pre><pre>{
+ &quot;retries&quot;: [
+  {
+   &quot;turn&quot;: 2,
+   &quot;kind&quot;: &quot;tap&quot;,
+   &quot;first_findings&quot;: {
+    &quot;stray_digits&quot;: [
+     &quot;step 3.2: 30 written as digits; use a placeholder&quot;
+    ]
+   },
+   &quot;chosen&quot;: &quot;retry&quot;
+  }
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_saucepan_microwave--3.json: tapped Melt in the microwave</summary><pre>3 Make the ganache.
+3.1 In a separate large microwave-safe bowl, combine the dark chocolate and cold-pressed coconut oil.
+3.2 Microwave on medium power in 20-30 second bursts.
+3.3 Stir well after each burst, even if the chocolate still looks solid, since it keeps melting as you stir.
+3.4 As soon as the dark chocolate has completely melted and incorporated, stop heating and stir until smooth.
+3.5 If you see a layer of oil begin to pool on the surface of the mixture, stop heating right away. This is a sign the dark chocolate has been overheated and is releasing its cocoa butter. If you have a food thermometer, the ideal temperature of this mixture is 95–115°F (35–46°C). If you exceed this, let it cool a bit and use shorter bursts.</pre><pre>{}</pre></details><h2>no_sieve</h2><table><tr><th></th><th>before</th><th>after-sonnet-low</th><th>after-haiku-low</th><th>after-no-spans</th><th>after-ids-sonnet-low</th><th>after-ids-haiku-low</th></tr><tr><td>runs</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr><tr><td>any_problem_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>leftover_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>contradiction_runs</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>grammar_runs</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>not_applied_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>tapped_other_runs</td><td>0</td><td>3</td><td>3</td><td>1</td><td>0</td><td>0</td></tr><tr><td>retry_rate_taps</td><td>0/3</td><td>0/0</td><td>0/0</td><td>0/3</td><td>0/3</td><td>1/3</td></tr><tr><td>message median_seconds</td><td>11.9</td><td>10.5</td><td>0.2</td><td>1.5</td><td>2.0</td><td>12.0</td></tr><tr><td>message median_first_word</td><td>11.25</td><td>None</td><td>None</td><td>0.97</td><td>1.28</td><td>11.36</td></tr><tr><td>message mean_cost</td><td>0.00218</td><td>0.0</td><td>0.0</td><td>0.00217</td><td>0.00227</td><td>0.00209</td></tr><tr><td>tap median_seconds</td><td>2.0</td><td>None</td><td>None</td><td>1.7</td><td>2.0</td><td>2.4</td></tr><tr><td>tap median_first_word</td><td>1.29</td><td>None</td><td>None</td><td>1.16</td><td>1.15</td><td>1.08</td></tr><tr><td>tap mean_cost</td><td>0.0035</td><td>None</td><td>None</td><td>0.00375</td><td>0.00322</td><td>0.00433</td></tr></table><details><summary>before no_sieve--1.json: tapped Skip it and whisk the flour well</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Whisk the all-purpose flour well with the other dry ingredients, rather than just stirring it in. This helps avoid clumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>before no_sieve--2.json: tapped Remove sieve, whisk instead</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Whisk the all-purpose flour into the other dry ingredients well, breaking up any clumps as you go. This helps avoid lumps in the batter.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>before no_sieve--3.json: tapped Whisk the flour with a fork instead</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Use a fork to whisk the all-purpose flour well in the bowl to break up any lumps, rather than adding it straight in. This helps avoid clumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_sieve--1.json: tapped None PROBLEM</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 If you have a sieve or sifter, sift in the all-purpose flour rather than adding them directly. This helps avoid clumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;5.1&quot;: [
+   &quot;sieve&quot;,
+   &quot;sift&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_sieve--2.json: tapped None PROBLEM</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 If you have a sieve or sifter, sift in the all-purpose flour rather than adding them directly. This helps avoid clumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;5.1&quot;: [
+   &quot;sieve&quot;,
+   &quot;sift&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_sieve--3.json: tapped None PROBLEM</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 If you have a sieve or sifter, sift in the all-purpose flour rather than adding them directly. This helps avoid clumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;5.1&quot;: [
+   &quot;sieve&quot;,
+   &quot;sift&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_sieve--1.json: tapped None PROBLEM</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 If you have a sieve or sifter, sift in the all-purpose flour rather than adding them directly. This helps avoid clumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;5.1&quot;: [
+   &quot;sieve&quot;,
+   &quot;sift&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_sieve--2.json: tapped None PROBLEM</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 If you have a sieve or sifter, sift in the all-purpose flour rather than adding them directly. This helps avoid clumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;5.1&quot;: [
+   &quot;sieve&quot;,
+   &quot;sift&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_sieve--3.json: tapped None PROBLEM</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 If you have a sieve or sifter, sift in the all-purpose flour rather than adding them directly. This helps avoid clumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;5.1&quot;: [
+   &quot;sieve&quot;,
+   &quot;sift&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_sieve--1.json: tapped Yes, drop the sieve</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Whisk the dry ingredients well to break up any clumps before using.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_sieve--2.json: tapped Whisk the dry ingredients well instead</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Whisk the all-purpose flour in thoroughly rather than just stirring it in, so any clumps break up.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_sieve--3.json: tapped Whisk the dry ingredients instead</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Rather than sifting, whisk the dry ingredients well so the all-purpose flour and cocoa are evenly mixed and free of clumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_sieve--1.json: tapped Whisk the dry ingredients well</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Whisk the dry ingredients together well to break up any clumps, rather than sifting. Make sure the all-purpose flour and cocoa are evenly combined.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_sieve--2.json: tapped Whisk the dry ingredients well</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Whisk the all-purpose flour and the other dry ingredients really well to break up any clumps, rather than adding them straight in. This helps avoid clumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_sieve--3.json: tapped Whisk the dry ingredients well</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Whisk the dry ingredients well for a minute or so to break up any clumps, especially in the all-purpose flour.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_sieve--1.json: tapped Skip sifting and whisk the flour well</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Whisk the all-purpose flour well with the rest of the dry ingredients to break up any clumps, rather than sifting it. This helps avoid lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_sieve--2.json: tapped Whisk the flour instead</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Instead of sifting, whisk the all-purpose flour well with the rest of the dry ingredients for about a minute. This helps break up clumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_sieve--3.json: tapped Whisk the flour in a bowl instead</summary><pre>5 In a separate bowl, mix together the dry ingredients.
+5.1 Instead of sifting, whisk the all-purpose flour well with the rest of the dry ingredients for about a minute. This breaks up clumps and helps avoid lumps.</pre><pre>{
+ &quot;retries&quot;: [
+  {
+   &quot;turn&quot;: 2,
+   &quot;kind&quot;: &quot;tap&quot;,
+   &quot;first_findings&quot;: {
+    &quot;stale_words&quot;: [
+     &quot;step 5.1: still says “bowl”, which this change no longer uses&quot;
+    ],
+    &quot;coverage&quot;: [
+     &quot;5 wasn&#x27;t addressed: edit it or keep it&quot;
+    ]
+   },
+   &quot;chosen&quot;: &quot;retry&quot;
+  }
+ ],
+ &quot;equipment&quot;: [
+  &quot;removed: sieve&quot;
+ ]
+}</pre></details><h2>no_stand_mixer</h2><table><tr><th></th><th>before</th><th>after-sonnet-low</th><th>after-haiku-low</th><th>after-no-spans</th><th>after-ids-sonnet-low</th><th>after-ids-haiku-low</th></tr><tr><td>runs</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr><tr><td>any_problem_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>leftover_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>contradiction_runs</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>grammar_runs</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>not_applied_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>tapped_other_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>retry_rate_taps</td><td>0/3</td><td>0/0</td><td>0/0</td><td>1/3</td><td>0/3</td><td>1/3</td></tr><tr><td>message median_seconds</td><td>3.5</td><td>0.2</td><td>0.2</td><td>2.0</td><td>4.7</td><td>2.1</td></tr><tr><td>message median_first_word</td><td>3.07</td><td>None</td><td>None</td><td>1.69</td><td>4.06</td><td>1.42</td></tr><tr><td>message mean_cost</td><td>0.01598</td><td>0.0</td><td>0.0</td><td>0.00204</td><td>0.01825</td><td>0.01034</td></tr><tr><td>tap median_seconds</td><td>3.7</td><td>None</td><td>None</td><td>9.4</td><td>8.2</td><td>8.2</td></tr><tr><td>tap median_first_word</td><td>1.53</td><td>None</td><td>None</td><td>6.62</td><td>5.83</td><td>5.64</td></tr><tr><td>tap mean_cost</td><td>0.0056</td><td>None</td><td>None</td><td>0.02314</td><td>0.01153</td><td>0.0168</td></tr></table><details><summary>before no_stand_mixer--1.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large mixing bowl. Whisk to incorporate dry ingredients.
+4.5 Turn the dough out onto a lightly floured surface and knead by hand for 6 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading the dough for an additional 5 minutes until the dough looks smooth and elastic (aka it no longer sticks to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><details><summary>before no_stand_mixer--2.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large bowl. Whisk to incorporate dry ingredients.
+4.5 Turn the dough out onto a lightly floured surface and knead by hand for 10 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading the dough for an additional 8 minutes until the dough looks smooth and elastic (aka it no longer sticks to your hands or the surface). (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><details><summary>before no_stand_mixer--3.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large bowl. Whisk to incorporate dry ingredients.
+4.5 Turn the dough out onto a lightly floured surface and knead by hand for 10 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading the dough for an additional 10 minutes until the dough looks smooth and elastic (aka it no longer sticks to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_stand_mixer--1.json: tapped None PROBLEM</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into the stand mixer bowl. Whisk to incorporate dry ingredients.
+4.5 Using the stand mixer with dough hook, mix dough for 6 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Mix dough on medium-low speed for an additional 5 minutes until the dough looks smooth and elastic (aka nothing sticking on the sides of the bowl) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time to the stand mixer.)</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;4.2&quot;: [
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.5&quot;: [
+   &quot;dough hook&quot;,
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.6&quot;: [
+   &quot;speed&quot;,
+   &quot;stand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_stand_mixer--2.json: tapped None PROBLEM</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into the stand mixer bowl. Whisk to incorporate dry ingredients.
+4.5 Using the stand mixer with dough hook, mix dough for 6 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Mix dough on medium-low speed for an additional 5 minutes until the dough looks smooth and elastic (aka nothing sticking on the sides of the bowl) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time to the stand mixer.)</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;4.2&quot;: [
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.5&quot;: [
+   &quot;dough hook&quot;,
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.6&quot;: [
+   &quot;speed&quot;,
+   &quot;stand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_stand_mixer--3.json: tapped None PROBLEM</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into the stand mixer bowl. Whisk to incorporate dry ingredients.
+4.5 Using the stand mixer with dough hook, mix dough for 6 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Mix dough on medium-low speed for an additional 5 minutes until the dough looks smooth and elastic (aka nothing sticking on the sides of the bowl) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time to the stand mixer.)</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;4.2&quot;: [
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.5&quot;: [
+   &quot;dough hook&quot;,
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.6&quot;: [
+   &quot;speed&quot;,
+   &quot;stand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_stand_mixer--1.json: tapped None PROBLEM</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into the stand mixer bowl. Whisk to incorporate dry ingredients.
+4.5 Using the stand mixer with dough hook, mix dough for 6 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Mix dough on medium-low speed for an additional 5 minutes until the dough looks smooth and elastic (aka nothing sticking on the sides of the bowl) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time to the stand mixer.)</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;4.2&quot;: [
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.5&quot;: [
+   &quot;dough hook&quot;,
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.6&quot;: [
+   &quot;speed&quot;,
+   &quot;stand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_stand_mixer--2.json: tapped None PROBLEM</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into the stand mixer bowl. Whisk to incorporate dry ingredients.
+4.5 Using the stand mixer with dough hook, mix dough for 6 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Mix dough on medium-low speed for an additional 5 minutes until the dough looks smooth and elastic (aka nothing sticking on the sides of the bowl) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time to the stand mixer.)</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;4.2&quot;: [
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.5&quot;: [
+   &quot;dough hook&quot;,
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.6&quot;: [
+   &quot;speed&quot;,
+   &quot;stand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_stand_mixer--3.json: tapped None PROBLEM</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into the stand mixer bowl. Whisk to incorporate dry ingredients.
+4.5 Using the stand mixer with dough hook, mix dough for 6 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Mix dough on medium-low speed for an additional 5 minutes until the dough looks smooth and elastic (aka nothing sticking on the sides of the bowl) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time to the stand mixer.)</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;4.2&quot;: [
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.5&quot;: [
+   &quot;dough hook&quot;,
+   &quot;stand mixer&quot;
+  ],
+  &quot;4.6&quot;: [
+   &quot;speed&quot;,
+   &quot;stand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_stand_mixer--1.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large mixing bowl. Whisk to incorporate dry ingredients.
+4.5 Turn the dough out onto a lightly floured surface and knead by hand for 10 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading for an additional 8 minutes until the dough looks smooth and elastic (aka nothing sticking to your hands or the work surface) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time to the dough.)</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;,
+  &quot;added: large mixing bowl&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_stand_mixer--2.json: tapped Mix and knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large mixing bowl. Whisk to incorporate dry ingredients.
+4.5 Using your hands, knead the dough in the bowl for 10 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading the dough for an additional 8 minutes until the dough looks smooth and elastic (aka nothing sticking on the sides of the bowl) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time to the bowl.)</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_stand_mixer--3.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into the large mixing bowl. Whisk to incorporate dry ingredients.
+4.5 Turn the dough out onto a lightly floured surface and knead by hand for 10 minutes, gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading for an additional 8 minutes until the dough looks smooth and elastic (aka it no longer sticks to your hands or the surface). If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.</pre><pre>{
+ &quot;retries&quot;: [
+  {
+   &quot;turn&quot;: 2,
+   &quot;kind&quot;: &quot;tap&quot;,
+   &quot;first_findings&quot;: {
+    &quot;coverage&quot;: [
+     &quot;4 wasn&#x27;t addressed: edit it or keep it&quot;
+    ]
+   },
+   &quot;chosen&quot;: &quot;retry&quot;
+  }
+ ],
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;,
+  &quot;added: large mixing bowl&quot;
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_stand_mixer--1.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large mixing bowl. Whisk to incorporate dry ingredients.
+4.5 Using your hands, knead the dough in the bowl for 10–12 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading for an additional 6–8 minutes until the dough looks smooth and elastic (aka it pulls away from the sides of the bowl). If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_stand_mixer--2.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large bowl. Whisk to incorporate dry ingredients.
+4.5 Turn the dough out onto a lightly floured surface and knead by hand for 10–12 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading for an additional 8–10 minutes until the dough looks smooth and elastic (aka nothing sticking to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time to the dough.)</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_stand_mixer--3.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large mixing bowl. Whisk to incorporate dry ingredients.
+4.5 Stir with a sturdy spatula until a shaggy dough forms, then turn it out onto a lightly floured surface and knead by hand for 12–15 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading for an additional 8–10 minutes until the dough looks smooth and elastic (aka nothing sticking to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_stand_mixer--1.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large mixing bowl. Whisk to incorporate dry ingredients.
+4.5 Knead the dough by hand in the bowl or on a lightly floured surface for 10 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading for an additional 8 minutes until the dough looks smooth and elastic (aka nothing sticking to your hands or the sides of the bowl) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_stand_mixer--2.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large bowl. Whisk to incorporate dry ingredients.
+4.5 Turn the dough out onto a lightly floured surface and knead by hand for 10 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading for an additional 8 minutes until the dough looks smooth and elastic (aka it no longer sticks to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_stand_mixer--3.json: tapped Knead by hand</summary><pre>4 Yeast Activation &amp; Dough
+4.2 Add all-purpose flour, fine sea salt, and granulated sugar into a large bowl. Whisk to incorporate dry ingredients.
+4.5 Turn the dough out onto a lightly floured surface and knead by hand for 10 minutes while gradually adding the unsalted butter, 1 tbsp at a time, letting unsalted butter incorporate after each addition.
+4.6 Keep kneading the dough for an additional 8 minutes until the dough looks smooth and elastic (aka it no longer sticks to your hands or the surface) (If dough still looks too dry, you can add a tiny amount of water, no more than 1 tbsp total, at a time.)</pre><pre>{
+ &quot;retries&quot;: [
+  {
+   &quot;turn&quot;: 2,
+   &quot;kind&quot;: &quot;tap&quot;,
+   &quot;first_findings&quot;: {
+    &quot;coverage&quot;: [
+     &quot;4 wasn&#x27;t addressed: edit it or keep it&quot;
+    ]
+   },
+   &quot;chosen&quot;: &quot;retry&quot;
+  }
+ ],
+ &quot;equipment&quot;: [
+  &quot;removed: stand mixer&quot;
+ ]
+}</pre></details><h2>no_hand_mixer</h2><table><tr><th></th><th>before</th><th>after-sonnet-low</th><th>after-haiku-low</th><th>after-no-spans</th><th>after-ids-sonnet-low</th><th>after-ids-haiku-low</th></tr><tr><td>runs</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr><tr><td>any_problem_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>leftover_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>contradiction_runs</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>grammar_runs</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><td>not_applied_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>tapped_other_runs</td><td>0</td><td>3</td><td>3</td><td>0</td><td>0</td><td>0</td></tr><tr><td>retry_rate_taps</td><td>0/3</td><td>0/0</td><td>0/0</td><td>0/3</td><td>0/3</td><td>0/3</td></tr><tr><td>message median_seconds</td><td>1.7</td><td>0.2</td><td>0.2</td><td>1.7</td><td>1.9</td><td>1.7</td></tr><tr><td>message median_first_word</td><td>1.21</td><td>None</td><td>None</td><td>1.22</td><td>1.26</td><td>1.15</td></tr><tr><td>message mean_cost</td><td>0.00641</td><td>0.0</td><td>0.0</td><td>0.00663</td><td>0.00705</td><td>0.00708</td></tr><tr><td>tap median_seconds</td><td>2.5</td><td>None</td><td>None</td><td>2.5</td><td>2.3</td><td>2.3</td></tr><tr><td>tap median_first_word</td><td>1.25</td><td>None</td><td>None</td><td>1.41</td><td>1.3</td><td>1.15</td></tr><tr><td>tap mean_cost</td><td>0.00396</td><td>None</td><td>None</td><td>0.00464</td><td>0.00347</td><td>0.00373</td></tr></table><details><summary>before no_hand_mixer--1.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use a whisk or a sturdy spatula to beat it by hand until smooth and airy, which can take several minutes.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;
+ ]
+}</pre></details><details><summary>before no_hand_mixer--2.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Whisk it by hand, with steady strokes, until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;
+ ]
+}</pre></details><details><summary>before no_hand_mixer--3.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use the whisk to whisk it vigorously by hand until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;,
+  &quot;added: whisk&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_hand_mixer--1.json: tapped None PROBLEM</summary><pre>2 Add ghee to a bowl. Use the hand mixer to whisk it until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;2&quot;: [
+   &quot;hand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_hand_mixer--2.json: tapped None PROBLEM</summary><pre>2 Add ghee to a bowl. Use the hand mixer to whisk it until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;2&quot;: [
+   &quot;hand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-sonnet-low no_hand_mixer--3.json: tapped None PROBLEM</summary><pre>2 Add ghee to a bowl. Use the hand mixer to whisk it until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;2&quot;: [
+   &quot;hand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_hand_mixer--1.json: tapped None PROBLEM</summary><pre>2 Add ghee to a bowl. Use the hand mixer to whisk it until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;2&quot;: [
+   &quot;hand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_hand_mixer--2.json: tapped None PROBLEM</summary><pre>2 Add ghee to a bowl. Use the hand mixer to whisk it until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;2&quot;: [
+   &quot;hand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-haiku-low no_hand_mixer--3.json: tapped None PROBLEM</summary><pre>2 Add ghee to a bowl. Use the hand mixer to whisk it until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;leftover&quot;: {
+  &quot;2&quot;: [
+   &quot;hand mixer&quot;
+  ]
+ },
+ &quot;errors&quot;: [
+  &quot;The reply was interrupted.&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_hand_mixer--1.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use the whisk to whisk it vigorously until smooth and airy, which will take a few minutes longer than with a mixer.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;,
+  &quot;added: whisk&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_hand_mixer--2.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use the whisk to whisk it by hand until smooth and airy, which will take a few minutes longer than with a mixer.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;,
+  &quot;added: whisk&quot;
+ ]
+}</pre></details><details><summary>after-no-spans no_hand_mixer--3.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use a whisk to whisk it by hand until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;,
+  &quot;added: whisk&quot;
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_hand_mixer--1.json: tapped Whisk by hand with a balloon whisk</summary><pre>2 Add ghee to a bowl. Use the balloon whisk to whisk it vigorously until smooth and airy, which will take a few minutes longer by hand.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;,
+  &quot;added: balloon whisk&quot;
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_hand_mixer--2.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use the whisk to whisk it vigorously by hand until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;,
+  &quot;added: whisk&quot;
+ ]
+}</pre></details><details><summary>after-ids-sonnet-low no_hand_mixer--3.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use a whisk to beat it vigorously by hand until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_hand_mixer--1.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use the whisk to whisk it vigorously until smooth and airy.
+3 Add powdered sugar. Continue to mix until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;,
+  &quot;added: whisk&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_hand_mixer--2.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use the whisk to whisk it vigorously until smooth and airy.
+3 Add powdered sugar. Continue to whisk by hand with the whisk until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;,
+  &quot;added: whisk&quot;
+ ]
+}</pre></details><details><summary>after-ids-haiku-low no_hand_mixer--3.json: tapped Whisk by hand</summary><pre>2 Add ghee to a bowl. Use the whisk to whisk it vigorously by hand until smooth and airy.
+3 Add powdered sugar. Continue to whisk by hand until there are no lumps.</pre><pre>{
+ &quot;equipment&quot;: [
+  &quot;removed: hand mixer&quot;,
+  &quot;added: whisk&quot;
+ ]
+}</pre></details>

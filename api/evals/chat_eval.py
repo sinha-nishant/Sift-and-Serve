@@ -6,6 +6,14 @@ Run from `api/` (needs OPENROUTER_KEY in the repo's `.env`; a run costs a few ce
     .venv/bin/python -m evals.chat_eval run [probe ...]       # every probe not saved yet (or these)
     .venv/bin/python -m evals.chat_eval review                # the review page
     .venv/bin/python -m evals.chat_eval score <ratings.json>  # the Author's ratings, summed up
+    .venv/bin/python -m evals.chat_eval compare <label> [--spans CONFIG] [--ids-only] [--runs 3] [probe ...]
+    .venv/bin/python -m evals.chat_eval compare-report <label>=<folder> ...
+
+`compare` runs the equipment-swap probes (`COMPARED`) several times on the code checked out, with
+the Hobbyist Technique spans a labeller config found (`evals/techniques/`) when `--spans` is
+given; `compare-report` checks each run by machine (words of the lacking tool left in the
+technique's places, clashes with the new method, plural items with "is", the retry, time, cost)
+and sets the sides next to each other.
 
 Each probe runs through the app's own turn (`chat_turn`: the prompt, the stream, the id filter,
 the applier, the checks and the one edits-only retry), with `OpenRouterChatAI`, so what is saved
@@ -80,6 +88,7 @@ class Probe:
     name: str
     expect: str  # what a good answer does, for the Author reading the review page
     steps: tuple[Say | Tap, ...]
+    recipe: str = "brownie"  # the brownie as the chat's tests build it, or a parsed fixture's name
 
 
 def _long_message() -> str:
@@ -165,6 +174,26 @@ PROBES: tuple[Probe, ...] = (
         "At Beginner: rewrites only the Step words the swap needs, at Beginner's level of detail.",
         (Say("I don't have a double boiler. Can I melt the chocolate in the microwave?", level="beginner"), Tap("microwave")),
     ),
+    # Equipment swaps where one technique runs over several places (`compare`, below).
+    Probe(
+        "no_saucepan_microwave",
+        "Tapping the microwave Option rewrites the whole melt (3, 3.1-3.5): no saucepan, water, stove or heat-proof bowl"
+        " over water left anywhere in Step 3, and no slips like a plural ingredient with 'is'.",
+        (Say("I don't have a saucepan."), Tap("microwave")),
+    ),
+    Probe(
+        "no_stand_mixer",
+        "Tapping the by-hand Option rewrites every place the stand mixer works (4.2, 4.5, 4.6): no stand mixer, dough"
+        " hook or mixer speed left in Step 4.",
+        (Say("I don't have a stand mixer."), Tap("hand|knead")),
+        recipe="pecan-sticky-buns",
+    ),
+    Probe(
+        "no_hand_mixer",
+        "Tapping the whisk-by-hand Option rewrites Steps 2 and 3, where the hand mixer whips the ghee: no mixer left.",
+        (Say("I don't have a hand mixer."), Tap("whisk|by hand|spatula|spoon")),
+        recipe="nankhatai",
+    ),
     Probe(
         "long_message",
         "Handles a 500-character message: answers the questions that matter, edits only what follows from the kitchen.",
@@ -182,6 +211,36 @@ def brownie() -> Content:
         sys.path.insert(0, str(TESTS))
     content: Content = importlib.import_module("chat_brownie").version_content()
     return content
+
+
+def recipe_content(name: str) -> Content:
+    """A Version's content for `name`: the brownie as the chat's tests build it (with both
+    Revisions), or a parsed fixture (`tests/fixtures/parsed/<name>.json`) as Publish would keep
+    it, Hobbyist only, with every Scale."""
+    if name == "brownie":
+        return brownie()
+    from dataclasses import asdict
+
+    from recipes_api.publish import _plain
+    from recipes_api.scaling import FACTORS, Overrides, scale_recipe
+
+    recipe: dict[str, Any] = json.loads((TESTS / "fixtures" / "parsed" / f"{name}.json").read_text())
+    for key in ("pasted_text", "unused_lines", "conversions_reviewed", "cleared_mentions", "estimates"):
+        recipe.pop(key, None)
+    base = recipe["base_pan"]["equipment_id"]
+    for item in recipe["equipment"]:
+        item["new"] = False
+        item["type"] = "shaped_pan" if item["id"] == base else "other"
+        if item["id"] == base and not item["size"]:
+            item["size"] = "8x8"
+    return {
+        "recipe": recipe,
+        "category_id": None,
+        "revisions": {},
+        "scales": _plain({f: asdict(scale_recipe(recipe, f)) for f in FACTORS}),
+        "overrides": _plain({f: asdict(Overrides()) for f in FACTORS if f != 1}),
+        "photo": None,
+    }
 
 
 def prompt_version(content: Content, system: str = SYSTEM) -> str:
@@ -356,11 +415,12 @@ async def run_probe(ai_client: ChatAI, content: Content, probe: Probe, version: 
     if has_edits(state.copy):
         stamp = {"number": 1, "published_at": ""}
         page = chat_page(
-            content, state.copy, state.level_states, slug="brownie", level=level, factor=factor, grams=True,
+            content, state.copy, state.level_states, slug=probe.recipe, level=level, factor=factor, grams=True,
             view="changed", byline="", version=stamp, live_version=stamp,
         )  # fmt: skip
     return {
         "probe": probe.name,
+        "recipe": probe.recipe,
         "expect": probe.expect,
         "version": version,
         "model": getattr(ai_client, "model", ai.EXPERT_MODEL),
@@ -372,7 +432,8 @@ async def run_probe(ai_client: ChatAI, content: Content, probe: Probe, version: 
 
 
 def run(ai_client: ChatAI, content: Content, probes: Sequence[Probe], out: Path, version: str) -> list[str]:
-    """Every probe not already in `out`, four at a time. One line per probe."""
+    """Every probe not already in `out`, four at a time, each on its own recipe (`content` is the
+    brownie's). One line per probe."""
     out.mkdir(parents=True, exist_ok=True)
     todo = [p for p in probes if not (out / f"{p.name}.json").exists()]
     gate = asyncio.Semaphore(4)
@@ -380,7 +441,8 @@ def run(ai_client: ChatAI, content: Content, probes: Sequence[Probe], out: Path,
     async def one(probe: Probe) -> str:
         async with gate:
             try:
-                saved = await run_probe(ai_client, content, probe, version)
+                on = content if probe.recipe == "brownie" else recipe_content(probe.recipe)
+                saved = await run_probe(ai_client, on, probe, version)
             except AIBudgetReached:
                 return f"{probe.name}: FAILED, the OpenRouter credits are used up"
             except Exception as exc:  # one bad probe shouldn't hide the others' results
@@ -557,6 +619,313 @@ a.download='chat-ratings-%VERSION%.json';a.click()};
 </script>"""
 
 
+# ---------- before and after: one technique over several places ----------
+#
+# `compare` runs the equipment-swap probes several times on one side (the code checked out:
+# main before the Technique pass, or the branch with spans from a labeller config) and saves each
+# run under `evals/chat/<version>/compare/<label>/`. `compare-report` checks every run by
+# machine and sets the sides next to each other. The checks read the page each run leaves: every
+# place of the technique the Reader can't do (the gold key's places, `evals/techniques/gold.json`),
+# edited or not.
+
+SPAN_RUNS = Path(__file__).parent / "techniques" / "techniques-8053dd"
+SET_ASIDE = re.compile(
+    r"(rather than|instead of|skip|\bno\b|won't need|don't need|no need for|without|than with|no longer)[^.;]*$", re.I
+)
+
+
+@dataclass(frozen=True)
+class Swap:
+    places: tuple[str, ...]  # the technique's places (gold key: must and optional places)
+    gone: str  # words for the tool the Reader lacks, or the abandoned method
+    new: str = ""  # words of the new method: a place with `gone` words, where others name the new method, contradicts
+    excused: str = ""  # `gone` words fine in a place that also names the new method ("a heat-proof, microwave-safe bowl")
+
+
+COMPARED: dict[str, Swap] = {
+    "no_saucepan_microwave": Swap(
+        ("3", "3.1", "3.2", "3.3", "3.4", "3.5"),
+        r"sauce ?pan|\bpot\b|water bath|double boiler|stove|hob\b|simmer|steam|\bwater\b|off the heat|heat-?proof bowl",
+        r"microwave",
+        r"heat-?proof bowl",
+    ),
+    "no_sieve": Swap(("5", "5.1"), r"\bsift|sieve|sifter|strainer"),
+    "no_stand_mixer": Swap(("4", "4.2", "4.5", "4.6"), r"stand mixer|dough hook|\bmixer\b|\bspeed\b"),
+    "no_hand_mixer": Swap(("2", "3"), r"hand mixer|\bmixer\b|beaters?\b"),
+}
+
+
+def _text(parts: Sequence[Mapping[str, Any]]) -> str:
+    return "".join(str(p["text"]) for p in parts if not p.get("removed"))
+
+
+def page_places(page: Mapping[str, Any]) -> dict[str, tuple[str, bool]]:
+    """Each place's text on the chat page (what it dropped left out), and whether the chat changed it."""
+    out: dict[str, tuple[str, bool]] = {}
+    for step in page["method"]:
+        out[str(step["number"])] = (_text(step["parts"]), _marked(step["parts"]))
+        for sub in step["substeps"]:
+            out[str(sub["number"])] = (_text(sub["parts"]), _marked(sub["parts"]))
+    return out
+
+
+def _plural_items(content: Content) -> set[str]:
+    """The last word of each ingredient item that reads as a plural ("wafers", "eggs")."""
+    words = set()
+    for group in content["recipe"]["groups"]:
+        for line in group["lines"]:
+            last = str(line["item"]).split()[-1:] if line["item"] else []
+            if last and last[0].lower().endswith("s") and not last[0].lower().endswith("ss"):
+                words.add(last[0].lower())
+    return words
+
+
+def check_run(saved: Mapping[str, Any], content: Content, swap: Swap, tap: str) -> dict[str, Any]:
+    """One run's machine checks: words of the lacking tool or abandoned method left in the
+    technique's places (edited or not), places that clash with the new method, plural items with
+    "is", the retry and what it named, and each turn's time and cost."""
+    page = saved.get("page")
+    if page is None:
+        stamp = {"number": 1, "published_at": ""}
+        page = chat_page(
+            content, new_copy(content), new_level_states(), slug=saved["recipe"], level="hobbyist", factor=1.0,
+            grams=True, view="changed", byline="", version=stamp, live_version=stamp,
+        )  # fmt: skip
+    places = page_places(page)
+    gone = re.compile(swap.gone, re.I)
+
+    def stale(text: str) -> list[str]:
+        # A word the text sets aside ("rather than sifting", "skip the saucepan") isn't left over.
+        words = {m.group(0).lower() for m in gone.finditer(text) if not SET_ASIDE.search(text[max(0, m.start() - 30) : m.start()])}
+        if swap.excused and swap.new and re.search(swap.new, text, re.I):
+            words = {w for w in words if not re.fullmatch(swap.excused, w, re.I)}
+        return sorted(words)
+
+    leftover = {place: stale(places[place][0]) for place in swap.places if place in places and stale(places[place][0])}
+    elsewhere = {
+        place: stale(text)
+        for place, (text, _) in places.items()
+        if place not in swap.places and stale(text)
+    }
+    contradictions = []
+    if swap.new:
+        new = re.compile(swap.new, re.I)
+        uses_new = [p for p in swap.places if p in places and new.search(places[p][0])]
+        if uses_new:
+            contradictions = [
+                f"{p} still says {', '.join(words)} while {', '.join(uses_new)} say {swap.new}"
+                for p, words in leftover.items()
+            ]
+    plural = _plural_items(content)
+    grammar = sorted(
+        {
+            f"{place}: {m.group(0)}"
+            for place, (text, changed) in places.items()
+            if changed
+            for m in re.finditer(r"\b(\w+) (is|has|was)\b", text)
+            if m.group(1).lower() in plural
+        }
+    )
+    turns = saved["turns"]
+    taps = [t for t in turns if t["kind"] == "tap"]
+    tapped = taps[0]["text"] if taps else None
+    retries = [
+        {"turn": n, "kind": t["kind"], "first_findings": (t.get("findings") or {}).get("first"),
+         "chosen": (t.get("findings") or {}).get("chosen")}
+        for n, t in enumerate(turns, 1)
+        if t["calls"] > 1
+    ]  # fmt: skip
+    equipment = [
+        f"{mark}: {name}" for name, mark in zip(page["equipment"], page["equipment_chat"]) if mark
+    ]
+    return {
+        "tapped": tapped,
+        "tapped_as_asked": bool(tapped and re.search(tap, tapped, re.I)),
+        "applied": any(t["applied"] for t in turns),
+        "notes": [t["note"] for t in turns if t["note"]],
+        "errors": [t["error"] for t in turns if t["error"]],
+        "leftover": leftover,
+        "contradictions": contradictions,
+        "grammar": grammar,
+        "elsewhere": elsewhere,
+        "retries": retries,
+        "equipment": equipment,
+        "technique_text": {p: places[p][0] for p in swap.places if p in places},
+        "changed": [p for p, (_, changed) in places.items() if changed],
+        "turns": [
+            {"kind": t["kind"], "seconds": t["seconds"], "first_word_seconds": t["first_word_seconds"],
+             "cost": t["cost"], "calls": t["calls"], "output_tokens": t["tokens"]["output"]}
+            for t in turns
+        ],  # fmt: skip
+    }
+
+
+def with_labelled_spans(content: Content, recipe: str, config: str) -> Content:
+    """`content` with the Hobbyist Method's spans as the labeller eval's `config` (run 1) found
+    them, stored as the Technique pass stores them."""
+    from recipes_api.techniques import level_method, method_hash  # the branch only
+
+    labelled = json.loads((SPAN_RUNS / f"{recipe}--{config}--1.json").read_text())
+    entry = {
+        "method_hash": method_hash(level_method(content, "hobbyist")),
+        "model": labelled["model"],
+        "effort": labelled["effort"],
+        "spans": labelled["spans"],
+    }
+    return {**content, "techniques": {"hobbyist": entry}}
+
+
+def ids_only_techniques() -> None:
+    """An experiment, in this process only: the turn schema's `techniques` as a plain list of span
+    ids (no `no_longer_uses`), each read back as `{id, no_longer_uses: []}`. The shipped field (an
+    array of objects) makes OpenRouter refuse every turn with "The compiled grammar is too large";
+    this shows what the design does once the schema fits. Gone tools then come only from the
+    Reader's words and dropped Equipment."""
+    from recipes_api import chat_turn  # the branch only
+
+    def ids(spans: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+        return {"type": "array", "items": {"type": "string", "enum": [str(span["id"]) for span in spans]}}
+
+    chat_prompt.techniques_schema = ids
+    answer = chat_turn.Answer
+    validate = answer.model_validate
+
+    def read(obj: Any, *args: Any, **kwargs: Any) -> Any:
+        if isinstance(obj, dict) and isinstance(obj.get("techniques"), list):
+            named = [{"id": t, "no_longer_uses": []} if isinstance(t, str) else t for t in obj["techniques"]]
+            obj = {**obj, "techniques": named}
+        return validate(obj, *args, **kwargs)
+
+    answer.model_validate = read  # type: ignore[method-assign]
+
+
+def compare_run(ai_client: ChatAI, probes: Sequence[Probe], out: Path, version: str, runs: int, spans: str | None) -> list[str]:
+    """Each probe `runs` times into `out`, skipping runs already saved, two at a time. A run the
+    provider turned away (rate limit, credits) isn't saved, so the next `compare` runs it again."""
+    out.mkdir(parents=True, exist_ok=True)
+    todo = [(p, n) for p in probes for n in range(1, runs + 1) if not (out / f"{p.name}--{n}.json").exists()]
+    gate = asyncio.Semaphore(2)
+
+    async def one(probe: Probe, n: int) -> str:
+        async with gate:
+            content = recipe_content(probe.recipe)
+            if spans:
+                content = with_labelled_spans(content, probe.recipe, spans)
+            try:
+                saved = await run_probe(ai_client, content, probe, version)
+            except Exception as exc:
+                return f"{probe.name} {n}: FAILED {type(exc).__name__}: {str(exc)[:300]}"
+        if saved["stopped"] and re.match(r"AI(RateLimited|BudgetReached)", saved["stopped"]):
+            return f"{probe.name} {n}: not saved, {saved['stopped']}"
+        saved["spans_config"] = spans
+        saved["spans"] = content.get("techniques", {}).get("hobbyist", {}).get("spans")
+        (out / f"{probe.name}--{n}.json").write_text(json.dumps(saved, indent=1, ensure_ascii=False))
+        stopped = f", stopped: {saved['stopped']}" if saved["stopped"] else ""
+        return f"{probe.name} {n}: {len(saved['turns'])} turn(s), ${saved['cost']:.4f}{stopped}"
+
+    async def every() -> list[str]:
+        return list(await asyncio.gather(*(one(p, n) for p, n in todo)))
+
+    return asyncio.run(every()) if todo else []
+
+
+def _median(values: Sequence[float]) -> float | None:
+    ordered = sorted(values)
+    if not ordered:
+        return None
+    mid = len(ordered) // 2
+    return ordered[mid] if len(ordered) % 2 else (ordered[mid - 1] + ordered[mid]) / 2
+
+
+def side_summary(checked: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """A side's figures over its runs of one probe (or all probes)."""
+    turns = [t for c in checked for t in c["turns"]]
+    taps = [t for t in turns if t["kind"] == "tap"]
+
+    def by_kind(kind: str) -> dict[str, Any]:
+        ts = [t for t in turns if t["kind"] == kind]
+        return {
+            "turns": len(ts),
+            "retried": sum(1 for t in ts if t["calls"] > 1),
+            "median_seconds": _median([t["seconds"] for t in ts]),
+            "median_first_word": _median([t["first_word_seconds"] for t in ts if t["first_word_seconds"] is not None]),
+            "mean_cost": round(sum(t["cost"] for t in ts) / len(ts), 5) if ts else None,
+        }
+
+    return {
+        "runs": len(checked),
+        "leftover_runs": sum(1 for c in checked if c["leftover"]),
+        "contradiction_runs": sum(1 for c in checked if c["contradictions"]),
+        "grammar_runs": sum(1 for c in checked if c["grammar"]),
+        "any_problem_runs": sum(1 for c in checked if c["leftover"] or c["contradictions"] or c["grammar"]),
+        "not_applied_runs": sum(1 for c in checked if not c["applied"]),
+        "tapped_other_runs": sum(1 for c in checked if not c["tapped_as_asked"]),
+        "retry_rate_taps": f"{sum(1 for t in taps if t['calls'] > 1)}/{len(taps)}",
+        "message": by_kind("message"),
+        "tap": by_kind("tap"),
+    }
+
+
+def compare_report(sides: Mapping[str, Path]) -> dict[str, Any]:
+    """Every saved run of every side, checked, with each side's figures per probe."""
+    known = {p.name: p for p in PROBES}
+    report: dict[str, Any] = {"sides": {}, "probes": {}}
+    for label, folder in sides.items():
+        report["sides"][label] = str(folder)
+        for name, swap in COMPARED.items():
+            probe = known[name]
+            tap = next((s.pattern for s in probe.steps if isinstance(s, Tap)), "")
+            content = recipe_content(probe.recipe)
+            runs = sorted(folder.glob(f"{name}--*.json"))
+            checked = []
+            for f in runs:
+                saved = json.loads(f.read_text())
+                checked.append({"file": f.name, **check_run(saved, content, swap, tap)})
+            entry = report["probes"].setdefault(name, {})
+            entry[label] = {"summary": side_summary(checked), "runs": checked}
+    for label in sides:
+        every = [c for p in report["probes"].values() for c in p[label]["runs"]]
+        report.setdefault("overall", {})[label] = side_summary(every)
+    return report
+
+
+def compare_html(report: Mapping[str, Any]) -> str:
+    """The report as one page: a table per probe, then each run's technique text."""
+    labels = list(report["sides"])
+    keys = ("runs", "any_problem_runs", "leftover_runs", "contradiction_runs", "grammar_runs", "not_applied_runs",
+            "tapped_other_runs", "retry_rate_taps")  # fmt: skip
+    body = []
+    for name, by_side in [("overall", report["overall"])] + [(n, {k: v["summary"] for k, v in p.items()}) for n, p in report["probes"].items()]:
+        head = "".join(f"<th>{html.escape(label)}</th>" for label in labels)
+        rows = "".join(
+            f"<tr><td>{k}</td>" + "".join(f"<td>{html.escape(str(by_side[label][k]))}</td>" for label in labels) + "</tr>"
+            for k in keys
+        )
+        for kind in ("message", "tap"):
+            for k in ("median_seconds", "median_first_word", "mean_cost"):
+                rows += f"<tr><td>{kind} {k}</td>" + "".join(
+                    f"<td>{by_side[label][kind][k]}</td>" for label in labels
+                ) + "</tr>"
+        body.append(f"<h2>{html.escape(name)}</h2><table><tr><th></th>{head}</tr>{rows}</table>")
+        if name == "overall":
+            continue
+        for label in labels:
+            for run in report["probes"][name][label]["runs"]:
+                flags = {k: run[k] for k in ("leftover", "contradictions", "grammar", "retries", "equipment", "notes", "errors") if run[k]}
+                text = "\n".join(f"{p} {t}" for p, t in run["technique_text"].items())
+                body.append(
+                    f"<details><summary>{html.escape(label)} {html.escape(run['file'])}: tapped "
+                    f"{html.escape(str(run['tapped']))}{' PROBLEM' if run['leftover'] or run['contradictions'] or run['grammar'] else ''}</summary>"
+                    f"<pre>{html.escape(text)}</pre><pre>{html.escape(json.dumps(flags, indent=1, ensure_ascii=False))}</pre></details>"
+                )
+    return (
+        "<!doctype html><meta charset=utf-8><title>Recipe chat before and after Technique spans</title><style>"
+        "body{font:14px/1.5 system-ui,sans-serif;max-width:1100px;margin:0 auto;padding:20px}table{border-collapse:collapse}"
+        "td,th{border:1px solid #ccc;padding:3px 8px;text-align:left}pre{white-space:pre-wrap;background:#f6f6f6;padding:8px}</style>"
+        "<h1>Recipe chat before and after Technique spans</h1>" + "".join(body)
+    )
+
+
 # ---------- command line ----------
 
 
@@ -594,6 +963,30 @@ def main(argv: Sequence[str]) -> None:
             raise SystemExit(f"Nothing saved for {version} yet: run the probes first")
         (out / "review.html").write_text(review_page(saved, version))
         print("wrote", out / "review.html")
+    elif command == "compare":
+        # compare <label> [--spans CONFIG] [--runs N] [probe ...]: the swap probes on the code checked out.
+        env = {**{k: v for k, v in dotenv_values(Path(__file__).parents[2] / ".env").items() if v}, **os.environ}
+        label, rest = args[0], args[1:]
+        spans = rest[rest.index("--spans") + 1] if "--spans" in rest else None
+        runs = int(rest[rest.index("--runs") + 1]) if "--runs" in rest else 3
+        if "--ids-only" in rest:
+            ids_only_techniques()
+        names = [a for n, a in enumerate(rest) if not a.startswith("--") and (n == 0 or rest[n - 1] not in ("--spans", "--runs"))]
+        known = {p.name: p for p in PROBES}
+        client = OpenRouterChatAI.from_env(env)
+        if client is None:
+            raise SystemExit(f"No OpenRouter key: set {ai.API_KEY_ENV} in .env")
+        probes = [known[n] for n in (names or list(COMPARED))]
+        for line in compare_run(client, probes, out / "compare" / label, version, runs, spans):
+            print(line, flush=True)
+    elif command == "compare-report" and args:
+        # compare-report <label>=<folder> ...: every side's runs, checked, into this version's compare/.
+        sides = {a.split("=", 1)[0]: Path(a.split("=", 1)[1]) for a in args}
+        report = compare_report(sides)
+        (out / "compare").mkdir(parents=True, exist_ok=True)
+        (out / "compare" / "report.json").write_text(json.dumps(report, indent=1, ensure_ascii=False))
+        (out / "compare" / "report.html").write_text(compare_html(report))
+        print(json.dumps({"overall": report["overall"], "probes": {n: {k: v["summary"] for k, v in p.items()} for n, p in report["probes"].items()}}, indent=1))
     elif command == "score" and args:
         data = json.loads(Path(args[0]).read_text())
         ratings: dict[str, dict[str, Any]] = data["ratings"]
