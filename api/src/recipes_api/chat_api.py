@@ -62,6 +62,7 @@ from recipes_api.db import Database
 from recipes_api.demo import Verifier
 from recipes_api.photos import PhotoStore, photo_urls
 from recipes_api.reader import byline, published_recipe_id
+from recipes_api.techniques import TechniqueLabeller
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -293,6 +294,14 @@ def _anonymous_chat(conn: Any, body: ChatAsk, config: ChatConfig, host: str | No
     return _Prepared(recipe_id, caller, _fresh_state(conn, recipe_id), None, True)
 
 
+def _label_techniques(request: Request, state: ChatState) -> None:
+    """A Version from before Technique spans (or whose pass failed) gets them in the background,
+    for this chat's later turns (techniques.py). Never makes the turn wait or fail."""
+    labeller: TechniqueLabeller | None = getattr(request.app.state, "techniques", None)
+    if labeller is not None:
+        labeller.ensure(state.version_id, state.content)
+
+
 async def prepare_turn(
     slug: str, body: ChatAsk, request: Request, response: Response, author: OptionalAuthorDep
 ) -> Turn:
@@ -343,6 +352,7 @@ async def prepare_turn(
 
     try:
         prepared = await run_in_threadpool(read)
+        _label_techniques(request, prepared.state)
         if prepared.first:
             await chat_limits.verify_turnstile(verifier, body.turnstile or "", host)
         started = await run_in_threadpool(start, prepared)

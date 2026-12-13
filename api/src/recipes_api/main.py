@@ -47,6 +47,7 @@ from recipes_api.invitations import Inviter, SupabaseInviter
 from recipes_api.acme import acme_challenge_router, acme_webroot_from_env
 from recipes_api.admin import admin
 from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, OpenRouterClient
+from recipes_api.techniques import TechniqueLabeller, technique_client
 from recipes_api.auth import AdminAuth, Authors, DatabaseAuthors
 from recipes_api.db import Database
 from recipes_api.demo import Demo, TurnstileVerifier, Verifier, demo_api
@@ -227,6 +228,7 @@ def create_app(
     chat_config: ChatConfig | None = None,
     chat_ai: ChatAI | None = None,
     chat_verifier: Verifier | None = None,
+    techniques: TechniqueLabeller | None = None,
 ) -> FastAPI:
     if database is None:
         database = Database.from_env(os.environ)
@@ -265,6 +267,8 @@ def create_app(
         chat_ai = OpenRouterChatAI.from_env(os.environ)
     if chat_verifier is None and chat_config.secret_key is not None:
         chat_verifier = TurnstileVerifier(chat_config.secret_key)
+    if techniques is None:
+        techniques = TechniqueLabeller(database, technique_client(os.environ))
     if web_dist is None:
         web_dist = Path(os.environ.get("WEB_DIST_DIR", DEFAULT_WEB_DIST))
     if acme_webroot is None:
@@ -285,6 +289,7 @@ def create_app(
             publish_changes.shutdown()
             demo.shutdown()
             announcements.shutdown()
+            techniques.shutdown()
             database.close()
 
     app = FastAPI(
@@ -310,7 +315,15 @@ def create_app(
     app.state.waitlist = waitlist
     announcements = Announcements(database, notifier)
     app.state.announcements = announcements
-    publish_changes.on_published = announcements.published
+    # Technique spans (techniques.py): labelled after each Publish, and for a chat on a Version
+    # without them.
+    app.state.techniques = techniques
+
+    def published(recipe_id: int, by: str | None) -> None:
+        techniques.after_publish(recipe_id, by)
+        announcements.published(recipe_id, by)
+
+    publish_changes.on_published = published
     # Any 402 from OpenRouter emails the Admin, at most once a day (spec-reader-chat §10.4).
     processing.on_out_of_credits = announcements.out_of_credits
     revisions.on_out_of_credits = announcements.out_of_credits

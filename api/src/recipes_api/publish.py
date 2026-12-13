@@ -220,7 +220,9 @@ def snapshot(conn: Conn, recipe_id: int, role: str = LIVE) -> dict[str, Any]:
 def _canonical(content: dict[str, Any]) -> Any:
     """A Version's content with its row ids ("g12", "i40", "e7") renamed by position, so two
     copies of the same Recipe compare equal: pending changes are a copy of the live content, with
-    new ids (pending.py). References keep their numbers."""
+    new ids (pending.py). References keep their numbers. The technique spans stored with a
+    Version later (techniques.py) aren't part of what was published."""
+    content = {k: v for k, v in content.items() if k != "techniques"}
     recipe = content.get("recipe", {})
     names: dict[str, str] = {}
     for n, item in enumerate(recipe.get("equipment", []), 1):
