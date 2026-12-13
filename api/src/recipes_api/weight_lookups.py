@@ -39,6 +39,7 @@ from typing import Any, Literal, Protocol
 
 import anthropic
 
+from recipes_api import ai_usage
 from recipes_api.ai import (
     API_KEY_ENV,
     EFFORT,
@@ -303,7 +304,8 @@ class OpenRouterSearch:
 
     def grams_per_cup(self, item: str, on_retry: Callable[[float], None] = _no_retry_listener) -> Density:
         try:
-            message = with_retries(lambda: self._call(item), label="Weight search", on_retry=on_retry, sleep=self._sleep)
+            with ai_usage.scope(kind="weights.search"):
+                message = with_retries(lambda: self._call(item), label="Weight search", on_retry=on_retry, sleep=self._sleep)
         except AIError as exc:
             raise SearchFailed(exc.message) from None
         return search_answer(message)
@@ -384,14 +386,15 @@ def chart_density(
     """The most similar chart row's weight, with the chart as the source; None if the call fails
     or its answer can't be used."""
     try:
-        result = ai.stream_json(
-            system=CHART_SYSTEM,
-            user=item,
-            schema=chart_schema(),
-            on_thinking=lambda _: None,
-            on_text=lambda _: None,
-            on_retry=on_retry,
-        )
+        with ai_usage.scope(kind="weights.chart"):
+            result = ai.stream_json(
+                system=CHART_SYSTEM,
+                user=item,
+                schema=chart_schema(),
+                on_thinking=lambda _: None,
+                on_text=lambda _: None,
+                on_retry=on_retry,
+            )
     except AIError as exc:
         logger.warning("Chart lookup for %r failed: %s", item, exc.message)
         return None
@@ -527,14 +530,15 @@ def table_density(
     if not candidates and not food_words(need.item) & _chart_words():
         return None, 0.0
     try:
-        result = ai.stream_json(
-            system=TABLES_SYSTEM,
-            user=tables_message(item, candidates),
-            schema=tables_schema(candidates),
-            on_thinking=lambda _: None,
-            on_text=lambda _: None,
-            on_retry=on_retry,
-        )
+        with ai_usage.scope(kind="weights.table"):
+            result = ai.stream_json(
+                system=TABLES_SYSTEM,
+                user=tables_message(item, candidates),
+                schema=tables_schema(candidates),
+                on_thinking=lambda _: None,
+                on_text=lambda _: None,
+                on_retry=on_retry,
+            )
     except AIError as exc:
         logger.warning("Table lookup for %r failed: %s", item, exc.message)
         return None, 0.0

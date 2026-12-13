@@ -30,7 +30,8 @@ retried like a 429 and, once the retries run out, is `AIRateLimited`: never rest
 What a call used: `ChatStream.cost` is OpenRouter's `usage.cost` from the last `message_delta`
 (None until it arrives, so None for an aborted call), and `ChatStream.output_tokens` the output
 tokens so far: the reported count once a `message_delta` arrives, before that an estimate from the
-text received (about 4 characters a token; the omitted thinking isn't counted).
+text received (about 4 characters a token; the omitted thinking isn't counted). Each answered
+attempt is also an `ai_calls` row of kind "chat" (`ai_usage`), with its `stop_reason`.
 
 The key (OPENROUTER_KEY) is only ever given to the SDK, never logged.
 """
@@ -48,7 +49,7 @@ from typing import Any, Protocol, cast, get_args
 import anthropic
 from anthropic.types import MessageParam, TextBlockParam
 
-from recipes_api import ai
+from recipes_api import ai, ai_usage
 from recipes_api.ai import AIBudgetReached, AIError, AIUnavailable
 
 logger = logging.getLogger("uvicorn.error")
@@ -290,6 +291,15 @@ class OpenRouterChatAI:
             logger.warning("%s: OpenRouter unreachable: %s", self.model, type(exc).__name__)
             raise _Retry(AIUnavailable()) from None
 
+        ai_usage.record(
+            kind="chat",
+            model=self.model,
+            effort=ai.EFFORT,
+            max_tokens=max_tokens,
+            usage=message.usage,
+            stop_reason=message.stop_reason,
+            cost_usage=final_usage,
+        )
         text = "".join(block.text for block in message.content if block.type == "text")
         if message.stop_reason == "max_tokens":
             logger.warning("%s: the answer hit max_tokens (%d)", self.model, max_tokens)

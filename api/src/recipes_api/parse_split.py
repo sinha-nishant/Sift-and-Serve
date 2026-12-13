@@ -32,6 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any
 
+from recipes_api import ai_usage
 from recipes_api.ai import AIClient, AIError, AIResult, Effort
 from recipes_api.number_refs import Span, fill_all, overlaps, slot_span
 from recipes_api.number_refs import number_ref as number_ref  # re-exported for its tests
@@ -275,15 +276,16 @@ class _Split:
         for attempt in range(2):
             started = time.monotonic()
             try:
-                result = self.ai.stream_json(
-                    system=system,
-                    user=user if not problem else f"{user}\n\n---\nYour previous answer couldn't be used ({problem}); answer again.",
-                    schema=schema,
-                    on_thinking=(lambda _: None) if quiet else self.progress.thinking,
-                    on_text=(lambda _: None) if quiet else self.progress.json,
-                    on_retry=(lambda _: None) if quiet else self.progress.retrying,
-                    effort=STAGE_EFFORT[label],
-                )
+                with ai_usage.scope(kind=f"processing.{label}"):
+                    result = self.ai.stream_json(
+                        system=system,
+                        user=user if not problem else f"{user}\n\n---\nYour previous answer couldn't be used ({problem}); answer again.",
+                        schema=schema,
+                        on_thinking=(lambda _: None) if quiet else self.progress.thinking,
+                        on_text=(lambda _: None) if quiet else self.progress.json,
+                        on_retry=(lambda _: None) if quiet else self.progress.retrying,
+                        effort=STAGE_EFFORT[label],
+                    )
             except AIError as exc:
                 raise StageFailed(exc.message) from exc
             with self._lock:
@@ -523,7 +525,7 @@ class _Split:
 
     def run(self) -> SplitOutcome:
         with ThreadPoolExecutor(1, thread_name_prefix="processing-basics") as pool:
-            basics_future = pool.submit(self.basics)
+            basics_future = pool.submit(ai_usage.in_scope(self.basics))
             ing = self.ingredients({})
             basics = basics_future.result()
         found: dict[str, list[str]] = {}

@@ -34,7 +34,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from starlette.staticfiles import StaticFiles
 from starlette.types import Scope
 
-from recipes_api import chat_calls, replies
+from recipes_api import ai_usage, chat_calls, replies
 from recipes_api import chat_api as chat_api_module
 from recipes_api.notify import Announcements, Notifier, ResendNotifier
 from recipes_api.waitlist import Waitlist, waitlist_api
@@ -173,6 +173,18 @@ def chat_startup(database: Database) -> None:
     logger.info("Recipe chat startup: %d Version(s) backfilled", backfilled)
 
 
+def ai_usage_startup(database: Database) -> None:
+    """At startup: `ai_calls` rows older than `ai_usage.KEPT_DAYS` go. Logged, never fatal."""
+    try:
+        with database.connection(timeout=5.0) as conn:
+            deleted = ai_usage.delete_old(conn)
+    except Exception as exc:  # never stops the app starting
+        logger.warning("Couldn't delete old AI call usage rows: %s", type(exc).__name__)
+        return
+    if deleted:
+        logger.info("Deleted %d AI call usage row(s) older than %d days", deleted, ai_usage.KEPT_DAYS)
+
+
 def _lists(database: Database) -> Lists:
     """The Category and Equipment lists, for the demo: a read, nothing written."""
     with database.connection() as conn:
@@ -281,9 +293,13 @@ def create_app(
         # No stage of an earlier process is still running (spec §6, On startup).
         processing.interrupt_unfinished()
         chat_startup(database)
+        ai_usage_startup(database)
+        # Every AI call's usage, written in the background (`ai_usage`).
+        ai_usage.install(ai_usage.Recorder(ai_usage.database_writer(database)))
         try:
             yield
         finally:
+            ai_usage.uninstall()
             processing.shutdown()
             revisions.shutdown()
             publish_changes.shutdown()

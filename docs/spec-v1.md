@@ -47,7 +47,7 @@ direct connection, IPv6      (FastAPI fetches photos   (FastAPI only; key never
 - **Database:**
   - Supabase's direct Postgres connection over IPv6, which the free plan allows. Fallback: the Supavisor session pooler over IPv4.
   - Supabase's public data API is **off**. Every read and write goes through FastAPI. Row-level security stays on as a backstop.
-- **AI:** OpenRouter only (decided 2026-12-07, #74). Haiku (`anthropic/claude-haiku-5.5`) for Processing and weight lookups; Sonnet (`anthropic/claude-sonnet-5.5`) for Expert; Opus (`anthropic/claude-opus-5.5`) for Beginner, including its research. Every call, the web searches included, uses OpenRouter's Anthropic-compatible Messages API (`https://openrouter.ai/api/v1/messages`) through the `anthropic` SDK with `base_url` `https://openrouter.ai/api` and the key as a bearer token: OpenRouter's own Python SDK has no Messages resource, and the app needs Messages' adaptive thinking summaries and `output_config`. Every call is pinned to Anthropic (`provider: {order: ["anthropic"], allow_fallbacks: false}`), so prompt caching works: every call sends its system prompt as one block ending in a `cache_control: {type: "ephemeral"}` breakpoint (#77), so the stable prefix (system prompt, schema, tools) is cached for 5 minutes and repeat calls read it (§15). What each call cost is OpenRouter's `usage.cost` (on a stream, in the `message_delta`), which the logs record.
+- **AI:** OpenRouter only (decided 2026-12-07, #74). Haiku (`anthropic/claude-haiku-5.5`) for Processing and weight lookups; Sonnet (`anthropic/claude-sonnet-5.5`) for Expert; Opus (`anthropic/claude-opus-5.5`) for Beginner, including its research. Every call, the web searches included, uses OpenRouter's Anthropic-compatible Messages API (`https://openrouter.ai/api/v1/messages`) through the `anthropic` SDK with `base_url` `https://openrouter.ai/api` and the key as a bearer token: OpenRouter's own Python SDK has no Messages resource, and the app needs Messages' adaptive thinking summaries and `output_config`. Every call is pinned to Anthropic (`provider: {order: ["anthropic"], allow_fallbacks: false}`), so prompt caching works: every call sends its system prompt as one block ending in a `cache_control: {type: "ephemeral"}` breakpoint (#77), so the stable prefix (system prompt, schema, tools) is cached for 5 minutes and repeat calls read it (§15). What each call cost is OpenRouter's `usage.cost` (on a stream, in the `message_delta`), which the logs record, and with each call's tokens and `stop_reason` the `ai_calls` table (§4, What AI calls use).
 - **Secrets:** `.env` on the server, readable only by the app's user: the Supabase keys, `OPENROUTER_KEY` and `AUTHOR_USER_ID`. No SSH: the server is reached only through AWS Systems Manager (below).
 
 ## 3. Data model
@@ -152,6 +152,28 @@ All calls use low effort with adaptive thinking, generous `max_tokens` (≥ 32k)
 4. **Checks** (code, not AI):
    - Parse: placeholders all defined and all used, targets valid, no stray digits (the Headnote excepted), the Headnote identical to the Author's text, at most one volume measure, and no ingredient named in a step without a reference.
    - Revisions: exactly the same placeholder set as Hobbyist (Beginner may add duration and size ones), no stray digits, no numbers written as words next to a unit ("two minutes", "half an hour"), no banned words (fridge, chill, freeze, wrist, lip, taste it), a microwave mention only inside a "Tip:", and sentences no longer than 25 words.
+
+### What AI calls use (`ai_calls`, decided 2026-12-13)
+
+Every OpenRouter call that gets an answer is one `ai_calls` row, so the `max_tokens` limits (Processing's 48,000, Beginner's research 16,000, the weight search 32,000, Recipe chat's 8,000) can be sized from real output counts rather than guesses. It is recorded where every call ends (`ai.OpenRouterClient`'s stream, `ai.create_json`, and Recipe chat's stream), not by each caller (`api/src/recipes_api/ai_usage.py`).
+
+- **A row:** when the answer ended (`at`), which call (`kind`), the model, its effort and `max_tokens`, the tokens OpenRouter reported (`output_tokens` includes thinking; `input_tokens` excludes the cached prefix, which is `cache_read_tokens` / `cache_write_tokens`), `stop_reason` ("max_tokens" for an answer cut off at the limit), OpenRouter's `usage.cost` (USD) when it sent one, and the Recipe (`recipe_id`) or `demo`. `version_id` is there for a call made on a published Version; none is yet. Never the prompt, the answer or who asked. An attempt that failed (a 429, a timeout) has no usage and no row; its retry that answers does.
+- **Kinds:** `processing.parse` (one-call Processing), `processing.basics` / `.ingredients` / `.method` / `.review` (split Processing), `processing.estimates`, `weights.chart`, `weights.table`, `weights.search`, `revision.beginner`, `revision.expert`, `revision.research`, `chat`. Recipe chat's `chat_calls` (spec-reader-chat §4) keeps its own `output_tokens` and cost, its limits counter; its `ai_calls` rows add `stop_reason` and the input and cache counts.
+- **Best effort:** the row is queued and a background thread inserts it; a full queue or a failed insert is logged and dropped, never raised, so recording can't fail or slow a call.
+- **Storage and retention:** row-level security on, nothing granted to `anon` or `authenticated` (as `chat_calls`). Rows older than 180 days are deleted at the API's startup. No Admin page yet: read it in Supabase's SQL editor. The largest output per kind, and how many calls were cut off:
+
+```sql
+select kind, model, max_tokens,
+       count(*) as calls,
+       max(output_tokens) as max_output,
+       percentile_disc(0.99) within group (order by output_tokens) as p99_output,
+       count(*) filter (where stop_reason = 'max_tokens') as cut_off,
+       round(sum(cost), 4) as cost_usd
+from ai_calls
+where at > now() - interval '30 days'
+group by kind, model, max_tokens
+order by kind, model;
+```
 
 ## 5. Scaling
 
@@ -424,7 +446,7 @@ Everything is enforced in FastAPI:
   - journald on the server, plus the **CloudWatch agent** reading journald and shipping the app's and the deploy scripts' entries to CloudWatch Logs (`/recipes/app`, us-east-1).
   - The agent uses the Systems Manager hybrid role's temporary credentials, which the SSM Agent refreshes; no IAM user or access key. Not Docker's `awslogs` driver, which keeps expired credentials.
   - Retention: about 30 days, set at build time.
-- **AI spend:** prepaid OpenRouter credits, with the limit the Author set on OpenRouter. When they run out, calls fail with 402 (§6, Failures) until credits are added. OpenRouter's logs show each call's prompt, output and cost. The app's logs record each call's cost and, when the prompt cache was used, the tokens read from and written to it (`cache_read_input_tokens`, `cache_creation_input_tokens`).
+- **AI spend:** prepaid OpenRouter credits, with the limit the Author set on OpenRouter. When they run out, calls fail with 402 (§6, Failures) until credits are added. OpenRouter's logs show each call's prompt, output and cost. The app's logs record each call's cost and, when the prompt cache was used, the tokens read from and written to it (`cache_read_input_tokens`, `cache_creation_input_tokens`). Each call's tokens, `stop_reason` and cost are also kept in the database for 180 days (`ai_calls`, §4, What AI calls use).
 
 ## 14. Repo, development, deploys
 

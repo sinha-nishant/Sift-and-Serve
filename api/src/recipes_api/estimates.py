@@ -14,6 +14,7 @@ import json
 import logging
 from typing import Any
 
+from recipes_api import ai_usage
 from recipes_api.ai import AIClient, AIError, AIResult
 from recipes_api.parse_checks import ParsedRecipe, shape_errors
 from recipes_api.parse_prompt import COUNTED, PAN_SIZES, POTS, YIELD_KINDS, _B, _N, _S, _enum, _obj
@@ -141,14 +142,15 @@ def estimate_missing(
     progress.start_attempt(PROGRESS_LABEL)
     the_schema = schema(fields)
     try:
-        result = ai.stream_json(
-            system=SYSTEM_PROMPT,
-            user=user_message(source, recipe, fields),
-            schema=the_schema,
-            on_thinking=progress.thinking,
-            on_text=lambda _delta: None,
-            on_retry=progress.retrying,
-        )
+        with ai_usage.scope(kind="processing.estimates"):
+            result = ai.stream_json(
+                system=SYSTEM_PROMPT,
+                user=user_message(source, recipe, fields),
+                schema=the_schema,
+                on_thinking=progress.thinking,
+                on_text=lambda _delta: None,
+                on_retry=progress.retrying,
+            )
     except AIError as exc:
         logger.warning("Estimates call failed (%s); the fields stay blank", exc.message)
         progress.start_attempt(shown)

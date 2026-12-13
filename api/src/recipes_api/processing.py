@@ -30,6 +30,7 @@ from datetime import datetime
 import psycopg
 from typing import Any
 
+from recipes_api import ai_usage
 from recipes_api.ai import AIBudgetReached, AIClient, AIError, AIResult
 from recipes_api.db import Database
 from recipes_api.estimates import estimate_missing
@@ -112,14 +113,15 @@ def _attempt(
 ) -> Attempt:
     started = time.monotonic()
     try:
-        result = ai.stream_json(
-            system=SYSTEM_PROMPT,
-            user=user,
-            schema=RECIPE_SCHEMA,
-            on_thinking=progress.thinking,
-            on_text=progress.json,
-            on_retry=progress.retrying,
-        )
+        with ai_usage.scope(kind="processing.parse"):
+            result = ai.stream_json(
+                system=SYSTEM_PROMPT,
+                user=user,
+                schema=RECIPE_SCHEMA,
+                on_thinking=progress.thinking,
+                on_text=progress.json,
+                on_retry=progress.retrying,
+            )
     except AIError as exc:
         raise ProcessingFailed(exc.message) from exc
     progress.flush()
@@ -335,6 +337,10 @@ class Processing:
     def run(self, recipe_id: int) -> None:
         """The background task. Never raises: every way it ends is recorded on the stage. Once
         Processing is done, the weight lookups run (`run_lookups`)."""
+        with ai_usage.scope(recipe_id=recipe_id):
+            self._run(recipe_id)
+
+    def _run(self, recipe_id: int) -> None:
         run: datetime | None = None
         try:
             # Its own transaction, so a failure reading the paste fails a stage that is running
@@ -381,6 +387,10 @@ class Processing:
         """The weight lookups stage, queued when Processing finished. Never raises; a failure
         ends only this stage `failed`, and the Working copy keeps Processing's result and every
         amount already found."""
+        with ai_usage.scope(recipe_id=recipe_id):
+            self._run_lookups(recipe_id)
+
+    def _run_lookups(self, recipe_id: int) -> None:
         run: datetime | None = None
         try:
             with self._database.connection() as conn:

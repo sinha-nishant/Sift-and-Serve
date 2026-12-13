@@ -48,7 +48,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from recipes_api import replies
+from recipes_api import ai_usage, replies
 from recipes_api.admin import MAX_PASTE_CHARACTERS
 from recipes_api.ai import BEGINNER_MODEL, EXPERT_MODEL, AIBudgetReached, AIClient, AIError, OpenRouterClient
 from recipes_api.db import Database
@@ -501,6 +501,10 @@ class Demo:
         return ProgressBatcher(save, self._clock)
 
     def _process(self, run: DemoRun) -> None:
+        with ai_usage.scope(demo=True):
+            self._process_run(run)
+
+    def _process_run(self, run: DemoRun) -> None:
         s = self._begin(run, PROCESSING)
         try:
             lists = self._lists_now()
@@ -527,6 +531,10 @@ class Demo:
             self._submit_level(lambda level=level, snapshot=snapshot: self._write(run, level, snapshot))  # type: ignore[misc]
 
     def _write(self, run: DemoRun, level: str, recipe: Recipe) -> None:
+        with ai_usage.scope(demo=True):
+            self._write_level(run, level, recipe)
+
+    def _write_level(self, run: DemoRun, level: str, recipe: Recipe) -> None:
         s = self._begin(run, level)
         try:
             ai = self._level_ai[level]

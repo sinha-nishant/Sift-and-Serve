@@ -45,6 +45,9 @@ service unavailable, never "out of credits" (no credits link, no Admin email).
 
 The key (OPENROUTER_KEY) stays on the server: it is only ever given to the SDK, never logged, and
 never sent to the browser.
+
+What each call used (its tokens, `stop_reason` and cost, never its prompt or answer) is recorded
+where every call ends, `_stream_once` and `create_json`, as an `ai_calls` row (`ai_usage`).
 """
 
 import json
@@ -58,6 +61,8 @@ from urllib.parse import urlsplit
 import anthropic
 from anthropic.types import CacheControlEphemeralParam, TextBlockParam
 
+from recipes_api import ai_usage
+
 logger = logging.getLogger("uvicorn.error")
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api"
@@ -69,8 +74,8 @@ PROCESSING_MODEL = "anthropic/claude-haiku-5.5"
 # The Revisions (spec §4.3): Opus writes Beginner (and does its web search), Sonnet Expert.
 BEGINNER_MODEL = "anthropic/claude-opus-5.5"
 EXPERT_MODEL = "anthropic/claude-sonnet-5.5"
-# Left as is, pending evidence: no recorded output-token count for a real Processing stage or
-# Expert Revision outside production (the counts are only in the API's logs); the longest fixture's
+# Left as is, pending evidence: `ai_calls` now records every call's output tokens and stop_reason
+# (`ai_usage`; spec §4 has the query for the largest per kind). The longest fixture's
 # JSON alone (pecan sticky buns) is about 6k tokens before thinking, and higher-effort stages think
 # more. OpenRouter holds input plus this much output against the balance while a call runs.
 MAX_TOKENS = 48_000
@@ -346,6 +351,15 @@ def create_json(client: anthropic.Anthropic, **params: Any) -> dict[str, Any]:
         body = None
     if not isinstance(body, dict):
         raise AIError("The AI's answer couldn't be read.")
+    output_config = params.get("output_config")
+    stop_reason = body.get("stop_reason")
+    ai_usage.record(
+        model=str(params.get("model")),
+        effort=output_config.get("effort") if isinstance(output_config, dict) else None,
+        max_tokens=int(params.get("max_tokens") or 0),
+        usage=body.get("usage"),
+        stop_reason=stop_reason if isinstance(stop_reason, str) else None,
+    )
     return body
 
 
@@ -472,6 +486,14 @@ class OpenRouterClient:
                 elif event.type == "message_delta":
                     final_usage = event.usage  # OpenRouter's cost arrives here
             message = stream.get_final_message()
+        ai_usage.record(
+            model=self.model,
+            effort=effort,
+            max_tokens=MAX_TOKENS,
+            usage=message.usage,
+            stop_reason=message.stop_reason,
+            cost_usage=final_usage,
+        )
 
         text = "".join(block.text for block in message.content if block.type == "text")
         cache_read, cache_write = cache_tokens(message.usage)

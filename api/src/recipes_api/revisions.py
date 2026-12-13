@@ -37,6 +37,7 @@ from typing import Any, Protocol
 
 import anthropic
 
+from recipes_api import ai_usage
 from recipes_api.ai import (
     API_KEY_ENV,
     BEGINNER_MODEL,
@@ -220,9 +221,10 @@ class OpenRouterResearch:
 
     def notes(self, question: str, on_retry: Callable[[float], None] = _no_retry_listener) -> ResearchResult:
         try:
-            message = with_retries(
-                lambda: self._call(question), label="Beginner research", on_retry=on_retry, sleep=self._sleep
-            )
+            with ai_usage.scope(kind="revision.research"):
+                message = with_retries(
+                    lambda: self._call(question), label="Beginner research", on_retry=on_retry, sleep=self._sleep
+                )
         except AIBudgetReached:
             raise
         except AIError as exc:
@@ -272,14 +274,15 @@ def _attempt(
     started = time.monotonic()
     system, schema = (BEGINNER_SYSTEM, BEGINNER_SCHEMA) if level == BEGINNER else (EXPERT_SYSTEM, EXPERT_SCHEMA)
     try:
-        result = ai.stream_json(
-            system=system,
-            user=user,
-            schema=schema,
-            on_thinking=progress.thinking,
-            on_text=progress.json,
-            on_retry=progress.retrying,
-        )
+        with ai_usage.scope(kind=f"revision.{level}"):
+            result = ai.stream_json(
+                system=system,
+                user=user,
+                schema=schema,
+                on_thinking=progress.thinking,
+                on_text=progress.json,
+                on_retry=progress.retrying,
+            )
     except AIError as exc:
         raise RevisionFailed(exc.message) from exc
     progress.flush()
@@ -473,6 +476,10 @@ class Revisions:
     def run(self, recipe_id: int, level: str) -> None:
         """The background task for one level. Never raises: every way it ends is recorded on
         the stage."""
+        with ai_usage.scope(recipe_id=recipe_id):
+            self._run(recipe_id, level)
+
+    def _run(self, recipe_id: int, level: str) -> None:
         run: datetime | None = None
         try:
             with self._database.connection() as conn:
