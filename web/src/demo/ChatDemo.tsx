@@ -12,7 +12,7 @@ import { framesFor, MESSAGE, REPLY, WORDS } from './chatDemoScript'
 // "Ask about the recipe" and says they have no sieve; the reply streams in, and the recipe beside
 // it changes: the sieve dimmed and struck, a whisk on sage, the sifting Sub-step reworded with the
 // changed words in sage, and the toggle on "With my changes". Two panes on a laptop; on a phone the
-// recipe comes first and the panel sits under it as the bottom sheet. It loops, with a pause on
+// recipe comes first and the panel sits under it, a small card (never full width, so it reads as a drawing). It loops, with a pause on
 // the changed recipe, and a Pause button stops it. When the system asks for less motion it still
 // plays, but the message and the reply appear whole, with a slow fade only.
 //
@@ -88,7 +88,7 @@ export function ChatDemo() {
         data-testid="chat-drawing"
         data-phase={phase}
         data-frame={index}
-        className="grid grid-cols-1 gap-4 overflow-hidden rounded-card border border-line bg-card px-4 pt-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start md:p-6"
+        className="grid grid-cols-1 gap-4 overflow-hidden rounded-card border border-line bg-card p-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:items-start md:p-6"
       >
         {/* The recipe: Special Equipment, the Recipe toggle and Step 5, as the page draws them. */}
         <div className="flex flex-col gap-2">
@@ -170,12 +170,11 @@ export function ChatDemo() {
           </div>
         </div>
 
-        {/* The panel: a bottom sheet on a phone, the side panel on a laptop. */}
-        <div className="-mx-4 flex flex-col rounded-t-[20px] border border-b-0 border-line-strong bg-card text-ink shadow-[0_-6px_18px_rgba(29,36,64,0.14)] md:mx-0 md:rounded-card md:border-b md:shadow-[-6px_0_18px_rgba(29,36,64,0.06)]">
-          <span className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong md:hidden" />
+        {/* The panel: a narrow card under the recipe on a phone, beside it on a laptop. */}
+        <div className="mx-auto flex w-[88%] max-w-[340px] flex-col rounded-card border border-line-strong bg-card text-ink shadow-[0_6px_18px_rgba(29,36,64,0.10)] md:mr-0 md:w-full md:max-w-[360px]">
           <div className="flex items-center gap-2 border-b border-line px-4 py-3">
             <ChatGlyph />
-            <span className="min-w-0 flex-1 font-display text-[16px] font-bold md:text-[17px]">{copy.TITLE}</span>
+            <span className="min-w-0 flex-1 font-display text-[15px] font-bold">{copy.TITLE}</span>
             <span className="flex size-9 items-center justify-center rounded-full text-muted">
               <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                 <path d="M6 6l12 12M18 6 6 18" />
@@ -183,7 +182,7 @@ export function ChatDemo() {
             </span>
           </div>
 
-          <div className="flex flex-col gap-4 px-4 py-4 text-[14px] md:text-[15px]">
+          <div className="flex flex-col gap-4 px-4 py-4 text-[13px] md:text-[14px]">
             <p className="m-0 rounded-xl bg-seg px-3.5 py-2.5 text-ink">
               <b className="font-semibold">{copy.NOT_SAVED[0]}</b> {copy.NOT_SAVED[1]}
             </p>
