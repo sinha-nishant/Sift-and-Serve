@@ -1,0 +1,165 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "config": "haiku-medium",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a sheet pan in the oven",
+   "how": "Pecans are spread on a half sheet pan and toasted for 10 minutes.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "cook tangzhong in a saucepan on the stove",
+   "how": "Milk, water and flour are whisked in a medium saucepan until they thicken into a paste.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "medium saucepan",
+    "stove",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "knead dough in a stand mixer with a dough hook",
+   "how": "The dough is mixed in the stand mixer with the dough hook, with butter added gradually.",
+   "places": [
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "dough hook"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "rise and rest dough under a cover in a greased bowl",
+   "how": "The dough is set in a greased bowl and covered with plastic wrap or a damp towel while it rises or rests.",
+   "places": [
+    "4.8",
+    "6.2",
+    "8.6"
+   ],
+   "relies_on": [
+    "bowl",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "cook caramel glaze in a small pot on the stove",
+   "how": "Butter, brown sugar and honey are stirred in a small pot over medium heat until combined, then cooled.",
+   "places": [
+    "5",
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    "small pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "roll dough into a rectangle with a rolling pin",
+   "how": "The floured dough is flattened and rolled with a rolling pin to a 20 inch by 1/4 inch rectangle.",
+   "places": [
+    "6.1",
+    "6.3"
+   ],
+   "relies_on": [
+    "rolling pin",
+    "work surface"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "brush butter over dough with a brush",
+   "how": "Warm butter is brushed over the surface of the dough rectangle.",
+   "places": [
+    "6.5"
+   ],
+   "relies_on": [
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "cut the dough log with a serrated knife",
+   "how": "The ends are trimmed and the log is sawed into 2 inch rolls with a serrated knife.",
+   "places": [
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    "serrated knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "layer glaze, pecans and rolls in a square pan",
+   "how": "Caramel glaze and pecans go into the square pan, then the rolls are arranged on top in rows.",
+   "places": [
+    "8.3",
+    "8.4",
+    "8.5"
+   ],
+   "relies_on": [
+    "square pan"
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "bake rolls in the oven on the middle rack",
+   "how": "The oven is preheated and the rolls are baked on the middle rack until golden and bubbling.",
+   "places": [
+    "9.1",
+    "9.2",
+    "9.3"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "unmold rolls from the square pan onto a tray",
+   "how": "After cooling in the pan, the edges are loosened and the pan is inverted onto a serving tray.",
+   "places": [
+    "9.4",
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "serving tray",
+    "knife"
+   ]
+  }
+ ],
+ "seconds": 12.5,
+ "input_tokens": 1685,
+ "output_tokens": 2968,
+ "cache_read_tokens": 1319,
+ "cost": 0.00166569,
+ "stop_reason": "end_turn"
+}

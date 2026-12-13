@@ -1,0 +1,163 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "config": "haiku-low",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a half sheet pan in the oven",
+   "how": "Step 1 spreads the pecans on a half sheet pan and toasts them for 10 minutes.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "bake rolls in a preheated oven",
+   "how": "Steps 2 and 9 preheat the oven and bake the rolls on the middle rack for 30 to 35 minutes.",
+   "places": [
+    "2",
+    "9.1",
+    "9.2",
+    "9.3"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "cook tangzhong in a saucepan over the stove",
+   "how": "Step 3 whisks milk, water and flour in a medium saucepan until the mixture thickens to a paste.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "medium saucepan",
+    "stove",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "knead dough in a stand mixer with a dough hook",
+   "how": "Steps 4.5 and 4.6 mix the dough in the stand mixer bowl with the dough hook, adding butter gradually.",
+   "places": [
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "dough hook"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "rise and rest dough covered with plastic wrap or a damp towel",
+   "how": "The dough rises in a greased bowl (4.8), rests before shaping (6.2), and proofs in the square pan (8.6), each covered.",
+   "places": [
+    "4.8",
+    "6.2",
+    "8.6"
+   ],
+   "relies_on": [
+    "bowl",
+    "square pan",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "cook caramel glaze in a small pot over medium heat",
+   "how": "Step 5 melts butter, brown sugar and honey in a small pot on the stove, stirring until combined, then cools it off the heat.",
+   "places": [
+    "5",
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    "small pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "roll dough into a rectangle with a rolling pin",
+   "how": "Step 6.3 rolls the floured dough out to a 20-inch by one-quarter-inch rectangle.",
+   "places": [
+    "6.3"
+   ],
+   "relies_on": [
+    "rolling pin",
+    "work surface"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "brush dough with warm melted butter",
+   "how": "Step 6.5 spreads warm butter over the dough rectangle with a brush.",
+   "places": [
+    "6.5"
+   ],
+   "relies_on": [
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "cut dough log with a serrated knife",
+   "how": "Steps 8.1 and 8.2 trim the log ends and saw it into nine 2-inch rolls with a serrated knife.",
+   "places": [
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    "serrated knife"
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "layer glaze, pecans and rolls in a square pan",
+   "how": "Step 8 pours the caramel glaze into the square pan, sprinkles pecans on it, and arranges the rolls on top.",
+   "places": [
+    "8.3",
+    "8.4",
+    "8.5"
+   ],
+   "relies_on": [
+    "square pan"
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "unmold rolls from the square pan onto a tray",
+   "how": "Steps 9.5 and 9.6 loosen the stuck buns and invert the pan in one motion onto a serving tray.",
+   "places": [
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "serving tray"
+   ]
+  }
+ ],
+ "seconds": 12.2,
+ "input_tokens": 1685,
+ "output_tokens": 2766,
+ "cache_read_tokens": 0,
+ "cost": 0.001716375,
+ "stop_reason": "end_turn"
+}

@@ -1,0 +1,81 @@
+{
+ "recipe": "pao-de-queijo",
+ "config": "sonnet-medium",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "preheat oven",
+   "how": "Heat the oven to 400°F (200°C) before baking.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "grate cheese",
+   "how": "Grate the mozzarella and parmesan if using fresh cheeses.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "grater"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "boil milk mixture in a pan",
+   "how": "Bring garlic, olive oil and milk to a boil in a pan, then pour over the tapioca mixture.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "pan",
+    "stove",
+    "large bowl"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "whisk eggs",
+   "how": "Whisk the eggs, reserving part for brushing later.",
+   "places": [
+    "5"
+   ],
+   "relies_on": [
+    "whisk",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "shape and bake on lined sheet pan",
+   "how": "Scoop and shape balls onto a parchment-lined sheet pan, brush with egg, and bake in the preheated oven.",
+   "places": [
+    "6",
+    "7"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "parchment paper",
+    "oven",
+    "scoop",
+    "pastry brush"
+   ]
+  }
+ ],
+ "seconds": 3.0,
+ "input_tokens": 403,
+ "output_tokens": 369,
+ "cache_read_tokens": 1104,
+ "cost": 0.0046064,
+ "stop_reason": "end_turn"
+}

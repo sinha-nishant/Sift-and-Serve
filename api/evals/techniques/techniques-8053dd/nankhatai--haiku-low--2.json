@@ -1,0 +1,102 @@
+{
+ "recipe": "nankhatai",
+ "config": "haiku-low",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "pulse pistachios with cardamom and salt in a food processor",
+   "how": "Step 1 runs the pistachios, cardamom and salt through the food processor until the seeds are powdered.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "food processor"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "cream ghee and powdered sugar with a hand mixer",
+   "how": "Step 2 whisks the ghee smooth and airy with the hand mixer, and Step 3 keeps mixing in the powdered sugar until there are no lumps.",
+   "places": [
+    "2",
+    "3"
+   ],
+   "relies_on": [
+    "hand mixer",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "sift flours into a bowl",
+   "how": "Step 4 sifts the all-purpose flour and almond flour into a separate bowl before adding baking powder.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "sifter or sieve",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "finely chop pistachios with a knife",
+   "how": "Step 6 chops the reserved pistachios finely on a board.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "bake cookies on a half sheet pan in a preheated oven",
+   "how": "Step 7 preheats the oven to 320°F (160°C), and Step 12 bakes the balls on the half sheet pan until golden.",
+   "places": [
+    "7",
+    "12"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "chill dough airtight in the refrigerator",
+   "how": "Step 9 refrigerates the dough for 10 minutes in an airtight container to rest it.",
+   "places": [
+    "9"
+   ],
+   "relies_on": [
+    "refrigerator",
+    "airtight container"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "score dough balls with a knife",
+   "how": "Step 11 cuts four plus-sign scores into each ball with a knife before pressing on the pistachios.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    "knife"
+   ]
+  }
+ ],
+ "seconds": 6.0,
+ "input_tokens": 467,
+ "output_tokens": 1270,
+ "cache_read_tokens": 0,
+ "cost": 0.0008222,
+ "stop_reason": "end_turn"
+}

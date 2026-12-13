@@ -1,0 +1,2773 @@
+{
+ "haiku-low": {
+  "runs": 10,
+  "place_recall": 0.9594594594594594,
+  "found": 37,
+  "found_via_tools": 38,
+  "required": 40,
+  "wrong_per_run": 0.0,
+  "over_per_run": 0.0,
+  "tool_recall": 0.9833333333333333,
+  "tool_recall_strict": 0.9666666666666667,
+  "extras_per_run": 1.5,
+  "spans_per_run": 7.1,
+  "stability": 0.9402380952380952,
+  "median_seconds": 5.0,
+  "cost_per_recipe": 0.000821334,
+  "median_in": 480.0,
+  "median_out": 941.0,
+  "per_run": {
+   "brownie--1": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 9,
+    "must_hit": 9,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 5,
+    "wrong": [],
+    "over": [],
+    "extras": [],
+    "spans": 6,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "brownie--2": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 9,
+    "must_hit": 9,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 5,
+    "wrong": [],
+    "over": [],
+    "extras": [],
+    "spans": 6,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "gajar-ka-halwa--1": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4",
+     "t5"
+    ],
+    "spans": 5,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": null,
+      "missing_places": [
+       "8"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "8"
+      ]
+     }
+    }
+   },
+   "gajar-ka-halwa--2": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 5,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4",
+     "t5",
+     "t6"
+    ],
+    "spans": 6,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": null,
+      "missing_places": [
+       "8"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "8"
+      ]
+     }
+    }
+   },
+   "nankhatai--1": {
+    "required": 4,
+    "found": 3,
+    "found_via_tools": 4,
+    "must_total": 6,
+    "must_hit": 5,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t3",
+     "t8"
+    ],
+    "spans": 8,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [
+       "3"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "nankhatai--2": {
+    "required": 4,
+    "found": 4,
+    "found_via_tools": 4,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t7"
+    ],
+    "spans": 7,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pao-de-queijo--1": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 4,
+    "must_hit": 4,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t1"
+    ],
+    "spans": 5,
+    "per_tech": {
+     "t1": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pao-de-queijo--2": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 4,
+    "must_hit": 4,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t1"
+    ],
+    "spans": 5,
+    "per_tech": {
+     "t1": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pecan-sticky-buns--1": {
+    "required": 7,
+    "found": 6,
+    "found_via_tools": 6,
+    "must_total": 12,
+    "must_hit": 11,
+    "tool_total": 12,
+    "tool_hit": 11,
+    "tool_hit_strict": 11,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t10",
+     "t11"
+    ],
+    "spans": 11,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t4",
+      "missing_places": [
+       "4.2"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "4.2"
+      ]
+     },
+     "t4": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t9",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t7": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [
+       "square pan"
+      ],
+      "missing_even_via_tools": []
+     },
+     "t8": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t9": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pecan-sticky-buns--2": {
+    "required": 7,
+    "found": 6,
+    "found_via_tools": 6,
+    "must_total": 12,
+    "must_hit": 11,
+    "tool_total": 12,
+    "tool_hit": 12,
+    "tool_hit_strict": 12,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t10",
+     "t11",
+     "t12"
+    ],
+    "spans": 12,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t4",
+      "missing_places": [
+       "4.2"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "4.2"
+      ]
+     },
+     "t4": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t9",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t7": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t8": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t9": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   }
+  }
+ },
+ "haiku-medium": {
+  "runs": 10,
+  "place_recall": 0.918918918918919,
+  "found": 34,
+  "found_via_tools": 38,
+  "required": 40,
+  "wrong_per_run": 0.0,
+  "over_per_run": 0.0,
+  "tool_recall": 0.9666666666666667,
+  "tool_recall_strict": 0.9333333333333333,
+  "extras_per_run": 1.9,
+  "spans_per_run": 7.5,
+  "stability": 0.9452380952380952,
+  "median_seconds": 7.1,
+  "cost_per_recipe": 0.0010503865,
+  "median_in": 480.0,
+  "median_out": 1541.5,
+  "per_run": {
+   "brownie--1": {
+    "required": 3,
+    "found": 2,
+    "found_via_tools": 3,
+    "must_total": 9,
+    "must_hit": 8,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 5,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4",
+     "t7"
+    ],
+    "spans": 8,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t6",
+      "missing_places": [
+       "11"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "brownie--2": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 9,
+    "must_hit": 9,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 5,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4"
+    ],
+    "spans": 7,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "gajar-ka-halwa--1": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4"
+    ],
+    "spans": 4,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": null,
+      "missing_places": [
+       "8"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "8"
+      ]
+     }
+    }
+   },
+   "gajar-ka-halwa--2": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4"
+    ],
+    "spans": 4,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": null,
+      "missing_places": [
+       "8"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "8"
+      ]
+     }
+    }
+   },
+   "nankhatai--1": {
+    "required": 4,
+    "found": 4,
+    "found_via_tools": 4,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t7",
+     "t8"
+    ],
+    "spans": 8,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "nankhatai--2": {
+    "required": 4,
+    "found": 4,
+    "found_via_tools": 4,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t7",
+     "t8"
+    ],
+    "spans": 8,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pao-de-queijo--1": {
+    "required": 3,
+    "found": 2,
+    "found_via_tools": 3,
+    "must_total": 4,
+    "must_hit": 3,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4",
+     "t6"
+    ],
+    "spans": 6,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t1",
+      "missing_places": [
+       "7"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pao-de-queijo--2": {
+    "required": 3,
+    "found": 2,
+    "found_via_tools": 3,
+    "must_total": 4,
+    "must_hit": 3,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4",
+     "t6"
+    ],
+    "spans": 6,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t1",
+      "missing_places": [
+       "7"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pecan-sticky-buns--1": {
+    "required": 7,
+    "found": 5,
+    "found_via_tools": 6,
+    "must_total": 12,
+    "must_hit": 10,
+    "tool_total": 12,
+    "tool_hit": 11,
+    "tool_hit_strict": 11,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t10",
+     "t11",
+     "t12",
+     "t13"
+    ],
+    "spans": 13,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t4",
+      "missing_places": [
+       "4.2"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "4.2"
+      ]
+     },
+     "t4": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t9",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t7": {
+      "span": "t2",
+      "missing_places": [
+       "9.2"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [
+       "square pan"
+      ],
+      "missing_even_via_tools": []
+     },
+     "t8": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t9": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pecan-sticky-buns--2": {
+    "required": 7,
+    "found": 6,
+    "found_via_tools": 6,
+    "must_total": 12,
+    "must_hit": 11,
+    "tool_total": 12,
+    "tool_hit": 11,
+    "tool_hit_strict": 11,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t9",
+     "t11"
+    ],
+    "spans": 11,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [
+       "4.2"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "4.2"
+      ]
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t7": {
+      "span": "t10",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [
+       "square pan"
+      ],
+      "missing_even_via_tools": []
+     },
+     "t8": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t9": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   }
+  }
+ },
+ "sonnet-low": {
+  "runs": 10,
+  "place_recall": 0.9864864864864865,
+  "found": 39,
+  "found_via_tools": 40,
+  "required": 40,
+  "wrong_per_run": 0.0,
+  "over_per_run": 0.0,
+  "tool_recall": 1.0,
+  "tool_recall_strict": 0.9666666666666667,
+  "extras_per_run": 1.8,
+  "spans_per_run": 7.4,
+  "stability": 0.9047619047619048,
+  "median_seconds": 3.8,
+  "cost_per_recipe": 0.00901642,
+  "median_in": 480.0,
+  "median_out": 518.0,
+  "per_run": {
+   "brownie--1": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 9,
+    "must_hit": 9,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 5,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4"
+    ],
+    "spans": 7,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "brownie--2": {
+    "required": 3,
+    "found": 2,
+    "found_via_tools": 3,
+    "must_total": 9,
+    "must_hit": 8,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 5,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4",
+     "t7"
+    ],
+    "spans": 8,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t6",
+      "missing_places": [
+       "11"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "gajar-ka-halwa--1": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [],
+    "spans": 3,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": null,
+      "missing_places": [
+       "8"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "8"
+      ]
+     }
+    }
+   },
+   "gajar-ka-halwa--2": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [],
+    "spans": 3,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": null,
+      "missing_places": [
+       "8"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "8"
+      ]
+     }
+    }
+   },
+   "nankhatai--1": {
+    "required": 4,
+    "found": 4,
+    "found_via_tools": 4,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t7"
+    ],
+    "spans": 7,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "nankhatai--2": {
+    "required": 4,
+    "found": 4,
+    "found_via_tools": 4,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t7"
+    ],
+    "spans": 7,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pao-de-queijo--1": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 4,
+    "must_hit": 4,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t1",
+     "t6"
+    ],
+    "spans": 6,
+    "per_tech": {
+     "t1": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pao-de-queijo--2": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 4,
+    "must_hit": 4,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t1",
+     "t6"
+    ],
+    "spans": 6,
+    "per_tech": {
+     "t1": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pecan-sticky-buns--1": {
+    "required": 7,
+    "found": 7,
+    "found_via_tools": 7,
+    "must_total": 12,
+    "must_hit": 12,
+    "tool_total": 12,
+    "tool_hit": 12,
+    "tool_hit_strict": 12,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t5",
+     "t10",
+     "t12",
+     "t13"
+    ],
+    "spans": 13,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t11",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t7": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t8": {
+      "span": "t9",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t9": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pecan-sticky-buns--2": {
+    "required": 7,
+    "found": 7,
+    "found_via_tools": 7,
+    "must_total": 12,
+    "must_hit": 12,
+    "tool_total": 12,
+    "tool_hit": 12,
+    "tool_hit_strict": 12,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t2",
+     "t5",
+     "t11",
+     "t12",
+     "t14"
+    ],
+    "spans": 14,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t10",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t7": {
+      "span": "t13",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t8": {
+      "span": "t9",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t9": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   }
+  }
+ },
+ "sonnet-medium": {
+  "runs": 10,
+  "place_recall": 0.918918918918919,
+  "found": 34,
+  "found_via_tools": 40,
+  "required": 40,
+  "wrong_per_run": 0.0,
+  "over_per_run": 0.2,
+  "tool_recall": 0.9833333333333333,
+  "tool_recall_strict": 0.95,
+  "extras_per_run": 2.1,
+  "spans_per_run": 7.7,
+  "stability": 0.9085714285714286,
+  "median_seconds": 3.6500000000000004,
+  "cost_per_recipe": 0.00785394,
+  "median_in": 480.0,
+  "median_out": 533.0,
+  "per_run": {
+   "brownie--1": {
+    "required": 3,
+    "found": 2,
+    "found_via_tools": 3,
+    "must_total": 9,
+    "must_hit": 8,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 5,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4",
+     "t7"
+    ],
+    "spans": 8,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t6",
+      "missing_places": [
+       "11"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "brownie--2": {
+    "required": 3,
+    "found": 2,
+    "found_via_tools": 3,
+    "must_total": 9,
+    "must_hit": 8,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 5,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4",
+     "t7"
+    ],
+    "spans": 8,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t6",
+      "missing_places": [
+       "11"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "gajar-ka-halwa--1": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [],
+    "spans": 3,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": null,
+      "missing_places": [
+       "8"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "8"
+      ]
+     }
+    }
+   },
+   "gajar-ka-halwa--2": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 5,
+    "tool_hit": 5,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [],
+    "spans": 3,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": null,
+      "missing_places": [
+       "8"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": [
+       "8"
+      ]
+     }
+    }
+   },
+   "nankhatai--1": {
+    "required": 4,
+    "found": 4,
+    "found_via_tools": 4,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t7"
+    ],
+    "spans": 7,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "nankhatai--2": {
+    "required": 4,
+    "found": 4,
+    "found_via_tools": 4,
+    "must_total": 6,
+    "must_hit": 6,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t7",
+     "t8"
+    ],
+    "spans": 8,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t6",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pao-de-queijo--1": {
+    "required": 3,
+    "found": 2,
+    "found_via_tools": 3,
+    "must_total": 4,
+    "must_hit": 3,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [
+     "t4:7"
+    ],
+    "extras": [
+     "t4"
+    ],
+    "spans": 5,
+    "per_tech": {
+     "t1": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t1",
+      "missing_places": [
+       "7"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [
+       "7"
+      ],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pao-de-queijo--2": {
+    "required": 3,
+    "found": 3,
+    "found_via_tools": 3,
+    "must_total": 4,
+    "must_hit": 4,
+    "tool_total": 4,
+    "tool_hit": 4,
+    "tool_hit_strict": 4,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t1",
+     "t6"
+    ],
+    "spans": 6,
+    "per_tech": {
+     "t1": {
+      "span": "t4",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t5",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pecan-sticky-buns--1": {
+    "required": 7,
+    "found": 5,
+    "found_via_tools": 7,
+    "must_total": 12,
+    "must_hit": 10,
+    "tool_total": 12,
+    "tool_hit": 11,
+    "tool_hit_strict": 11,
+    "wrong": [],
+    "over": [],
+    "extras": [
+     "t4",
+     "t5",
+     "t10",
+     "t12",
+     "t14",
+     "t15",
+     "t16"
+    ],
+    "spans": 16,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t6",
+      "missing_places": [
+       "4.2"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t9",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t13",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t7": {
+      "span": "t2",
+      "missing_places": [
+       "9.2"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [
+       "square pan"
+      ],
+      "missing_even_via_tools": []
+     },
+     "t8": {
+      "span": "t11",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t9": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   },
+   "pecan-sticky-buns--2": {
+    "required": 7,
+    "found": 6,
+    "found_via_tools": 7,
+    "must_total": 12,
+    "must_hit": 11,
+    "tool_total": 12,
+    "tool_hit": 12,
+    "tool_hit_strict": 12,
+    "wrong": [],
+    "over": [
+     "t9:4.7"
+    ],
+    "extras": [
+     "t5",
+     "t6",
+     "t12",
+     "t13"
+    ],
+    "spans": 13,
+    "per_tech": {
+     "t1": {
+      "span": "t1",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t2": {
+      "span": "t3",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t3": {
+      "span": "t4",
+      "missing_places": [
+       "4.2"
+      ],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t4": {
+      "span": "t8",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t5": {
+      "span": "t9",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t6": {
+      "span": "t11",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t7": {
+      "span": "t2",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t8": {
+      "span": "t10",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     },
+     "t9": {
+      "span": "t7",
+      "missing_places": [],
+      "wrong_places": [],
+      "over_places": [
+       "4.7"
+      ],
+      "missing_tools": [],
+      "missing_even_via_tools": []
+     }
+    }
+   }
+  }
+ }
+}

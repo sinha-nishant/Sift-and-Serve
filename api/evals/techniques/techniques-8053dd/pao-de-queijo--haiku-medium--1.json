@@ -1,0 +1,95 @@
+{
+ "recipe": "pao-de-queijo",
+ "config": "haiku-medium",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "preheat oven to 400°F",
+   "how": "Heat the oven before anything else so it is hot when the dough goes in.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "grate fresh cheeses on a grater",
+   "how": "Grate the mozzarella and parmesan by hand when using fresh blocks instead of pre-grated cheese.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "box grater",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "boil garlic, oil and milk and pour into flour",
+   "how": "Bring the garlic, olive oil and milk to a boil in a pan, then pour it over the tapioca flour and stir to combine.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "pan",
+    "stove",
+    "large bowl",
+    "wooden spoon"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "whisk eggs and stir into dough",
+   "how": "Whisk the eggs, then stir most of them briskly into the hot starch dough, holding a little back for the egg wash.",
+   "places": [
+    "5"
+   ],
+   "relies_on": [
+    "whisk",
+    "large bowl",
+    "wooden spoon"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "portion dough with a scoop",
+   "how": "Use a 1 tbsp scoop to shape the dough into evenly sized balls.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "1 tbsp scoop",
+    "pastry brush",
+    "small bowl"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "bake puffs on a parchment-lined half sheet pan",
+   "how": "Arrange the balls on the parchment-lined pan and bake in the preheated oven until golden, puffed and crisp on top.",
+   "places": [
+    "6",
+    "7"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "parchment paper",
+    "oven"
+   ]
+  }
+ ],
+ "seconds": 7.0,
+ "input_tokens": 403,
+ "output_tokens": 1488,
+ "cache_read_tokens": 1104,
+ "cost": 0.00079534,
+ "stop_reason": "end_turn"
+}

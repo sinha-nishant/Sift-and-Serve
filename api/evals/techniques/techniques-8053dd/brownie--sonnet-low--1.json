@@ -1,0 +1,110 @@
+{
+ "recipe": "brownie",
+ "config": "sonnet-low",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "line pan with parchment",
+   "how": "Line the square pan with parchment paper.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "square pan",
+    "parchment paper"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "heat water for espresso",
+   "how": "Heat water and add it to the espresso powder in a small bowl or cup.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "small bowl or cup",
+    "stove or kettle"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "melt chocolate over a water bath",
+   "how": "Combine chocolate and coconut oil in a heat-proof bowl set over a pot of heated water, stirring until melted, and remove from heat when done.",
+   "places": [
+    "3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5"
+   ],
+   "relies_on": [
+    "heat-proof bowl",
+    "pot or saucepan",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "monitor ganache temperature with a thermometer",
+   "how": "Check the melting chocolate stays at 95-115°F and lower the heat if it exceeds that.",
+   "places": [
+    "3.5"
+   ],
+   "relies_on": [
+    "food thermometer",
+    "stove",
+    "heat-proof bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "sift dry ingredients",
+   "how": "Sift the flour through a sieve into the dry mix to avoid clumps.",
+   "places": [
+    "5.1"
+   ],
+   "relies_on": [
+    "sieve",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "preheat and bake in the oven",
+   "how": "Preheat the oven, then bake the batter in the lined pan until moist crumbs show.",
+   "places": [
+    "7",
+    "11"
+   ],
+   "relies_on": [
+    "oven",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "cool brownies on a rack",
+   "how": "Let the baked brownies cool on a cooling rack.",
+   "places": [
+    "12"
+   ],
+   "relies_on": [
+    "cooling rack"
+   ]
+  }
+ ],
+ "seconds": 14.7,
+ "input_tokens": 1016,
+ "output_tokens": 557,
+ "cache_read_tokens": 1166,
+ "cost": 0.0077186,
+ "stop_reason": "end_turn"
+}

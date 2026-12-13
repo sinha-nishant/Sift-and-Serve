@@ -1,0 +1,96 @@
+{
+ "recipe": "pao-de-queijo",
+ "config": "haiku-medium",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "preheat oven to 400°F",
+   "how": "Heat the oven ahead of time so it is ready for baking.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "grate cheese on a grater",
+   "how": "Grate the fresh mozzarella and parmesan by hand before they go into the dough.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "grater",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "heat garlic, oil and milk to a boil, then stir into flour",
+   "how": "Bring the garlic, olive oil and milk to a boil in a pan and pour it over the tapioca flour, stirring until combined.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "pan",
+    "stove",
+    "large bowl",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "whisk eggs and fold into dough",
+   "how": "Whisk the eggs and beat most of them into the dough, then add the cheeses until a sticky dough forms.",
+   "places": [
+    "5"
+   ],
+   "relies_on": [
+    "whisk",
+    "large bowl",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "shape dough into balls with a scoop",
+   "how": "Portion the dough into balls using a 1 tbsp scoop, or by hand, and place them on the lined pan.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "1 tbsp scoop",
+    "half sheet pan",
+    "parchment paper",
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "bake puffs on a parchment-lined half sheet pan",
+   "how": "Bake the dough balls on the parchment-lined half sheet pan until golden, puffed and crisp on top.",
+   "places": [
+    "6",
+    "7"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan",
+    "parchment paper"
+   ]
+  }
+ ],
+ "seconds": 7.2,
+ "input_tokens": 403,
+ "output_tokens": 1543,
+ "cache_read_tokens": 1104,
+ "cost": 0.00082284,
+ "stop_reason": "end_turn"
+}

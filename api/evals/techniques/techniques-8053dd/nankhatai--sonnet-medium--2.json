@@ -1,0 +1,113 @@
+{
+ "recipe": "nankhatai",
+ "config": "sonnet-medium",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "grind pistachios and spices in food processor",
+   "how": "Pulse pistachios with cardamom and salt until powdered.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "food processor"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "whisk ghee and sugar with hand mixer",
+   "how": "Whisk ghee until smooth and airy, then keep mixing in powdered sugar until lump-free.",
+   "places": [
+    "2",
+    "3"
+   ],
+   "relies_on": [
+    "hand mixer",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "sift flours",
+   "how": "Sift all-purpose flour and almond flour into a separate bowl.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "sieve",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "finely chop pistachios",
+   "how": "Chop the remaining pistachios finely by knife.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "preheat and bake in oven",
+   "how": "Preheat the oven to 160°C, then bake the cookies on the sheet pan until lightly golden.",
+   "places": [
+    "7",
+    "12"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "chill dough in refrigerator",
+   "how": "Refrigerate the dough airtight for 10 minutes.",
+   "places": [
+    "9"
+   ],
+   "relies_on": [
+    "refrigerator",
+    "airtight container"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "portion dough by weight",
+   "how": "Divide the dough into 30 g balls.",
+   "places": [
+    "10"
+   ],
+   "relies_on": [
+    "kitchen scale"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "score and top cookies with pistachios",
+   "how": "Cut a plus sign into each ball and press chopped pistachios on top.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    "knife"
+   ]
+  }
+ ],
+ "seconds": 3.6,
+ "input_tokens": 467,
+ "output_tokens": 541,
+ "cache_read_tokens": 1124,
+ "cost": 0.0064564,
+ "stop_reason": "end_turn"
+}

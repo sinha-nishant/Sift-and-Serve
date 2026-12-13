@@ -1,0 +1,120 @@
+{
+ "recipe": "brownie",
+ "config": "sonnet-medium",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "line pan with parchment",
+   "how": "Line the square pan with parchment paper.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "square pan",
+    "parchment paper"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "dissolve espresso powder in hot water",
+   "how": "Heat water and stir espresso powder into it in a small bowl or cup.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "small bowl or cup",
+    "stove or kettle"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "melt chocolate over a water bath",
+   "how": "Chocolate and coconut oil are stirred in a heat-proof bowl set over a pot of heated water, then taken off the heat once melted.",
+   "places": [
+    "3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5"
+   ],
+   "relies_on": [
+    "heat-proof bowl",
+    "pot or saucepan",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "monitor ganache temperature with a food thermometer",
+   "how": "Check that the melting chocolate mixture stays between 95-115°F and lower the heat if it exceeds that.",
+   "places": [
+    "3.5"
+   ],
+   "relies_on": [
+    "food thermometer",
+    "stove"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "sift flour into dry ingredients",
+   "how": "Sift the flour through a sieve or sifter into the dry mix to avoid clumps.",
+   "places": [
+    "5",
+    "5.1"
+   ],
+   "relies_on": [
+    "sieve",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "preheat oven",
+   "how": "Preheat the oven to 375°F (190°C), or 360°F (180°C) with convection.",
+   "places": [
+    "7"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "bake brownies in oven",
+   "how": "Bake the batter in the lined square pan for 27-30 minutes and test for moist crumbs.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    "oven",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "cool brownies on a rack",
+   "how": "Let the baked brownies cool on a cooling rack until room temperature or lukewarm.",
+   "places": [
+    "12"
+   ],
+   "relies_on": [
+    "cooling rack"
+   ]
+  }
+ ],
+ "seconds": 4.4,
+ "input_tokens": 1016,
+ "output_tokens": 639,
+ "cache_read_tokens": 1166,
+ "cost": 0.0085386,
+ "stop_reason": "end_turn"
+}

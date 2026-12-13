@@ -1,0 +1,113 @@
+{
+ "recipe": "nankhatai",
+ "config": "haiku-medium",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "pulse spices to a powder in a food processor",
+   "how": "Step 1 pulses the pistachios with cardamom and salt until the seeds are powdered.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "food processor"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "cream ghee and powdered sugar with a hand mixer",
+   "how": "Step 2 whisks the ghee smooth and airy with a hand mixer, and Step 3 keeps mixing in the powdered sugar until there are no lumps.",
+   "places": [
+    "2",
+    "3"
+   ],
+   "relies_on": [
+    "hand mixer",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "sift flours into a separate bowl",
+   "how": "Step 4 sifts the all-purpose and almond flours into a separate bowl before adding baking powder.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "sifter",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "finely chop pistachios with a knife",
+   "how": "Step 6 chops the remaining pistachios finely by hand.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "bake on a sheet pan in a preheated oven",
+   "how": "Step 7 preheats the oven to 320°F (160°C), and Step 12 bakes the cookies on the half sheet pan until golden.",
+   "places": [
+    "7",
+    "12"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "chill dough airtight in the refrigerator",
+   "how": "Step 9 refrigerates the dough in an airtight container for 10 minutes to rest and firm it.",
+   "places": [
+    "9"
+   ],
+   "relies_on": [
+    "refrigerator",
+    "airtight container"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "portion dough into 30 g balls by weight",
+   "how": "Step 10 divides the dough into balls weighing 30 g each.",
+   "places": [
+    "10"
+   ],
+   "relies_on": [
+    "kitchen scale"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "score plus-sign cuts into each ball with a knife",
+   "how": "Step 11 scores four cuts in each ball with a knife to form a plus sign before pressing on the pistachios.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    "knife"
+   ]
+  }
+ ],
+ "seconds": 6.2,
+ "input_tokens": 467,
+ "output_tokens": 1540,
+ "cache_read_tokens": 1124,
+ "cost": 0.00082794,
+ "stop_reason": "end_turn"
+}

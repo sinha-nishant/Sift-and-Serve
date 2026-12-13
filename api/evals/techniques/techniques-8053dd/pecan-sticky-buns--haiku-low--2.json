@@ -1,0 +1,180 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "config": "haiku-low",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a sheet pan in the oven",
+   "how": "Spread the pecans on a half sheet pan and toast them in the oven for 10 minutes.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "bake rolls in a preheated oven",
+   "how": "Preheat the oven, bake the pan on the middle rack for 30 to 35 minutes, and watch for golden color and bubbling caramel.",
+   "places": [
+    "2",
+    "9.1",
+    "9.2",
+    "9.3"
+   ],
+   "relies_on": [
+    "oven",
+    "oven rack",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "cook tangzhong on the stove until thickened",
+   "how": "Whisk the milk, water and flour in a saucepan over heat until it becomes a thick paste.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "medium saucepan",
+    "stove",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "knead dough in a stand mixer with a dough hook",
+   "how": "Add the wet and dry ingredients to the stand mixer bowl and mix with the dough hook, adding butter gradually.",
+   "places": [
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "dough hook",
+    "mixing bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "rise dough in a covered greased bowl",
+   "how": "Grease a bowl with pan spray, set the dough ball in, cover it and let it double at room temperature.",
+   "places": [
+    "4.8"
+   ],
+   "relies_on": [
+    "mixing bowl",
+    "pan spray",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "cook caramel glaze in a small pot on the stove",
+   "how": "Combine butter, brown sugar and honey in a small pot over medium heat, stirring until smooth, then remove from heat to cool.",
+   "places": [
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    "small pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "roll out dough with a rolling pin on a floured surface",
+   "how": "Flour the work surface, then roll the dough into a 20 by 1/4 inch rectangle with the rolling pin.",
+   "places": [
+    "6.1",
+    "6.3"
+   ],
+   "relies_on": [
+    "rolling pin",
+    "work surface",
+    "flour"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "brush dough with melted butter",
+   "how": "Brush the warm butter evenly over the surface of the dough rectangle.",
+   "places": [
+    "6.5"
+   ],
+   "relies_on": [
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "cut rolls with a serrated knife",
+   "how": "Trim the log ends if desired, then saw through the log with a serrated knife into nine 2 inch rolls.",
+   "places": [
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    "serrated knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "assemble rolls over caramel and pecans in a square pan",
+   "how": "Spread the glaze and pecans in the bottom of the square pan, then arrange the rolls in rows on top.",
+   "places": [
+    "8.3",
+    "8.4",
+    "8.5"
+   ],
+   "relies_on": [
+    "square pan"
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "rise rolls in a covered square pan",
+   "how": "Cover the pan with plastic wrap or a damp towel and let the rolls double at room temperature.",
+   "places": [
+    "8.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t12",
+   "name": "loosen and invert rolls from the square pan",
+   "how": "Loosen any stuck edges with a knife, then flip the pan onto a serving tray in one motion.",
+   "places": [
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "knife",
+    "serving tray"
+   ]
+  }
+ ],
+ "seconds": 13.0,
+ "input_tokens": 1685,
+ "output_tokens": 2923,
+ "cache_read_tokens": 0,
+ "cost": 0.001794875,
+ "stop_reason": "end_turn"
+}

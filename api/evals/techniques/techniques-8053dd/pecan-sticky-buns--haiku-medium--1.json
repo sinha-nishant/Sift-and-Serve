@@ -1,0 +1,190 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "config": "haiku-medium",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a half sheet pan in the oven",
+   "how": "Pecans are spread on a half sheet pan and toasted for 10 minutes.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "preheat oven",
+   "how": "Oven is heated to 350°F before the rolls are placed in it.",
+   "places": [
+    "2",
+    "9.1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "cook tangzhong on the stove until thickened",
+   "how": "Milk, water and flour are whisked in a saucepan over heat until a gelatinous paste forms.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "medium saucepan",
+    "stove",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "mix dough with stand mixer and dough hook",
+   "how": "Dough is mixed in the stand mixer with the dough hook, adding butter gradually, then mixed until smooth.",
+   "places": [
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "dough hook",
+    "stand mixer bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "rise dough in a greased covered bowl",
+   "how": "Dough ball is set in a pan-sprayed bowl, covered, and left to double.",
+   "places": [
+    "4.8"
+   ],
+   "relies_on": [
+    "bowl",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "cook caramel glaze in a small pot over the stove",
+   "how": "Butter, brown sugar and honey are stirred in a small pot over medium heat until combined, then cooled off the heat.",
+   "places": [
+    "5",
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    "small pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "roll dough out with a rolling pin on a floured surface",
+   "how": "Dough is deflated, set on a lightly floured surface, and rolled into a 20 inch rectangle.",
+   "places": [
+    "6.1",
+    "6.3"
+   ],
+   "relies_on": [
+    "rolling pin",
+    "work surface"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "brush dough with melted butter",
+   "how": "Warm butter is brushed over the surface of the dough rectangle.",
+   "places": [
+    "6.5"
+   ],
+   "relies_on": [
+    "pastry brush",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "slice dough log with a serrated knife",
+   "how": "The log is trimmed at the ends and cut into 2 inch rolls with a sawing motion of a serrated knife.",
+   "places": [
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    "serrated knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "layer glaze and pecans in the square pan",
+   "how": "Caramel glaze and pecans are spread on the bottom of the square pan, then rolls are arranged on top.",
+   "places": [
+    "8.3",
+    "8.4",
+    "8.5"
+   ],
+   "relies_on": [
+    "square pan",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "proof rolls in the square pan",
+   "how": "Rolls are covered and left at room temperature in the square pan until doubled.",
+   "places": [
+    "8.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "plastic wrap",
+    "damp towel"
+   ]
+  },
+  {
+   "id": "t12",
+   "name": "bake rolls in the square pan in the oven",
+   "how": "Rolls in the square pan are baked on the middle rack for 30 to 35 minutes until golden.",
+   "places": [
+    "9.2",
+    "9.3"
+   ],
+   "relies_on": [
+    "square pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t13",
+   "name": "cool and invert rolls from the square pan onto a tray",
+   "how": "Rolls rest 5 to 7 minutes, loosened from the pan edges if needed, then flipped onto a serving tray.",
+   "places": [
+    "9.4",
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "serving tray"
+   ]
+  }
+ ],
+ "seconds": 14.7,
+ "input_tokens": 1685,
+ "output_tokens": 3256,
+ "cache_read_tokens": 0,
+ "cost": 0.001961375,
+ "stop_reason": "end_turn"
+}

@@ -1,0 +1,209 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "config": "sonnet-low",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a sheet pan in the oven",
+   "how": "Spread the pecans on a half sheet pan and toast them in the oven for 10 minutes.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "preheat the oven",
+   "how": "Heat the oven to 350°F (180°C) before baking, checking again before the rolls go in.",
+   "places": [
+    "2",
+    "9.1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "cook tangzhong in a saucepan",
+   "how": "Whisk milk, water and flour in a saucepan over heat until it thickens into a paste.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "medium saucepan",
+    "stove",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "knead dough with a stand mixer and dough hook",
+   "how": "Mix the dough in the stand mixer with the dough hook, adding butter gradually until smooth and elastic.",
+   "places": [
+    "4",
+    "4.2",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "dough hook",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "bloom yeast in warm milk",
+   "how": "Let yeast stand in warm milk for 10 minutes until it foams.",
+   "places": [
+    "4.1"
+   ],
+   "relies_on": [
+    "bowl"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "proof dough in a covered greased bowl",
+   "how": "Set the dough ball in a greased bowl, cover it and let it rise until doubled.",
+   "places": [
+    "4.8"
+   ],
+   "relies_on": [
+    "bowl",
+    "pan spray",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "cook glaze in a pot on the stove",
+   "how": "Melt and stir butter, brown sugar and honey in a small pot over medium heat, then take it off the heat to cool.",
+   "places": [
+    "5",
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    "small pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "roll out dough with a rolling pin",
+   "how": "Flatten the rested dough on a floured surface and roll it into a 20 inch rectangle.",
+   "places": [
+    "6",
+    "6.1",
+    "6.3"
+   ],
+   "relies_on": [
+    "rolling pin",
+    "work surface"
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "brush dough with butter",
+   "how": "Brush warm butter over the rolled dough.",
+   "places": [
+    "6.5"
+   ],
+   "relies_on": [
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "cut dough log into rolls with a serrated knife",
+   "how": "Trim the log and saw it into 2 inch rolls with a serrated knife.",
+   "places": [
+    "8",
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    "serrated knife"
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "assemble rolls in a square pan",
+   "how": "Layer glaze and pecans in the square pan and arrange the rolls on top.",
+   "places": [
+    "8",
+    "8.3",
+    "8.4",
+    "8.5"
+   ],
+   "relies_on": [
+    "square pan"
+   ]
+  },
+  {
+   "id": "t12",
+   "name": "second rise under cover",
+   "how": "Cover the pan of rolls and let them rise at room temperature until doubled.",
+   "places": [
+    "8.6"
+   ],
+   "relies_on": [
+    "plastic wrap",
+    "damp towel",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t13",
+   "name": "bake rolls in the oven",
+   "how": "Bake the rolls on the middle rack at 350°F until golden with bubbling caramel.",
+   "places": [
+    "9",
+    "9.1",
+    "9.2",
+    "9.3"
+   ],
+   "relies_on": [
+    "oven",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t14",
+   "name": "cool and invert rolls onto a tray",
+   "how": "Rest the baked rolls, loosen the edges and invert them onto a serving tray.",
+   "places": [
+    "9.4",
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "serving tray",
+    "knife"
+   ]
+  }
+ ],
+ "seconds": 7.6,
+ "input_tokens": 1685,
+ "output_tokens": 1160,
+ "cache_read_tokens": 1319,
+ "cost": 0.0151019,
+ "stop_reason": "end_turn"
+}

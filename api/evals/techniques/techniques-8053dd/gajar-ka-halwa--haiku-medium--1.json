@@ -1,0 +1,75 @@
+{
+ "recipe": "gajar-ka-halwa",
+ "config": "haiku-medium",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "peel and grate carrots on the large grating side",
+   "how": "Step 1 peels the carrots and grates them on the larger side of a grater.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "grater",
+    "peeler",
+    "knife"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "dry-roast nuts in ghee in a pan",
+   "how": "Step 2 sets a pan on medium heat and roasts the cashews and almonds in ghee until golden and aromatic.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "pan",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "simmer milk and carrots in a heavy pot until thick",
+   "how": "Steps 3 to 7 boil the whole milk, add the carrots, and simmer on low heat, stirring, until it reaches an oatmeal-like thickness, then turn off the heat.",
+   "places": [
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+   ],
+   "relies_on": [
+    "deep heavy-bottomed pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "coat pot bottom with ghee to prevent sticking",
+   "how": "Steps 3 and 10 melt ghee in the pot and coat its bottom before the milk goes in, so the milk does not burn.",
+   "places": [
+    "3",
+    "10"
+   ],
+   "relies_on": [
+    "heavy-bottomed pot",
+    "stove",
+    "spoon"
+   ]
+  }
+ ],
+ "seconds": 5.7,
+ "input_tokens": 480,
+ "output_tokens": 1227,
+ "cache_read_tokens": 1114,
+ "cost": 0.00067264,
+ "stop_reason": "end_turn"
+}

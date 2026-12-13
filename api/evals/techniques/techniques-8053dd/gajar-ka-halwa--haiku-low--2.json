@@ -1,0 +1,99 @@
+{
+ "recipe": "gajar-ka-halwa",
+ "config": "haiku-low",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "grate carrots with a large grater",
+   "how": "Carrots are peeled and grated on the larger side of a grater.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "grater",
+    "knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "toast nuts in ghee in a pan",
+   "how": "Cashews and almonds are roasted in ghee in a pan over medium heat until golden.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "pan",
+    "stove"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "simmer milk and carrots in a heavy-bottomed pot",
+   "how": "Milk is brought to a boil in a deep heavy pot, then the carrots are added and the mixture is reduced to a simmer and thickened.",
+   "places": [
+    "3",
+    "4",
+    "5",
+    "6",
+    "10"
+   ],
+   "relies_on": [
+    "heavy-bottomed pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "coat pot with ghee to prevent scorching",
+   "how": "The pot bottom is greased with ghee before the milk goes in so it does not burn.",
+   "places": [
+    "3",
+    "10"
+   ],
+   "relies_on": [
+    "heavy-bottomed pot",
+    "stove"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "combine sugar and spices on low heat",
+   "how": "Sugar, cardamom and saffron are stirred into the thickened mixture on low heat.",
+   "places": [
+    "6",
+    "7"
+   ],
+   "relies_on": [
+    "pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "fold in nuts and raisins off the heat",
+   "how": "The heat is turned off and the toasted nuts and raisins are stirred into the halwa.",
+   "places": [
+    "7"
+   ],
+   "relies_on": [
+    "pot",
+    "spoon"
+   ]
+  }
+ ],
+ "seconds": 2.8,
+ "input_tokens": 480,
+ "output_tokens": 506,
+ "cache_read_tokens": 1114,
+ "cost": 0.00031214,
+ "stop_reason": "end_turn"
+}

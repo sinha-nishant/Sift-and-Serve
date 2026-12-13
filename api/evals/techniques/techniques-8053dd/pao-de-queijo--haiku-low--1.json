@@ -1,0 +1,85 @@
+{
+ "recipe": "pao-de-queijo",
+ "config": "haiku-low",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "preheat oven",
+   "how": "Heat the oven to 400°F so it is ready for baking.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "bake on a lined sheet pan",
+   "how": "Bake the dough balls on the parchment-lined half sheet pan until golden and puffed.",
+   "places": [
+    "1",
+    "6",
+    "7"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan",
+    "parchment paper"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "grate cheese by hand",
+   "how": "Grate the mozzarella and parmesan on a grater if using fresh cheese.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "grater",
+    "knife"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "boil garlic, oil and milk in a pan",
+   "how": "Heat garlic, olive oil and whole milk in a pan until they reach a boil, then pour over the flour.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "pan",
+    "stove",
+    "large bowl",
+    "wooden spoon"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "shape dough balls with a scoop",
+   "how": "Portion the dough into balls using a 1 tbsp scoop and place them on the lined pan.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "1 tbsp scoop",
+    "half sheet pan",
+    "parchment paper",
+    "pastry brush",
+    "small bowl"
+   ]
+  }
+ ],
+ "seconds": 3.4,
+ "input_tokens": 403,
+ "output_tokens": 538,
+ "cache_read_tokens": 0,
+ "cost": 0.0004473,
+ "stop_reason": "end_turn"
+}

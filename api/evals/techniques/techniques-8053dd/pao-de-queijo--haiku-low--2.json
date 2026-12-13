@@ -1,0 +1,81 @@
+{
+ "recipe": "pao-de-queijo",
+ "config": "haiku-low",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "preheat oven to 400°F",
+   "how": "Step 1 heats the oven before anything else is baked.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "bake on a sheet pan in the oven",
+   "how": "Step 7 bakes the balls on the lined half sheet pan until golden and puffed.",
+   "places": [
+    "1",
+    "6",
+    "7"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan",
+    "parchment paper"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "grate cheese with a grater",
+   "how": "Step 2 grates the fresh mozzarella and parmesan by hand before they are used.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "grater",
+    "knife"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "boil milk and oil in a pan and pour into flour",
+   "how": "Step 4 heats garlic, oil and milk in a pan to a boil, then pours it over the tapioca flour.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "pan",
+    "stove"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "scoop and shape dough balls on a lined sheet pan",
+   "how": "Step 6 uses a 1 tbsp scoop to portion the dough onto parchment-lined half sheet pan.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "1 tbsp scoop",
+    "half sheet pan",
+    "parchment paper"
+   ]
+  }
+ ],
+ "seconds": 2.6,
+ "input_tokens": 403,
+ "output_tokens": 417,
+ "cache_read_tokens": 0,
+ "cost": 0.0003868,
+ "stop_reason": "end_turn"
+}

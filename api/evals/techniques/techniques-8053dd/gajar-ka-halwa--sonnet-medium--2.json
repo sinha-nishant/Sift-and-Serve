@@ -1,0 +1,60 @@
+{
+ "recipe": "gajar-ka-halwa",
+ "config": "sonnet-medium",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "grate carrots with a box grater",
+   "how": "Wash and peel the carrots, then grate them on the larger grating side.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "grater",
+    "peeler"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "toast nuts in a pan with ghee",
+   "how": "Roast cashews and almonds in ghee in a pan on medium heat until light golden and aromatic.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "pan",
+    "stove"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "simmer carrots in milk in a heavy-bottomed pot",
+   "how": "Melt ghee in a heavy pot, boil the milk with stirring, add carrots and simmer until thick, then add sugar and flavorings on low heat and turn off the heat.",
+   "places": [
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "10"
+   ],
+   "relies_on": [
+    "deep heavy-bottomed pot",
+    "stove",
+    "stirring spoon"
+   ]
+  }
+ ],
+ "seconds": 2.7,
+ "input_tokens": 480,
+ "output_tokens": 290,
+ "cache_read_tokens": 1114,
+ "cost": 0.0039714,
+ "stop_reason": "end_turn"
+}

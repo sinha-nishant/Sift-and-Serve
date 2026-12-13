@@ -1,0 +1,201 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "config": "sonnet-medium",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a sheet pan in the oven",
+   "how": "Spread pecans on a half sheet pan and toast them in the oven for 10 minutes.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "preheat and bake in the oven",
+   "how": "Preheat the oven to 350°F, then bake the rolls on the middle rack until golden and bubbling.",
+   "places": [
+    "2",
+    "9",
+    "9.1",
+    "9.2",
+    "9.3"
+   ],
+   "relies_on": [
+    "oven",
+    "square pan",
+    "oven rack"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "cook tangzhong in a saucepan",
+   "how": "Whisk milk, water and flour in a saucepan over heat until it thickens into a paste.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "medium saucepan",
+    "stove",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "knead dough with a stand mixer and dough hook",
+   "how": "Mix the dough with the dough hook, gradually adding butter, until smooth and elastic.",
+   "places": [
+    "4",
+    "4.3",
+    "4.4",
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "dough hook",
+    "stand mixer bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "bloom yeast in warm milk",
+   "how": "Combine yeast and warm milk and let stand until foamy.",
+   "places": [
+    "4.1"
+   ],
+   "relies_on": [
+    "bowl"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "whisk dry ingredients in stand mixer bowl",
+   "how": "Add flour, salt and sugar to the mixer bowl and whisk to combine.",
+   "places": [
+    "4.2"
+   ],
+   "relies_on": [
+    "stand mixer bowl",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "proof dough in a covered greased bowl",
+   "how": "Place the dough ball in a greased bowl, cover it and let it rise until doubled.",
+   "places": [
+    "4.7",
+    "4.8"
+   ],
+   "relies_on": [
+    "bowl",
+    "pan spray",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "make glaze in a pot on the stove",
+   "how": "Stir butter, brown sugar and honey in a small pot over medium heat until combined, then cool it.",
+   "places": [
+    "5",
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    "small pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "roll out dough with a rolling pin",
+   "how": "Flatten and roll the rested dough on a floured surface into a large rectangle.",
+   "places": [
+    "6",
+    "6.1",
+    "6.2",
+    "6.3"
+   ],
+   "relies_on": [
+    "rolling pin",
+    "work surface"
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "brush dough with butter",
+   "how": "Brush warm butter over the dough rectangle.",
+   "places": [
+    "6.5"
+   ],
+   "relies_on": [
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "cut dough log with a serrated knife",
+   "how": "Roll the dough into a log, trim the ends and saw it into 9 equal rolls.",
+   "places": [
+    "8",
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    "serrated knife"
+   ]
+  },
+  {
+   "id": "t12",
+   "name": "assemble rolls in a square pan and proof",
+   "how": "Layer glaze and pecans in the pan, arrange the rolls, cover and let rise.",
+   "places": [
+    "8.3",
+    "8.4",
+    "8.5",
+    "8.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "plastic wrap",
+    "damp towel"
+   ]
+  },
+  {
+   "id": "t13",
+   "name": "invert baked rolls onto a tray",
+   "how": "Loosen the edges of the pan and flip the rolls onto a serving tray.",
+   "places": [
+    "9.4",
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "serving tray",
+    "knife"
+   ]
+  }
+ ],
+ "seconds": 7.0,
+ "input_tokens": 1685,
+ "output_tokens": 1119,
+ "cache_read_tokens": 1319,
+ "cost": 0.0146919,
+ "stop_reason": "end_turn"
+}

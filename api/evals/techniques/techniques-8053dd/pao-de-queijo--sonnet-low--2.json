@@ -1,0 +1,93 @@
+{
+ "recipe": "pao-de-queijo",
+ "config": "sonnet-low",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "preheat oven",
+   "how": "Heat the oven to 400°F (200°C) before baking.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "bake in oven",
+   "how": "Bake the balls at 400°F until golden, puffed and crisp on top.",
+   "places": [
+    "1",
+    "7"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "grate cheese",
+   "how": "Grate fresh mozzarella and parmesan if not using pre-grated.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "grater"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "boil milk mixture on stove",
+   "how": "Bring garlic, olive oil and milk to a boil in a pan, then pour over the tapioca flour.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "pan",
+    "stove",
+    "large bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "whisk eggs and brush as egg wash",
+   "how": "Whisk the eggs, stir most into the dough, and brush the remainder over the shaped balls.",
+   "places": [
+    "5",
+    "6"
+   ],
+   "relies_on": [
+    "whisk",
+    "pastry brush",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "shape dough balls onto lined sheet pan",
+   "how": "Scoop or roll dough into balls and set them on a parchment-lined half sheet pan.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "parchment paper",
+    "1 tbsp scoop"
+   ]
+  }
+ ],
+ "seconds": 3.6,
+ "input_tokens": 403,
+ "output_tokens": 450,
+ "cache_read_tokens": 1104,
+ "cost": 0.0054164,
+ "stop_reason": "end_turn"
+}

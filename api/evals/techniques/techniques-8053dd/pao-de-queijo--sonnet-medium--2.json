@@ -1,0 +1,94 @@
+{
+ "recipe": "pao-de-queijo",
+ "config": "sonnet-medium",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "preheat oven",
+   "how": "The oven is preheated to 400°F (200°C) before baking.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "bake in oven",
+   "how": "The balls are baked at 400°F until golden, puffed and crisp on top.",
+   "places": [
+    "1",
+    "7"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan",
+    "parchment paper"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "grate cheeses",
+   "how": "Fresh mozzarella and parmesan are grated to the required amounts.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "grater"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "boil milk mixture in a pan",
+   "how": "Garlic, olive oil and milk are brought to a boil in a pan, then poured into the tapioca flour.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "pan",
+    "stove",
+    "large bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "whisk eggs and mix into dough",
+   "how": "Eggs are whisked, most is stirred into the dough, and the rest is saved for brushing.",
+   "places": [
+    "5",
+    "6"
+   ],
+   "relies_on": [
+    "whisk",
+    "bowl",
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "shape and line baking sheet",
+   "how": "Dough is shaped or scooped into balls onto a parchment-lined sheet pan.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "parchment paper",
+    "1 tbsp scoop"
+   ]
+  }
+ ],
+ "seconds": 3.2,
+ "input_tokens": 403,
+ "output_tokens": 449,
+ "cache_read_tokens": 1104,
+ "cost": 0.0054064,
+ "stop_reason": "end_turn"
+}

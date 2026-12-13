@@ -1,0 +1,107 @@
+{
+ "recipe": "brownie",
+ "config": "haiku-medium",
+ "repeat": 2,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "line the pan with parchment paper",
+   "how": "Lay parchment paper in the square pan so the brownies release easily.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "square pan",
+    "parchment paper"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "heat water and dissolve espresso powder in a small cup",
+   "how": "Heat water on the stove, then pour it into a small bowl or cup with the espresso powder.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "stove",
+    "small bowl or cup"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "melt chocolate and coconut oil over a water bath",
+   "how": "Set a heat-proof bowl over a pot of barely simmering water and stir until the chocolate melts, then lift it off the heat.",
+   "places": [
+    "3",
+    "3.1",
+    "3.2",
+    "3.3",
+    "3.4",
+    "3.5"
+   ],
+   "relies_on": [
+    "pot or saucepan",
+    "heat-proof bowl",
+    "stove"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "check ganache temperature with a food thermometer",
+   "how": "Use a food thermometer to keep the ganache between 95 and 115°F (35 to 46°C) while it melts.",
+   "places": [
+    "3.5"
+   ],
+   "relies_on": [
+    "food thermometer"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "sift the all-purpose flour",
+   "how": "Pass the flour through a sieve or sifter into the dry ingredients to break up clumps.",
+   "places": [
+    "5.1"
+   ],
+   "relies_on": [
+    "sieve or sifter",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "bake the brownies in the oven",
+   "how": "Preheat the oven, then bake the batter in the square pan until moist crumbs remain on a test.",
+   "places": [
+    "7",
+    "11"
+   ],
+   "relies_on": [
+    "oven",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "cool the brownies on a cooling rack",
+   "how": "Set the baked brownies on a cooling rack until they reach room temperature or lukewarm.",
+   "places": [
+    "12"
+   ],
+   "relies_on": [
+    "cooling rack"
+   ]
+  }
+ ],
+ "seconds": 8.7,
+ "input_tokens": 1016,
+ "output_tokens": 1717,
+ "cache_read_tokens": 0,
+ "cost": 0.00110585,
+ "stop_reason": "end_turn"
+}

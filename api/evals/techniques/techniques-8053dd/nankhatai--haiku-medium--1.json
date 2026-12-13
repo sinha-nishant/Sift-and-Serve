@@ -1,0 +1,113 @@
+{
+ "recipe": "nankhatai",
+ "config": "haiku-medium",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "pulse spices in a food processor",
+   "how": "Pulse the pistachios with cardamom and salt until the seeds are powdered.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "food processor"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "cream ghee and powdered sugar with a hand mixer",
+   "how": "Whisk the ghee until smooth and airy, then mix in the powdered sugar until lump-free.",
+   "places": [
+    "2",
+    "3"
+   ],
+   "relies_on": [
+    "hand mixer",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "sift flours into a separate bowl",
+   "how": "Sift the all-purpose and almond flours into a bowl before adding baking powder.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "sieve",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "finely chop pistachios with a knife",
+   "how": "Chop the remaining pistachios finely by hand and set them aside.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "bake cookies on a half sheet pan in the oven",
+   "how": "Preheat the oven, then bake the scored balls on the half sheet pan until golden.",
+   "places": [
+    "7",
+    "12"
+   ],
+   "relies_on": [
+    "oven",
+    "half sheet pan"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "rest dough in the refrigerator in an airtight container",
+   "how": "Chill the dough airtight for 10 minutes so it firms and rests.",
+   "places": [
+    "9"
+   ],
+   "relies_on": [
+    "refrigerator",
+    "airtight container"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "portion dough by weight on a scale",
+   "how": "Divide the dough into 30 g balls by weighing each one.",
+   "places": [
+    "10"
+   ],
+   "relies_on": [
+    "scale"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "score plus-sign cuts into dough balls",
+   "how": "Cut four plus-sign slits into each ball with a knife before topping with pistachios.",
+   "places": [
+    "11"
+   ],
+   "relies_on": [
+    "knife"
+   ]
+  }
+ ],
+ "seconds": 6.8,
+ "input_tokens": 467,
+ "output_tokens": 1471,
+ "cache_read_tokens": 0,
+ "cost": 0.0009227,
+ "stop_reason": "end_turn"
+}

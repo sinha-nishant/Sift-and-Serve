@@ -1,0 +1,223 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "config": "sonnet-medium",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-sonnet-5.5",
+ "effort": "medium",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "toast pecans on a sheet pan in the oven",
+   "how": "Spread the pecans on a half sheet pan and toast them in the oven for 10 minutes.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "preheat the oven",
+   "how": "Heat the oven to 350°F (180°C) before baking.",
+   "places": [
+    "2",
+    "9.1"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "cook tangzhong in a saucepan",
+   "how": "Whisk milk, water and flour in a saucepan over heat until it thickens into a paste.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "medium saucepan",
+    "stove",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "bloom yeast in warm milk",
+   "how": "Combine yeast and warm milk and let stand until foamy.",
+   "places": [
+    "4.1",
+    "4.3"
+   ],
+   "relies_on": [
+    "bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "whisk dry ingredients in stand mixer bowl",
+   "how": "Whisk the flour, salt and sugar together in the mixer bowl.",
+   "places": [
+    "4.2"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "whisk"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "knead dough with stand mixer dough hook",
+   "how": "Mix the dough with the dough hook, gradually adding butter, until smooth and elastic.",
+   "places": [
+    "4.5",
+    "4.6"
+   ],
+   "relies_on": [
+    "stand mixer",
+    "dough hook"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "proof dough in a greased covered bowl",
+   "how": "Place the dough ball in a greased bowl, cover it and let it rise until doubled.",
+   "places": [
+    "4.8"
+   ],
+   "relies_on": [
+    "bowl",
+    "plastic wrap",
+    "damp kitchen towel"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "cook glaze in a pot on the stove",
+   "how": "Stir butter, brown sugar and honey in a small pot over medium heat until combined, then remove to cool.",
+   "places": [
+    "5",
+    "5.1",
+    "5.2",
+    "5.3"
+   ],
+   "relies_on": [
+    "small pot",
+    "stove"
+   ]
+  },
+  {
+   "id": "t9",
+   "name": "roll out dough with a rolling pin",
+   "how": "Flatten and roll the dough on a floured surface into a 20-inch rectangle.",
+   "places": [
+    "6.1",
+    "6.3"
+   ],
+   "relies_on": [
+    "rolling pin",
+    "work surface"
+   ]
+  },
+  {
+   "id": "t10",
+   "name": "rest dough covered",
+   "how": "Cover the dough and let it rest for 10 minutes.",
+   "places": [
+    "6.2"
+   ],
+   "relies_on": [
+    "cover"
+   ]
+  },
+  {
+   "id": "t11",
+   "name": "brush dough with butter",
+   "how": "Brush warm butter over the dough rectangle.",
+   "places": [
+    "6.5"
+   ],
+   "relies_on": [
+    "pastry brush"
+   ]
+  },
+  {
+   "id": "t12",
+   "name": "assemble rolls in a square pan",
+   "how": "Layer glaze, pecans and rolls in the square pan.",
+   "places": [
+    "8",
+    "8.3",
+    "8.4",
+    "8.5"
+   ],
+   "relies_on": [
+    "square pan"
+   ]
+  },
+  {
+   "id": "t13",
+   "name": "cut dough log with a serrated knife",
+   "how": "Saw the rolled log into 2-inch rolls with a serrated knife, after trimming the ends.",
+   "places": [
+    "8.1",
+    "8.2"
+   ],
+   "relies_on": [
+    "serrated knife"
+   ]
+  },
+  {
+   "id": "t14",
+   "name": "second rise of rolls covered",
+   "how": "Cover the pan with plastic wrap or a damp towel and let the rolls rise at room temperature until doubled.",
+   "places": [
+    "8.6"
+   ],
+   "relies_on": [
+    "plastic wrap",
+    "damp towel",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t15",
+   "name": "bake rolls in the oven",
+   "how": "Bake the rolls on the middle rack at 350°F until golden and bubbling, then cool briefly.",
+   "places": [
+    "9",
+    "9.2",
+    "9.3",
+    "9.4"
+   ],
+   "relies_on": [
+    "oven",
+    "square pan"
+   ]
+  },
+  {
+   "id": "t16",
+   "name": "unmold rolls onto a serving tray",
+   "how": "Loosen the edges and invert the pan onto a serving tray in one motion.",
+   "places": [
+    "9.5",
+    "9.6"
+   ],
+   "relies_on": [
+    "square pan",
+    "serving tray",
+    "knife"
+   ]
+  }
+ ],
+ "seconds": 7.3,
+ "input_tokens": 1685,
+ "output_tokens": 1247,
+ "cache_read_tokens": 1319,
+ "cost": 0.0159719,
+ "stop_reason": "end_turn"
+}

@@ -1,0 +1,87 @@
+{
+ "recipe": "gajar-ka-halwa",
+ "config": "haiku-low",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "grate carrots with a grater",
+   "how": "Carrots are peeled and grated on the larger grating side.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "grater",
+    "knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "toast nuts in a pan with ghee",
+   "how": "Cashews and almonds are roasted in ghee over medium heat until golden and aromatic.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "pan",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "simmer milk and carrots in a heavy pot",
+   "how": "Milk is brought to a boil in a deep heavy-bottomed pot, then carrots are added and the mixture is reduced to a simmer and thickened.",
+   "places": [
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "relies_on": [
+    "deep heavy-bottomed pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "coat pot with ghee before adding milk",
+   "how": "The pot bottom is greased with melted ghee before milk is poured in so it does not burn.",
+   "places": [
+    "3",
+    "10"
+   ],
+   "relies_on": [
+    "deep heavy-bottomed pot",
+    "stove",
+    "spoon"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "fold nuts and raisins into halwa off heat",
+   "how": "Heat is turned off and the toasted nuts and raisins are stirred in at the end.",
+   "places": [
+    "7"
+   ],
+   "relies_on": [
+    "pot",
+    "stove",
+    "spoon"
+   ]
+  }
+ ],
+ "seconds": 3.1,
+ "input_tokens": 480,
+ "output_tokens": 438,
+ "cache_read_tokens": 0,
+ "cost": 0.00040625,
+ "stop_reason": "end_turn"
+}

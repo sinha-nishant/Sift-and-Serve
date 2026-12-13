@@ -1,0 +1,113 @@
+{
+ "recipe": "nankhatai",
+ "config": "haiku-low",
+ "repeat": 1,
+ "version": "techniques-8053dd",
+ "model": "anthropic/claude-haiku-5.5",
+ "effort": "low",
+ "ok": true,
+ "problem": null,
+ "spans": [
+  {
+   "id": "t1",
+   "name": "pulse nuts and spices in a food processor",
+   "how": "Step 1 grinds pistachios with cardamom and salt in the food processor until powdered.",
+   "places": [
+    "1"
+   ],
+   "relies_on": [
+    "food processor"
+   ]
+  },
+  {
+   "id": "t2",
+   "name": "whisk ghee smooth with a hand mixer",
+   "how": "Step 2 uses the hand mixer to whip the ghee until smooth and airy.",
+   "places": [
+    "2"
+   ],
+   "relies_on": [
+    "hand mixer",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t3",
+   "name": "beat powdered sugar into ghee with a hand mixer",
+   "how": "Step 3 keeps mixing with the hand mixer until the sugar is lump-free.",
+   "places": [
+    "3"
+   ],
+   "relies_on": [
+    "hand mixer",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t4",
+   "name": "sift flours into a bowl",
+   "how": "Step 4 sifts all-purpose and almond flour into a separate bowl before adding baking powder.",
+   "places": [
+    "4"
+   ],
+   "relies_on": [
+    "sifter",
+    "bowl"
+   ]
+  },
+  {
+   "id": "t5",
+   "name": "chop pistachios finely with a knife",
+   "how": "Step 6 finely chops the remaining pistachios by hand.",
+   "places": [
+    "6"
+   ],
+   "relies_on": [
+    "knife",
+    "cutting board"
+   ]
+  },
+  {
+   "id": "t6",
+   "name": "preheat oven for baking",
+   "how": "Step 7 preheats the oven, which is then used to bake the cookies in Step 12.",
+   "places": [
+    "7",
+    "12"
+   ],
+   "relies_on": [
+    "oven"
+   ]
+  },
+  {
+   "id": "t7",
+   "name": "chill dough airtight in the refrigerator",
+   "how": "Step 9 refrigerates the dough in an airtight container for 10 minutes to rest it.",
+   "places": [
+    "9"
+   ],
+   "relies_on": [
+    "refrigerator",
+    "airtight container"
+   ]
+  },
+  {
+   "id": "t8",
+   "name": "bake cookies on a half sheet pan",
+   "how": "Step 12 bakes the scored balls on the half sheet pan in the preheated oven.",
+   "places": [
+    "12"
+   ],
+   "relies_on": [
+    "half sheet pan",
+    "oven"
+   ]
+  }
+ ],
+ "seconds": 4.0,
+ "input_tokens": 467,
+ "output_tokens": 612,
+ "cache_read_tokens": 0,
+ "cost": 0.0004932,
+ "stop_reason": "end_turn"
+}
