@@ -1,4 +1,6 @@
+import { queryOptions } from '@tanstack/react-query'
 import { api, type Schemas } from '../api'
+import { queryKeys } from '../queryKeys'
 import { responseError } from './limited'
 
 // A published Recipe as FastAPI serves it (api/src/recipes_api/reader.py): every number is
@@ -82,4 +84,19 @@ export async function fetchRecipe(
   if (response.status === 404) return { kind: 'missing' }
   if (!data) throw responseError(response.status, error)
   return { kind: 'found', recipe: data }
+}
+
+/** The Recipe's page for these choices, as a query. A choice other than the defaults that the
+ * Recipe doesn't offer (its 404) fails, "Choice not offered", so the page shown stays; only the
+ * default page's 404 means the Recipe isn't there. */
+export function recipeQuery(slug: string, choices: Choices) {
+  const query = choicesQuery(choices)
+  return queryOptions({
+    queryKey: queryKeys.recipe(slug, query),
+    queryFn: async ({ signal }): Promise<RecipeResult> => {
+      const result = await fetchRecipe(slug, choices, signal)
+      if (query !== '' && result.kind === 'missing') throw new Error('Choice not offered')
+      return result
+    },
+  })
 }

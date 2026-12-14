@@ -1,3 +1,4 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Listbox, ListboxButton, ListboxOption, ListboxOptions } from '@headlessui/react'
 import { readerCardClass } from '../surfaces'
 import { useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
@@ -19,11 +20,12 @@ import { TimerBar, TimerPill } from './Timers'
 import { getAwake, setAwake, subscribeAwake } from './timerStore'
 import { limitedMessage } from './limited'
 import { chooseTextSize, useTextSize, type TextSize } from './textSize'
+import { useVisitStaleTime } from './visit'
 import {
   DEFAULT_CHOICES,
   LEVELS,
   choicesQuery,
-  fetchRecipe,
+  recipeQuery,
   type ChatMark,
   type Choices,
   type Level,
@@ -86,32 +88,22 @@ function RecipeAt({ slug }: { slug: string }) {
   // the first view shows it, as the server did, and asks the API for nothing.
   const initial = useContext(InitialRecipe)
   const start = initial?.slug === slug && choicesQuery(choicesOf(initial)) === '' ? initial : undefined
-  // Each page loaded so far, by its choices' query (so switching back is instant), and the
-  // last one to arrive: while another is on its way, or if it fails, that one stays shown.
-  const [pages, setPages] = useState((): Record<string, Loaded> =>
-    start ? { '': { kind: 'found', recipe: start } } : {},
-  )
-  const [lastKey, setLastKey] = useState<string | undefined>(start ? '' : undefined)
   const key = choicesQuery(choices)
-  const wanted = pages[key]
-
-  useEffect(() => {
-    if (wanted) return
-    const controller = new AbortController()
-    const keep = (result: Loaded) => setPages((now) => ({ ...now, [key]: result }))
-    fetchRecipe(slug, choices, controller.signal)
-      .then((result) => {
-        if (key !== '' && result.kind === 'missing') throw new Error('Choice not offered')
-        keep(result)
-        setLastKey(key)
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        keep({ kind: 'failed', limited: limitedMessage(error) })
-        if (key === '') setLastKey(key)
-      })
-    return () => controller.abort()
-  }, [slug, key, choices, wanted])
+  const queryClient = useQueryClient()
+  const staleTime = useVisitStaleTime()
+  // Each page loaded is kept by its choices, so switching back is instant.
+  const query = useQuery({
+    ...recipeQuery(slug, choices),
+    staleTime,
+    initialData: start && key === '' ? { kind: 'found' as const, recipe: start } : undefined,
+  })
+  const wanted = query.data
+  const failed = wanted === undefined && query.isError
+  // The last page to arrive stays shown while another is on its way, and if that one fails. (Not
+  // keepPreviousData: its placeholder is the previous choice's page, which is nothing after a
+  // failed switch, and it is gone once the new one fails.)
+  const [last, setLast] = useState<ReaderRecipe | undefined>(start)
+  if (wanted?.kind === 'found' && wanted.recipe !== last) setLast(wanted.recipe)
 
   // Once a page is on screen, the other Expertise Levels it offers load quietly at the same
   // scale and grams, so picking Beginner or Expert is instant. A failure is forgotten: picking
@@ -119,27 +111,22 @@ function RecipeAt({ slug }: { slug: string }) {
   const levels = wanted?.kind === 'found' ? wanted.recipe.levels : undefined
   useEffect(() => {
     if (!levels) return
-    const controller = new AbortController()
     for (const level of levels) {
-      const other = { ...choices, level }
-      const otherKey = choicesQuery(other)
-      if (otherKey === key || pages[otherKey]) continue
-      fetchRecipe(slug, other, controller.signal)
-        .then((result) => {
-          if (result.kind === 'found') setPages((now) => (now[otherKey] ? now : { ...now, [otherKey]: result }))
-        })
-        .catch(() => {})
+      if (level === choices.level) continue
+      void queryClient.prefetchQuery({ ...recipeQuery(slug, { ...choices, level }), staleTime })
     }
-    return () => controller.abort()
     // Once per page shown: choices and key change together with levels' page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, key, levels])
 
-  const shownKey = wanted?.kind === 'found' || key === '' ? key : lastKey
-  const shown = shownKey === undefined ? undefined : pages[shownKey]
-  const switchFailed = key !== shownKey && wanted?.kind === 'failed'
+  const loaded: Loaded | undefined =
+    wanted ??
+    (failed && (key === '' || !last)
+      ? { kind: 'failed', limited: limitedMessage(query.error) }
+      : last && { kind: 'found', recipe: last })
+  const switchFailed = failed && key !== '' && last !== undefined
   // After a failed switch the controls show the choices on screen.
-  const showing = switchFailed && shown?.kind === 'found' ? choicesOf(shown.recipe) : choices
+  const showing = switchFailed && last ? choicesOf(last) : choices
 
   // Every recipe address carries its Level.
   const putLevelInAddress = useCallback(
@@ -156,11 +143,9 @@ function RecipeAt({ slug }: { slug: string }) {
   )
 
   const choose = (next: Partial<Choices>) => {
-    const nextKey = choicesQuery({ ...showing, ...next })
-    // Asking again for a choice that failed tries it again.
-    if (pages[nextKey]?.kind === 'failed') {
-      setPages(({ [nextKey]: _failed, ...rest }) => rest)
-    }
+    // Asking again for the choice that failed tries it again (another one that failed is asked
+    // again as it comes back on screen).
+    if (failed && choicesQuery({ ...showing, ...next }) === key) void query.refetch()
     setChoices({ ...showing, ...next })
     if (next.level) putLevelInAddress(next.level)
   }
@@ -185,7 +170,7 @@ function RecipeAt({ slug }: { slug: string }) {
     if (next.level) putLevelInAddress(next.level)
   }
 
-  const title = shown?.kind === 'found' ? shown.recipe.title : ''
+  const title = loaded?.kind === 'found' ? loaded.recipe.title : ''
   useEffect(() => {
     if (!title) return
     const before = document.title
@@ -198,11 +183,11 @@ function RecipeAt({ slug }: { slug: string }) {
 
   return (
     <RecipeView
-      loaded={chatPage ? { kind: 'found', recipe: chatPage } : shown}
+      loaded={chatPage ? { kind: 'found', recipe: chatPage } : loaded}
       choices={chat.hasEdits ? chatShowing : showing}
-      busy={chat.hasEdits ? chat.busy : wanted === undefined}
+      busy={chat.hasEdits ? chat.busy : wanted === undefined && !failed}
       switchFailed={chat.hasEdits ? chat.switchFailed : switchFailed}
-      switchLimited={!chat.hasEdits && switchFailed ? wanted.limited : undefined}
+      switchLimited={!chat.hasEdits && switchFailed ? limitedMessage(query.error) : undefined}
       onChoose={chat.hasEdits ? chooseInChat : choose}
       chat={chat}
     />

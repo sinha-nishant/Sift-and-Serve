@@ -314,6 +314,7 @@ test('2× shows the stored scaled page with the untested-scale warning above the
 
   expect(await screen.findByRole('button', { name: /Batch size/ })).toHaveTextContent('2 · 32 brownies')
   expect(fetch).toHaveBeenLastCalledWith('/recipes/api/recipes/brownies?scale=2', expect.anything())
+  await screen.findByText('Not tested at double size.')
   const warning = screen.getByRole('status')
   expect(warning).toHaveTextContent('Not tested at double size.')
   expect(within(warning).getByText('Not tested at double size.').tagName).toBe('B')
@@ -352,10 +353,12 @@ test('Measurements “As written” asks for the page without grams', async () =
 })
 
 test('Beginner and Expert show a spinner while their Method loads', async () => {
-  let release: (page: Response) => void = () => {}
+  // Beginner and Expert are asked for with the page and answer only when released.
+  const pending: Record<string, (page: Response) => void> = {}
+  const release = (page: Response) => pending['/recipes/api/recipes/brownies?level=beginner']!(page)
   const fetch = vi.fn((url: string) =>
     url.includes('level=')
-      ? new Promise<Response>((resolve) => (release = resolve))
+      ? new Promise<Response>((resolve) => (pending[url] = resolve))
       : Promise.resolve(Response.json(BROWNIES)),
   )
   vi.stubGlobal('fetch', fetch)
@@ -372,6 +375,42 @@ test('Beginner and Expert show a spinner while their Method loads', async () => 
   release(Response.json({ ...BROWNIES, level: 'beginner' }))
   await waitFor(() => expect(screen.queryByTestId('level-spinner')).toBeNull())
   expect(screen.queryByText('Loading the Beginner Method…')).toBeNull()
+})
+
+test('picking a Level while it is still loading with the page asks for it once', async () => {
+  const pending: Record<string, (page: Response) => void> = {}
+  const fetch = vi.fn((url: string) =>
+    url.includes('level=')
+      ? new Promise<Response>((resolve) => (pending[url] = resolve))
+      : Promise.resolve(Response.json(BROWNIES)),
+  )
+  vi.stubGlobal('fetch', fetch)
+  renderAt('/recipes/brownies')
+  const level = await screen.findByRole('radiogroup', { name: 'Expertise level' })
+  const beginner = '/recipes/api/recipes/brownies?level=beginner'
+  await waitFor(() => expect(pending[beginner]).toBeDefined())
+
+  fireEvent.click(within(level).getByRole('radio', { name: 'Beginner' }))
+  act(() => pending[beginner]!(Response.json({ ...BROWNIES, level: 'beginner' })))
+
+  await waitFor(() => expect(screen.queryByTestId('level-spinner')).toBeNull())
+  expect(fetch.mock.calls.filter(([url]) => url === beginner)).toHaveLength(1)
+})
+
+test('coming back to a Recipe shows it at once and asks for it again behind it', async () => {
+  const fetch = serve({ '': {} })
+  const router = renderAt('/recipes/brownies')
+  await screen.findByRole('heading', { level: 1, name: 'Fudgy Brownies' })
+
+  await act(() => router.navigate('/blondies'))
+  const asked = fetch.mock.calls.filter(([url]) => url === '/recipes/api/recipes/brownies').length
+  await act(() => router.navigate('/brownies'))
+
+  expect(screen.getByRole('heading', { level: 1, name: 'Fudgy Brownies' })).toBeInTheDocument()
+  expect(screen.queryByText('Loading…')).toBeNull()
+  await waitFor(() =>
+    expect(fetch.mock.calls.filter(([url]) => url === '/recipes/api/recipes/brownies')).toHaveLength(asked + 1),
+  )
 })
 
 test('a choice that fails to load keeps the page and says so', async () => {

@@ -30,4 +30,11 @@ export const queryKeys = {
   demoRun: (id: string) => ['demo-run', id] as const,
   /** Whether "Ask to join" is open, and its Turnstile site key. */
   joinConfig: ['join-config'] as const,
+  /** One published Recipe's page for the Reader's choices, by their query string ('' for
+   * Hobbyist 1× with grams, the page the server renders). */
+  recipe: (slug: string, choices: string) => ['recipe', slug, choices] as const,
+  /** A Recipe chat's page (`chat/page`): all of them for a Recipe, or one view at one set of
+   * choices. A turn invalidates them all. */
+  chatPages: (slug: string) => ['chat-page', slug] as const,
+  chatPage: (slug: string, view: string, choices: string) => ['chat-page', slug, view, choices] as const,
 }

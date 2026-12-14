@@ -1,8 +1,11 @@
+import { hashKey, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { errorText, type Schemas } from '../../api'
 import { hasAuthorSession, SIGNED_OUT_EVENT } from '../../account'
+import { queryKeys } from '../../queryKeys'
 import { choicesQuery, type ChatRecipe, type Choices, type Level, type LevelState } from '../recipe'
 import { chatLevel, clearAnonymous, loadAnonymous } from './anonymousChat'
+import { useVisitStaleTime } from '../visit'
 import { chatPath, deleteChat, fetchChat, sessionFetch } from './chatApi'
 
 // The Recipe page's side of Recipe chat (spec-reader-chat §3.4, §3.8 to §3.10, §5.2): which
@@ -98,19 +101,25 @@ export type ChatPageState = {
  * was made at.
  */
 export function useChatPage(slug: string, choices: Choices, flipTo: (level: Level) => void): ChatPageState {
+  const queryClient = useQueryClient()
+  const staleTime = useVisitStaleTime()
   const [signedIn, setSignedIn] = useState(false)
-  const [source, setSource] = useState<ChatSource>()
+  const [source, setSourceState] = useState<ChatSource>()
   const [hasEdits, setHasEdits] = useState(false)
   const [view, setView] = useState<ChatView>('changed')
   const [returning, setReturning] = useState(false)
   const [stamps, setStamps] = useState<{ version: VersionStamp; live: VersionStamp }>()
   const [levelStates, setLevelStates] = useState<Record<string, LevelState>>()
-  // Pages by generation, view and choices: a new generation after each turn fetches afresh.
-  const [generation, setGeneration] = useState(0)
-  const [pages, setPages] = useState<Record<string, ChatRecipe>>({})
-  const [failed, setFailed] = useState<Record<string, true>>({})
-  const [lastKey, setLastKey] = useState<string>()
+  // The last chat page to arrive, and its view: it stays shown while another is on its way, and
+  // if that one fails.
+  const [last, setLast] = useState<{ recipe: ChatRecipe; view: ChatView }>()
 
+  // The source a fetch uses is the newest one, even before the render that follows a turn.
+  const sourceNow = useRef<ChatSource>(undefined)
+  const setSource = useCallback((next: ChatSource | undefined) => {
+    sourceNow.current = next
+    setSourceState(next)
+  }, [])
   const choicesNow = useRef(choices)
   useEffect(() => {
     choicesNow.current = choices
@@ -123,7 +132,6 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
   useEffect(() => {
     hadEdits.current = hasEdits
   }, [hasEdits])
-  const generationNow = useRef(0)
 
   const keep = useCallback((recipe: ChatRecipe) => {
     setHasEdits(recipe.has_edits)
@@ -137,10 +145,26 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
     setReturning(false)
     setStamps(undefined)
     setLevelStates(undefined)
-    setPages({})
-    setFailed({})
-    setLastKey(undefined)
-  }, [])
+    setLast(undefined)
+    queryClient.removeQueries({ queryKey: queryKeys.chatPages(slug) })
+  }, [queryClient, slug, setSource])
+
+  // One chat page, with what it says about the chat kept for the bars. No chat any more (a
+  // refused token, an unreadable blob) goes back to the live Recipe.
+  const chatPageQuery = useCallback(
+    (at: Choices, pageView: ChatView) => ({
+      queryKey: queryKeys.chatPage(slug, pageView, choicesQuery(at)),
+      queryFn: async ({ signal }: { signal: AbortSignal }): Promise<ChatPageResult> => {
+        const from = sourceNow.current
+        const result: ChatPageResult = from ? await fetchChatPage(slug, from, at, pageView, signal) : { kind: 'none' }
+        if (result.kind === 'none') forget()
+        else keep(result.recipe)
+        return result
+      },
+      staleTime,
+    }),
+    [slug, staleTime, forget, keep],
+  )
 
   // After hydration (§3.10): a signed-in person's open chat, or this tab's, with edits, opens
   // "With my changes" at the Level the edits were made, with the return-visit bar.
@@ -181,7 +205,7 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
       }
     }
     return () => controller.abort()
-  }, [slug])
+  }, [slug, setSource])
 
   // Signing out goes back to the live Original (§3.10).
   useEffect(() => {
@@ -194,29 +218,16 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
   }, [forget])
 
   const on = source !== undefined && hasEdits
-  const key = `${generation}|${view}|${choicesQuery(choices)}`
-  const wanted = on ? pages[key] : undefined
+  // While the toggle is on, every Level, Scale or grams change fetches that page (§5.2); each one
+  // loaded is kept until the next turn.
+  const query = useQuery({ ...chatPageQuery(choices, view), enabled: on })
+  const wanted = on && query.data?.kind === 'page' ? query.data.recipe : undefined
+  const failed = on && wanted === undefined && query.isError
+  if (wanted && (last?.recipe !== wanted || last.view !== view)) setLast({ recipe: wanted, view })
 
-  // While the toggle is on, every Level, Scale or grams change fetches that page (§5.2).
-  useEffect(() => {
-    if (!on || !source || wanted || failed[key]) return
-    const controller = new AbortController()
-    fetchChatPage(slug, source, choices, view, controller.signal)
-      .then((result) => {
-        if (result.kind === 'none') {
-          forget()
-          return
-        }
-        setPages((now) => ({ ...now, [key]: result.recipe }))
-        setLastKey(key)
-        keep(result.recipe)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setFailed((now) => ({ ...now, [key]: true }))
-      })
-    return () => controller.abort()
-  }, [on, source, wanted, failed, key, slug, choices, view, keep, forget])
-
+  // After every turn, restore and Start over: the chat page "With my changes" at the choices on
+  // screen is fetched again, and the pages kept from before it are dropped (the one on screen, if
+  // it isn't that one, is asked for again).
   const refresh = useCallback(() => {
     const next = currentSource(signedIn || hasAuthorSession(), slug)
     if (!next) {
@@ -224,38 +235,31 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
       return
     }
     setSource(next)
-    const at = choicesNow.current
-    fetchChatPage(slug, next, at, 'changed')
-      .then((result) => {
-        if (result.kind === 'none') {
-          forget()
-          return
-        }
-        const fresh = generationNow.current + 1
-        generationNow.current = fresh
-        const freshKey = `${fresh}|changed|${choicesQuery(at)}`
-        setPages((now) => ({ ...now, [freshKey]: result.recipe }))
-        setGeneration(fresh)
-        // The first edits of a chat show at once, "With my changes".
-        if (result.recipe.has_edits && !hadEdits.current) setView('changed')
-        if (!result.recipe.has_edits) setReturning(false)
-        keep(result.recipe)
-      })
-      .catch(() => {
-        // The page stays as it was; the next choice change asks again.
-      })
-  }, [signedIn, slug, forget, keep])
+    const fresh = chatPageQuery(choicesNow.current, 'changed')
+    const pages = queryKeys.chatPages(slug)
+    void (async () => {
+      // A page asked for before the turn must not answer for after it.
+      await queryClient.cancelQueries({ queryKey: pages })
+      queryClient.removeQueries({ queryKey: pages, type: 'inactive' })
+      const result = await queryClient.fetchQuery({ ...fresh, staleTime: 0 })
+      if (result.kind === 'none') return
+      // The first edits of a chat show at once, "With my changes".
+      if (result.recipe.has_edits && !hadEdits.current) setView('changed')
+      if (!result.recipe.has_edits) setReturning(false)
+      const freshHash = hashKey(fresh.queryKey)
+      await queryClient.invalidateQueries({ queryKey: pages, predicate: (q) => q.queryHash !== freshHash })
+    })().catch(() => {
+      // The page stays as it was; the next choice change asks again.
+    })
+  }, [signedIn, slug, forget, setSource, chatPageQuery, queryClient])
 
   const retry = useCallback(
     (next: Choices) => {
-      const nextKey = `${generation}|${view}|${choicesQuery(next)}`
-      setFailed((now) => {
-        if (!now[nextKey]) return now
-        const { [nextKey]: _failed, ...rest } = now
-        return rest
-      })
+      // Asking again for the choice that failed tries it again (another one that failed is asked
+      // again as it comes back on screen).
+      if (failed && choicesQuery(next) === choicesQuery(choices)) void query.refetch()
     },
-    [generation, view],
+    [failed, choices, query],
   )
 
   const startOver = useCallback(async () => {
@@ -264,14 +268,13 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
     forget()
   }, [source, slug, forget])
 
-  const shownKey = wanted ? key : lastKey
-  const page = on && shownKey !== undefined ? pages[shownKey] : undefined
-  const switchFailed = on && wanted === undefined && Boolean(failed[key]) && page !== undefined
+  const page = on ? (wanted ?? last?.recipe) : undefined
+  const switchFailed = failed && page !== undefined
   const republished = on && stamps !== undefined && stamps.live.number > stamps.version.number
   return {
     page,
-    pageView: page && shownKey ? (shownKey.split('|')[1] as ChatView) : undefined,
-    busy: on && wanted === undefined && !failed[key],
+    pageView: page ? (wanted ? view : last?.view) : undefined,
+    busy: on && wanted === undefined && !failed,
     switchFailed,
     shownChoices: switchFailed && page ? { level: page.level, factor: page.factor, grams: page.grams } : undefined,
     retry,
