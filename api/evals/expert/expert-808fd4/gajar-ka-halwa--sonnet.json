@@ -1,0 +1,38 @@
+{
+ "recipe": "gajar-ka-halwa",
+ "model": "sonnet",
+ "version": "expert-808fd4",
+ "method": [
+  {
+   "text": "Peel the {r1} and grate on the larger side.",
+   "substeps": []
+  },
+  {
+   "text": "Toast the nuts in a pan over medium heat with {r2}. Roast the {r6} and {r7} until light golden brown and aromatic, then set aside.",
+   "substeps": []
+  },
+  {
+   "text": "Heat {r4} in a deep, heavy-bottomed pot over medium heat. Coat the base with {r5}, then add the {r8} and bring to a boil, stirring at intervals.",
+   "substeps": []
+  },
+  {
+   "text": "Add the {r1} and reduce to a simmer. Cook until the mixture is very thick and oatmeal-like.",
+   "substeps": []
+  },
+  {
+   "text": "Add {r9}, {r10} and {r11}. Combine on low heat.",
+   "substeps": []
+  },
+  {
+   "text": "Turn off the heat and mix in the {r6}, {r7} and {r12}.",
+   "substeps": []
+  },
+  {
+   "text": "Garnish with ground {r13}. If they are pre-salted, add no other salt.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.0065197,
+ "seconds": 3.1
+}

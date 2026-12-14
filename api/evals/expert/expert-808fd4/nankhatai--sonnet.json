@@ -1,0 +1,46 @@
+{
+ "recipe": "nankhatai",
+ "model": "sonnet",
+ "version": "expert-808fd4",
+ "method": [
+  {
+   "text": "Pulse {r1} with {r3} and {r4} in the {r2} until powdered.",
+   "substeps": []
+  },
+  {
+   "text": "Whisk {r6} with the {r5} until smooth and airy. Add {r7} and mix until no lumps remain.",
+   "substeps": []
+  },
+  {
+   "text": "Sift {r8} and {r9} into a separate bowl. Add {r10} and the pistachio mixture, and stir.",
+   "substeps": []
+  },
+  {
+   "text": "Finely chop the {r11} and set aside.",
+   "substeps": []
+  },
+  {
+   "text": "Preheat oven to {r12}.",
+   "substeps": []
+  },
+  {
+   "text": "Add the dry ingredients to the {r6} mixture and mix to a semi-soft dough.",
+   "substeps": []
+  },
+  {
+   "text": "Refrigerate, airtight, for {r13}.",
+   "substeps": []
+  },
+  {
+   "text": "Divide into {r14} balls. Score {r15} cuts on each in a plus sign. Press the chopped pistachios lightly onto the tops.",
+   "substeps": []
+  },
+  {
+   "text": "Bake on the {r17} for {r16}, until lightly golden.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.0069197,
+ "seconds": 3.7
+}

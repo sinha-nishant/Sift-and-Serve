@@ -1,0 +1,78 @@
+{
+ "recipe": "pecan-sticky-buns",
+ "model": "sonnet",
+ "version": "expert-808fd4",
+ "method": [
+  {
+   "text": "Toast the {r1} on a {r2} for {r3}. Preheat oven to {r4}.",
+   "substeps": []
+  },
+  {
+   "text": "Whisk the {r5} ({r6}, {r7}, {r8}) in a medium saucepan into a thick paste.",
+   "substeps": []
+  },
+  {
+   "text": "Bloom {r9} in warm {r10} for {r11} until foamy.",
+   "substeps": []
+  },
+  {
+   "text": "Whisk {r12}, {r13} and {r14} in the {r15} bowl. Add the bloomed {r9}, {r16}, the {r5} and the {r17}.",
+   "substeps": []
+  },
+  {
+   "text": "With the dough hook, mix for {r18}, adding the {r19} {r20} at a time. Mix on medium-low for {r21} more until smooth and elastic.",
+   "substeps": []
+  },
+  {
+   "text": "If too dry, add {r16} a little at a time, no more than {r22} total.",
+   "substeps": []
+  },
+  {
+   "text": "Shape into a ball and set in a greased bowl. Cover and let rise for {r23} until doubled.",
+   "substeps": []
+  },
+  {
+   "text": "Glaze: heat {r24}, {r25} and {r26} in a small pot over medium heat, stirring constantly until combined. Take off the heat and cool.",
+   "substeps": []
+  },
+  {
+   "text": "Deflate the dough and rest it, covered, on a floured surface for {r27}. Roll with the {r28} into a {r29} long, {r30} thick rectangle.",
+   "substeps": []
+  },
+  {
+   "text": "Brush with {r34}, warm but not hot, so it doesn't kill the {r9}. Keep {r31} separate from the sugar mix.",
+   "substeps": []
+  },
+  {
+   "text": "Mix {r32}, {r33} and {r35}. Sprinkle over the dough, leaving a {r30} border.",
+   "substeps": []
+  },
+  {
+   "text": "Roll up the long way. Trim {r36} off the ends if desired.",
+   "substeps": []
+  },
+  {
+   "text": "Cut with a serrated knife into {r37} rolls, making {r38} buns.",
+   "substeps": []
+  },
+  {
+   "text": "Spread the glaze in the {r39}, then scatter {r40} over it. Arrange the rolls in rows of {r41}, about {r42} apart.",
+   "substeps": []
+  },
+  {
+   "text": "Cover and proof at room temperature for {r43} until doubled. Uncover.",
+   "substeps": []
+  },
+  {
+   "text": "Bake on the middle rack at {r4} for {r44} until golden, with caramel bubbling at the bottom.",
+   "substeps": []
+  },
+  {
+   "text": "Cool for {r45}. Loosen any stuck buns from the {r39}, then invert onto a serving tray in one motion.",
+   "substeps": []
+  }
+ ],
+ "failed_checks": [],
+ "cost": 0.0151617,
+ "seconds": 6.1
+}
