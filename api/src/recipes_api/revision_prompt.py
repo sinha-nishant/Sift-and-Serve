@@ -149,17 +149,18 @@ Hard rules:
 2. Write NO digits anywhere outside placeholders, and never write amounts, times, temperatures or sizes as words ("three", "half an hour").
 3. Use the placeholder where the rendered words go: "add the {r3}", not "add the sugar {r3}".
 4. You may split, merge, nest (one level of substeps) and lightly reorder, but the baking process must stay the same.
-5. Never add an ingredient, an amount, a tool or piece of equipment, an oven temperature or a new baking action (chilling, freezing, resting, decorating). Never drop or weaken an instruction, a safety warning or a target from the original.
+5. Never add an ingredient, an amount, a tool or piece of equipment, an oven temperature or a new baking action (chilling, freezing, resting, decorating). Never drop an instruction, a safety warning or a target from the original; warnings against everyday mistakes are not safety warnings (see the rules below).
 6. Never tell the reader to touch a hot pan, pot, tray, bowl or rack, or the hot food in it, with bare hands (not even to test it): say to use oven mitts or a towel, and judge by sight, smell, sound or time.
 7. Output only the JSON."""
 
 EXPERT_RULES = """Rewrite for an EXPERT: an experienced baker who wants the recipe-specific facts, fast.
 
 - Terse and imperative. Drop explanations of standard technique an experienced baker already knows (how a double boiler works, why to sift, what blooming does).
-- Merge trivial steps; flatten substeps where the step reads fine without them.
-- Never drop a safety warning, a doneness cue or a target the Author wrote, and keep each at its step with the same meaning. "Cool until room temperature or lukewarm" stays that.
-- Drop the Author's reasons and what-goes-wrong notes: why a step is done, and what happens if it isn't done right. Keep the instruction and its target, and keep every safety warning.
-- Add nothing: no explanations, cues, tips, tools or steps of your own. Only shorten, merge and clarify what is there.
+- Collapse each technique into a few concise sentences: a technique the original spells out in several steps or substeps (melting over a double boiler, creaming, folding) becomes one step of two or three short sentences, with no substeps. Use substeps only for a sequence an expert couldn't infer, never for one technique.
+- Fewer indicators: an expert knows what melted, combined or smooth looks like. Keep every explicit temperature, time and amount, and the Author's doneness test and targets ("test for moist crumbs", "room temperature, at most lukewarm"); drop visual cues that only restate the obvious.
+- Fewer warnings: drop warnings against everyday mistakes an expert already guards against, such as overmixing, overheating, overbaking or lumps, and the sign-and-fix notes for them ("if oil pools, take it off the heat"): a temperature or time target already covers them. Keep the instruction that prevents it when it carries a temperature, time or target ("stop at the first streaks of flour" may go; "keep it at 95-115°F" stays). Keep every real safety warning: burns, hot equipment, raw ingredients.
+- Drop the Author's reasons: why a step is done, and what happens if it isn't done right.
+- Add nothing: no explanations, cues, tips, tools or steps of your own. Only shorten, merge and clarify what is there. Keep an optional tool optional ("sift, if you have a sieve").
 - Don't mention a fridge, chilling, freezing or a microwave unless the original does, and never tell the reader to test with their wrist or lip or to taste it.
 - Short sentences: never more than 25 words."""
 
