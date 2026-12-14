@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { fetchCategories, MAX_NAME_CHARACTERS, renameCategory, type Category } from './categories'
+import { queryKeys } from '../queryKeys'
+import { categoriesQuery, MAX_NAME_CHARACTERS, renameCategory, type Category } from './categories'
 import { errorMessage } from './signIn'
 import { buttonClass, secondaryButtonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
@@ -13,25 +15,14 @@ import { useAuthor, type AuthorStatus } from './useAuthor'
 export function CategoriesPage() {
   const author = useAuthor()
   const supabase = author.kind === 'signed-in' && author.isAdmin ? author.supabase : undefined
-  const [categories, setCategories] = useState<Category[] | null>(null)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!supabase) return
-    let cancelled = false
-    fetchCategories(supabase).then(
-      (listed) => !cancelled && setCategories(listed),
-      (err: unknown) => !cancelled && setError(errorMessage(err)),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase])
+  const queryClient = useQueryClient()
+  const listed = useQuery(categoriesQuery(supabase))
+  const error = listed.error ? errorMessage(listed.error) : ''
 
   const rename = async (id: number, name: string) => {
     if (!supabase) throw new Error('Sign in again to rename a Category.')
     const category = await renameCategory(supabase, id, name)
-    setCategories((list) =>
+    queryClient.setQueryData<Category[]>(queryKeys.categories, (list) =>
       (list ?? [])
         .map((c) => (c.id === category.id ? category : c))
         .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()) || a.id - b.id),
@@ -39,7 +30,7 @@ export function CategoriesPage() {
     return category
   }
 
-  return <CategoriesView author={author} categories={categories} error={error} rename={rename} />
+  return <CategoriesView author={author} categories={listed.data ?? null} error={error} rename={rename} />
 }
 
 export type CategoriesViewProps = {

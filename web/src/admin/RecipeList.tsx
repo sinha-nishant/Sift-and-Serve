@@ -1,7 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useCallback, useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { fetchCategories } from './categories'
+import { queryKeys } from '../queryKeys'
+import { categoriesQuery, type Category } from './categories'
 import { POLL_MS } from './drafts'
 import {
   ChoiceNeeded,
@@ -24,57 +26,35 @@ import { ErrorText } from './ui'
 // the "Archived" filter. Nothing is ever deleted. While anything is processing, the list checks
 // again every 5 s.
 export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseClient; isAdmin?: boolean }) {
+  const queryClient = useQueryClient()
   const [archived, setArchived] = useState(false)
-  const [list, setList] = useState<List>()
-  const [error, setError] = useState('')
-  const [round, setRound] = useState(0)
   // `?category=<id>`: the Categories page's link to one Category's Recipes.
   const [params] = useSearchParams()
   const categoryParam = Number(params.get('category'))
   const category = Number.isInteger(categoryParam) && categoryParam > 0 ? categoryParam : undefined
-  const [categoryName, setCategoryName] = useState<string>()
 
-  useEffect(() => {
-    setCategoryName(undefined)
-    if (category === undefined) return
-    let cancelled = false
-    fetchCategories(supabase).then(
-      (all) => !cancelled && setCategoryName(all.find((c) => c.id === category)?.name ?? 'this Category'),
-      () => !cancelled && setCategoryName('this Category'),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase, category])
+  // The Category's name, from the Categories list (`select` picks it out).
+  const named = useQuery({
+    ...categoriesQuery(supabase),
+    enabled: category !== undefined,
+    select: (all: Category[]) => all.find((c) => c.id === category)?.name ?? 'this Category',
+  })
+  const categoryName = named.isError ? 'this Category' : named.data
 
-  const processing = list?.recipes.some((r) => r.progress === 'processing') ?? false
-
-  useEffect(() => {
-    let cancelled = false
-    fetchRecipes(supabase, archived, category).then(
-      (next) => {
-        if (cancelled) return
-        setList(next)
-        setError('')
-      },
-      (err: unknown) => !cancelled && setError(errorMessage(err)),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase, archived, category, round])
-
-  useEffect(() => {
-    if (!processing) return
-    const timer = setTimeout(() => setRound((n) => n + 1), POLL_MS)
-    return () => clearTimeout(timer)
-    // `round` too: a check that failed still schedules the next one.
-  }, [processing, list, round])
+  // While anything is processing the list asks again every 5 s, and stops by itself when
+  // nothing is; a check that failed keeps the list it had, and the next one still comes.
+  const key = queryKeys.recipeList(archived, category)
+  const listed = useQuery({
+    queryKey: key,
+    queryFn: () => fetchRecipes(supabase, archived, category),
+    refetchInterval: (query) => (query.state.data?.recipes.some((r) => r.progress === 'processing') ? POLL_MS : false),
+  })
+  const error = listed.error ? errorMessage(listed.error) : ''
 
   // A moved Recipe leaves this view when it goes into or out of the archive.
   const moved = useCallback(
     (recipe: ListedRecipe) => {
-      setList((current) => {
+      queryClient.setQueryData<List>(key, (current) => {
         if (!current) return current
         const stays = (recipe.state === 'archived') === archived
         const recipes = stays
@@ -84,7 +64,7 @@ export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseCl
         return { recipes, archived: count }
       })
     },
-    [archived],
+    [queryClient, key, archived],
   )
 
   return (
@@ -92,12 +72,9 @@ export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseCl
       isAdmin={isAdmin}
       category={category === undefined ? undefined : (categoryName ?? '…')}
       archived={archived}
-      list={list}
+      list={listed.data}
       error={error}
-      onToggleArchived={() => {
-        setList(undefined)
-        setArchived((a) => !a)
-      }}
+      onToggleArchived={() => setArchived((a) => !a)}
       move={(id, move, choice) => moveRecipe(supabase, id, move, choice)}
       onMoved={moved}
     />

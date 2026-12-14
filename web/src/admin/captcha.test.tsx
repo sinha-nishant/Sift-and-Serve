@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
@@ -54,7 +55,7 @@ function renderLogin() {
     basename: BASE_PATH,
     initialEntries: ['/recipes/kitchen/login'],
   })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
 }
 
 // Cloudflare calls these outside React.
@@ -183,7 +184,7 @@ test('with no site key there is no widget, no script and no token', async () => 
 
 test("a failed check's message takes the classes it is given (Recipe chat's corner card pads it)", async () => {
   delete window.turnstile
-  render(<Turnstile siteKey="site-key" onToken={() => {}} problemClassName="px-4" />)
+  renderWithQuery(<Turnstile siteKey="site-key" onToken={() => {}} problemClassName="px-4" />)
   const script = await waitFor(() => {
     const found = document.head.querySelector<HTMLScriptElement>(`script[src="${TURNSTILE_SCRIPT}"]`)
     expect(found).not.toBeNull()

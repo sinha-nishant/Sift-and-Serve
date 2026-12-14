@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
@@ -37,7 +38,7 @@ afterEach(() => {
 function open(recipe: ReaderRecipe) {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json(recipe))))
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes/brownies'] })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
 }
 
 test('tapping a time in a step starts its timer, without crossing the step off', async () => {
@@ -147,7 +148,7 @@ function openChat(page: ChatRecipe = CHAT_BROWNIES) {
     }),
   )
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes/brownies'] })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
 }
 
 test('“With my changes” keys the Method’s timers with the chat marker, and the Level is still read', async () => {

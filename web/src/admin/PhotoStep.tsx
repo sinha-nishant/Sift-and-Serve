@@ -1,6 +1,8 @@
 import { panelClass } from '../surfaces'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
+import { queryKeys } from '../queryKeys'
 import type { CropFractions } from './crop'
 import { CropDialog } from './CropDialog'
 import { ACCEPT, fetchPhoto, MAX_PHOTO_BYTES, type Photo, TOO_LARGE, uploadPhoto } from './photos'
@@ -29,9 +31,13 @@ export function PhotoStep({
   editable: boolean
   onBusy?: (reason: string) => void
 }) {
-  const [photo, setPhoto] = useState<Photo | null>()
+  const queryClient = useQueryClient()
+  const current = useQuery({ queryKey: queryKeys.photo(id), queryFn: () => fetchPhoto(supabase, id) })
+  const photo: Photo | null | undefined = current.data
   const [uploading, setUploading] = useState(false)
-  const [error, setError] = useState('')
+  const [chosenError, setError] = useState('')
+  // A problem with the chosen photo or its upload, else with loading the current one.
+  const error = chosenError || (current.error ? errorMessage(current.error) : '')
   // The chosen file while the crop dialog is open.
   const [cropping, setCropping] = useState<File | null>(null)
 
@@ -42,17 +48,6 @@ export function PhotoStep({
       : ''
   useEffect(() => onBusy?.(busy), [onBusy, busy])
   useEffect(() => () => onBusy?.(''), [onBusy])
-
-  useEffect(() => {
-    let cancelled = false
-    fetchPhoto(supabase, id).then(
-      (current) => !cancelled && setPhoto(current),
-      (err: unknown) => !cancelled && setError(errorMessage(err)),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase, id])
 
   function choose(file: File) {
     // Too large to upload: said at once rather than after cropping.
@@ -69,7 +64,7 @@ export function PhotoStep({
     setUploading(true)
     setError('')
     try {
-      setPhoto(await uploadPhoto(supabase, id, file, crop))
+      queryClient.setQueryData<Photo | null>(queryKeys.photo(id), await uploadPhoto(supabase, id, file, crop))
     } catch (err) {
       setError(errorMessage(err))
     } finally {

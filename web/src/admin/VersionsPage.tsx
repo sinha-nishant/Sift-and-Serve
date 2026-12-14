@@ -1,13 +1,15 @@
 import { panelClass } from '../surfaces'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { queryKeys } from '../queryKeys'
 import { CHIP_COLOURS } from './chipColours'
 import { splitReferences, type ReferenceLabel, type Revision, type Scale } from './drafts'
 import {
-  fetchVersion,
-  fetchVersions,
   versionDate,
+  versionQuery,
+  versionsQuery,
   REPLACES_PENDING,
   restoreVersion,
   type Version,
@@ -34,27 +36,15 @@ function useSupabase(): { supabase?: SupabaseClient; problem?: string; loading: 
 export function VersionsPage() {
   const { id = '' } = useParams()
   const { supabase, problem, loading } = useSupabase()
-  const [list, setList] = useState<VersionList>()
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!supabase) return
-    let cancelled = false
-    fetchVersions(supabase, id).then(
-      (found) => !cancelled && setList(found),
-      (err: unknown) => !cancelled && setError(errorMessage(err)),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase, id])
+  const listed = useQuery(versionsQuery(supabase, id))
+  const error = listed.error ? errorMessage(listed.error) : ''
 
   return (
     <VersionsView
       id={id}
-      loading={loading || (!!supabase && !list && !error)}
+      loading={loading || (!!supabase && !listed.data && !error)}
       error={problem ?? error}
-      list={list}
+      list={listed.data}
     />
   )
 }
@@ -107,28 +97,16 @@ export function VersionPage() {
   const { id = '', number = '' } = useParams()
   const { supabase, problem, loading } = useSupabase()
   const navigate = useNavigate()
-  const [version, setVersion] = useState<Version>()
+  const queryClient = useQueryClient()
+  const shown = useQuery(versionQuery(supabase, id, number))
+  const version: Version | undefined = shown.data
+  // Only for the state and whether changes are pending; if it fails, Restore asks anyway.
   // Undefined while the list loads, null if it failed.
-  const [recipe, setRecipe] = useState<VersionList['recipe'] | null>()
-  const [error, setError] = useState('')
+  const listed = useQuery(versionsQuery(supabase, id))
+  const recipe: VersionList['recipe'] | null | undefined = listed.isError ? null : listed.data?.recipe
+  const [actionError, setError] = useState('')
+  const error = actionError || (shown.error ? errorMessage(shown.error) : '')
   const [restoring, setRestoring] = useState(false)
-
-  useEffect(() => {
-    if (!supabase) return
-    let cancelled = false
-    fetchVersion(supabase, id, number).then(
-      (found) => !cancelled && setVersion(found),
-      (err: unknown) => !cancelled && setError(errorMessage(err)),
-    )
-    // Only for the state and whether changes are pending; if it fails, Restore asks anyway.
-    fetchVersions(supabase, id).then(
-      (list) => !cancelled && setRecipe(list.recipe),
-      () => !cancelled && setRecipe(null),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase, id, number])
 
   // Unknown (the list didn't load) counts as pending: better a needless warning than lost edits.
   const pending = recipe?.pending_changes ?? true
@@ -140,11 +118,18 @@ export function VersionPage() {
     setError('')
     try {
       await restoreVersion(supabase, id, number, pending)
+      // The Recipe now has pending changes.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.versions(id), exact: true })
       navigate(`/kitchen/recipes/${id}`)
     } catch (err) {
       const message = errorMessage(err)
       // Pending changes were made meanwhile: say so, and the next Restore warns first.
-      if (message === REPLACES_PENDING && recipe) setRecipe({ ...recipe, pending_changes: true })
+      if (message === REPLACES_PENDING && listed.data) {
+        queryClient.setQueryData<VersionList>(queryKeys.versions(id), {
+          ...listed.data,
+          recipe: { ...listed.data.recipe, pending_changes: true },
+        })
+      }
       setError(message === REPLACES_PENDING ? 'You have pending changes now. Restore again to replace them.' : message)
       setRestoring(false)
     }

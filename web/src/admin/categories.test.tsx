@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
@@ -73,7 +74,7 @@ afterEach(() => {
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [path] })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
   return router
 }
 

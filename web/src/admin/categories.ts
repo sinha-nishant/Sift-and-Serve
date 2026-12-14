@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { queryOptions, skipToken } from '@tanstack/react-query'
 import { ok, type Schemas } from '../api'
+import { queryKeys } from '../queryKeys'
 import { kitchen } from './adminApi'
 
 // What `GET /admin/categories` lists (api/src/recipes_api/categories.py): every Category, A to Z,
@@ -12,6 +14,11 @@ export type Category = Schemas['Category']
 export async function fetchCategories(supabase: SupabaseClient): Promise<Category[]> {
   return (await ok(kitchen(supabase).GET('/recipes/api/admin/categories'))).categories
 }
+
+// The one `['categories']` query: the Categories page, and the recipe list's Category name.
+// Without a signed-in client it waits.
+export const categoriesQuery = (supabase: SupabaseClient | undefined) =>
+  queryOptions({ queryKey: queryKeys.categories, queryFn: supabase ? () => fetchCategories(supabase) : skipToken })
 
 // Renames one Category; the server answers with it as the list shows it.
 export async function renameCategory(supabase: SupabaseClient, id: number, name: string): Promise<Category> {

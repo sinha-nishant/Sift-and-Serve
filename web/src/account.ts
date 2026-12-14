@@ -1,11 +1,13 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import type { Schemas } from './api'
+import { meQuery, type MeAnswer } from './me'
+import { queryKeys } from './queryKeys'
 
 // Who's signed in, as the Reader pages' header shows it: an Author (first name, email, and whether
 // they're the Admin), or nobody. A Reader without a Supabase session never loads supabase-js: the
 // header only looks for the session's key in localStorage, and loads the client and asks FastAPI
-// (`/kitchen/me`) only when one is there. The answer is kept for the browser tab so other pages
-// don't ask again.
+// (`/kitchen/me`, the `['me']` query in me.ts) only when one is there. The answer is kept for the
+// browser tab (sessionStorage) so other pages, a reload included, don't ask again.
 
 export type Account =
   | { kind: 'unknown' }
@@ -48,14 +50,11 @@ export function firstName(byline: string): string {
   return byline.trim().split(/\s+/)[0] ?? ''
 }
 
-async function loadMe(): Promise<Me | null> {
-  const [{ getSupabase }, { adminFetch }] = await Promise.all([import('./admin/supabase'), import('./admin/adminApi')])
-  const supabase = await getSupabase()
-  const response = await adminFetch(supabase, '/me')
-  if (!response.ok) return null
-  const me = (await response.json()) as Partial<Schemas['Me']>
-  const name = firstName(me.byline ?? '')
-  return name ? { firstName: name, email: me.email ?? null, isAdmin: me.is_admin === true } : null
+// The header's part of FastAPI's answer: an Author with a byline, or nobody.
+function signedInAs(answer: MeAnswer): Me | null {
+  if (!answer.me) return null
+  const name = firstName(answer.me.byline ?? '')
+  return name ? { firstName: name, email: answer.me.email ?? null, isAdmin: answer.me.is_admin === true } : null
 }
 
 // Who's signed in, kept for this tab; storage can be blocked, and then it's just asked for again.
@@ -85,40 +84,45 @@ function forget() {
 
 /** Who's signed in on this browser; after signOut, nobody. */
 export function useAccount(): Account {
-  // Unknown until the browser has looked, so the server's HTML and the first render agree.
-  const [account, setAccount] = useState<Account>({ kind: 'unknown' })
+  const queryClient = useQueryClient()
+  // What this browser holds: unknown until the browser has looked, so the server's HTML and the
+  // first render agree; then no session, or a session (with who it is, if this tab knows).
+  const [held, setHeld] = useState<{ kind: 'unknown' } | { kind: 'none' } | { kind: 'session'; known: Me | null }>({
+    kind: 'unknown',
+  })
 
   useEffect(() => {
-    const signedOut = () => setAccount({ kind: 'signed-out' })
+    const signedOut = () => {
+      queryClient.removeQueries({ queryKey: queryKeys.me })
+      setHeld({ kind: 'none' })
+    }
     window.addEventListener(SIGNED_OUT_EVENT, signedOut)
     return () => window.removeEventListener(SIGNED_OUT_EVENT, signedOut)
-  }, [])
+  }, [queryClient])
 
   useEffect(() => {
-    let cancelled = false
     if (!hasAuthorSession()) {
       forget()
-      setAccount({ kind: 'signed-out' })
+      setHeld({ kind: 'none' })
       return
     }
-    const known = remembered()
-    if (known) {
-      setAccount({ kind: 'signed-in', ...known })
-      return
-    }
-    loadMe()
-      .then((me) => {
-        if (cancelled) return
-        if (me) remember(me)
-        setAccount(me ? { kind: 'signed-in', ...me } : { kind: 'signed-out' })
-      })
-      .catch(() => {
-        if (!cancelled) setAccount({ kind: 'signed-out' })
-      })
-    return () => {
-      cancelled = true
-    }
+    setHeld({ kind: 'session', known: remembered() })
   }, [])
 
-  return account
+  const asked = useQuery({
+    ...meQuery(),
+    enabled: held.kind === 'session' && !held.known,
+    select: signedInAs,
+  })
+  useEffect(() => {
+    if (asked.data) remember(asked.data)
+  }, [asked.data])
+
+  if (held.kind === 'unknown') return { kind: 'unknown' }
+  if (held.kind === 'none') return { kind: 'signed-out' }
+  if (held.known) return { kind: 'signed-in', ...held.known }
+  // A refusal, or no answer at all: shown as nobody.
+  if (asked.isError || asked.data === null) return { kind: 'signed-out' }
+  if (asked.data === undefined) return { kind: 'unknown' }
+  return { kind: 'signed-in', ...asked.data }
 }

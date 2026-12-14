@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
+import { renderWithQuery } from './testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from './basePath'
@@ -6,7 +7,7 @@ import { routes } from './routes'
 
 function renderAt(path: string) {
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [path] })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
 }
 
 function stubFetch(response: Promise<Response>) {
@@ -54,7 +55,7 @@ test('an old /recipes/admin path opens the same Kitchen page', async () => {
     basename: BASE_PATH,
     initialEntries: ['/recipes/admin/reset-password#type=recovery'],
   })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
 
   await vi.waitFor(() => expect(router.state.location.pathname).toBe('/recipes/kitchen/reset-password'))
   expect(router.state.location.hash).toBe('#type=recovery')

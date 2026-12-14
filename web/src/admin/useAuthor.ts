@@ -1,8 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { errorText } from '../api'
-import { kitchen } from './adminApi'
+import { meQuery } from '../me'
+import { queryKeys } from '../queryKeys'
 import { errorMessage, signInStep } from './signIn'
 import { getSupabase } from './supabase'
 
@@ -23,9 +25,15 @@ export type AuthorStatus =
 // Every Kitchen page starts here (spec §10, §17): an Author (the Admin with password and TOTP,
 // any other Author with password), as FastAPI confirms (`/kitchen/me`). Anyone else goes to the sign-in page. Signing out in
 // another tab ends this one's session too.
+//
+// The sign-in sequence (supabase-js's session and two-factor level, signInStep) is checked on
+// every page. FastAPI's answer is the shared `['me']` query (me.ts): a page opened again shows the
+// Author at once from an answer under half a minute old, and asks again after that. A refusal is
+// never reused: the Author may have signed in since, so the page waits for its own answer.
 export function useAuthor(): AuthorState {
   const navigate = useNavigate()
-  const [state, setState] = useState<AuthorState>({ kind: 'loading' })
+  const queryClient = useQueryClient()
+  const [session, setSession] = useState<SessionState>({ kind: 'loading' })
 
   useEffect(() => {
     let cancelled = false
@@ -35,7 +43,10 @@ export function useAuthor(): AuthorState {
       const supabase = await getSupabase()
       if (cancelled) return
       const { data } = supabase.auth.onAuthStateChange((event) => {
-        if (event === 'SIGNED_OUT') navigate('/kitchen/login', { replace: true })
+        if (event === 'SIGNED_OUT') {
+          queryClient.removeQueries({ queryKey: queryKeys.me })
+          navigate('/kitchen/login', { replace: true })
+        }
       })
       unsubscribe = () => data.subscription.unsubscribe()
 
@@ -43,28 +54,44 @@ export function useAuthor(): AuthorState {
         if (!cancelled) navigate('/kitchen/login', { replace: true })
         return
       }
-      const { data: me, error, response } = await kitchen(supabase).GET('/recipes/api/admin/me')
-      if (cancelled) return
-      if (response.status === 401) {
-        navigate('/kitchen/login', { replace: true })
-      } else if (me) {
-        setState({ kind: 'signed-in', supabase, email: me.email, byline: me.byline, isAdmin: me.is_admin })
-      } else if (response.status === 403) {
-        const detail = errorText(error, response.status)
-        setState({ kind: 'refused', supabase, detail: detail === 'HTTP 403' ? 'Not allowed.' : detail })
-      } else {
-        setState({ kind: 'error', message: errorText(error, response.status) })
-      }
+      if (!cancelled) setSession({ kind: 'ready', supabase })
     }
 
     load().catch((err: unknown) => {
-      if (!cancelled) setState({ kind: 'error', message: errorMessage(err) })
+      if (!cancelled) setSession({ kind: 'error', message: errorMessage(err) })
     })
     return () => {
       cancelled = true
       unsubscribe()
     }
-  }, [navigate])
+  }, [navigate, queryClient])
 
-  return state
+  const me = useQuery({
+    ...meQuery(),
+    enabled: session.kind === 'ready',
+    refetchOnMount: (query) => (query.state.data?.status === 200 ? true : 'always'),
+  })
+  // An answer this page may use: FastAPI's welcome from the cache, or anything it answered since.
+  const answer = me.data && (me.data.status === 200 || me.isFetchedAfterMount) ? me.data : undefined
+
+  const unauthorised = session.kind === 'ready' && answer?.status === 401
+  useEffect(() => {
+    if (unauthorised) navigate('/kitchen/login', { replace: true })
+  }, [unauthorised, navigate])
+
+  if (session.kind !== 'ready') return session
+  if (me.isError && me.isFetchedAfterMount) return { kind: 'error', message: errorMessage(me.error) }
+  if (!answer || answer.status === 401) return { kind: 'loading' }
+  const { supabase } = session
+  if (answer.me) {
+    const { email, byline, is_admin: isAdmin } = answer.me
+    return { kind: 'signed-in', supabase, email, byline, isAdmin }
+  }
+  if (answer.status === 403) {
+    const detail = errorText(answer.body, answer.status)
+    return { kind: 'refused', supabase, detail: detail === 'HTTP 403' ? 'Not allowed.' : detail }
+  }
+  return { kind: 'error', message: errorText(answer.body, answer.status) }
 }
+
+type SessionState = { kind: 'loading' } | { kind: 'ready'; supabase: SupabaseClient } | { kind: 'error'; message: string }

@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import { renderWithQuery } from '../../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { RecipeView } from '../RecipePage'
@@ -37,7 +38,7 @@ function show(recipe: ReaderRecipe) {
     ],
     { initialEntries: ['/brownies'] },
   )
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
 }
 
 const ingredients = () => screen.getByRole('region', { name: 'Ingredients' })

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { MemoryRouter } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { TurnstileApi } from '../admin/Turnstile'
@@ -21,7 +22,7 @@ afterEach(() => {
 })
 
 function renderJoin(send = vi.fn(() => Promise.resolve())) {
-  render(
+  renderWithQuery(
     <MemoryRouter>
       <JoinView config={{ available: true, siteKey: 'site-key' }} send={send} />
     </MemoryRouter>,
@@ -58,7 +59,7 @@ test('a refusal is shown and the check starts again', async () => {
 })
 
 test('closed without Turnstile keys', () => {
-  render(
+  renderWithQuery(
     <MemoryRouter>
       <JoinView config={{ available: false, siteKey: null }} send={vi.fn()} />
     </MemoryRouter>,

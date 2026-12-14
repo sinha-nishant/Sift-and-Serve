@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
+import { queryKeys } from '../queryKeys'
 import {
   approveRequest,
   declineRequest,
@@ -20,33 +22,24 @@ import { useAuthor, type AuthorStatus } from './useAuthor'
 export function AuthorsPage() {
   const author = useAuthor()
   const supabase = author.kind === 'signed-in' && author.isAdmin ? author.supabase : undefined
-  const [list, setList] = useState<AuthorsList>()
-  const [error, setError] = useState('')
+  const queryClient = useQueryClient()
+  const listed = useQuery({
+    queryKey: queryKeys.authors,
+    queryFn: supabase ? () => fetchAuthors(supabase) : skipToken,
+  })
+  const error = listed.error ? errorMessage(listed.error) : ''
 
-  const reload = useCallback(async (client: SupabaseClient) => {
-    try {
-      setList(await fetchAuthors(client))
-      setError('')
-    } catch (err) {
-      setError(errorMessage(err))
-    }
-  }, [])
-
-  useEffect(() => {
-    if (supabase) void reload(supabase)
-  }, [supabase, reload])
-
-  // Each action, then the page as it now is.
+  // Each action, then the page as it now is (a failed reload shows as the page's error).
   const act = (action: (client: SupabaseClient) => Promise<void>) => async () => {
     if (!supabase) throw new Error('Sign in again first.')
     await action(supabase)
-    await reload(supabase)
+    await queryClient.invalidateQueries({ queryKey: queryKeys.authors })
   }
 
   return (
     <AuthorsView
       author={author}
-      list={list}
+      list={listed.data}
       error={error}
       onInvite={(email, byline) => act((c) => invite(c, email, byline))()}
       onRevoke={(id) => act((c) => revokeInvitation(c, id))()}

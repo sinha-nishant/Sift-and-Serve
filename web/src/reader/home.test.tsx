@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
@@ -40,7 +41,7 @@ function renderHome(body: unknown, status = 200) {
   const fetch = vi.fn(() => Promise.resolve(Response.json(body, { status })))
   vi.stubGlobal('fetch', fetch)
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes'] })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
   return fetch
 }
 
@@ -156,7 +157,7 @@ test('past the rate limit the home page shows the server’s message and that it
 test('a 429 without the server’s message still says to wait', async () => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response('Too Many Requests', { status: 429 }))))
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes'] })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
 
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Too many requests. Wait a minute and try again. The limit is temporary.',

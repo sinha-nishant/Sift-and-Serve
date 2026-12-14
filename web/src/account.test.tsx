@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
+import { renderWithQuery } from './testQuery'
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { firstName, hasAuthorSession } from './account'
@@ -19,7 +20,7 @@ afterEach(() => {
 })
 
 const header = () =>
-  render(
+  renderWithQuery(
     <MemoryRouter>
       <SiteHeader />
     </MemoryRouter>,
@@ -74,6 +75,19 @@ test('a signed-in Author sees their first name and Add a Recipe', async () => {
   expect(adminFetch).toHaveBeenCalledWith(fakeClient, '/me')
 })
 
+test('whoever on the page wants to know who is signed in, FastAPI is asked once', async () => {
+  const adminFetch = await signedIn()
+  renderWithQuery(
+    <MemoryRouter>
+      <SiteHeader />
+      <SiteHeader kitchen />
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findAllByRole('button', { name: 'Nishant: account menu' })).toHaveLength(2)
+  expect(adminFetch).toHaveBeenCalledTimes(1)
+})
+
 test('an Author’s name opens a menu: Your Kitchen and Sign out, with their email', async () => {
   await signedIn()
   header()
@@ -103,7 +117,7 @@ test('the Admin’s menu adds Categories and Authors and says Admin', async () =
 test('Sign out on a Reader page stays on the page, signed out', async () => {
   await signedIn()
   const router = createMemoryRouter([{ path: '*', element: <SiteHeader /> }], { initialEntries: ['/brownies'] })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
   await openMenu()
   fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 
@@ -122,7 +136,7 @@ test('Sign out in the Kitchen goes to All Recipes', async () => {
     ],
     { initialEntries: ['/kitchen'] },
   )
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
   await openMenu()
   fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
 

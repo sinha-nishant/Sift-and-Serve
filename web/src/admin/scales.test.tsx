@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
@@ -116,7 +117,7 @@ function renderDraft() {
     basename: BASE_PATH,
     initialEntries: ['/recipes/kitchen/recipes/7'],
   })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
 }
 
 const card = async (label: string) => screen.findByRole('article', { name: `Scale ${label}` })

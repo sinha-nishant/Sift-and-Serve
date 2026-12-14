@@ -1,0 +1,25 @@
+// Every TanStack Query key the web app uses, in one place, so a page that changes something
+// invalidates or updates exactly what other pages read. Keys name the API's data, not the page
+// that shows it: two pages that read the same thing share its cache (and one request).
+export const queryKeys = {
+  /** Who's signed in (`/kitchen/me`): the Reader pages' header and every Kitchen page. */
+  me: ['me'] as const,
+  /** Every Category (`/admin/categories`). */
+  categories: ['categories'] as const,
+  /** The Kitchen's recipe lists: all of them (for invalidation), or one view of them. */
+  recipes: ['recipes'] as const,
+  recipeList: (archived: boolean, category?: number) => ['recipes', { archived, category: category ?? null }] as const,
+  /** The Admin's Authors, Invitations and Waitlist requests. */
+  authors: ['authors'] as const,
+  /** A Recipe's Versions, and one Version in full. */
+  versions: (id: string) => ['versions', id] as const,
+  version: (id: string, number: string) => ['versions', id, number] as const,
+  /** A Recipe's photo (null when it has none). */
+  photo: (id: string) => ['photo', id] as const,
+  /** This month's Processing runs against the allowance. */
+  allowance: ['allowance'] as const,
+  /** Storage used by photos. */
+  storageUsed: ['storage-used'] as const,
+  /** The Admin's Recipe chat switch. */
+  chatSwitch: ['chat-switch'] as const,
+}

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import type { AuthorsList } from './authors'
@@ -23,7 +24,7 @@ function renderPage(props: Partial<AuthorsViewProps> = {}) {
     onApprove: vi.fn(() => Promise.resolve()),
     onDecline: vi.fn(() => Promise.resolve()),
   }
-  render(
+  renderWithQuery(
     <MemoryRouter>
       <AuthorsView
         author={{ kind: 'signed-in', email: 'admin@example.com', byline: 'The Admin', isAdmin: true }}
@@ -83,7 +84,7 @@ test('an Author who isn’t the Admin is refused', () => {
 })
 
 test('an Invitation’s link welcomes the new Author to choose a password', () => {
-  render(
+  renderWithQuery(
     <MemoryRouter>
       <ResetPasswordView
         welcome

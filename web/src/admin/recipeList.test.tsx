@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
@@ -88,7 +89,7 @@ afterEach(() => {
 
 function openAt(path: string) {
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [path] })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
   return router
 }
 
@@ -251,6 +252,12 @@ test('the list checks again while a Recipe is processing', async () => {
   listed = [recipe(1, 'Scones', { progress: 'ready_to_review' })]
 
   await waitFor(async () => expect((await row('Scones')).getByTestId('progress')).toHaveTextContent('Ready to review'))
+
+  // Nothing is processing now: the checks stop by themselves.
+  const asked = () => fetchMock.mock.calls.filter(([url]) => url === `${API}/recipes`).length
+  const before = asked()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(asked()).toBe(before)
 })
 
 test('an unpublished Recipe’s page offers Edit; an archived one only says it is archived', async () => {

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { useEffect } from 'react'
 import type { CropperProps } from 'react-easy-crop'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
@@ -83,7 +84,7 @@ function query(fetch: ReturnType<typeof stubFetch>, call: number) {
 
 test('the Author crops a chosen photo to a square, and "Use photo" uploads it with the crop', async () => {
   const fetch = stubFetch(Response.json({ photo: null }), Response.json({ photo: PHOTO }))
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
 
   expect(await screen.findByText(/No photo yet/)).toBeInTheDocument()
   expect(screen.getByText(/crop it to a square/)).toBeInTheDocument()
@@ -106,7 +107,7 @@ test('the Author crops a chosen photo to a square, and "Use photo" uploads it wi
 
 test('a new photo replaces the one shown', async () => {
   stubFetch(Response.json({ photo: PHOTO }), Response.json({ photo: NEW_PHOTO }))
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
 
   expect(await screen.findByRole('img', { name: 'Photo of Brownies' })).toHaveAttribute('src', PHOTO.small)
   choose(new File(['png'], 'b.png', { type: 'image/png' }))
@@ -117,7 +118,7 @@ test('a new photo replaces the one shown', async () => {
 
 test('a photo over 20 MB is refused without uploading it', async () => {
   const fetch = stubFetch(Response.json({ photo: null }))
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
   await screen.findByText(/No photo yet/)
 
   const huge = new File(['x'], 'huge.jpg', { type: 'image/jpeg' })
@@ -133,7 +134,7 @@ test('what FastAPI refuses is shown', async () => {
     Response.json({ photo: null }),
     Response.json({ detail: "That file isn't a photo we can use. Pick a JPEG, PNG, WebP or HEIC." }, { status: 422 }),
   )
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
   await screen.findByText(/No photo yet/)
 
   decodesAs('undecodable')
@@ -152,7 +153,7 @@ async function dialogText() {
 
 test('zooming in chooses a smaller square of the photo', async () => {
   const fetch = stubFetch(Response.json({ photo: null }), Response.json({ photo: PHOTO }))
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
   await screen.findByText(/No photo yet/)
   choose(new File(['jpeg'], 'a.jpg', { type: 'image/jpeg' }))
   await screen.findByRole('group', { name: 'Photo in the square' })
@@ -170,7 +171,7 @@ test('zooming in chooses a smaller square of the photo', async () => {
 
 test('Cancel, or Escape, uploads nothing', async () => {
   const fetch = stubFetch(Response.json({ photo: PHOTO }))
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
   await screen.findByRole('img', { name: 'Photo of Brownies' })
 
   choose(new File(['jpeg'], 'a.jpg', { type: 'image/jpeg' }))
@@ -190,7 +191,7 @@ test('Cancel, or Escape, uploads nothing', async () => {
 test('a photo this browser cannot preview is cropped to its middle', async () => {
   decodesAs('undecodable')
   const fetch = stubFetch(Response.json({ photo: null }), Response.json({ photo: PHOTO }))
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
   await screen.findByText(/No photo yet/)
 
   choose(new File(['heic'], 'a.heic', { type: 'image/heic' }))
@@ -203,7 +204,7 @@ test('a photo this browser cannot preview is cropped to its middle', async () =>
 
 test('a photo the browser fails to draw is also cropped to its middle', async () => {
   const fetch = stubFetch(Response.json({ photo: null }), Response.json({ photo: PHOTO }))
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
   await screen.findByText(/No photo yet/)
 
   choose(new File(['heic'], 'a.heic', { type: 'image/heic' }))
@@ -218,7 +219,7 @@ test('a photo the browser fails to draw is also cropped to its middle', async ()
 
 test('a published Recipe shows its photo without an upload', async () => {
   stubFetch(Response.json({ photo: PHOTO }))
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable={false} />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable={false} />)
 
   expect(await screen.findByRole('img', { name: 'Photo of Brownies' })).toBeInTheDocument()
   expect(screen.queryByLabelText(/photo/i, { selector: 'input' })).not.toBeInTheDocument()
@@ -226,7 +227,7 @@ test('a published Recipe shows its photo without an upload', async () => {
 
 test('the Admin area shows Storage used', async () => {
   stubFetch(Response.json({ used_bytes: 12_400_000, limit_bytes: 1024 ** 3, warn: false }))
-  render(<StorageUsed supabase={supabase} />)
+  renderWithQuery(<StorageUsed supabase={supabase} />)
 
   expect(await screen.findByText('Storage used: 12 MB of 1 GB')).toBeInTheDocument()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -234,7 +235,7 @@ test('the Admin area shows Storage used', async () => {
 
 test('it warns from 80% of 1 GB', async () => {
   stubFetch(Response.json({ used_bytes: 0.85 * 1024 ** 3, limit_bytes: 1024 ** 3, warn: true }))
-  render(<StorageUsed supabase={supabase} />)
+  renderWithQuery(<StorageUsed supabase={supabase} />)
 
   expect(await screen.findByRole('alert')).toHaveTextContent('over 80%')
 })
@@ -248,7 +249,7 @@ test('sizes read as bytes, KB, MB and GB', () => {
 
 test('if the current photo cannot be loaded, the Author can still add one', async () => {
   stubFetch(Response.json({ detail: "Can't reach the database. Try again shortly." }, { status: 503 }))
-  render(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
+  renderWithQuery(<PhotoStep supabase={supabase} id="7" title="Brownies" editable />)
 
   expect(await screen.findByRole('alert')).toHaveTextContent("Can't reach the database")
   expect(screen.getByLabelText('Add a photo')).toBeInTheDocument()

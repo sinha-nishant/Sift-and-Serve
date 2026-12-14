@@ -1,6 +1,8 @@
 import { Description, Field, Label, Switch } from '@headlessui/react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useEffect, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { queryKeys } from '../queryKeys'
 import { fetchChatSwitch, setChatSwitch, type ChatSwitchState } from './chatSwitchApi'
 import { errorMessage } from './signIn'
 import { ErrorText } from './ui'
@@ -10,26 +12,17 @@ import { ErrorText } from './ui'
 // chat stays off whatever the switch says, so the switch is disabled.
 
 export function ChatSwitch({ supabase }: { supabase: SupabaseClient }) {
-  const [state, setState] = useState<ChatSwitchState>()
-  const [error, setError] = useState('')
+  const queryClient = useQueryClient()
+  const read = useQuery({ queryKey: queryKeys.chatSwitch, queryFn: () => fetchChatSwitch(supabase) })
+  const [changeError, setError] = useState('')
   const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    fetchChatSwitch(supabase).then(
-      (next) => !cancelled && setState(next),
-      (err: unknown) => !cancelled && setError(errorMessage(err)),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase])
+  const error = changeError || (read.error ? errorMessage(read.error) : '')
 
   const change = async (enabled: boolean) => {
     setSaving(true)
     setError('')
     try {
-      setState(await setChatSwitch(supabase, enabled))
+      queryClient.setQueryData<ChatSwitchState>(queryKeys.chatSwitch, await setChatSwitch(supabase, enabled))
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -37,7 +30,7 @@ export function ChatSwitch({ supabase }: { supabase: SupabaseClient }) {
     }
   }
 
-  return <ChatSwitchView state={state} error={error} saving={saving} onChange={(on) => void change(on)} />
+  return <ChatSwitchView state={read.data} error={error} saving={saving} onChange={(on) => void change(on)} />
 }
 
 /** The switch, a line saying whether chat is on, and why it can't be turned on. Nothing while

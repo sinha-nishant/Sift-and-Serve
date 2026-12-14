@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderWithQuery } from '../../testQuery'
 import { useState } from 'react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -150,7 +151,7 @@ function Harness({ start = 1 }: { start?: Factor }) {
 }
 
 async function openChat() {
-  render(<Harness />)
+  renderWithQuery(<Harness />)
   fireEvent.click(await screen.findByRole('button', { name: /Ask about the recipe/ }))
   return screen.findByRole('complementary', { name: 'Recipe chat' })
 }
@@ -179,7 +180,7 @@ afterEach(() => {
 describe('whether chat shows', () => {
   it('shows nothing while chat/config says chat is off', async () => {
     stub({ config: { ...CONFIG, available: false, siteKey: null } })
-    render(<Harness />)
+    renderWithQuery(<Harness />)
     await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/recipes/api/recipes/brownies/chat/config', expect.anything()))
     await act(async () => {})
     expect(screen.queryByRole('button', { name: /Ask about the recipe/ })).toBeNull()
@@ -188,7 +189,7 @@ describe('whether chat shows', () => {
 
   it('loads no panel until the Reader opens chat', async () => {
     stub()
-    render(<Harness />)
+    renderWithQuery(<Harness />)
     const tab = await screen.findByRole('button', { name: /Ask about the recipe/ })
     expect(screen.queryByRole('complementary')).toBeNull()
     expect(within(tab).queryByRole('img', { name: 'Has a chat' })).toBeNull()
@@ -469,7 +470,7 @@ describe('an anonymous Reader', () => {
       }),
     )
     stub({ posts: [sse(golden('message.sse'))] })
-    render(<Harness />)
+    renderWithQuery(<Harness />)
     const tab = await screen.findByRole('button', { name: /Ask about the recipe/ })
     await waitFor(() => expect(within(tab).getByRole('img', { name: 'Has a chat' })).toBeInTheDocument())
     fireEvent.click(tab)
@@ -537,7 +538,7 @@ const SAVED = {
 describe('a signed-in person', () => {
   it('gets their chat back: the bubbles, the tapped Option, the counts, and no signed-out box', async () => {
     stub({ signedIn: true, saved: Response.json(SAVED), posts: [sse(golden('message.sse'))] })
-    render(<Harness />)
+    renderWithQuery(<Harness />)
     const tab = await screen.findByRole('button', { name: /Ask about the recipe/ })
     await waitFor(() => expect(within(tab).getByRole('img', { name: 'Has a chat' })).toBeInTheDocument())
     fireEvent.click(tab)
@@ -568,7 +569,7 @@ describe('a signed-in person', () => {
       signedIn: true,
       saved: Response.json({ detail: 'Finish signing in with your authenticator first.' }, { status: 403 }),
     })
-    render(<Harness />)
+    renderWithQuery(<Harness />)
     fireEvent.click(await screen.findByRole('button', { name: /Ask about the recipe/ }))
     const panel = await screen.findByRole('complementary', { name: 'Recipe chat' })
     expect(await within(panel).findByText('Finish signing in with your authenticator first.')).toBeInTheDocument()
@@ -655,7 +656,7 @@ describe('a signed-in person', () => {
 describe('layouts', () => {
   function renderPage() {
     const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [`${BASE_PATH}/brownies`] })
-    return render(<RouterProvider router={router} />)
+    return renderWithQuery(<RouterProvider router={router} />)
   }
 
   it('from 1024 px a corner button opens a floating card, and the page keeps its width', async () => {

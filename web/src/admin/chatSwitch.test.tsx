@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
+import { renderWithQuery } from '../testQuery'
 import { afterEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
 import { ChatSwitch } from './ChatSwitch'
@@ -27,7 +28,7 @@ afterEach(() => {
 
 test('the switch shows whether Recipe chat is on', async () => {
   stubFetch(Response.json({ enabled: false, configured: true }))
-  render(<ChatSwitch supabase={supabase} />)
+  renderWithQuery(<ChatSwitch supabase={supabase} />)
 
   const toggle = await screen.findByRole('switch', { name: 'Recipe chat' })
   expect(toggle).not.toBeChecked()
@@ -40,7 +41,7 @@ test('turning it on sends a PUT and shows the answer', async () => {
     Response.json({ enabled: false, configured: true }),
     Response.json({ enabled: true, configured: true }),
   )
-  render(<ChatSwitch supabase={supabase} />)
+  renderWithQuery(<ChatSwitch supabase={supabase} />)
 
   fireEvent.click(await screen.findByRole('switch', { name: 'Recipe chat' }))
 
@@ -55,7 +56,7 @@ test('turning it on sends a PUT and shows the answer', async () => {
 
 test('without chat’s keys on the server the switch is disabled', async () => {
   stubFetch(Response.json({ enabled: true, configured: false }))
-  render(<ChatSwitch supabase={supabase} />)
+  renderWithQuery(<ChatSwitch supabase={supabase} />)
 
   const toggle = await screen.findByRole('switch', { name: 'Recipe chat' })
   expect(toggle).toBeDisabled()
@@ -67,7 +68,7 @@ test('a refused change says why and keeps the switch as it was', async () => {
     Response.json({ enabled: false, configured: true }),
     Response.json({ detail: 'Can’t reach the database. Try again shortly.' }, { status: 503 }),
   )
-  render(<ChatSwitch supabase={supabase} />)
+  renderWithQuery(<ChatSwitch supabase={supabase} />)
 
   fireEvent.click(await screen.findByRole('switch', { name: 'Recipe chat' }))
 

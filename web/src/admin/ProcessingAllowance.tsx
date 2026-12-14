@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { ok, type Schemas } from '../api'
+import { queryKeys } from '../queryKeys'
 import { kitchen } from './adminApi'
 import { errorMessage } from './signIn'
 
@@ -14,21 +15,13 @@ export function fetchAllowance(supabase: SupabaseClient): Promise<Allowance> {
 
 // "Processing runs this month: x of 20" (spec §17).
 export function ProcessingAllowance({ supabase }: { supabase: SupabaseClient }) {
-  const [allowance, setAllowance] = useState<Allowance>()
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    fetchAllowance(supabase).then(
-      (next) => !cancelled && setAllowance(next),
-      (err: unknown) => !cancelled && setError(errorMessage(err)),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase])
-
-  return <ProcessingAllowanceView allowance={allowance} error={error} />
+  const allowance = useQuery({ queryKey: queryKeys.allowance, queryFn: () => fetchAllowance(supabase) })
+  return (
+    <ProcessingAllowanceView
+      allowance={allowance.data}
+      error={allowance.error ? errorMessage(allowance.error) : ''}
+    />
+  )
 }
 
 /** Nothing while loading, and nothing for the Admin, who has no allowance. */

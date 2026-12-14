@@ -1,25 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '../queryKeys'
 import { fetchStorageUsed, formatBytes, type StorageUsed as Used } from './photos'
 import { errorMessage } from './signIn'
 
 // Storage used by photos (spec §9), against the free plan's 1 GB, with a warning from 80%.
 export function StorageUsed({ supabase }: { supabase: SupabaseClient }) {
-  const [used, setUsed] = useState<Used>()
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let cancelled = false
-    fetchStorageUsed(supabase).then(
-      (next) => !cancelled && setUsed(next),
-      (err: unknown) => !cancelled && setError(errorMessage(err)),
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [supabase])
-
-  return <StorageUsedView used={used} error={error} />
+  const used = useQuery({ queryKey: queryKeys.storageUsed, queryFn: () => fetchStorageUsed(supabase) })
+  return <StorageUsedView used={used.data} error={used.error ? errorMessage(used.error) : ''} />
 }
 
 /** Storage used by photos against the free plan's 1 GB; a warning from 80%. Nothing while

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderWithQuery } from '../../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BASE_PATH } from '../../basePath'
@@ -39,7 +40,7 @@ afterEach(() => {
 describe('the bar', () => {
   function bar(props: Partial<Parameters<typeof RewriteBar>[0]> = {}) {
     const run = props.run ?? vi.fn(() => Promise.resolve<RewriteOutcome>({ kind: 'done' }))
-    render(<RewriteBar level="Beginner" limited={false} busy={false} {...props} run={run} />)
+    renderWithQuery(<RewriteBar level="Beginner" limited={false} busy={false} {...props} run={run} />)
     return { run, region: screen.getByRole('region', { name: 'Rewrite the steps' }) }
   }
 
@@ -137,7 +138,7 @@ describe('on the page', () => {
       basename: BASE_PATH,
       initialEntries: [`/recipes/brownies?level=${level}`],
     })
-    render(<RouterProvider router={router} />)
+    renderWithQuery(<RouterProvider router={router} />)
   }
 
   const posts = (fetch: ReturnType<typeof vi.fn>) =>
@@ -268,7 +269,7 @@ it('the panel’s counter takes the rewrite’s counts, and the rewrite is not i
     }),
   )
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes/brownies?level=beginner'] })
-  render(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />)
   fireEvent.click(await screen.findByRole('button', { name: /Ask about the recipe/ }))
   const panel = await screen.findByRole('complementary', { name: 'Recipe chat' })
   expect(await within(panel).findByText('1 of 10 in this chat · 1 of 15 today')).toBeInTheDocument()
