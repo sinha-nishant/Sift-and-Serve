@@ -1,4 +1,4 @@
-import { QueryClientContext, useMutation, type UseMutationOptions } from '@tanstack/react-query'
+import { QueryClientContext, useMutation, type QueryClient, type UseMutationOptions } from '@tanstack/react-query'
 import { useContext, useState } from 'react'
 import { createQueryClient } from './queryClient'
 
@@ -12,7 +12,13 @@ import { createQueryClient } from './queryClient'
 export function useAction<TData = unknown, TVariables = void>(
   options: UseMutationOptions<TData, Error, TVariables>,
 ) {
+  return useMutation(options, useClientOrOwn())
+}
+
+/** The app's QueryClient; outside a QueryClientProvider (the design system's views), one of the
+ * component's own. */
+export function useClientOrOwn(): QueryClient {
   const shared = useContext(QueryClientContext)
   const [own] = useState(() => (shared ? undefined : createQueryClient()))
-  return useMutation(options, shared ?? own)
+  return (shared ?? own)!
 }

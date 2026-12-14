@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { useClientOrOwn } from '../useAction'
 import { useEffect, useState, useSyncExternalStore, type MouseEventHandler, type ReactNode } from 'react'
 import { ACTIONS, EVENTS, Joyride, type EventHandler, type Options, type TooltipRenderProps } from 'react-joyride'
 import { useLocation, useNavigate } from 'react-router'
@@ -32,7 +32,8 @@ function TourOffer() {
 
 function TourOfferCard() {
   const navigate = useNavigate()
-  const queryClient = useQueryClient()
+  // In the design system's views (no QueryClientProvider) the card has a client of its own.
+  const queryClient = useClientOrOwn()
   // Offered once ever: marked as soon as it shows, whatever the Reader does with it.
   const [show] = useState(() => !wasOffered())
   const [open, setOpen] = useState(show)

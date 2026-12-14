@@ -1,7 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { meQuery, type MeAnswer } from './me'
 import { forgetAccount } from './queryKeys'
+import { useClientOrOwn } from './useAction'
 
 // Who's signed in, as the Reader pages' header shows it: an Author (first name, email, and whether
 // they're the Admin), or nobody. A Reader without a Supabase session never loads supabase-js: the
@@ -84,7 +85,9 @@ function forget() {
 
 /** Who's signed in on this browser; after signOut, nobody. */
 export function useAccount(): Account {
-  const queryClient = useQueryClient()
+  // SiteHeader is in the design system's views too, which have no QueryClientProvider; with no
+  // session there, nothing is asked.
+  const queryClient = useClientOrOwn()
   // What this browser holds: unknown until the browser has looked, so the server's HTML and the
   // first render agree; then no session, or a session (with who it is, if this tab knows).
   const [held, setHeld] = useState<{ kind: 'unknown' } | { kind: 'none' } | { kind: 'session'; known: Me | null }>({
@@ -113,7 +116,7 @@ export function useAccount(): Account {
     ...meQuery(),
     enabled: held.kind === 'session' && !held.known,
     select: signedInAs,
-  })
+  }, queryClient)
   useEffect(() => {
     if (asked.data) remember(asked.data)
   }, [asked.data])
