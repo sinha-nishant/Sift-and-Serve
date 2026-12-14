@@ -10,8 +10,9 @@ import { LEVELS as LEVEL_NAMES } from '../reader/recipe'
 
 // A shorter version of the site's own Brownies, and what a demo run made of it: each Level's steps
 // are the run's own words, for the middle of the recipe (the cocoa, then the eggs and chocolate),
-// numbered as in the run, below the Special Equipment it found. Expert drops the Author's reasons
-// and what-goes-wrong notes; Beginner explains the terms and warns of the mistakes.
+// numbered as in the run, below the Special Equipment it found. Expert keeps each technique to a
+// sentence or two and drops the Author's reasons and warnings against everyday mistakes; Beginner
+// explains the terms and warns of the mistakes.
 const pasted = `Brownies
 
 134g dark chocolate
@@ -94,12 +95,11 @@ export const LEVELS: Level[] = [
   {
     name: 'Expert',
     steps: [
-      { number: 2, chips: cocoa, text: 'While still warm, sift in the dutch-process cocoa and stir.' },
+      { number: 2, chips: cocoa, text: 'Sift in the dutch-process cocoa through a sieve and stir while still warm.' },
       {
         number: 3,
         chips: wet,
-        text: 'Mix the sugar and eggs, then the date syrup.',
-        substeps: ['Once the dark chocolate mixture is lukewarm, mix it in.'],
+        text: 'Mix the sugar, eggs and date syrup. Stir in the chocolate mixture once lukewarm.',
       },
     ],
   },
