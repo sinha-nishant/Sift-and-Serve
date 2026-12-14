@@ -1,5 +1,7 @@
+import { queryOptions } from '@tanstack/react-query'
 import type { Edit } from '../admin/drafts'
 import { api, errorField, type Schemas } from '../api'
+import { queryKeys } from '../queryKeys'
 
 // The demo's API (api/src/recipes_api/demo.py, spec §6 Demo mode): its settings and the
 // visitor's runs today, starting a run, a run as it goes, the visitor's edits to it and
@@ -50,6 +52,11 @@ export function fetchDemoConfig(signal?: AbortSignal): Promise<DemoConfig> {
     'The demo couldn’t be loaded. Refresh the page to try again.',
   )
 }
+
+// The Demo's settings, kept while the Reader browses: the page updates its runs used today in
+// place (setQueryData) as runs start, so a return visit shows the count as it was left.
+export const demoConfigQuery = () =>
+  queryOptions({ queryKey: queryKeys.demoConfig, queryFn: ({ signal }) => fetchDemoConfig(signal) })
 
 export function startDemoRun(text: string, captchaToken: string): Promise<Schemas['DemoStarted']> {
   return demoCall(api.POST('/recipes/api/demo/runs', { body: { text, captchaToken } }), 'The demo couldn’t start. Try again.')

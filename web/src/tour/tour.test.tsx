@@ -129,3 +129,14 @@ test('a first visit that lands on a recipe sees no offer and keeps it for later'
   expect(screen.queryByRole('button', { name: 'Take the tour' })).not.toBeInTheDocument()
   expect(localStorage.getItem(OFFERED_KEY)).toBeNull()
 })
+
+test('the home page, the Demo and the tour share one request for the cards', async () => {
+  const router = renderAt('/recipes/')
+  await screen.findByRole('link', { name: /Fudgy Brownies/ }, { timeout: 5000 })
+  fireEvent.click(await screen.findByRole('button', { name: 'Take the tour' }, { timeout: 5000 }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/recipes/demo'), { timeout: 5000 })
+  await cardSays('Start with the test drive')
+
+  const asked = vi.mocked(fetch).mock.calls.filter(([url]) => url === '/recipes/api/recipes')
+  expect(asked).toHaveLength(1)
+})

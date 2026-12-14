@@ -1,8 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, useSyncExternalStore, type MouseEventHandler, type ReactNode } from 'react'
 import { ACTIONS, EVENTS, Joyride, type EventHandler, type Options, type TooltipRenderProps } from 'react-joyride'
 import { useLocation, useNavigate } from 'react-router'
 import { buttonClass, secondaryButtonClass } from '../buttons'
-import { fetchShowcase } from '../reader/home'
+import { recipeCardsQuery, showcaseCard } from '../reader/home'
 import { markOffered, setTourPlace, stepPath, stepsFor, useTourPlace, wasOffered, type TourPlace } from './tourState'
 
 // On the Reader's pages (it sits under SiteHeader): the one-time offer of a tour, and the tour
@@ -31,6 +32,7 @@ function TourOffer() {
 
 function TourOfferCard() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   // Offered once ever: marked as soon as it shows, whatever the Reader does with it.
   const [show] = useState(() => !wasOffered())
   const [open, setOpen] = useState(show)
@@ -44,9 +46,11 @@ function TourOfferCard() {
     setTourPlace({ step: 0 })
     navigate('/demo')
     // The finished Recipe the tour shows: the Showcase Recipe. Without one it ends after the Demo.
-    fetchShowcase()
-      .then((card) => {
-        const slug = card?.slug
+    // The cards the home page or the Demo already asked for are reused, not asked for again.
+    queryClient
+      .fetchQuery(recipeCardsQuery())
+      .then((cards) => {
+        const slug = showcaseCard(cards)?.slug
         if (slug) setTourPlace({ step: 0, slug })
       })
       .catch(() => {})

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Turnstile, type TurnstileHandle } from '../admin/Turnstile'
 import { api, errorField, type Schemas } from '../api'
 import { buttonClass } from '../buttons'
+import { queryKeys } from '../queryKeys'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 
 export type JoinConfig = Schemas['JoinConfig']
@@ -10,16 +12,15 @@ export type JoinConfig = Schemas['JoinConfig']
 // `/recipes/join` (spec §17): ask to become an Author, with an email and the name for the
 // Byline. Turnstile checks it; no account is made until the Admin approves it.
 export function JoinPage() {
-  const [config, setConfig] = useState<JoinConfig | 'loading' | 'failed'>('loading')
-
-  useEffect(() => {
-    const controller = new AbortController()
-    api
-      .GET('/recipes/api/join', { signal: controller.signal })
-      .then(({ data }) => data ?? Promise.reject(new Error()))
-      .then(setConfig, () => !controller.signal.aborted && setConfig('failed'))
-    return () => controller.abort()
-  }, [])
+  const query = useQuery({
+    queryKey: queryKeys.joinConfig,
+    queryFn: async ({ signal }) => {
+      const { data } = await api.GET('/recipes/api/join', { signal })
+      if (!data) throw new Error('The join settings couldn’t be loaded.')
+      return data
+    },
+  })
+  const config: JoinViewProps['config'] = query.data ?? (query.isError ? 'failed' : 'loading')
 
   const send = async (email: string, name: string, captchaToken: string) => {
     const { error, response } = await api.POST('/recipes/api/join', { body: { email, name, captchaToken } })

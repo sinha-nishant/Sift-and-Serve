@@ -370,3 +370,68 @@ test('a demo that is off still draws chat while chat is on', async () => {
   expect(await screen.findByRole('region', { name: 'What chat does' })).toBeInTheDocument()
   expect(screen.getByText('The demo isn’t available right now. Try again another day.')).toBeInTheDocument()
 })
+
+test('a finished run is not checked again', async () => {
+  await startRun()
+  const checks = () => fetchMock.mock.calls.filter(([url]) => url === '/recipes/api/demo/runs/run-1').length
+  const seen = checks()
+  await new Promise((resolve) => setTimeout(resolve, 2500))
+  expect(checks()).toBe(seen)
+})
+
+test('leaving the Demo and coming back keeps today’s count', async () => {
+  const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes/demo'] })
+  renderWithQuery(<RouterProvider router={router} />)
+  await paste()
+  await waitFor(() => expect(widget).toBeDefined())
+  await act(() => widget!.callback('token-1'))
+  fireEvent.click(screen.getByRole('button', { name: 'Run the demo' }))
+  await screen.findByRole('region', { name: 'Your recipe in the editor' })
+  // The server counts the run too, so asking again behind the page agrees.
+  config = { ...config, used: 2 }
+
+  await act(() => router.navigate('/join'))
+  await screen.findByRole('heading', { name: 'Publish your own Recipes' })
+  await act(() => router.navigate('/demo'))
+
+  // At once, from what the page had: no Loading… in between.
+  expect(await screen.findByTestId('demo-used')).toHaveTextContent('Demo runs used today: 2 of 5')
+  expect(screen.queryByText('Loading…')).not.toBeInTheDocument()
+})
+
+test('a check that went out before an edit answered can’t undo the edit', async () => {
+  const writing = finishedRun()
+  writing.stages.beginner = stage('running')
+  runs = [writing]
+  await startRun()
+  // The next check goes out and waits; meanwhile an edit is saved.
+  let answerCheck: (run: DemoRun) => void = () => {}
+  const answer = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((url: string, init?: RequestInit) =>
+    url === '/recipes/api/demo/runs/run-1'
+      ? new Promise<Response>((resolve) => {
+          answerCheck = (run) => resolve(new Response(JSON.stringify(run), { headers: { 'Content-Type': 'application/json' } }))
+        })
+      : answer(url, init),
+  )
+  await waitFor(() => expect(fetchMock.mock.calls.filter(([u]) => u === '/recipes/api/demo/runs/run-1')).toHaveLength(2), {
+    timeout: 4000,
+  })
+  // The edit answers with the run as it is now: the Beginner level written.
+  const edited = finishedRun()
+  edited.working_copy!.title = 'Cheese Bread'
+  edited.recipe!.title = 'Cheese Bread'
+  editAnswer = { status: 200, body: edited }
+
+  const basics = region('Basics')
+  fireEvent.click(basics.getByRole('button', { name: 'Edit basics' }))
+  fireEvent.change(basics.getByLabelText('Title'), { target: { value: 'Cheese Bread' } })
+  fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
+  expect(await screen.findByRole('heading', { name: 'Cheese Bread' })).toBeInTheDocument()
+  await waitFor(() => expect(region('For a beginner').queryByText('Being written…')).toBeNull())
+
+  // The older check answers last, with the level still being written: it's dropped.
+  await act(async () => answerCheck(writing))
+  await new Promise((resolve) => setTimeout(resolve, 50))
+  expect(region('For a beginner').queryByText('Being written…')).toBeNull()
+})

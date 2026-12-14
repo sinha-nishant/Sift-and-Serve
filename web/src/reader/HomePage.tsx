@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { TimerBar } from './Timers'
 import { Link, useSearchParams } from 'react-router'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { limitedMessage } from './limited'
-import { categoryChips, fetchRecipeCards, matchesSearch, shownCards, type RecipeCard, type Sort } from './home'
+import { categoryChips, matchesSearch, recipeCardsQuery, shownCards, type RecipeCard, type Sort } from './home'
 import { ClockIcon } from './ClockIcon'
 
 // The Reader's home page, /recipes (spec §8 Home page; Claude Design, "Home · laptop"): a hero
@@ -17,18 +17,15 @@ import { ClockIcon } from './ClockIcon'
 export type HomeState = { kind: 'loading' } | { kind: 'found'; cards: RecipeCard[] } | { kind: 'failed'; limited?: string }
 
 export function HomePage() {
-  const [state, setState] = useState<HomeState>({ kind: 'loading' })
+  const cards = useQuery({ ...recipeCardsQuery(), select: (answer) => answer.recipes })
   const [params, setParams] = useSearchParams()
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchRecipeCards(controller.signal)
-      .then((cards) => setState({ kind: 'found', cards }))
-      .catch((error: unknown) => {
-        if (!controller.signal.aborted) setState({ kind: 'failed', limited: limitedMessage(error) })
-      })
-    return () => controller.abort()
-  }, [])
+  // Cards already loaded stay on the page while it asks again behind them, even if that fails.
+  const state: HomeState =
+    cards.data !== undefined
+      ? { kind: 'found', cards: cards.data }
+      : cards.isError
+        ? { kind: 'failed', limited: limitedMessage(cards.error) }
+        : { kind: 'loading' }
 
   const choose = (name: Choice, value: string) =>
     setParams(

@@ -1,4 +1,6 @@
+import { queryOptions } from '@tanstack/react-query'
 import { api, type Schemas } from '../api'
+import { queryKeys } from '../queryKeys'
 import { responseError } from './limited'
 
 // The home page's cards as FastAPI serves them (api/src/recipes_api/home.py), newest first:
@@ -12,14 +14,21 @@ async function fetchCards(signal?: AbortSignal): Promise<Schemas['RecipeCards']>
   return data
 }
 
-export async function fetchRecipeCards(signal?: AbortSignal): Promise<RecipeCard[]> {
-  return (await fetchCards(signal)).recipes
-}
+// Within half a minute another page reuses the cards rather than asking again: the home page,
+// the Demo's finished example and the Tour share one request.
+export const CARDS_STALE_MS = 30_000
+
+/** The published cards and the Showcase Recipe's slug, one query for every page that shows them. */
+export const recipeCardsQuery = () =>
+  queryOptions({
+    queryKey: queryKeys.recipeCards,
+    queryFn: ({ signal }) => fetchCards(signal),
+    staleTime: CARDS_STALE_MS,
+  })
 
 /** The Showcase Recipe's card (CONTEXT.md): the Admin's oldest Recipe still published, which the
  * Demo links and the Tour walks through. None when the Admin has none published. */
-export async function fetchShowcase(signal?: AbortSignal): Promise<RecipeCard | undefined> {
-  const { recipes, showcase } = await fetchCards(signal)
+export function showcaseCard({ recipes, showcase }: Schemas['RecipeCards']): RecipeCard | undefined {
   return recipes.find((card) => card.slug === showcase)
 }
 

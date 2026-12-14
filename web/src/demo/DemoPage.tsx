@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
+import { skipToken, useQuery, useQueryClient, type Query } from '@tanstack/react-query'
+import { useCallback, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
 import { RevisionSteps } from '../admin/CompareLevels'
 import { estimateText, type Edit } from '../admin/drafts'
@@ -7,8 +8,8 @@ import { Turnstile, type TurnstileHandle } from '../admin/Turnstile'
 import { buttonClass } from '../buttons'
 import {
   DemoError,
+  demoConfigQuery,
   editDemoRun,
-  fetchDemoConfig,
   fetchDemoRun,
   rewriteDemoRun,
   runFinished,
@@ -19,8 +20,9 @@ import {
   type DemoStage,
   type StageName,
 } from './demo'
+import { queryKeys } from '../queryKeys'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
-import { fetchShowcase } from '../reader/home'
+import { recipeCardsQuery, showcaseCard } from '../reader/home'
 import { BeforeAfter } from './BeforeAfter'
 import { ChatDemo } from './ChatDemo'
 
@@ -38,30 +40,17 @@ const MAX_CHARACTERS = 50_000
 export type DemoConfigState = { kind: 'loading' } | { kind: 'failed'; message: string } | { kind: 'loaded'; config: DemoConfig }
 
 export function DemoPage() {
-  const [config, setConfig] = useState<DemoConfigState>({ kind: 'loading' })
-  const [finished, setFinished] = useState<FinishedRecipe>()
-
-  // The Showcase Recipe, as the finished example; without one the link isn't shown.
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchShowcase(controller.signal)
-      .then((card) => {
-        if (card) setFinished({ slug: card.slug, title: card.title })
-      })
-      .catch(() => {})
-    return () => controller.abort()
-  }, [])
-
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchDemoConfig(controller.signal)
-      .then((c) => setConfig({ kind: 'loaded', config: c }))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return
-        setConfig({ kind: 'failed', message: error instanceof Error ? error.message : String(error) })
-      })
-    return () => controller.abort()
-  }, [])
+  const loaded = useQuery(demoConfigQuery())
+  // The Showcase Recipe, as the finished example; without one (or if it can't be loaded) the
+  // link isn't shown. The same query as the home page's cards, so it's asked for once.
+  const showcase = useQuery({ ...recipeCardsQuery(), select: showcaseCard })
+  const finished = showcase.data && { slug: showcase.data.slug, title: showcase.data.title }
+  const config: DemoConfigState =
+    loaded.data !== undefined
+      ? { kind: 'loaded', config: loaded.data }
+      : loaded.isError
+        ? { kind: 'failed', message: loaded.error.message }
+        : { kind: 'loading' }
 
   return (
     <DemoView config={config} finished={finished}>
@@ -151,70 +140,67 @@ export function DemoView({
   )
 }
 
+// How soon to check a run again: every 2 s while a stage runs, never once it's finished or gone
+// (a 404: runs are kept 30 minutes), and after 4 s past any other failure (a 429 from the Reader
+// limit, or a blip).
+function nextCheck({ state: { data, error } }: Query<DemoRun, Error>): number | false {
+  if (error) return error instanceof DemoError && error.status === 404 ? false : POLL_MS * 2
+  return data !== undefined && runFinished(data) ? false : POLL_MS
+}
+
 function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
+  const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const [token, setToken] = useState<string>()
-  const [used, setUsed] = useState(config.used)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState('')
   const [runId, setRunId] = useState<string>()
-  const [run, setRun] = useState<DemoRun>()
-  // Bumped by a rewrite, so the page checks the run again while the levels are written.
-  const [checks, setChecks] = useState(0)
-  // Counts saved edits: a check that went out before one answers with the recipe as it was.
-  const edits = useRef(0)
+  const runKey = queryKeys.demoRun(runId ?? '')
+  const { data: run, error: checkError } = useQuery({
+    queryKey: runKey,
+    queryFn: runId === undefined ? skipToken : ({ signal }) => fetchDemoRun(runId, signal),
+    refetchInterval: nextCheck,
+  })
   const turnstile = useRef<TurnstileHandle>(null)
   const results = useRef<HTMLDivElement>(null)
+
+  // Today's runs used live in the settings' cache, so leaving and coming back keeps the count.
+  const used = config.used
+  const setUsed = useCallback(
+    (n: number) => queryClient.setQueryData(queryKeys.demoConfig, (c) => c && { ...c, used: n }),
+    [queryClient],
+  )
+  // A finished run is gone (404): the page says so and stops checking.
+  const over = checkError instanceof DemoError && checkError.status === 404 ? checkError.message : ''
 
   const running = runId !== undefined && (run === undefined || !runFinished(run))
   const spent = used >= config.limit
 
-  useEffect(() => {
-    if (runId === undefined) return
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const check = () => {
-      const seen = edits.current
-      fetchDemoRun(runId, controller.signal)
-        .then((next) => {
-          if (edits.current !== seen) {
-            timer = setTimeout(check, 0)
-            return
-          }
-          setRun(next)
-          if (!runFinished(next)) timer = setTimeout(check, POLL_MS)
-        })
-        .catch((e: unknown) => {
-          if (controller.signal.aborted) return
-          // A 429 from the Reader limit, or a blip: keep checking. A finished run is a 404.
-          if (e instanceof DemoError && e.status === 404) setError(e.message)
-          else timer = setTimeout(check, POLL_MS * 2)
-        })
-    }
-    check()
-    return () => {
-      controller.abort()
-      clearTimeout(timer)
-    }
-  }, [runId, checks])
+  // The run as an edit or a rewrite answered it. A check that went out before that answer has
+  // the recipe as it was: it's cancelled, so it can't replace this one.
+  const show = useCallback(
+    async (id: string, next: DemoRun) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.demoRun(id) })
+      queryClient.setQueryData(queryKeys.demoRun(id), next)
+    },
+    [queryClient],
+  )
 
   const save = useCallback(
     async (edit: Edit): Promise<ReviewDraft> => {
       if (runId === undefined) throw new Error('There is no demo run to edit.')
       const next = await editDemoRun(runId, edit)
-      edits.current += 1
-      setRun(next)
+      await show(runId, next)
       if (!next.recipe) throw new Error('There is nothing to edit yet.')
       return { recipe: next.recipe, working_copy: next.working_copy, lists: next.lists }
     },
-    [runId],
+    [runId, show],
   )
 
-  function rewritten(next: DemoRun & { used: number }) {
-    edits.current += 1
-    setUsed(next.used)
-    setRun(next)
-    setChecks((n) => n + 1)
+  // A rewrite's answer has the levels being written, so the checks start again on their own.
+  function rewritten({ used: nowUsed, ...next }: DemoRun & { used: number }) {
+    setUsed(nowUsed)
+    if (runId !== undefined) void show(runId, next)
   }
 
   async function start() {
@@ -224,7 +210,6 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
     try {
       const started = await startDemoRun(text, token)
       setUsed(started.used)
-      setRun(undefined)
       setRunId(started.id)
       results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     } catch (e) {
@@ -245,7 +230,7 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
       ready={token !== undefined}
       starting={starting}
       running={running}
-      error={error}
+      error={error || over}
       captcha={!spent && <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />}
       onTextChange={setText}
       onStart={() => void start()}

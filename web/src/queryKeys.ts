@@ -22,4 +22,12 @@ export const queryKeys = {
   storageUsed: ['storage-used'] as const,
   /** The Admin's Recipe chat switch. */
   chatSwitch: ['chat-switch'] as const,
+  /** The Reader's published Recipe cards and the Showcase Recipe (`/recipes/api/recipes`): the
+   * home page, the Demo and the Tour. */
+  recipeCards: ['recipe-cards'] as const,
+  /** The Demo's settings and the visitor's runs used today, and one Demo run as it goes. */
+  demoConfig: ['demo-config'] as const,
+  demoRun: (id: string) => ['demo-run', id] as const,
+  /** Whether "Ask to join" is open, and its Turnstile site key. */
+  joinConfig: ['join-config'] as const,
 }
