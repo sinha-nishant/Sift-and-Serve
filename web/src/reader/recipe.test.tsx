@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
 import { SIGNED_OUT_EVENT } from '../account'
 import { BASE_PATH } from '../basePath'
+import { createQueryClient } from '../queryClient'
 import { routes } from '../routes'
 import { CHAT_BROWNIES, CHAT_ORIGINAL } from './chat/testChatPage'
 import type { ChatRecipe, Level, ReaderRecipe } from './recipe'
@@ -411,6 +412,28 @@ test('coming back to a Recipe shows it at once and asks for it again behind it',
   await waitFor(() =>
     expect(fetch.mock.calls.filter(([url]) => url === '/recipes/api/recipes/brownies')).toHaveLength(asked + 1),
   )
+})
+
+test('a Level loaded in the background is still there long after, with the app’s own cache settings', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  try {
+    const fetch = serve({ '': {}, 'level=expert': { level: 'expert' }, 'level=beginner': { level: 'beginner' } })
+    const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes/brownies'] })
+    renderWithQuery(<RouterProvider router={router} />, { client: createQueryClient() })
+    const level = await screen.findByRole('radiogroup', { name: 'Expertise level' })
+    const expert = '/recipes/api/recipes/brownies?level=expert'
+    await waitFor(() => expect(fetch.mock.calls.filter(([url]) => url === expert)).toHaveLength(1))
+
+    // Cooking from Hobbyist for ten minutes.
+    await act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
+    fireEvent.click(within(level).getByRole('radio', { name: 'Expert' }))
+
+    expect(within(level).getByRole('radio', { name: 'Expert' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.queryByTestId('level-spinner')).toBeNull()
+    expect(fetch.mock.calls.filter(([url]) => url === expert)).toHaveLength(1)
+  } finally {
+    vi.useRealTimers()
+  }
 })
 
 test('a choice that fails to load keeps the page and says so', async () => {

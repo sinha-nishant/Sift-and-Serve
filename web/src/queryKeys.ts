@@ -1,3 +1,5 @@
+import type { QueryClient } from '@tanstack/react-query'
+
 // Every TanStack Query key the web app uses, in one place, so a page that changes something
 // invalidates or updates exactly what other pages read. Keys name the API's data, not the page
 // that shows it: two pages that read the same thing share its cache (and one request).
@@ -37,4 +39,20 @@ export const queryKeys = {
    * choices. A turn invalidates them all. */
   chatPages: (slug: string) => ['chat-page', slug] as const,
   chatPage: (slug: string, view: string, choices: string) => ['chat-page', slug, view, choices] as const,
+}
+
+// What anyone sees, whoever is signed in: the published Recipes, the Demo (counted per visitor,
+// not per account) and "Ask to join". Everything else is the signed-in account's.
+const PUBLIC_KEYS: ReadonlySet<unknown> = new Set([
+  queryKeys.recipe('', '')[0],
+  queryKeys.recipeCards[0],
+  queryKeys.demoConfig[0],
+  queryKeys.demoRun('')[0],
+  queryKeys.joinConfig[0],
+])
+
+/** On signing out, everything the account loaded (who it is, the Kitchen's lists, its Recipe
+ * chats' pages) leaves the tab's cache, so whoever signs in next never sees it. */
+export function forgetAccount(queryClient: QueryClient): void {
+  queryClient.removeQueries({ predicate: (query) => !PUBLIC_KEYS.has(query.queryKey[0]) })
 }

@@ -98,5 +98,9 @@ export function recipeQuery(slug: string, choices: Choices) {
       if (query !== '' && result.kind === 'missing') throw new Error('Choice not offered')
       return result
     },
+    // Kept for as long as the tab is open, unwatched too (a prefetched Level, a scale the Reader
+    // moved off): switching back within the visit asks nothing, and a later visit shows it at once
+    // (visit.ts). TanStack's default would drop each one five minutes after it was last on screen.
+    gcTime: Infinity,
   })
 }

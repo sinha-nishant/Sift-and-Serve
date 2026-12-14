@@ -162,6 +162,8 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
         return result
       },
       staleTime,
+      // Kept until the next turn (or Start over, or signing out), however long ago it was shown.
+      gcTime: Infinity,
     }),
     [slug, staleTime, forget, keep],
   )
@@ -237,17 +239,22 @@ export function useChatPage(slug: string, choices: Choices, flipTo: (level: Leve
     setSource(next)
     const fresh = chatPageQuery(choicesNow.current, 'changed')
     const pages = queryKeys.chatPages(slug)
+    const freshHash = hashKey(fresh.queryKey)
     void (async () => {
       // A page asked for before the turn must not answer for after it.
       await queryClient.cancelQueries({ queryKey: pages })
       queryClient.removeQueries({ queryKey: pages, type: 'inactive' })
-      const result = await queryClient.fetchQuery({ ...fresh, staleTime: 0 })
-      if (result.kind === 'none') return
-      // The first edits of a chat show at once, "With my changes".
-      if (result.recipe.has_edits && !hadEdits.current) setView('changed')
-      if (!result.recipe.has_edits) setReturning(false)
-      const freshHash = hashKey(fresh.queryKey)
-      await queryClient.invalidateQueries({ queryKey: pages, predicate: (q) => q.queryHash !== freshHash })
+      try {
+        const result = await queryClient.fetchQuery({ ...fresh, staleTime: 0 })
+        if (result.kind === 'none') return
+        // The first edits of a chat show at once, "With my changes".
+        if (result.recipe.has_edits && !hadEdits.current) setView('changed')
+        if (!result.recipe.has_edits) setReturning(false)
+      } finally {
+        // The page on screen, if it isn't that one, is asked for again even when that one failed:
+        // its own request was cancelled above.
+        await queryClient.invalidateQueries({ queryKey: pages, predicate: (q) => q.queryHash !== freshHash })
+      }
     })().catch(() => {
       // The page stays as it was; the next choice change asks again.
     })

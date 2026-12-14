@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { renderWithQuery } from '../testQuery'
+import { queryKeys } from '../queryKeys'
+import { renderWithQuery, testQueryClient } from '../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
@@ -35,6 +36,8 @@ const fakeClient = {
     }),
     signOut: vi.fn(() => {
       auth.session = null
+      // supabase-js forgets the saved session, which the header looks for.
+      localStorage.removeItem('sb-test-auth-token')
       return Promise.resolve({ error: null })
     }),
     resetPasswordForEmail: vi.fn(() => ok({})),
@@ -121,9 +124,9 @@ afterEach(() => {
   sessionStorage.clear()
 })
 
-function renderAt(path: string) {
+function renderAt(path: string, client = testQueryClient()) {
   const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: [path] })
-  renderWithQuery(<RouterProvider router={router} />)
+  renderWithQuery(<RouterProvider router={router} />, { client })
   return router
 }
 
@@ -237,6 +240,43 @@ test('an existing aal2 session goes straight to /recipes/kitchen, and Sign out i
   // The Kitchen has nothing left to show: All Recipes.
   await waitFor(() => expect(router.state.location.pathname).toBe('/recipes'))
   expect(fakeClient.auth.signOut).toHaveBeenCalled()
+})
+
+test('signing out leaves nothing of the account in the tab: whoever signs in next sees only their own', async () => {
+  auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
+  auth.session = { access_token: 'aal2-token' }
+  auth.level = 'aal2'
+  localStorage.setItem('sb-test-auth-token', '{}')
+  const client = testQueryClient()
+  // A published Recipe the Author looked at: anyone's to see.
+  client.setQueryData(queryKeys.recipe('brownies', ''), { kind: 'missing' })
+  const router = renderAt('/recipes/kitchen', client)
+  expect(await screen.findByText('Processing runs this month: 3 of 20')).toBeInTheDocument()
+  await waitFor(() => expect(client.getQueryCache().findAll({ queryKey: queryKeys.recipes })).not.toHaveLength(0))
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Ada: account menu' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/recipes'))
+
+  const left = client.getQueryCache().getAll().map((query) => query.queryKey[0])
+  // Who's signed in may be asked again, and answered: nobody.
+  expect(client.getQueryData<{ status: number }>(queryKeys.me)?.status ?? 401).toBe(401)
+  expect(left).not.toContain('recipes')
+  expect(left).not.toContain('allowance')
+  expect(client.getQueryData(queryKeys.recipe('brownies', ''))).toEqual({ kind: 'missing' })
+})
+
+test('a refusal kept from before TOTP is asked again once the session is aal2', async () => {
+  auth.factors = [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }]
+  auth.session = { access_token: 'aal2-token' }
+  auth.level = 'aal2'
+  const client = testQueryClient()
+  // The header asked a moment ago, while the Admin was still between password and code.
+  client.setQueryData(queryKeys.me, { status: 403, body: { detail: NEEDS_TOTP } })
+  renderAt('/recipes/kitchen', client)
+
+  expect(await screen.findByText('Signed in as Ada Admin.')).toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledWith(`${BASE_PATH}/api/admin/me`, expect.anything())
 })
 
 test('the Admin area says so when the API refuses the account', async () => {

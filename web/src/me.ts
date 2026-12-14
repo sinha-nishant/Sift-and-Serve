@@ -21,8 +21,14 @@ export async function loadMe(): Promise<MeAnswer> {
   return { status: response.status, body }
 }
 
-// Within half a minute of an answer another page reuses it rather than asking again; a Kitchen
-// page asks again whenever the answer it would reuse is a refusal (useAuthor).
+// Within half a minute of a welcome another page reuses it rather than asking again. A refusal
+// (or any answer but 200) is never reused: the Author may have signed in since (finished TOTP,
+// say), so every page that wants it asks again, a Kitchen page as soon as its session is ready.
 export const ME_STALE_MS = 30_000
 
-export const meQuery = () => queryOptions({ queryKey: queryKeys.me, queryFn: loadMe, staleTime: ME_STALE_MS })
+export const meQuery = () =>
+  queryOptions({
+    queryKey: queryKeys.me,
+    queryFn: loadMe,
+    staleTime: (query) => (query.state.data?.status === 200 ? ME_STALE_MS : 0),
+  })

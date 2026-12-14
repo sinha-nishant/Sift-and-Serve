@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { errorText } from '../api'
 import { meQuery } from '../me'
-import { queryKeys } from '../queryKeys'
+import { forgetAccount } from '../queryKeys'
 import { errorMessage, signInStep } from './signIn'
 import { getSupabase } from './supabase'
 
@@ -44,7 +44,7 @@ export function useAuthor(): AuthorState {
       if (cancelled) return
       const { data } = supabase.auth.onAuthStateChange((event) => {
         if (event === 'SIGNED_OUT') {
-          queryClient.removeQueries({ queryKey: queryKeys.me })
+          forgetAccount(queryClient)
           navigate('/kitchen/login', { replace: true })
         }
       })
@@ -66,11 +66,8 @@ export function useAuthor(): AuthorState {
     }
   }, [navigate, queryClient])
 
-  const me = useQuery({
-    ...meQuery(),
-    enabled: session.kind === 'ready',
-    refetchOnMount: (query) => (query.state.data?.status === 200 ? true : 'always'),
-  })
+  // A cached refusal is stale (me.ts), so it is asked for again once the session is ready.
+  const me = useQuery({ ...meQuery(), enabled: session.kind === 'ready' })
   // An answer this page may use: FastAPI's welcome from the cache, or anything it answered since.
   const answer = me.data && (me.data.status === 200 || me.isFetchedAfterMount) ? me.data : undefined
 

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { meQuery, type MeAnswer } from './me'
-import { queryKeys } from './queryKeys'
+import { forgetAccount } from './queryKeys'
 
 // Who's signed in, as the Reader pages' header shows it: an Author (first name, email, and whether
 // they're the Admin), or nobody. A Reader without a Supabase session never loads supabase-js: the
@@ -93,7 +93,7 @@ export function useAccount(): Account {
 
   useEffect(() => {
     const signedOut = () => {
-      queryClient.removeQueries({ queryKey: queryKeys.me })
+      forgetAccount(queryClient)
       setHeld({ kind: 'none' })
     }
     window.addEventListener(SIGNED_OUT_EVENT, signedOut)
