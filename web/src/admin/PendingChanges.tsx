@@ -5,6 +5,7 @@ import { pasteLength, type Draft } from './drafts'
 import { errorMessage } from './signIn'
 import { cardButtonClass, cardSecondaryButtonClass } from '../buttons'
 import { ErrorText } from './ui'
+import { useAction } from '../useAction'
 
 // Pending changes (spec §7): a published Recipe's edits, kept apart from the live Recipe that
 // Readers keep seeing until "Publish changes". "Discard changes" drops them; "Paste" starts the
@@ -24,39 +25,30 @@ export function PendingChanges({
   onPasted: () => void
 }) {
   const { slug, state } = draft.recipe
-  const [busy, setBusy] = useState('')
-  const [error, setError] = useState('')
   const [pasting, setPasting] = useState(false)
   const [text, setText] = useState('')
   const length = pasteLength(text)
-
-  async function discard() {
-    if (!window.confirm('Discard the pending changes? The live Recipe stays as it is.')) return
-    setBusy('discard')
-    setError('')
-    try {
-      await onDiscard()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setBusy('')
-    }
-  }
-
-  async function paste(event: FormEvent) {
-    event.preventDefault()
-    setBusy('paste')
-    setError('')
-    try {
-      await onPaste(text)
+  // One action at a time: Discard changes, or Process again with the new text.
+  const action = useAction<unknown, { kind: 'discard' } | { kind: 'paste'; text: string }>({
+    mutationFn: (what) => (what.kind === 'discard' ? onDiscard() : onPaste(what.text)),
+    onSuccess: (_, what) => {
+      if (what.kind !== 'paste') return
       setPasting(false)
       setText('')
       onPasted()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setBusy('')
-    }
+    },
+  })
+  const busy = action.isPending ? action.variables.kind : ''
+  const error = action.error ? errorMessage(action.error) : ''
+
+  function discard() {
+    if (!window.confirm('Discard the pending changes? The live Recipe stays as it is.')) return
+    action.mutate({ kind: 'discard' })
+  }
+
+  function paste(event: FormEvent) {
+    event.preventDefault()
+    action.mutate({ kind: 'paste', text })
   }
 
   return (
@@ -72,7 +64,7 @@ export function PendingChanges({
           : 'until you choose "Publish changes".'}
       </p>
       <div className="space-y-2">
-        <button type="button" className={cardButtonClass} disabled={busy !== ''} onClick={() => void discard()}>
+        <button type="button" className={cardButtonClass} disabled={busy !== ''} onClick={discard}>
           {busy === 'discard' ? 'Discarding…' : 'Discard changes'}
         </button>
         {!pasting && (
@@ -82,7 +74,7 @@ export function PendingChanges({
         )}
       </div>
       {pasting && (
-        <form className="space-y-2" onSubmit={(event) => void paste(event)}>
+        <form className="space-y-2" onSubmit={paste}>
           <label className="block">
             New recipe text (starts the pending changes over; Processing runs again)
             <textarea

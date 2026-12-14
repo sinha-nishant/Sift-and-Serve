@@ -1,7 +1,6 @@
 import { panelClass } from '../surfaces'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { queryKeys } from '../queryKeys'
 import { CHIP_COLOURS } from './chipColours'
@@ -104,35 +103,38 @@ export function VersionPage() {
   // Undefined while the list loads, null if it failed.
   const listed = useQuery(versionsQuery(supabase, id))
   const recipe: VersionList['recipe'] | null | undefined = listed.isError ? null : listed.data?.recipe
-  const [actionError, setError] = useState('')
-  const error = actionError || (shown.error ? errorMessage(shown.error) : '')
-  const [restoring, setRestoring] = useState(false)
 
   // Unknown (the list didn't load) counts as pending: better a needless warning than lost edits.
   const pending = recipe?.pending_changes ?? true
 
-  async function restore() {
-    if (!supabase) return
-    if (pending && !window.confirm(`${REPLACES_PENDING} Restore this Version?`)) return
-    setRestoring(true)
-    setError('')
-    try {
-      await restoreVersion(supabase, id, number, pending)
+  // Still restoring once it worked: the Recipe's page opens.
+  const restore = useMutation({
+    mutationFn: (to: { supabase: SupabaseClient; replacePending: boolean }) =>
+      restoreVersion(to.supabase, id, number, to.replacePending),
+    onSuccess: () => {
       // The Recipe now has pending changes.
       void queryClient.invalidateQueries({ queryKey: queryKeys.versions(id), exact: true })
       navigate(`/kitchen/recipes/${id}`)
-    } catch (err) {
-      const message = errorMessage(err)
-      // Pending changes were made meanwhile: say so, and the next Restore warns first.
-      if (message === REPLACES_PENDING && listed.data) {
+    },
+    onError: (err) => {
+      // Pending changes were made meanwhile: the next Restore warns first.
+      if (errorMessage(err) === REPLACES_PENDING && listed.data) {
         queryClient.setQueryData<VersionList>(queryKeys.versions(id), {
           ...listed.data,
           recipe: { ...listed.data.recipe, pending_changes: true },
         })
       }
-      setError(message === REPLACES_PENDING ? 'You have pending changes now. Restore again to replace them.' : message)
-      setRestoring(false)
-    }
+    },
+  })
+  const restoreError = restore.error ? errorMessage(restore.error) : ''
+  const actionError =
+    restoreError === REPLACES_PENDING ? 'You have pending changes now. Restore again to replace them.' : restoreError
+  const error = actionError || (shown.error ? errorMessage(shown.error) : '')
+
+  function askRestore() {
+    if (!supabase) return
+    if (pending && !window.confirm(`${REPLACES_PENDING} Restore this Version?`)) return
+    restore.mutate({ supabase, replacePending: pending })
   }
 
   return (
@@ -144,8 +146,8 @@ export function VersionPage() {
       version={version}
       recipe={recipe}
       error={error}
-      restoring={restoring}
-      onRestore={() => void restore()}
+      restoring={restore.isPending || restore.isSuccess}
+      onRestore={askRestore}
     />
   )
 }

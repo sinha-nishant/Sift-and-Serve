@@ -1,6 +1,6 @@
 import { panelClass } from '../surfaces'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useState } from 'react'
 import { queryKeys } from '../queryKeys'
 import type { CropFractions } from './crop'
@@ -34,10 +34,17 @@ export function PhotoStep({
   const queryClient = useQueryClient()
   const current = useQuery({ queryKey: queryKeys.photo(id), queryFn: () => fetchPhoto(supabase, id) })
   const photo: Photo | null | undefined = current.data
-  const [uploading, setUploading] = useState(false)
+  // "Use photo": the upload, which replaces the Recipe's photo once it answers.
+  const upload = useMutation({
+    mutationFn: ({ file, crop }: { file: File; crop: CropFractions | null }) => uploadPhoto(supabase, id, file, crop),
+    onSuccess: (uploaded) => queryClient.setQueryData<Photo | null>(queryKeys.photo(id), uploaded),
+  })
+  const uploading = upload.isPending
+  // A photo too large to upload, said as it is chosen.
   const [chosenError, setError] = useState('')
   // A problem with the chosen photo or its upload, else with loading the current one.
-  const error = chosenError || (current.error ? errorMessage(current.error) : '')
+  const failed = upload.error ?? current.error
+  const error = chosenError || (failed ? errorMessage(failed) : '')
   // The chosen file while the crop dialog is open.
   const [cropping, setCropping] = useState<File | null>(null)
 
@@ -50,6 +57,7 @@ export function PhotoStep({
   useEffect(() => () => onBusy?.(''), [onBusy])
 
   function choose(file: File) {
+    upload.reset()
     // Too large to upload: said at once rather than after cropping.
     if (file.size > MAX_PHOTO_BYTES) {
       setError(TOO_LARGE)
@@ -59,17 +67,10 @@ export function PhotoStep({
     setCropping(file)
   }
 
-  async function upload(file: File, crop: CropFractions | null) {
+  function use(file: File, crop: CropFractions | null) {
     setCropping(null)
-    setUploading(true)
     setError('')
-    try {
-      queryClient.setQueryData<Photo | null>(queryKeys.photo(id), await uploadPhoto(supabase, id, file, crop))
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setUploading(false)
-    }
+    upload.mutate({ file, crop })
   }
 
   return (
@@ -85,7 +86,7 @@ export function PhotoStep({
       {cropping && (
         <CropDialog
           file={cropping}
-          onUse={(crop) => void upload(cropping, crop)}
+          onUse={(crop) => use(cropping, crop)}
           onCancel={() => setCropping(null)}
         />
       )}

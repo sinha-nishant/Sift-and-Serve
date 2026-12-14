@@ -4,6 +4,7 @@ import { errorMessage } from './signIn'
 import { cardButtonClass, cardSecondaryButtonClass } from '../buttons'
 import { ErrorText } from './ui'
 import { inputClass } from '../surfaces'
+import { useAction } from '../useAction'
 
 // The Scales step (spec §6): ½×, 1× and 2× as FastAPI computed them, by arithmetic, and the
 // Author's per-scale overrides for pan, bake time and oven temperature.
@@ -157,8 +158,15 @@ function OverridesForm({
   const [bakeMin, setBakeMin] = useState(numberText(saved.bake_time?.min))
   const [bakeMax, setBakeMax] = useState(numberText(saved.bake_time?.max))
   const [oven, setOven] = useState(numberText(saved.oven_temperature))
-  const [error, setError] = useState('')
-  const [saving, setSaving] = useState(false)
+  // What's wrong with the values typed, found before anything is sent.
+  const [invalid, setInvalid] = useState('')
+  // Saving the same values again keeps this form (its key is unchanged), so it is enabled again
+  // once the save answers.
+  const saving = useAction({
+    mutationFn: (next: ScaleOverrides) => saveTo(scale.factor, next),
+    onSuccess: onSaved,
+  })
+  const error = invalid || (saving.error ? errorMessage(saving.error) : '')
   const stale = new Set(saved.stale)
 
   function overrides(): ScaleOverrides | string {
@@ -184,24 +192,17 @@ function OverridesForm({
     }
   }
 
-  async function save(next: ScaleOverrides) {
-    setSaving(true)
-    setError('')
-    try {
-      onSaved(await saveTo(scale.factor, next))
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      // Saving the same values again keeps this form (its key is unchanged), so re-enable it.
-      setSaving(false)
-    }
+  function save(next: ScaleOverrides) {
+    setInvalid('')
+    saving.mutate(next)
   }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault()
     const next = overrides()
-    if (typeof next === 'string') setError(next)
-    else void save(next)
+    if (typeof next !== 'string') return save(next)
+    setInvalid(next)
+    saving.reset()
   }
 
   return (
@@ -273,7 +274,7 @@ function OverridesForm({
           <button
             type="submit"
             className={cardButtonClass}
-            disabled={saving}
+            disabled={saving.isPending}
           >
             Save overrides
           </button>
@@ -281,8 +282,8 @@ function OverridesForm({
             <button
               type="button"
               className={cardSecondaryButtonClass}
-              disabled={saving}
-              onClick={() => void save({ pan: null, bake_time: null, oven_temperature: null })}
+              disabled={saving.isPending}
+              onClick={() => save({ pan: null, bake_time: null, oven_temperature: null })}
             >
               Clear overrides
             </button>

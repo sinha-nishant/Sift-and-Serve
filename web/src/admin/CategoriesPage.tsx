@@ -6,6 +6,7 @@ import { categoriesQuery, MAX_NAME_CHARACTERS, renameCategory, type Category } f
 import { errorMessage } from './signIn'
 import { buttonClass, secondaryButtonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
+import { useAction } from '../useAction'
 import { inputClass } from '../surfaces'
 import { useAuthor, type AuthorStatus } from './useAuthor'
 
@@ -152,23 +153,18 @@ function RenameForm({
   onCancel: () => void
 }) {
   const [name, setName] = useState(category.name)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const saving = useAction({ mutationFn: (to: string) => rename(category.id, to), onSuccess: onSaved })
+  // Still busy once saved: the form closes as the list shows the new name.
+  const busy = saving.isPending || saving.isSuccess
+  const error = saving.error ? errorMessage(saving.error) : ''
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault()
-    setBusy(true)
-    setError('')
-    try {
-      onSaved(await rename(category.id, name))
-    } catch (err) {
-      setError(errorMessage(err))
-      setBusy(false)
-    }
+    saving.mutate(name)
   }
 
   return (
-    <form className="space-y-2" onSubmit={(event) => void submit(event)}>
+    <form className="space-y-2" onSubmit={submit}>
       <label className="block">
         <span className="sr-only">New name for {category.name}</span>
         <input

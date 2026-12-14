@@ -5,6 +5,7 @@ import { Turnstile, type TurnstileHandle } from '../admin/Turnstile'
 import { api, errorField, type Schemas } from '../api'
 import { buttonClass } from '../buttons'
 import { queryKeys } from '../queryKeys'
+import { useAction } from '../useAction'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 
 export type JoinConfig = Schemas['JoinConfig']
@@ -75,31 +76,25 @@ function JoinForm({ siteKey, send }: { siteKey: string; send: JoinViewProps['sen
   const [email, setEmail] = useState('')
   const [name, setName] = useState('')
   const [token, setToken] = useState<string>()
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [sent, setSent] = useState(false)
   const turnstile = useRef<TurnstileHandle>(null)
+  const asking = useAction({
+    mutationFn: (ask: { email: string; name: string; token: string }) => send(ask.email, ask.name, ask.token),
+    // Each token is good for one request.
+    onError: () => turnstile.current?.reset(),
+  })
+  const busy = asking.isPending
+  const error = asking.error ? asking.error.message : ''
 
-  if (sent) return <p role="status">Thanks. Your request is in; you’ll hear by email if it’s approved.</p>
+  if (asking.isSuccess) return <p role="status">Thanks. Your request is in; you’ll hear by email if it’s approved.</p>
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!token) return
-    setBusy(true)
-    setError('')
-    try {
-      await send(email.trim(), name.trim(), token)
-      setSent(true)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-      turnstile.current?.reset()
-    } finally {
-      setBusy(false)
-    }
+    asking.mutate({ email: email.trim(), name: name.trim(), token })
   }
 
   return (
-    <form className="space-y-4" onSubmit={(e) => void submit(e)}>
+    <form className="space-y-4" onSubmit={submit}>
       <label className="block">
         Email
         <input className={fieldClass} type="email" required maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} />

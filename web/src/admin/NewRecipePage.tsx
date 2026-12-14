@@ -1,3 +1,5 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { pasteLength, processRecipe } from './drafts'
@@ -13,21 +15,18 @@ export function NewRecipePage() {
   const navigate = useNavigate()
   const author = useAuthor()
   const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  // Still busy once Processing has started: the draft's own page opens.
+  const processing = useMutation({
+    mutationFn: (paste: { supabase: SupabaseClient; text: string }) => processRecipe(paste.supabase, paste.text),
+    onSuccess: (id) => navigate(`/kitchen/recipes/${id}`),
+  })
+  const busy = processing.isPending || processing.isSuccess
+  const error = processing.error ? errorMessage(processing.error) : ''
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault()
     if (author.kind !== 'signed-in') return
-    setBusy(true)
-    setError('')
-    try {
-      const id = await processRecipe(author.supabase, text)
-      navigate(`/kitchen/recipes/${id}`)
-    } catch (err) {
-      setError(errorMessage(err))
-      setBusy(false)
-    }
+    processing.mutate({ supabase: author.supabase, text })
   }
 
   return (
@@ -37,7 +36,7 @@ export function NewRecipePage() {
       busy={busy}
       error={error}
       onTextChange={setText}
-      onSubmit={(event) => void submit(event)}
+      onSubmit={submit}
     />
   )
 }

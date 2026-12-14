@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { expect, test, vi } from 'vitest'
 import { RecipeListView } from './RecipeList'
@@ -50,14 +50,14 @@ test('an Author sees their locked Recipe without Republish', () => {
   expect(within(row).queryByText('By A Cook')).toBeNull()
 })
 
-test('the Admin sees the Byline and releases a locked Recipe', () => {
+test('the Admin sees the Byline and releases a locked Recipe', async () => {
   const { move, row } = renderList(listed(), true)
 
   expect(within(row).getByText('By A Cook')).toBeInTheDocument()
   expect(within(row).getByRole('button', { name: 'Republish' })).toBeInTheDocument()
   fireEvent.click(within(row).getByRole('button', { name: 'Release' }))
 
-  expect(move).toHaveBeenCalledWith(7, 'release', undefined)
+  await waitFor(() => expect(move).toHaveBeenCalledWith(7, 'release', undefined))
 })
 
 test('an Author sees that the Admin changed their pending changes', () => {

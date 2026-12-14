@@ -26,6 +26,7 @@ import { pickerItems } from './refDoc'
 import { buttonClass, cardButtonClass, cardSecondaryButtonClass, iconButtonClass, secondaryButtonClass } from '../buttons'
 import { ErrorText } from './ui'
 import { inputClass } from '../surfaces'
+import { useAction } from '../useAction'
 
 // Review (spec §6 "Review: what the Author can edit"): the processed draft, editable. Every
 // save is one small edit; FastAPI applies it, reruns the parse checks and answers with the
@@ -47,25 +48,16 @@ function kindName(kind: string) {
 
 // Runs a save and keeps what FastAPI said if it refused.
 function useSaving(save: Save) {
-  const [error, setError] = useState('')
-  const [suggestion, setSuggestion] = useState<string>()
-  const [busy, setBusy] = useState(false)
+  const saving = useAction({ mutationFn: save })
+  const err = saving.error
   // The saved draft, or undefined if the save was refused.
-  async function run(edit: Edit): Promise<ReviewDraft | undefined> {
-    setBusy(true)
-    setError('')
-    setSuggestion(undefined)
-    try {
-      return await save(edit)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
-      if (err instanceof EditRefused) setSuggestion(err.suggestion)
-      return undefined
-    } finally {
-      setBusy(false)
-    }
+  const run = (edit: Edit): Promise<ReviewDraft | undefined> => saving.mutateAsync(edit).catch(() => undefined)
+  return {
+    run,
+    error: err ? err.message : '',
+    suggestion: err instanceof EditRefused ? err.suggestion : undefined,
+    busy: saving.isPending,
   }
-  return { run, error, suggestion, busy }
 }
 
 export function ReviewView({

@@ -1,4 +1,4 @@
-import { skipToken, useQuery, useQueryClient, type Query } from '@tanstack/react-query'
+import { skipToken, useMutation, useQuery, useQueryClient, type Query } from '@tanstack/react-query'
 import { useCallback, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link } from 'react-router'
 import { RevisionSteps } from '../admin/CompareLevels'
@@ -152,8 +152,6 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
   const queryClient = useQueryClient()
   const [text, setText] = useState('')
   const [token, setToken] = useState<string>()
-  const [starting, setStarting] = useState(false)
-  const [error, setError] = useState('')
   const [runId, setRunId] = useState<string>()
   const runKey = queryKeys.demoRun(runId ?? '')
   const { data: run, error: checkError } = useQuery({
@@ -203,24 +201,21 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
     if (runId !== undefined) void show(runId, next)
   }
 
-  async function start() {
-    if (!token) return
-    setStarting(true)
-    setError('')
-    try {
-      const started = await startDemoRun(text, token)
+  // "Run the demo": one of the day's runs, with its own Turnstile token.
+  const start = useMutation({
+    mutationFn: (ask: { text: string; token: string }) => startDemoRun(ask.text, ask.token),
+    onSuccess: (started) => {
       setUsed(started.used)
       setRunId(started.id)
       results.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+    },
+    onError: (e) => {
       if (e instanceof DemoError && e.used !== undefined) setUsed(e.used)
-    } finally {
-      setStarting(false)
-      // Each token is good for one run.
-      turnstile.current?.reset()
-    }
-  }
+    },
+    // Each token is good for one run.
+    onSettled: () => turnstile.current?.reset(),
+  })
+  const error = start.error ? start.error.message : ''
 
   return (
     <DemoFormView
@@ -228,12 +223,12 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
       used={used}
       limit={config.limit}
       ready={token !== undefined}
-      starting={starting}
+      starting={start.isPending}
       running={running}
       error={error || over}
       captcha={!spent && <Turnstile ref={turnstile} siteKey={siteKey} onToken={setToken} />}
       onTextChange={setText}
-      onStart={() => void start()}
+      onStart={() => token && start.mutate({ text, token })}
       resultsRef={results}
       results={
         runId !== undefined && (
@@ -423,29 +418,22 @@ function Levels({
   onRefused: (error: unknown) => void
 }) {
   const [token, setToken] = useState<string>()
-  const [rewriting, setRewriting] = useState(false)
-  const [error, setError] = useState('')
   const turnstile = useRef<TurnstileHandle>(null)
+  // "Rewrite with my edits", with its own Turnstile token.
+  const rewrite = useMutation({
+    mutationFn: (ask: { token: string }) => rewriteDemoRun(runId, ask.token),
+    onSuccess: onRewritten,
+    onError: (e) => onRefused(e),
+    // Each token is good for one run.
+    onSettled: () => turnstile.current?.reset(),
+  })
+  const rewriting = rewrite.isPending
+  const error = rewrite.error ? rewrite.error.message : ''
   const copy = run.working_copy!
   const revisions = run.revisions ?? {}
   const busy = !runFinished(run)
   const blocked = copy.issues.must_fix.length > 0
   const stale = Object.values(revisions).some((revision) => revision?.stale)
-
-  async function rewrite() {
-    if (!token) return
-    setRewriting(true)
-    setError('')
-    try {
-      onRewritten(await rewriteDemoRun(runId, token))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
-      onRefused(e)
-    } finally {
-      setRewriting(false)
-      turnstile.current?.reset()
-    }
-  }
 
   return (
     <section id="section-revisions" aria-label="Rewritten steps" className="scroll-mt-6 space-y-4">
@@ -470,7 +458,7 @@ function Levels({
             type="button"
             className={buttonClass}
             disabled={blocked || spent || !token || rewriting}
-            onClick={() => void rewrite()}
+            onClick={() => token && rewrite.mutate({ token })}
           >
             {rewriting ? 'Starting…' : 'Rewrite with my edits'}
           </button>

@@ -19,6 +19,7 @@ import {
 import { errorMessage } from './signIn'
 import { cardButtonClass, cardSecondaryButtonClass, secondaryButtonClass } from '../buttons'
 import { ErrorText } from './ui'
+import { useAction } from '../useAction'
 
 // The Admin recipe list (spec §6, §7): every Recipe with its state, a "Pending changes" mark and
 // where its Publishing flow stands. From here the Author unpublishes and republishes published
@@ -51,7 +52,8 @@ export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseCl
   })
   const error = listed.error ? errorMessage(listed.error) : ''
 
-  // A moved Recipe leaves this view when it goes into or out of the archive.
+  // A moved Recipe leaves this view when it goes into or out of the archive. The lists not on
+  // screen are dropped, so the other view loads afresh rather than showing it where it was.
   const moved = useCallback(
     (recipe: ListedRecipe) => {
       queryClient.setQueryData<List>(key, (current) => {
@@ -63,6 +65,9 @@ export function RecipeList({ supabase, isAdmin = false }: { supabase: SupabaseCl
         const count = stays ? current.archived : current.archived + (archived ? -1 : 1)
         return { recipes, archived: count }
       })
+      queryClient.removeQueries({ queryKey: queryKeys.recipes, type: 'inactive' })
+      // Unpublishing or republishing changes the Reader's home page.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.recipeCards })
     },
     [queryClient, key, archived],
   )
@@ -183,12 +188,23 @@ function Row({
   recipe: ListedRecipe
   onMoved: (recipe: ListedRecipe) => void
 }) {
-  const [busy, setBusy] = useState<Move | ''>('')
-  const [error, setError] = useState('')
   // Republishing a Recipe with pending changes asks which to publish.
   const [choosing, setChoosing] = useState(false)
+  const moving = useAction<ListedRecipe, { move: Move; choice?: RepublishChoice }>({
+    mutationFn: ({ move, choice }) => moveTo(recipe.id, move, choice),
+    onSuccess: (moved) => {
+      onMoved(moved)
+      setChoosing(false)
+    },
+    onError: (err) => {
+      if (err instanceof ChoiceNeeded) setChoosing(true)
+    },
+  })
+  const busy = moving.isPending ? moving.variables.move : ''
+  // ChoiceNeeded isn't an error: the Republish choice shows instead.
+  const error = moving.error && !(moving.error instanceof ChoiceNeeded) ? errorMessage(moving.error) : ''
 
-  async function run(move: Move, choice?: RepublishChoice) {
+  function run(move: Move, choice?: RepublishChoice) {
     if (move === 'unpublish' && !window.confirm(`Unpublish “${recipe.title}”? Readers can’t open it until you republish it.`)) {
       return
     }
@@ -196,17 +212,7 @@ function Row({
       setChoosing(true)
       return
     }
-    setBusy(move)
-    setError('')
-    try {
-      onMoved(await moveTo(recipe.id, move, choice))
-      setChoosing(false)
-    } catch (err) {
-      if (err instanceof ChoiceNeeded) setChoosing(true)
-      else setError(errorMessage(err))
-    } finally {
-      setBusy('')
-    }
+    moving.mutate({ move, choice })
   }
 
   const progress = recipe.progress && PROGRESS_TEXT[recipe.progress]
@@ -246,7 +252,7 @@ function Row({
               type="button"
               className={secondaryButtonClass}
               disabled={busy !== ''}
-              onClick={() => void run(move)}
+              onClick={() => run(move)}
             >
               {busy === move ? `${label}…` : label}
             </button>
@@ -262,7 +268,7 @@ function Row({
               type="button"
               className={cardButtonClass}
               disabled={busy !== ''}
-              onClick={() => void run('republish', 'changes')}
+              onClick={() => run('republish', 'changes')}
             >
               Publish the changes
             </button>
@@ -270,7 +276,7 @@ function Row({
               type="button"
               className={cardSecondaryButtonClass}
               disabled={busy !== ''}
-              onClick={() => void run('republish', 'live')}
+              onClick={() => run('republish', 'live')}
             >
               Republish what was last live
             </button>

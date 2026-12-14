@@ -1,7 +1,6 @@
 import { Description, Field, Label, Switch } from '@headlessui/react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../queryKeys'
 import { fetchChatSwitch, setChatSwitch, type ChatSwitchState } from './chatSwitchApi'
 import { errorMessage } from './signIn'
@@ -14,23 +13,14 @@ import { ErrorText } from './ui'
 export function ChatSwitch({ supabase }: { supabase: SupabaseClient }) {
   const queryClient = useQueryClient()
   const read = useQuery({ queryKey: queryKeys.chatSwitch, queryFn: () => fetchChatSwitch(supabase) })
-  const [changeError, setError] = useState('')
-  const [saving, setSaving] = useState(false)
-  const error = changeError || (read.error ? errorMessage(read.error) : '')
+  const change = useMutation({
+    mutationFn: (enabled: boolean) => setChatSwitch(supabase, enabled),
+    onSuccess: (state) => queryClient.setQueryData<ChatSwitchState>(queryKeys.chatSwitch, state),
+  })
+  const failed = change.error ?? read.error
+  const error = failed ? errorMessage(failed) : ''
 
-  const change = async (enabled: boolean) => {
-    setSaving(true)
-    setError('')
-    try {
-      queryClient.setQueryData<ChatSwitchState>(queryKeys.chatSwitch, await setChatSwitch(supabase, enabled))
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return <ChatSwitchView state={read.data} error={error} saving={saving} onChange={(on) => void change(on)} />
+  return <ChatSwitchView state={read.data} error={error} saving={change.isPending} onChange={(on) => change.mutate(on)} />
 }
 
 /** The switch, a line saying whether chat is on, and why it can't be turned on. Nothing while

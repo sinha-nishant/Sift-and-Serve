@@ -12,6 +12,7 @@ import {
 import { cardButtonClass, cardSecondaryButtonClass, secondaryButtonClass } from '../buttons'
 import { ErrorText } from './ui'
 import { inputClass } from '../surfaces'
+import { useAction } from '../useAction'
 
 type Method = Revision['method']
 
@@ -237,21 +238,13 @@ function NoteItem({
 }) {
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(note.text)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
-
-  async function change(next: string | null) {
-    setSaving(true)
-    setError('')
-    try {
-      await onChange(note.id, next)
-      setEditing(false)
-    } catch (err) {
-      setError(errorText(err))
-    } finally {
-      setSaving(false)
-    }
-  }
+  // Save note (text) or Remove (null).
+  const changing = useAction({
+    mutationFn: (next: string | null) => onChange(note.id, next),
+    onSuccess: () => setEditing(false),
+  })
+  const saving = changing.isPending
+  const error = changing.error ? errorText(changing.error) : ''
 
   return (
     <li className="text-sm">
@@ -272,7 +265,7 @@ function NoteItem({
               type="button"
               className={cardButtonClass}
               disabled={saving || !text.trim()}
-              onClick={() => void change(text)}
+              onClick={() => changing.mutate(text)}
             >
               {saving ? 'Saving…' : 'Save note'}
             </button>
@@ -306,7 +299,7 @@ function NoteItem({
               type="button"
               className={secondaryButtonClass}
               disabled={saving}
-              onClick={() => void change(null)}
+              onClick={() => changing.mutate(null)}
             >
               Remove
             </button>

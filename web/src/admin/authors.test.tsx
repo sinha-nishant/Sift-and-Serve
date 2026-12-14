@@ -47,11 +47,11 @@ test('the Admin invites someone with a Byline', async () => {
   await waitFor(() => expect(onInvite).toHaveBeenCalledWith('friend@example.com', 'A Friend'))
 })
 
-test('the Admin revokes an Invitation', () => {
+test('the Admin revokes an Invitation', async () => {
   const { onRevoke } = renderPage()
 
   fireEvent.click(within(screen.getByRole('region', { name: 'Invitations' })).getByRole('button', { name: 'Revoke' }))
-  expect(onRevoke).toHaveBeenCalledWith(3)
+  await waitFor(() => expect(onRevoke).toHaveBeenCalledWith(3))
 })
 
 test('Approve and Decline on a Waitlist request', async () => {
@@ -64,7 +64,7 @@ test('Approve and Decline on a Waitlist request', async () => {
   await waitFor(() => expect(onDecline).toHaveBeenCalledWith(5))
 })
 
-test('removing an Author asks first; the Admin has no Remove', () => {
+test('removing an Author asks first; the Admin has no Remove', async () => {
   const { onRemove } = renderPage()
   vi.spyOn(window, 'confirm').mockReturnValue(true)
   const authors = within(screen.getByRole('region', { name: 'Authors' }))
@@ -73,7 +73,7 @@ test('removing an Author asks first; the Admin has no Remove', () => {
   fireEvent.click(authors.getByRole('button', { name: 'Remove' }))
 
   expect(window.confirm).toHaveBeenCalled()
-  expect(onRemove).toHaveBeenCalledWith('cook')
+  await waitFor(() => expect(onRemove).toHaveBeenCalledWith('cook'))
 })
 
 test('an Author who isn’t the Admin is refused', () => {

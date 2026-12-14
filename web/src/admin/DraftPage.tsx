@@ -1,7 +1,9 @@
 import { panelClass } from '../surfaces'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
+import { queryKeys } from '../queryKeys'
 import {
   changeRevisionNote,
   clockSeconds,
@@ -231,10 +233,7 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
     checkAgain,
     generation,
   } = useDraft(supabase, id)
-  const [retrying, setRetrying] = useState('')
-  const [writing, setWriting] = useState(false)
-  const [writeError, setWriteError] = useState('')
-  const [publishing, setPublishing] = useState(false)
+  const queryClient = useQueryClient()
   const [publishShown, setPublishShown] = useState<PublishShown>()
   const [goingLive, setGoingLive] = useState<{ changes: boolean }>()
   // Why Publish waits for the photo step ('' when it needn't): see PhotoStep.
@@ -243,21 +242,25 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
     message: string
     reasons: string[]
   }>()
-  const [editing, setEditing] = useState(false)
+
+  // What the Kitchen's other pages and the Reader's home page show of this Recipe: its state and
+  // pending changes in the lists and on the Versions page, and whether it is live.
+  const changedElsewhere = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.recipes })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.versions(id) })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.recipeCards })
+  }, [queryClient, id])
 
   // "Edit" on a published Recipe: its live content is copied into pending changes, shown afresh.
-  async function edit() {
-    setEditing(true)
-    setError('')
-    try {
-      await editRecipe(supabase, id)
+  const edit = useMutation({
+    mutationFn: () => editRecipe(supabase, id),
+    onMutate: () => setError(''),
+    onSuccess: () => {
       reload()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setEditing(false)
-    }
-  }
+      changedElsewhere()
+    },
+    onError: (err) => setError(errorMessage(err)),
+  })
 
   // The dialog's "live" half. The photo is only for the dialog: without it, it still says so.
   const showLive = useCallback(
@@ -284,14 +287,10 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
     }
   }, [draft, goingLive, showLive])
 
-  async function publish() {
-    const title = draft?.recipe.title ?? ''
-    // Publishing changes to a Recipe that's already live, rather than its first Publish.
-    const changes = Boolean(draft?.recipe.pending_changes)
-    setPublishing(true)
-    setRefusal(undefined)
-    setPublishShown({ kind: 'publishing', title })
-    try {
+  // Publish, or Publish changes. `changes`: publishing changes to a Recipe that's already live,
+  // rather than its first Publish.
+  const publish = useMutation({
+    mutationFn: async ({ changes }: { title: string; changes: boolean }) => {
       const published = await change(() => publishRecipe(supabase, id))
       if (published.publish_changes) {
         // "Publish changes" that rewrites stale Revisions first goes live in the background: the
@@ -301,29 +300,23 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
       } else {
         await showLive(published, changes)
       }
-    } catch (err) {
+    },
+    onMutate: ({ title }) => {
+      setRefusal(undefined)
+      setPublishShown({ kind: 'publishing', title })
+    },
+    onSuccess: changedElsewhere,
+    onError: (err) => {
       setPublishShown(undefined)
       setRefusal({
         message: errorMessage(err),
         reasons: err instanceof PublishError ? err.reasons : [],
       })
-    } finally {
-      setPublishing(false)
-    }
-  }
+    },
+  })
 
-  async function write() {
-    setWriting(true)
-    setWriteError('')
-    try {
-      await writeRevisions(supabase, id)
-      checkAgain()
-    } catch (err) {
-      setWriteError(errorMessage(err))
-    } finally {
-      setWriting(false)
-    }
-  }
+  // Write the Revisions; the check picks up the queued stages.
+  const write = useMutation({ mutationFn: () => writeRevisions(supabase, id), onSuccess: checkAgain })
 
   // Errors are shown by the form that asked; the check picks up the queued stage and the note.
   async function rewrite(level: RevisionLevel, instruction: string) {
@@ -331,17 +324,12 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
     checkAgain()
   }
 
-  async function retry(stage: string) {
-    setRetrying(stage)
-    try {
-      await retryStage(supabase, id, stage)
-      checkAgain()
-    } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setRetrying('')
-    }
-  }
+  // Retry a failed stage; a refusal shows as the page's error.
+  const retry = useMutation({
+    mutationFn: (stage: string) => retryStage(supabase, id, stage),
+    onSuccess: checkAgain,
+    onError: (err) => setError(errorMessage(err)),
+  })
 
   return (
     <>
@@ -353,26 +341,31 @@ function DraftSteps({ supabase, id }: { supabase: SupabaseClient; id: string }) 
         clocks={clocks}
         stale={stale}
         generation={generation}
-        retrying={retrying}
-        writing={writing}
-        writeError={writeError}
-        publishing={publishing}
+        retrying={retry.isPending ? retry.variables : ''}
+        writing={write.isPending}
+        writeError={write.error ? errorMessage(write.error) : ''}
+        publishing={publish.isPending}
         photoBusy={photoBusy}
         refusal={refusal}
-        editing={editing}
+        editing={edit.isPending}
         save={save}
         changeNote={changeNote}
         saveOverrides={(factor, overrides) => saveOverrides(supabase, id, factor, overrides)}
         onShow={show}
         onReload={reload}
-        onEdit={() => void edit()}
-        onPublish={() => void publish()}
-        onWrite={() => void write()}
+        onEdit={() => edit.mutate()}
+        onPublish={() =>
+          publish.mutate({ title: draft?.recipe.title ?? '', changes: Boolean(draft?.recipe.pending_changes) })
+        }
+        onWrite={() => write.mutate()}
         onRewrite={rewrite}
-        onRetry={(stage) => void retry(stage)}
+        onRetry={(stage) => retry.mutate(stage)}
         onDiscard={() => {
           setRefusal(undefined)
-          return change(() => discardChanges(supabase, id))
+          return change(() => discardChanges(supabase, id)).then((discarded) => {
+            changedElsewhere()
+            return discarded
+          })
         }}
         onPaste={(text) => pasteAgain(supabase, id, text)}
         photo={(editable) => (

@@ -3,6 +3,7 @@ import { renderWithQuery } from '../testQuery'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { BASE_PATH } from '../basePath'
+import { queryKeys } from '../queryKeys'
 import { routes } from '../routes'
 import type { Draft } from './drafts'
 import type { ListedRecipe } from './recipeStates'
@@ -231,6 +232,25 @@ test('Archive moves a Recipe behind the filter; Unarchive brings it back as a dr
   await waitFor(() => expect(screen.queryByRole('link', { name: 'Scones' })).not.toBeInTheDocument())
   fireEvent.click(screen.getByRole('button', { name: 'Show Recipes' }))
   expect((await row('Scones')).getByTestId('state')).toHaveTextContent('Draft')
+})
+
+test('after Unpublish the home page asks for its cards again rather than showing the Recipe', async () => {
+  vi.spyOn(window, 'confirm').mockReturnValue(true)
+  const live = recipe(2, 'Brownies', { state: 'published', first_published_at: '2026-12-01T00:00:00Z' })
+  listed = [live]
+  answers['/recipes/2/unpublish'] = moved(live, { state: 'unpublished' })
+  const router = createMemoryRouter(routes, { basename: BASE_PATH, initialEntries: ['/recipes/kitchen'] })
+  const { client } = renderWithQuery(<RouterProvider router={router} />)
+  // The home page's cards, loaded a moment ago in this tab.
+  client.setQueryData(queryKeys.recipeCards, { recipes: [], showcase: null })
+
+  fireEvent.click((await row('Brownies')).getByRole('button', { name: 'Unpublish' }))
+  await waitFor(async () => expect((await row('Brownies')).getByTestId('state')).toHaveTextContent('Unpublished'))
+
+  const cards = () => fetchMock.mock.calls.filter(([url]) => url === `${BASE_PATH}/api/recipes`).length
+  expect(cards()).toBe(0)
+  await router.navigate('/')
+  await waitFor(() => expect(cards()).toBe(1))
 })
 
 test('a refused move says why', async () => {

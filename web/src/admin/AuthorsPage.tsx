@@ -17,6 +17,7 @@ import { buttonClass, secondaryButtonClass } from '../buttons'
 import { AdminFrame, ErrorText } from './ui'
 import { inputClass } from '../surfaces'
 import { useAuthor, type AuthorStatus } from './useAuthor'
+import { useAction } from '../useAction'
 
 // `/recipes/kitchen/authors` (spec §17): the Admin's Authors, Invitations and Waitlist requests.
 export function AuthorsPage() {
@@ -87,28 +88,22 @@ export function AuthorsView({ author, list, error = '', ...actions }: AuthorsVie
 
 type Actions = Omit<AuthorsViewProps, 'author' | 'list' | 'error'>
 
-// Runs one action at a time, showing its error.
-function useAction() {
-  const [busy, setBusy] = useState('')
-  const [error, setError] = useState('')
-  const run = async (key: string, action: () => Promise<void>) => {
-    setBusy(key)
-    setError('')
-    try {
-      await action()
-      return true
-    } catch (err) {
-      setError(errorMessage(err))
-      return false
-    } finally {
-      setBusy('')
-    }
-  }
+// Runs one action at a time, showing its error. `key` names the button that asked.
+function useListAction() {
+  const action = useAction<void, { key: string; run: () => Promise<void> }>({ mutationFn: ({ run }) => run() })
+  const busy = action.isPending ? action.variables.key : ''
+  const error = action.error ? errorMessage(action.error) : ''
+  // Whether it worked.
+  const run = (key: string, act: () => Promise<void>) =>
+    action.mutateAsync({ key, run: act }).then(
+      () => true,
+      () => false,
+    )
   return { busy, error, run }
 }
 
 function Lists({ list, onInvite, onRevoke, onRemove, onApprove, onDecline }: Actions & { list: AuthorsList }) {
-  const { busy, error, run } = useAction()
+  const { busy, error, run } = useListAction()
   const [email, setEmail] = useState('')
   const [byline, setByline] = useState('')
 
