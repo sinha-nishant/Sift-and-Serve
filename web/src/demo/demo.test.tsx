@@ -166,7 +166,12 @@ test('the page says plainly it is a demo, that nothing is kept, and that publish
   renderDemo()
 
   expect(await screen.findByRole('heading', { name: 'Test-drive the recipe editor' })).toBeInTheDocument()
-  expect(screen.getByRole('note')).toHaveTextContent(
+  // The note sits right above the recipe box, and the box points to it.
+  const note = await screen.findByRole('note')
+  expect(note).toHaveTextContent('This is a demo: nothing is saved, and it’s gone when you leave or after 30 minutes.')
+  const box = screen.getByLabelText('Your recipe')
+  expect(note.nextElementSibling).toBe(box)
+  expect(box).toHaveAccessibleDescription(
     'This is a demo: nothing is saved, and it’s gone when you leave or after 30 minutes.',
   )
   expect(screen.getByRole('link', { name: 'Ask to join' })).toHaveAttribute('href', expect.stringMatching(/\/join$/))
@@ -307,9 +312,10 @@ test('a demo that is off says so', async () => {
 
   expect(await screen.findByText('The demo isn’t available right now. Try again another day.')).toBeInTheDocument()
   expect(screen.queryByLabelText('Your recipe')).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Paste your own' })).not.toBeInTheDocument()
 })
 
-test('the demo links the Showcase Recipe at Beginner, under a before-and-after picture', async () => {
+test('the intro links the Showcase Recipe at Beginner and points down to the recipe box', async () => {
   const answer = fetchMock.getMockImplementation()!
   fetchMock.mockImplementation((url: string, init?: RequestInit) =>
     url === '/recipes/api/recipes'
@@ -324,9 +330,13 @@ test('the demo links the Showcase Recipe at Beginner, under a before-and-after p
   )
   renderDemo()
 
-  const example = await screen.findByRole('link', { name: 'Pão de Queijo' })
+  const example = await screen.findByRole('link', { name: 'See a finished Recipe: Pão de Queijo' })
   expect(example).toHaveAttribute('href', '/recipes/pao-de-queijo?level=beginner')
-  expect(example.closest('p')).toHaveTextContent('Want to see a finished Recipe?')
+  const intro = example.closest('section')!
+  expect(within(intro).getByRole('heading', { name: 'Test-drive the recipe editor' })).toBeInTheDocument()
+  const own = await within(intro).findByRole('link', { name: 'Paste your own' })
+  expect(own).toHaveAttribute('href', '#your-recipe')
+  expect(document.getElementById('your-recipe')).toContainElement(screen.getByLabelText('Your recipe'))
   expect(screen.getByText('Before: what you paste')).toBeInTheDocument()
 })
 
@@ -339,7 +349,7 @@ test('with no Showcase Recipe the demo offers no finished recipe', async () => {
 
   expect(await screen.findByText('Before: what you paste')).toBeInTheDocument()
   await new Promise((resolve) => setTimeout(resolve, 50))
-  expect(screen.queryByText(/Want to see a finished Recipe/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: /See a finished Recipe/ })).not.toBeInTheDocument()
 })
 
 test('with Recipe chat off the demo draws no chat', async () => {

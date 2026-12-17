@@ -5,7 +5,7 @@ import { RevisionSteps } from '../admin/CompareLevels'
 import { estimateText, type Edit } from '../admin/drafts'
 import { ReviewView, type ReviewDraft } from '../admin/Review'
 import { Turnstile, type TurnstileHandle } from '../admin/Turnstile'
-import { buttonClass } from '../buttons'
+import { buttonClass, secondaryButtonClass } from '../buttons'
 import {
   DemoError,
   demoConfigQuery,
@@ -61,8 +61,8 @@ export function DemoPage() {
   )
 }
 
-/** The Demo page: what it is, that nothing is saved, and whether the demo is available;
- * `children` is the demo itself (DemoFormView and its run). */
+/** The Demo page: what it is, a button to a finished Recipe, and whether the demo is available;
+ * `children` is the demo itself (DemoFormView, which says nothing is saved, and its run). */
 export type FinishedRecipe = { slug: string; title: string }
 
 export function DemoView({
@@ -75,6 +75,8 @@ export function DemoView({
   finished?: FinishedRecipe
   children?: ReactNode
 }) {
+  // The recipe box is there: "Paste your own" can point at it.
+  const available = config.kind === 'loaded' && config.config.available
   return (
     <div className="flex min-h-screen flex-col bg-page text-ink">
       <SiteHeader current="demo" />
@@ -87,23 +89,28 @@ export function DemoView({
             Paste any recipe. It becomes a structured recipe, checked for problems and rewritten for a
             beginner and an expert. Then edit it as an author does.
           </p>
+          {(finished || available) && (
+            <div className="flex flex-wrap gap-3 pt-2">
+              {finished && (
+                <Link
+                  to={{ pathname: `/${finished.slug}`, search: '?level=beginner' }}
+                  className={`${buttonClass} ${heroButton}`}
+                >
+                  See a finished Recipe: {finished.title}
+                  <ArrowIcon d="M5 12h14M13 6l6 6-6 6" />
+                </Link>
+              )}
+              {available && (
+                <a href={`#${RECIPE_FORM_ID}`} className={`${secondaryButtonClass} ${heroButton}`}>
+                  Paste your own
+                  <ArrowIcon d="M12 5v14M6 13l6 6 6-6" />
+                </a>
+              )}
+            </div>
+          )}
         </section>
         <section aria-label="What a demo makes" className="flex flex-col gap-4 pb-4">
           <BeforeAfter />
-          <p role="note" className="text-body max-w-2xl rounded-2xl bg-tip px-4 py-3 font-semibold text-tip-ink">
-            This is a demo: nothing is saved, and it’s gone when you leave or after 30 minutes.
-          </p>
-          {finished && (
-            <p className="text-body">
-              Want to see a finished Recipe?{' '}
-              <Link
-                to={{ pathname: `/${finished.slug}`, search: '?level=beginner' }}
-                className="font-semibold text-accent underline"
-              >
-                {finished.title}
-              </Link>
-            </p>
-          )}
         </section>
         {config.kind === 'loaded' && config.config.chat && (
           <section aria-label="What chat does" className="flex flex-col gap-4 pt-6 pb-4">
@@ -120,7 +127,7 @@ export function DemoView({
         {config.kind === 'loaded' && !config.config.available && (
           <p className="text-body">The demo isn’t available right now. Try again another day.</p>
         )}
-        {config.kind === 'loaded' && config.config.available && children}
+        {available && children}
         <p className="text-body mt-12 border-t border-line pt-6 text-muted">
           Publishing your own Recipes needs an account.{' '}
           <Link to="/join" className="underline">
@@ -271,6 +278,51 @@ export type DemoFormViewProps = {
 }
 
 /** The Demo's paste form, how many of today's runs are used, and the run below it. */
+const RECIPE_FORM_ID = 'your-recipe'
+const RECIPE_BOX_ID = 'demo-recipe'
+const DEMO_NOTE_ID = 'demo-note'
+
+// The intro's two buttons are a size up from the site's usual pill: they're the page's first choice.
+const heroButton = 'min-h-12 px-6 text-body'
+
+function ArrowIcon({ d }: { d: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={d} />
+    </svg>
+  )
+}
+
+function InfoIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="shrink-0"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5M12 8h.01" />
+    </svg>
+  )
+}
+
 export function DemoFormView({
   text,
   used,
@@ -290,22 +342,35 @@ export function DemoFormView({
   return (
     <>
       <form
-        className="mt-4 space-y-4"
+        id={RECIPE_FORM_ID}
+        className="mt-4 scroll-mt-6 space-y-4"
         onSubmit={(event) => {
           event.preventDefault()
           onStart()
         }}
       >
-        <label className="block">
-          <span className="text-body font-semibold">Your recipe</span>
+        <div>
+          <label htmlFor={RECIPE_BOX_ID} className="block text-body font-semibold">
+            Your recipe
+          </label>
+          <p
+            id={DEMO_NOTE_ID}
+            role="note"
+            className="mt-2 flex items-center gap-2 rounded-xl bg-tip px-3 py-2 text-small font-semibold text-tip-ink"
+          >
+            <InfoIcon />
+            This is a demo: nothing is saved, and it’s gone when you leave or after 30 minutes.
+          </p>
           <textarea
+            id={RECIPE_BOX_ID}
+            aria-describedby={DEMO_NOTE_ID}
             className="mt-2 block h-64 w-full rounded border border-ink/30 bg-card/70 p-3 text-field"
             value={text}
             maxLength={MAX_CHARACTERS}
             placeholder="Paste a recipe: its title, ingredients and steps."
             onChange={(event) => onTextChange(event.target.value)}
           />
-        </label>
+        </div>
         <p className="text-small text-muted" data-testid="demo-used">
           {usedText(used, limit)}
         </p>

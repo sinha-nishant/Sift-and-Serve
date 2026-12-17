@@ -26,8 +26,8 @@ the recommended answer, not yet confirmed).
    nothing saved; avoid "test drive"), **Tour** (the one-time guided walk for Readers; avoid
    "tutorial", "onboarding") and **Showcase Recipe** (the Admin's oldest Recipe still published,
    which the Demo links and the Tour walks through).
-8. No published Admin Recipe? **No Showcase Recipe: the Demo hides "Want to see a finished
-   recipe?" and the Tour ends after the Demo.** (Alternative: fall back to any Author's oldest.)
+8. No published Admin Recipe? **No Showcase Recipe: the Demo hides its "See a finished
+   Recipe" button and the Tour ends after the Demo.** (Alternative: fall back to any Author's oldest.)
 9. How a plain link gets `?level=hobbyist`: **the browser rewrites the address after load (no
    reload, no history entry); no server redirect.** The canonical address in the page's head stays
    plain for search engines and link previews.
