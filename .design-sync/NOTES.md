@@ -59,6 +59,10 @@ Previews that can't show every state:
 - A card lists its states in alphabetical order of their export names (Dec 11): name the main
   state so it sorts first. RecipeView's are `Brownies`/`BrowniesFailed` so the full Recipe, with
   its Expertise Levels and Method, comes before the empty `Loading`/`Missing` pages.
+- `RunView` (Dec 17, DemoPage.tsx): the Demo's run below its form. Its preview has `AllDone`
+  (sorts first) and `MidRun`. The rewriting state (editor kept, one "being written" line) can't be
+  mounted from props: the editor shows only after the run has once finished, which a fresh mount
+  hasn't seen. The "Demo run states" canvas draws it (slug d665de90-e293-4821-b8e9-15a22faac40e).
 - Previews use `samples.ts`, built on `web/src/admin/testDraft` and `web/src/reader/testRecipe`.
 - Step timers (Dec 11): `TimerPill` and `TimerBar` read the timers saved in localStorage
   (`recipes-timers`). Each preview file calls `saveTimers(...)` from `samples.ts` at module level, so every

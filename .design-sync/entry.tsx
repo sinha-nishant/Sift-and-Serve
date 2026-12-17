@@ -80,7 +80,7 @@ export { RecipeView, RecipeNotFound } from '../web/src/reader/RecipePage'
 export { TimerPill, TimerBar } from '../web/src/reader/Timers'
 export { startTimer } from '../web/src/reader/timerStore'
 export { NotFound } from '../web/src/NotFound'
-export { DemoView, DemoFormView } from '../web/src/demo/DemoPage'
+export { DemoView, DemoFormView, RunView } from '../web/src/demo/DemoPage'
 export { BeforeAfter } from '../web/src/demo/BeforeAfter'
 export { JoinView } from '../web/src/join/JoinPage'
 

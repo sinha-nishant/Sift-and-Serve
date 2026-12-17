@@ -229,15 +229,20 @@ test('a rewrite takes its own token, counts a run and checks the run again', asy
   writing.stages.beginner = stage('running')
   writing.stages.expert = stage('waiting')
   rewriteAnswer = { status: 202, body: { ...writing, used: 3, limit: 5 } }
-  runs = [fixedRun()]
+  // The first check after the rewrite still finds it writing, the next finds it done.
+  runs = [writing, fixedRun()]
 
   fireEvent.click(button)
 
-  expect(await levels.findAllByText('Being written…')).toHaveLength(2)
+  expect(await levels.findByText('Both Revisions are being written…')).toBeInTheDocument()
+  expect(levels.queryByRole('region', { name: 'For a beginner' })).not.toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Your recipe in the editor' })).toBeInTheDocument()
   expect(posted('/recipes/api/demo/runs/run-1/rewrite')).toEqual([{ captchaToken: 'token-2' }])
   expect(screen.getByTestId('demo-used')).toHaveTextContent('Demo runs used today: 3 of 5')
   expect(turnstile.reset).toHaveBeenCalledWith('widget-2')
-  await waitFor(() => expect(levels.queryAllByText('Being written…')).toHaveLength(0), { timeout: 4000 })
+  await waitFor(() => expect(levels.queryByText('Both Revisions are being written…')).not.toBeInTheDocument(), {
+    timeout: 4000,
+  })
   expect(region('For a beginner').getAllByRole('listitem')[0]).toHaveTextContent('Break the tapioca flour up')
 })
 
@@ -279,6 +284,30 @@ test('a running run shows its progress and is checked again', async () => {
   expect(
     await screen.findByRole('region', { name: 'Your recipe in the editor' }, { timeout: 4000 }),
   ).toBeInTheDocument()
+})
+
+test('nothing but the stages shows until every stage has finished; a finished stage inverts', async () => {
+  const levelsRunning = finishedRun()
+  levelsRunning.stages.beginner = stage('running', { progress: 'Adding doneness cues.' })
+  levelsRunning.stages.expert = stage('waiting')
+  runs = [levelsRunning, finished]
+  renderDemo()
+  await paste()
+  await waitFor(() => expect(widget).toBeDefined())
+  await act(() => widget!.callback('token-1'))
+  fireEvent.click(screen.getByRole('button', { name: 'Run the demo' }))
+
+  expect(await screen.findByText('Adding doneness cues.')).toBeInTheDocument()
+  expect(screen.getByTestId('stage-Reading the recipe')).toHaveClass('bg-ink', 'text-page')
+  expect(screen.getByTestId('stage-Rewriting for a beginner')).not.toHaveClass('bg-ink')
+  expect(screen.queryByRole('region', { name: 'Your recipe in the editor' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('region', { name: 'Rewritten steps' })).not.toBeInTheDocument()
+
+  expect(
+    await screen.findByRole('region', { name: 'Your recipe in the editor' }, { timeout: 4000 }),
+  ).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Rewritten steps' })).toBeInTheDocument()
+  expect(screen.getByTestId('stage-Rewriting for an expert')).not.toHaveClass('bg-ink')
 })
 
 test('past the cap the server’s message shows and the count is full', async () => {
@@ -410,10 +439,14 @@ test('leaving the Demo and coming back keeps today’s count', async () => {
 })
 
 test('a check that went out before an edit answered can’t undo the edit', async () => {
-  const writing = finishedRun()
-  writing.stages.beginner = stage('running')
-  runs = [writing]
+  // The editor is open while "Rewrite with my edits" writes the levels again.
+  runs = [fixedRun()]
   await startRun()
+  await waitFor(() => expect(widgets).toHaveLength(2))
+  await act(() => widgets[1].callback('token-2'))
+  const writing = fixedRun()
+  writing.stages.beginner = stage('running')
+  rewriteAnswer = { status: 202, body: { ...writing, used: 3, limit: 5 } }
   // The next check goes out and waits; meanwhile an edit is saved.
   let answerCheck: (run: DemoRun) => void = () => {}
   const answer = fetchMock.getMockImplementation()!
@@ -424,11 +457,12 @@ test('a check that went out before an edit answered can’t undo the edit', asyn
         })
       : answer(url, init),
   )
-  await waitFor(() => expect(fetchMock.mock.calls.filter(([u]) => u === '/recipes/api/demo/runs/run-1')).toHaveLength(2), {
-    timeout: 4000,
-  })
-  // The edit answers with the run as it is now: the Beginner level written.
-  const edited = finishedRun()
+  const checks = () => fetchMock.mock.calls.filter(([u]) => u === '/recipes/api/demo/runs/run-1').length
+  const before = checks()
+  fireEvent.click(region('Rewritten steps').getByRole('button', { name: 'Rewrite with my edits' }))
+  await waitFor(() => expect(checks()).toBeGreaterThan(before), { timeout: 4000 })
+  // The edit answers with the run as it is now: both levels written.
+  const edited = fixedRun()
   edited.working_copy!.title = 'Cheese Bread'
   edited.recipe!.title = 'Cheese Bread'
   editAnswer = { status: 200, body: edited }
@@ -438,10 +472,11 @@ test('a check that went out before an edit answered can’t undo the edit', asyn
   fireEvent.change(basics.getByLabelText('Title'), { target: { value: 'Cheese Bread' } })
   fireEvent.click(basics.getByRole('button', { name: 'Save basics' }))
   expect(await screen.findByRole('heading', { name: 'Cheese Bread' })).toBeInTheDocument()
-  await waitFor(() => expect(region('For a beginner').queryByText('Being written…')).toBeNull())
+  await waitFor(() => expect(region('Rewritten steps').queryByText('Both Revisions are being written…')).toBeNull())
 
-  // The older check answers last, with the level still being written: it's dropped.
+  // The older check answers last, with the old title and a level still being written: it's dropped.
   await act(async () => answerCheck(writing))
   await new Promise((resolve) => setTimeout(resolve, 50))
-  expect(region('For a beginner').queryByText('Being written…')).toBeNull()
+  expect(screen.getByRole('heading', { name: 'Cheese Bread' })).toBeInTheDocument()
+  expect(region('Rewritten steps').queryByText('Both Revisions are being written…')).toBeNull()
 })

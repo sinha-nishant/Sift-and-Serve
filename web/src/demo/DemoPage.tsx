@@ -24,6 +24,7 @@ import { queryKeys } from '../queryKeys'
 import { footerLinkClass, SiteFooter, SiteHeader } from '../SiteChrome'
 import { recipeCardsQuery, showcaseCard } from '../reader/home'
 import { BeforeAfter } from './BeforeAfter'
+import { useAction } from '../useAction'
 import { ChatDemo } from './ChatDemo'
 
 // `/recipes/demo` (spec §6 Demo mode): anyone pastes a recipe and watches it processed, then
@@ -246,6 +247,7 @@ function Demo({ config, siteKey }: { config: DemoConfig; siteKey: string }) {
             spent={spent}
             save={save}
             onRewritten={rewritten}
+            key={runId}
             onRefused={(e) => {
               if (e instanceof DemoError && e.used !== undefined) setUsed(e.used)
             }}
@@ -414,7 +416,9 @@ const STATE_TEXT: Record<DemoStage['state'], string> = {
   skipped: 'Not run',
 }
 
-function RunView({
+/** A Demo run: its three Demo stages (a finished one inverted), then, once every stage has
+ * finished, the processed recipe in the editor and the Beginner and Expert steps together. */
+export function RunView({
   run,
   runId,
   siteKey,
@@ -431,6 +435,10 @@ function RunView({
   onRewritten: (next: DemoRun & { used: number }) => void
   onRefused: (error: unknown) => void
 }) {
+  // The editor and the levels stay hidden until every Demo stage has finished, then appear
+  // together; once shown, the editor stays while "Rewrite with my edits" writes the levels again.
+  const [shown, setShown] = useState(false)
+  if (!shown && run !== undefined && runFinished(run)) setShown(true)
   if (run === undefined) return <p className="text-body mt-10 text-muted">Starting…</p>
   const { recipe, working_copy: copy, lists } = run
   return (
@@ -440,7 +448,7 @@ function RunView({
           <StageRow key={name} title={STAGE_TITLES[name]} stage={run.stages[name]} />
         ))}
       </section>
-      {recipe && copy && lists && (
+      {shown && recipe && copy && lists && (
         <section aria-label="Your recipe in the editor" className="space-y-4">
           <h2 className="font-display text-title">Your recipe, in the editor</h2>
           <p className="text-body max-w-2xl text-muted">
@@ -450,7 +458,7 @@ function RunView({
           <ReviewView draft={{ recipe, working_copy: copy, lists }} save={save} stale={false} onReload={() => {}} />
         </section>
       )}
-      {copy && (
+      {shown && copy && (
         <Levels
           run={run}
           runId={runId}
@@ -485,7 +493,8 @@ function Levels({
   const [token, setToken] = useState<string>()
   const turnstile = useRef<TurnstileHandle>(null)
   // "Rewrite with my edits", with its own Turnstile token.
-  const rewrite = useMutation({
+  // useAction: RunView is also drawn in the design system, outside a QueryClientProvider.
+  const rewrite = useAction({
     mutationFn: (ask: { token: string }) => rewriteDemoRun(runId, ask.token),
     onSuccess: onRewritten,
     onError: (e) => onRefused(e),
@@ -504,10 +513,15 @@ function Levels({
     <section id="section-revisions" aria-label="Rewritten steps" className="scroll-mt-6 space-y-4">
       <h2 className="font-display text-title">The steps, rewritten</h2>
       {stale && <p className="text-body">You changed the steps after these Revisions were written.</p>}
-      <div className="grid gap-8 md:grid-cols-2">
-        <Level title="For a beginner" name="Beginner" stage={run.stages.beginner} run={run} level="beginner" />
-        <Level title="For an expert" name="Expert" stage={run.stages.expert} run={run} level="expert" />
-      </div>
+      {busy ? (
+        // A rewrite: neither level shows until both are written.
+        <p className="text-small text-muted">Both Revisions are being written…</p>
+      ) : (
+        <div className="grid gap-8 md:grid-cols-2">
+          <Level title="For a beginner" name="Beginner" stage={run.stages.beginner} run={run} level="beginner" />
+          <Level title="For an expert" name="Expert" stage={run.stages.expert} run={run} level="expert" />
+        </div>
+      )}
       {!busy && (
         <div className="space-y-3 rounded border border-ink/20 p-4">
           <p className="text-body">
@@ -552,13 +566,11 @@ function Level({
   level: 'beginner' | 'expert'
 }) {
   const revision = run.revisions?.[level]
-  const writing = stage.state === 'waiting' || stage.state === 'running'
   return (
     <section aria-label={title}>
-      <h3 className="text-body mb-2 font-semibold">{title}</h3>
-      {writing ? (
-        <p className="text-small text-muted">Being written…</p>
-      ) : stage.state === 'failed' ? (
+      {/* 3px above text-body on phones (12px there), so the two headings stand out. */}
+      <h3 className="mb-2 text-[15px]/5 font-semibold sm:text-body">{title}</h3>
+      {stage.state === 'failed' ? (
         <p className="text-small text-warn">{stage.error}</p>
       ) : (
         <RevisionSteps title={name} revision={revision} references={run.working_copy?.references ?? {}} />
@@ -570,11 +582,19 @@ function Level({
 function StageRow({ title, stage }: { title: string; stage: DemoStage }) {
   const seconds =
     stage.elapsed_seconds === null ? '' : ` · ${stage.elapsed_seconds} s of about ${estimateText(stage)}`
+  // A finished stage inverts: ink fill, page-coloured text.
+  const done = stage.state === 'done'
   return (
-    <div className="rounded border border-ink/20 p-4" data-testid={`stage-${title}`}>
+    <div
+      className={`rounded border p-4 transition-colors duration-300 motion-reduce:transition-none ${
+        done ? 'border-ink bg-ink text-page' : 'border-ink/20'
+      }`}
+      data-testid={`stage-${title}`}
+      data-state={stage.state}
+    >
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-body font-semibold">{title}</h3>
-        <span className="text-small text-muted">
+        <span className={`text-small ${done ? 'text-page/75' : 'text-muted'}`}>
           {STATE_TEXT[stage.state]}
           {stage.state === 'skipped' ? '' : seconds}
         </span>

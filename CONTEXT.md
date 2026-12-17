@@ -41,6 +41,10 @@ A tappable answer the chat offers in its reply; a tap is sent as the Reader's ne
 The page where anyone pastes a recipe to see it processed and rewritten at each Expertise Level, a few times a day; nothing is saved. It links the Showcase Recipe as a finished example.
 _Avoid_: test drive (as a term), tryout
 
+**Demo stage**
+One AI step of a Demo run whose progress the visitor watches: Processing, the Beginner Revision or the Expert Revision. Each is waiting, running, done, failed or not run. "Processing" names only the first; the three together are the Demo stages.
+_Avoid_: processing stage (for all three)
+
 **Tour**
 A short guided walk for Readers through the Demo and the Showcase Recipe at each Expertise Level, showing the ingredients listed with each step. Offered once per browser, on the home page or the Demo, never on a recipe page; it ends after the Demo when there is no Showcase Recipe.
 _Avoid_: tutorial, onboarding
