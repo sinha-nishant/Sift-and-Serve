@@ -221,9 +221,9 @@ PAGES = {
     ),
     "demo": SharedPage(
         "/demo",
-        "Test-drive the recipe editor",
-        "Paste any recipe. It becomes a structured recipe, checked for problems and rewritten for a"
-        " beginner and an expert.",
+        "Your recipe, written for beginners and experts",
+        "Beginners get simpler words and techniques explained; experts get just the essentials."
+        " Every step shows its ingredients, times and temps.",
         "demo",
     ),
     "join": SharedPage(

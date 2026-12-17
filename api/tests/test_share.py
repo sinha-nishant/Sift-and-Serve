@@ -512,7 +512,7 @@ WEB_PUBLIC = Path(__file__).resolve().parents[2] / "web" / "public"
     ("key", "url", "title"),
     [
         ("", "https://www.sinhanishant.com/recipes", "Sift & Serve"),
-        ("demo", "https://www.sinhanishant.com/recipes/demo", "Test-drive the recipe editor"),
+        ("demo", "https://www.sinhanishant.com/recipes/demo", "Your recipe, written for beginners and experts"),
         ("join", "https://www.sinhanishant.com/recipes/join", "Publish your own Recipes"),
     ],
 )
@@ -555,8 +555,8 @@ def test_the_pages_words_are_escaped() -> None:
     [
         ("/recipes", "Sift & Serve"),
         ("/recipes/", "Sift & Serve"),
-        ("/recipes/demo", "Test-drive the recipe editor"),
-        ("/recipes/demo/", "Test-drive the recipe editor"),
+        ("/recipes/demo", "Your recipe, written for beginners and experts"),
+        ("/recipes/demo/", "Your recipe, written for beginners and experts"),
         ("/recipes/join", "Publish your own Recipes"),
     ],
 )

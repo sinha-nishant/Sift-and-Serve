@@ -15,7 +15,7 @@ export const Home = () => (
 )
 export const Demo = () => (
   <Half>
-    <ShareCard headline="Test-drive the recipe editor" line="Paste any recipe. Get it structured, checked and rewritten." />
+    <ShareCard headline="Your recipe, written for beginners and experts" line="Got a recipe only you know how to make? Paste it in." />
   </Half>
 )
 export const Join = () => (

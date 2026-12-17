@@ -6,8 +6,8 @@ import { SHARE_CARDS } from './shareCards'
 test('a share card shows the logo, the headline, its line and where the site is', () => {
   const { container } = render(<ShareCard {...SHARE_CARDS.demo} />)
 
-  expect(screen.getByText('Test-drive the recipe editor')).toBeInTheDocument()
-  expect(screen.getByText('Paste any recipe. Get it structured, checked and rewritten.')).toBeInTheDocument()
+  expect(screen.getByText('Your recipe, written for beginners and experts')).toBeInTheDocument()
+  expect(screen.getByText('Got a recipe only you know how to make? Paste it in.')).toBeInTheDocument()
   expect(screen.getByText('Sift & Serve · sinhanishant.com/recipes')).toBeInTheDocument()
   const card = container.querySelector('[data-share-card]')!
   // 1200×630 in the light palette, whatever the Reader's theme.
